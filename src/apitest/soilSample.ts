@@ -3,7 +3,9 @@
 // stijlbeschrijving te lang is voor een URL.
 import { useEffect, useState, type MutableRefObject } from 'react';
 import L from 'leaflet';
+import { focusArea, focusBounds, maskRaster } from './areas';
 import { typicalRange } from './calc';
+import { keep } from './idb';
 
 const CLASSES = 250;
 
@@ -19,6 +21,10 @@ export async function soilRaster(
   const sw = L.CRS.EPSG3857.project(bounds.getSouthWest());
   const ne = L.CRS.EPSG3857.project(bounds.getNorthEast());
 
+  // Bodemwaarden veranderen niet: 30 dagen bewaren.
+  const key = `bodem:${mapName}:${bounds.toBBoxString()}:${width}x${height}:${maxValue}`;
+  return keep(key, 30 * 24 * 3_600_000, () => download());
+  async function download() {
   const response = await fetch(`https://maps.isric.org/mapserv?map=/map/${layer}.map`, {
     method: 'POST',
     body: new URLSearchParams({
@@ -40,20 +46,29 @@ export async function soilRaster(
     if (data[i + 3] !== 255 || data[i + 1] !== 0 || data[i + 2] !== 0) return NaN;
     return (data[i] * step + (step - 1) / 2) / factor;
   });
+  }
 }
 
 /** Welke waarden staan er in beeld (voor de Auto-knop). */
 export async function viewValues(map: L.Map, layer: string, mapName: string, maxValue: number, factor: number) {
-  const range = typicalRange(await soilRaster(map.getBounds(), layer, mapName, factor, maxValue, 256, 256));
+  const bounds = focusBounds() ?? map.getBounds();
+  let values: Float32Array = await soilRaster(bounds, layer, mapName, factor, maxValue, 256, 256);
+  const area = focusArea();
+  if (area) {
+    const mask = maskRaster(area, bounds, 256, 256);
+    values = values.filter((_, i) => mask[i]);
+  }
+  const range = typicalRange(values);
   if (!range) throw new Error('Geen bodemwaarden in beeld.');
-  return range;
+  const known = values.filter(Number.isFinite);
+  return { ...range, mean: +(known.reduce((a, b) => a + b, 0) / known.length).toFixed(2) };
 }
 
 /** Bereik van de waarden in beeld; opnieuw gemeten na verschuiven of zoomen. */
 export function useViewRange(
   map: MutableRefObject<L.Map | null>, layer: string, depth: string, maxValue: number, factor: number,
 ) {
-  const [range, setRange] = useState<{ key: string; min: number; max: number } | null>(null);
+  const [range, setRange] = useState<{ key: string; min: number; max: number; mean: number } | null>(null);
   const key = `${layer}_${depth}_mean`;
   useEffect(() => {
     const m = map.current!;

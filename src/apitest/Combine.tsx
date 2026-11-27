@@ -1,7 +1,8 @@
 // Combinatiekaart: meerdere lagen over elkaar, plus berekeningen tussen twee databronnen.
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
-import { API as BRO, latestLevel, parseWells } from './Bro';
+import { focusArea, focusBounds, inFocus, maskRaster } from './areas';
+import { API as BRO, latestLevel, parseWells, searchArea } from './Bro';
 import { COLORS, DEPTHS, PROPS, sld } from './SoilGrids';
 import { NEAR_ZERO, OPS, SYMBOL, apply, sampleLattice, typicalRange, type Op } from './calc';
 import * as Heat from './heat';
@@ -85,12 +86,15 @@ async function sourceRaster(map: L.Map, source: string, bounds: L.LatLngBounds, 
 }
 
 async function calculate(map: L.Map, layer: Extract<Layer, { type: 'calc' }>): Promise<Raster> {
-  const bounds = map.getBounds();
-  const size = map.getSize();
+  const bounds = focusBounds() ?? map.getBounds();
+  const sw = L.CRS.EPSG3857.project(bounds.getSouthWest());
+  const ne = L.CRS.EPSG3857.project(bounds.getNorthEast());
   const width = WIDTH;
-  const height = Math.max(1, Math.round((WIDTH * size.y) / size.x));
+  const height = Math.max(1, Math.min(1024, Math.round((WIDTH * (ne.y - sw.y)) / (ne.x - sw.x))));
   const [a, b] = await Promise.all([layer.a, layer.b].map((s) => sourceRaster(map, s, bounds, width, height)));
-  const values = a.map((v, i) => apply(layer.op, v, b[i]));
+  const area = focusArea();
+  const mask = area && maskRaster(area, bounds, width, height);
+  const values = a.map((v, i) => (mask && !mask[i] ? NaN : apply(layer.op, v, b[i])));
   const range = typicalRange(values);
   if (!range) throw new Error('Geen enkel punt heeft beide waarden (of er wordt overal door bijna nul gedeeld).');
   const nearZero = layer.op === '/' && b.some((v) => Math.abs(v) < NEAR_ZERO * 20);
@@ -123,15 +127,15 @@ async function fetchLayer(map: L.Map, layer: Layer, centre: { lat: number; lon: 
     return { kind: 'weer', grid: await Heat.load(map, weatherMode(name), name, '', 10) };
   }
   if (layer.type === 'natura') {
-    const b = map.getBounds();
+    const b = focusBounds() ?? map.getBounds();
     const json = await getJson(`${NATURA}?f=json&limit=100&bbox=${[b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map((n) => n.toFixed(4)).join(',')}`);
     return { kind: 'natura', features: json.features };
   }
   const raw = await getText(`${BRO}/gmw/v1/characteristics/searches`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ area: { enclosingCircle: { center: centre, radius: 3 } } }),
+    body: JSON.stringify({ area: searchArea(centre, 3) }),
   });
-  const queue = parseWells(raw).sort((x, y) => Math.hypot(x.lat - centre.lat, x.lon - centre.lon) - Math.hypot(y.lat - centre.lat, y.lon - centre.lon)).slice(0, 25);
+  const queue = parseWells(raw).filter((w) => inFocus(w.lat, w.lon)).sort((x, y) => Math.hypot(x.lat - centre.lat, x.lon - centre.lon) - Math.hypot(y.lat - centre.lat, y.lon - centre.lon)).slice(0, 25);
   const wells: Extract<Data, { kind: 'bro' }>['wells'] = [];
   await Promise.all([0, 1, 2, 3].map(async () => {
     for (let w = queue.shift(); w; w = queue.shift()) {

@@ -13,6 +13,8 @@ import Air from './Air';
 import Wells from './Wells';
 import Gbif from './Gbif';
 import Search from './Search';
+import AreaBar from './AreaBar';
+import { centreOf, focusArea, useAreas } from './areas';
 import { ErrorBoundary, type Loc } from './shared';
 import type { Well } from './sources';
 
@@ -29,7 +31,11 @@ const TABS = [
 
 function App() {
   const [tab, setTab] = useState(0);
-  const [loc, setLoc] = useState<Loc>({ lat: 51.566, lon: 5.265 }); // Kampina
+  const [loc, setLoc] = useState<Loc>(() => {
+    const area = focusArea();
+    return area ? centreOf(area) : { lat: 51.566, lon: 5.265 }; // Kampina
+  });
+  const focus = focusArea(useAreas());
   const Panel = TABS[tab][1];
   const [well, setWell] = useState<Well | null>(null);
   const openWell = (w: Well) => {
@@ -50,12 +56,13 @@ function App() {
         <span className="muted">Klik op een kaart om de locatie te kiezen. Die geldt voor alle tabbladen.</span>
       </div>
       <Search onPick={setLoc} />
+      <AreaBar setLoc={setLoc} />
       <nav>
         {TABS.map(([name], i) => (
           <button key={name} className={i === tab ? 'on' : ''} onClick={() => choose(i)}>{name}</button>
         ))}
       </nav>
-      <ErrorBoundary key={tab}>
+      <ErrorBoundary key={`${tab}|${focus?.id ?? ''}`}>
         {Panel === Bro ? <Bro loc={loc} setLoc={setLoc} initialWell={well} /> : <Panel loc={loc} setLoc={setLoc} openWell={openWell} />}
       </ErrorBoundary>
     </main>

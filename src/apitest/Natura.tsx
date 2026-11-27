@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react';
+import { followNatura } from './AreaBar';
+import { focusArea, inFocus } from './areas';
+import { contains } from './geo';
 import L from 'leaflet';
 import { HeatLegend, MapView, Raw, Status, Table, getJson, useLoad, type PanelProps } from './shared';
 import { PALETTES, css } from './palette';
@@ -26,9 +29,26 @@ export default function Natura({ loc, setLoc }: PanelProps) {
 
   const fetchItems = (params: Record<string, string>) => {
     const url = `${API}/items?${new URLSearchParams({ f: 'json', limit: '100', ...params })}`;
-    run(async () => ({ url, json: await getJson(url) }));
+    run(async () => {
+      const json = await getJson(url);
+      const area = focusArea();
+      // Alleen gebieden die je gebied raken: een randpunt van het een ligt in het ander.
+      if (area) {
+        json.features = json.features.filter((f: any) => {
+          const polygons = f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [f.geometry.coordinates];
+          return polygons.some((p: any) => p[0].some(([lon, lat]: [number, number]) => inFocus(lat, lon)))
+            || area.polygons.some(([outer]) => outer.some(([lon, lat]) => contains(polygons, lat, lon)));
+        });
+      }
+      return { url, json };
+    });
   };
   const around = (km: number) => {
+    const area = focusArea();
+    if (area) {
+      const [[s, w], [n, e]] = area.bbox;
+      return fetchItems({ bbox: [w, s, e, n].map((v) => v.toFixed(5)).join(',') });
+    }
     const dLat = km / 111;
     const dLon = km / (111 * Math.cos((loc.lat * Math.PI) / 180));
     fetchItems({ bbox: [loc.lon - dLon, loc.lat - dLat, loc.lon + dLon, loc.lat + dLat].map((n) => n.toFixed(5)).join(',') });
@@ -74,6 +94,7 @@ export default function Natura({ loc, setLoc }: PanelProps) {
       {picked && (
         <div className="box">
           <h3>{picked.naam_n2k}</h3>
+          <button className="go" onClick={() => followNatura(picked.naam_n2k).catch((e) => alert(e.message))}>★ Volg dit gebied</button>
           <Table head={['Veld', 'Waarde']} rows={Object.entries(picked)} />
           <p className="muted">Deze API heeft geen historie, alleen de huidige begrenzing.</p>
         </div>

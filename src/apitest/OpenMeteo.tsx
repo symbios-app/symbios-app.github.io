@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type L from 'leaflet';
 import History from './History';
 import * as Heat from './heat';
+import { focusArea } from './areas';
+import AreaStats from './AreaStats';
 import { PALETTES, paletteFor } from './palette';
 import ScaleControls, { useSettings } from './ScaleControls';
 import { autoRange, buildScale } from './scale';
@@ -128,6 +130,7 @@ export default function OpenMeteo({ loc, setLoc }: PanelProps) {
           <ScaleControls settings={settings} save={save} opacity={0.7}
             onAuto={() => save({ ...settings, mode: 'spread', ...autoRange(palette, heatData.min, heatData.max, settings.minSpan) })} />
           <HeatLegend label={heatData.label} unit={heatData.unit} sc={sc} />
+          {focusArea() && <AreaStats mean={heatData.mean} min={heatData.min} max={heatData.max} unit={heatData.unit} />}
         </>
       )}
       <MapView loc={loc} setLoc={pick} mapRef={map} deps={[heatData, JSON.stringify(settings)]}

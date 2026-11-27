@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import L from 'leaflet';
 import stations from './data/luchtmeetnet-stations.json';
+import { focusArea, inFocus } from './areas';
 import { cached, fetchJson, takeSlot } from './cache';
 import { AIR, parseMeasurements, type AirSeries, type Formula } from './sources';
 import { Chart, MapView, Raw, Status, Table, useLoad, type PanelProps } from './shared';
@@ -27,12 +28,18 @@ export default function Air({ loc, setLoc }: PanelProps) {
   }
 
   const distance = (s: Station) => Math.hypot((s.lat - loc.lat) * 111, (s.lon - loc.lon) * 111 * Math.cos((loc.lat * Math.PI) / 180));
-  const nearest = [...stations.items].sort((a, b) => distance(a) - distance(b)).slice(0, 8);
+  const area = focusArea();
+  const inside = stations.items.filter((s) => inFocus(s.lat, s.lon));
+  // Geen station in je gebied: de dichtstbijzijnde erbuiten, duidelijk zo benoemd.
+  const outside = !!area && inside.length === 0;
+  const choice = area && !outside ? inside : stations.items;
+  const nearest = [...choice].sort((a, b) => distance(a) - distance(b)).slice(0, outside ? 3 : 8);
   const formulas = Object.keys(AIR) as Formula[];
 
   return (
     <section>
       <p className="muted">{stations.items.length} meetstations (lijst van {stations.opgehaald}). Klik op een station.</p>
+      {area && <p><b>{inside.length}</b> station(s) in {area.name}.{outside && ' Hieronder de dichtstbijzijnde daarbuiten.'}</p>}
       <div className="row">
         <span>Dichtstbij:</span>
         {nearest.map((s) => (
@@ -42,7 +49,7 @@ export default function Air({ loc, setLoc }: PanelProps) {
         ))}
       </div>
       <MapView loc={loc} setLoc={setLoc} deps={[station?.id]} layers={(g) => {
-        stations.items.forEach((s) => L.circleMarker([s.lat, s.lon], {
+        choice.forEach((s) => L.circleMarker([s.lat, s.lon], {
           radius: s.id === station?.id ? 10 : 7, color: '#222', weight: 1, fillOpacity: 0.9, bubblingMouseEvents: false,
           fillColor: s.id === station?.id ? '#e8702a' : '#2a78d6',
         }).bindTooltip(`${s.name} (${s.id})`).on('click', () => open(s)).addTo(g));

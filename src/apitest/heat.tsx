@@ -1,5 +1,6 @@
 // Kleurvlakken voor Open-Meteo: meetpunten op een vast raster; alleen ontbrekende punten worden opgehaald.
 import L from 'leaflet';
+import { focusBounds, inFocus } from './areas';
 import { fixedGrid, readPoint, writePoints } from './heatGrid';
 import type { Scale } from './palette';
 import type { Mode } from './OpenMeteo';
@@ -13,11 +14,11 @@ export type Result = {
   cells: { bounds: [[number, number], [number, number]]; value: number }[];
   grid: (number | null)[]; rows: number; cols: number; // rij 0 = zuid
   bounds: [[number, number], [number, number]];
-  fetched: number; cached: number;
+  fetched: number; cached: number; mean: number;
 };
 
 export async function load(map: L.Map, mode: Mode, variable: string, date: string, size: number): Promise<Result> {
-  const view = map.getBounds();
+  const view = focusBounds() ?? map.getBounds();
   const raster = fixedGrid({ south: view.getSouth(), west: view.getWest(), north: view.getNorth(), east: view.getEast() }, size);
 
   const params: Record<string, string> = {};
@@ -82,10 +83,13 @@ export async function load(map: L.Map, mode: Mode, variable: string, date: strin
     value: values[i] as number,
   }]));
   if (!cells.length) throw new Error('Geen getallen om op de kaart te kleuren voor deze variabele of dit gebied.');
-  const all = cells.map((c) => c.value);
+  // Met "alleen mijn gebied" tellen de punten binnen de grens (bij een heel klein gebied: alle).
+  const inside = cells.filter((c) => inFocus((c.bounds[0][0] + c.bounds[1][0]) / 2, (c.bounds[0][1] + c.bounds[1][1]) / 2));
+  const shown = inside.length ? inside : cells;
+  const all = shown.map((c) => c.value);
   return {
     key: `${mode.name}|${variable}`, variable, label: `${variable} (${moment})`, unit: known[0]?.unit ?? '',
-    min: Math.min(...all), max: Math.max(...all), cells,
+    min: Math.min(...all), max: Math.max(...all), cells: shown, mean: +(all.reduce((a, b) => a + b, 0) / all.length).toFixed(2),
     grid: values, rows: raster.rows, cols: raster.cols, bounds: raster.bounds,
     fetched: missing.length, cached: keys.length - missing.length,
   };

@@ -1,6 +1,8 @@
 import { Component, useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import L from 'leaflet';
 import { heightAt } from './ahn';
+import { activeArea, focusArea, getState, update, useAreas } from './areas';
+import { keep } from './idb';
 import { OVERLAYS, activeOverlays, makeLayer, saveOverlays } from './overlays';
 import { css, type Scale } from './palette';
 import type { Well } from './sources';
@@ -12,15 +14,26 @@ export type PanelProps = { loc: Loc; setLoc: (l: Loc) => void; openWell?: (w: We
 // Cache per URL zolang de pagina open is, zodat herhaald klikken geen quota kost.
 const cache = new Map<string, Promise<string>>();
 
+const HOUR = 3_600_000;
+/** Hoe lang een antwoord geldig blijft, naar hoe snel de bron verandert. */
+function lifetime(url: string) {
+  if (/archive-api|climate-api/.test(url)) return 24 * HOUR;
+  if (/open-meteo|luchtmeetnet/.test(url)) return HOUR / 4;
+  if (/broservices|gbif/.test(url)) return 24 * HOUR;
+  return 7 * 24 * HOUR; // bodem, grenzen, kaarten
+}
+
 export function getText(url: string, init?: RequestInit): Promise<string> {
   const key = url + (init?.body ?? '');
   let hit = cache.get(key);
   if (!hit) {
-    hit = fetch(url, init).then(async (r) => {
+    const load = () => fetch(url, init).then(async (r) => {
       const text = await r.text();
       if (!r.ok) throw new Error(`HTTP ${r.status}: ${text.slice(0, 300) || r.statusText}`);
       return text;
     });
+    // Volg je een gebied, dan kijk je er vaak: bewaar antwoorden ook na het sluiten van de pagina.
+    hit = activeArea() ? keep(`url:${key}`, lifetime(url), load) : load();
     cache.set(key, hit);
     hit.catch(() => cache.delete(key));
   }
@@ -118,9 +131,19 @@ export function MapView({ loc, setLoc, layers, deps = [], fit = false, mapRef }:
   const click = useRef(setLoc);
   click.current = setLoc;
   const [overlays, setOverlays] = useState<string[]>(activeOverlays);
+  const areas = useAreas();
+  const areaGroup = useRef<L.LayerGroup | null>(null);
 
   useEffect(() => {
     const m = L.map(el.current!).setView([loc.lat, loc.lon], 11);
+    const focus = focusArea();
+    if (focus) m.fitBounds(focus.bbox, { animate: false, maxZoom: 16 });
+    // Masker boven de datalagen (verbergt alles buiten je gebied), omtrek daarboven.
+    for (const [name, z] of [['masker', 450], ['gebied', 460]] as const) {
+      const pane = m.createPane(name);
+      pane.style.zIndex = String(z);
+      pane.style.pointerEvents = 'none';
+    }
     const road = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '© OpenStreetMap-bijdragers', maxZoom: 19,
     }).addTo(m);
@@ -142,7 +165,7 @@ export function MapView({ loc, setLoc, layers, deps = [], fit = false, mapRef }:
     m.on('overlayadd', toggle(true));
     m.on('overlayremove', toggle(false));
     m.on('click', (e) => {
-      if (!active.has('ahn')) return;
+      if (!active.has('ahn') || getState().drawing) return;
       const popup = L.popup().setLatLng(e.latlng).setContent('Hoogte laden…').openOn(m);
       heightAt(e.latlng.lat, e.latlng.lng).then(
         (h) => popup.setContent(h == null ? 'AHN: geen hoogte op dit punt' : `AHN-maaiveld: <b>${h} m NAP</b>`),
@@ -150,7 +173,13 @@ export function MapView({ loc, setLoc, layers, deps = [], fit = false, mapRef }:
     });
     group.current = L.featureGroup().addTo(m);
     marker.current = L.circleMarker([loc.lat, loc.lon], { radius: 6, color: '#fff', weight: 3, fillColor: '#000', fillOpacity: 1, interactive: false }).addTo(m);
-    m.on('click', (e) => click.current({ lat: +e.latlng.lat.toFixed(4), lon: +e.latlng.lng.toFixed(4) }));
+    m.on('click', (e) => {
+      const point = { lat: +e.latlng.lat.toFixed(4), lon: +e.latlng.lng.toFixed(4) };
+      const { drawing } = getState();
+      if (drawing) update({ drawing: [...drawing, [point.lat, point.lon]] });
+      else click.current(point);
+    });
+    areaGroup.current = L.layerGroup().addTo(m);
     map.current = m;
     if (mapRef) mapRef.current = m;
     return () => { m.remove(); };
@@ -166,10 +195,29 @@ export function MapView({ loc, setLoc, layers, deps = [], fit = false, mapRef }:
   }, [loc.view]);
 
   useEffect(() => {
+    const g = areaGroup.current!;
+    g.clearLayers();
+    const area = activeArea(areas);
+    if (area) {
+      const rings = area.polygons.flatMap((p) => p.map((r) => r.map(([lon, lat]): [number, number] => [lat, lon])));
+      if (areas.only) {
+        const world: [number, number][] = [[85, -180], [85, 180], [-85, 180], [-85, -180]];
+        L.polygon([world, ...rings], { pane: 'masker', stroke: false, fillColor: '#fff', fillOpacity: 0.93, interactive: false }).addTo(g);
+      }
+      L.polyline(rings, { pane: 'gebied', color: '#c2185b', weight: 2.5, interactive: false }).addTo(g);
+    }
+    if (areas.drawing) {
+      L.polyline(areas.drawing, { pane: 'gebied', color: '#c2185b', dashArray: '6 4', interactive: false }).addTo(g);
+      areas.drawing.forEach((p) => L.circleMarker(p, { pane: 'gebied', radius: 4, color: '#c2185b', fillOpacity: 1, interactive: false }).addTo(g));
+    }
+    el.current!.style.cursor = areas.drawing ? 'crosshair' : '';
+  }, [areas]);
+
+  useEffect(() => {
     group.current!.clearLayers();
     layers?.(group.current!);
     marker.current!.bringToFront();
-    if (!fit) return;
+    if (!fit || focusArea()) return;
     // Niet group.getBounds(): tegellagen (WMS) hebben geen grenzen en laten die functie crashen.
     const bounds = L.latLngBounds([]);
     group.current!.eachLayer((l: any) => { if (l.getBounds) bounds.extend(l.getBounds()); });

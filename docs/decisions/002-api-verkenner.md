@@ -28,6 +28,16 @@ Vaste lijsten in `src/apitest/data/` (maken met `node scripts/apitest-referentie
 namen en begrenzing van de Natura 2000-gebieden (de Locatieserver kent geen natuurgebieden) en de
 Luchtmeetnet-stations met coördinaten (dat kost 1 aanvraag per station).
 
+## Gevolgde gebieden
+Een bezoeker kan een Natura 2000-gebied volgen of zelf een vlak tekenen; dat blijft in de eigen browser
+(`localStorage`), er is geen account of database. "Alleen gegevens uit dit gebied" maskeert de kaarten en
+beperkt punten, tabellen en cijfers tot binnen de grens (`geo.ts`, `areas.ts`).
+- Zolang een gebied gevolgd wordt, blijven antwoorden in IndexedDB: weer en lucht 15 min, historie,
+  grondwater en GBIF 24 uur, bodem en grenzen 7 tot 30 dagen. Knop "Wissen en verversen".
+- GBIF zoekt op een vereenvoudigde rand (hooguit 150 punten, 8 delen) en daarna wordt op de echte grens
+  gefilterd; hooguit 1.500 waarnemingen per soortgroep, met pauzes tegen 429.
+- Kaartlagen (WMS) worden alleen visueel gemaskeerd; de browser haalt de tegels nog gewoon op.
+
 ## Niet opgenomen of anders (controle 28-11-2026)
 - **ESA WorldCover (Terrascope):** verbinding wordt verbroken. Overgeslagen.
 - **EEA Natura 2000:** `bio.discomap.eea.europa.eu` onbereikbaar. Overgeslagen. EMODnet is geprobeerd als

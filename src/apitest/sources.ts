@@ -68,6 +68,16 @@ export function gbifUrl(group: Group, lat: number, lon: number, km: number, year
   return `https://api.gbif.org/v1/occurrence/search?${p}`;
 }
 
+/** Zoeken op de omtrek van een gebied (meerdere veelhoeken tellen als "of"). */
+export function gbifAreaUrl(group: Group, wkt: string[], offset: number, year = new Date().getFullYear()) {
+  const p = new URLSearchParams({
+    hasCoordinate: 'true', occurrenceStatus: 'PRESENT', year: `${year - 10},${year}`, limit: '300', offset: String(offset),
+  });
+  GROUPS[group].keys.forEach((k) => p.append('taxonKey', String(k)));
+  wkt.forEach((w) => p.append('geometry', w));
+  return `https://api.gbif.org/v1/occurrence/search?${p}`;
+}
+
 // ── PDOK Locatieserver ──────────────────────────────────────────────────────
 export type Place = { name: string; type: string; lat: number; lon: number; view: [[number, number], [number, number]] };
 const SPAN: Record<string, number> = { provincie: 0.6, gemeente: 0.1, woonplaats: 0.04, buurt: 0.015, wijk: 0.02, weg: 0.006 };

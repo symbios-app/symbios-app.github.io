@@ -3,6 +3,8 @@ import L from 'leaflet';
 import { HeatLegend, MapView, Raw, Status, Table, getJson, useLoad, type Loc, type PanelProps } from './shared';
 import { PALETTES, hex, type Palette, type Scale } from './palette';
 import { useViewRange, viewValues } from './soilSample';
+import { focusArea } from './areas';
+import AreaStats from './AreaStats';
 import ScaleControls, { useSettings } from './ScaleControls';
 import { autoRange, buildScale } from './scale';
 
@@ -114,6 +116,7 @@ export default function SoilGrids({ loc, setLoc }: PanelProps) {
       <ScaleControls settings={settings} save={save} onAuto={auto} opacity={0.65} />
       <Status busy={sample.busy} error={sample.error} />
       <HeatLegend label={`${name}, ${layer === 'ocs' ? '0-30cm' : depth}`} unit={unit} sc={sc} measured={!!spread} />
+      {focusArea() && seen && <AreaStats mean={seen.mean} min={+seen.min.toFixed(2)} max={+seen.max.toFixed(2)} unit={unit} />}
       <MapView loc={loc} setLoc={(l) => { setLoc(l); setPoint(l); }} mapRef={map} deps={[mapLayer, JSON.stringify(settings), seen?.min, seen?.max]} layers={(g) => {
         if (!(sc.hi > sc.lo)) return;
         L.tileLayer.wms(`https://maps.isric.org/mapserv?map=/map/${layer}.map`, {

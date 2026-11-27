@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import L from 'leaflet';
 import { Chart, HeatLegend, MapView, Raw, Status, Table, getJson, getText, useLoad, type PanelProps, type Series } from './shared';
+import { focusArea, inFocus } from './areas';
 import { PALETTES, css } from './palette';
 import ScaleControls, { useSettings } from './ScaleControls';
 import { autoRange, buildScale } from './scale';
@@ -72,6 +73,14 @@ export function parseWells(text: string): Well[] {
   }).filter((w) => Number.isFinite(w.lat) && Number.isFinite(w.lon));
 }
 
+/** Zoekvlak voor de BRO: je gebied, of een cirkel rond het punt. */
+export function searchArea(centre: { lat: number; lon: number }, radius: number) {
+  const area = focusArea();
+  if (!area) return { enclosingCircle: { center: { lat: centre.lat, lon: centre.lon }, radius } };
+  const [[s, w], [n, e]] = area.bbox;
+  return { boundingBox: { lowerCorner: { lat: s, lon: w }, upperCorner: { lat: n, lon: e } } };
+}
+
 export default function Bro({ loc, setLoc, initialWell }: PanelProps & { initialWell?: Well | null }) {
   const [radius, setRadius] = useState(3);
   const search = useLoad<{ wells: Well[]; raw: string }>();
@@ -110,12 +119,12 @@ export default function Bro({ loc, setLoc, initialWell }: PanelProps & { initial
   const sc = buildScale(settings, info.palette, Math.min(...values), Math.max(...values));
 
   function find() {
-    const body = JSON.stringify({ area: { enclosingCircle: { center: { lat: loc.lat, lon: loc.lon }, radius } } });
+    const body = JSON.stringify({ area: searchArea(loc, radius) });
     search.run(async () => {
       const raw = await getText(`${API}/gmw/v1/characteristics/searches`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body,
       });
-      return { raw, wells: parseWells(raw) };
+      return { raw, wells: parseWells(raw).filter((w) => inFocus(w.lat, w.lon)) };
     });
   }
   function open(w: Well) {

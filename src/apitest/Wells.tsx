@@ -1,6 +1,7 @@
 // BRO-peilbuizen als kaartpunten (PDOK OGC API). Klik → meetreeks op de BRO-tab.
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
+import { focusArea, focusBounds, inFocus } from './areas';
 import { cached, fetchJson, takeSlot } from './cache';
 import { parseWellFeatures, type Well } from './sources';
 import { MapView, Status, useLoad, type PanelProps } from './shared';
@@ -17,9 +18,10 @@ export default function Wells({ loc, setLoc, openWell }: PanelProps) {
 
   function load() {
     const m = map.current!;
-    setZoomedOut(m.getZoom() < MIN_ZOOM);
-    if (m.getZoom() < MIN_ZOOM) return;
-    const b = m.getBounds();
+    const tooFar = !focusArea() && m.getZoom() < MIN_ZOOM;
+    setZoomedOut(tooFar);
+    if (tooFar) return;
+    const b = focusBounds() ?? m.getBounds();
     // Op 0,01 graad afgerond, zodat een klein stukje schuiven de cache raakt.
     const bbox = [Math.floor(b.getWest() * 100), Math.floor(b.getSouth() * 100), Math.ceil(b.getEast() * 100), Math.ceil(b.getNorth() * 100)]
       .map((n) => (n / 100).toFixed(2)).join(',');
@@ -28,7 +30,7 @@ export default function Wells({ loc, setLoc, openWell }: PanelProps) {
         takeSlot('pdok-gmw', 15);
         return parseWellFeatures(await fetchJson(`${API}?f=json&limit=${MAX}&bbox=${bbox}`));
       });
-      return { wells: result.data, fetchedAt: result.fetchedAt };
+      return { wells: result.data.filter((w) => inFocus(w.lat, w.lon)), fetchedAt: result.fetchedAt };
     });
   }
   useEffect(() => {
