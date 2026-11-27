@@ -48,6 +48,8 @@ docs/                SPEC.md, beslissingen (docs/decisions/*.md)
 
 - **Elke** externe API-call gaat via `guarded()` uit `worker/lib/guard.ts`. Een kale `fetch` naar
   een externe API is een bug. De browser roept geen externe API's aan (behalve WMS/WMTS-tegels).
+  Tijdelijke uitzondering: de API-verkenner (`apitest.html`, `src/apitest/`), zie
+  `docs/decisions/002-api-verkenner.md`. Neem die code niet over in de echte app.
 - Coördinaten in cache-sleutels altijd via `gridKey()` (eindig aantal sleutels).
 - Nieuwe bron → eerst een rij in `api_quota` (±50 % van de officiële limiet, limiet in
   `official_limit`). Zonder rij weigert de database elke call.
