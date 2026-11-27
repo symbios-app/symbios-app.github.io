@@ -57,12 +57,13 @@ export default function OpenMeteo({ loc, setLoc }: PanelProps) {
   const map = useRef<L.Map | null>(null);
   const [point, setPoint] = useState<typeof loc | null>(null);
   const [refresh, setRefresh] = useState(0);
+  const [fine, setFine] = useState(false);
   const heat = useLoad<Heat.Result | null>();
   useEffect(() => {
     // Korte vertraging zodat snel doorklikken geen quota kost.
-    const timer = setTimeout(() => heat.run(async () => (heatVar ? Heat.load(map.current!, mode, heatVar, range[1]) : null)), 500);
+    const timer = setTimeout(() => heat.run(async () => (heatVar ? Heat.load(map.current!, mode, heatVar, range[1], fine ? 16 : 10) : null)), 500);
     return () => clearTimeout(timer);
-  }, [i, heatVar, range[1], refresh]);
+  }, [i, heatVar, range[1], refresh, fine]);
   // Alleen tonen als het resultaat bij de huidige keuze hoort.
   const heatData = heat.data && heat.data.key === `${mode.name}|${heatVar}` ? heat.data : null;
   const pick = (l: typeof loc) => { setLoc(l); setPoint(l); };
@@ -116,9 +117,11 @@ export default function OpenMeteo({ loc, setLoc }: PanelProps) {
         <button className="go" onClick={load} disabled={busy || (!!mode.group && !picked.length)}>Ophalen</button>
       </div>
       <div className="row">
-        {heatVar ? <button onClick={() => setRefresh(refresh + 1)}>Kaartkleuren vernieuwen voor dit gebied</button>
+        {heatVar ? <button onClick={() => setRefresh(refresh + 1)}>Kaartkleuren laden voor dit gebied</button>
           : mode.group && <span className="muted">Vink precies één variabele aan om die als kleuren op de kaart te zien.</span>}
+        {heatVar && <label><input type="checkbox" checked={fine} onChange={() => setFine(!fine)} />Fijne kaart (ongeveer 3× zoveel aanvragen)</label>}
         {heatVar && <span className="muted">Klik op de kaart voor de historie op dat punt.</span>}
+        {heatData && <span className="muted">{heatData.fetched} punten opgehaald, {heatData.cached} uit de browser (15 min bewaard).</span>}
       </div>
       {heatData && sc && (
         <>

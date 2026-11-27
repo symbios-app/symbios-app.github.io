@@ -12,7 +12,7 @@ in `001-budgetbewaking.md`.
 ## Gevolgen
 - De pagina is openbaar. Ze gebruikt geen sleutels en geen database.
 - Aanvragen komen vanaf het apparaat van de bezoeker, zonder budgetbewaking; alleen een cache zolang
-  de pagina open is.
+  de pagina open is. Weerkaartpunten worden 15 minuten (hoogte 30 dagen) in de browser bewaard.
 - Open-Meteo: alleen niet-commercieel gebruik. SoilGrids: fair use van 5 aanvragen per minuut.
 - Verwijderen zodra de echte app deze bronnen via de Worker toont (uiterlijk na fase 3):
   `apitest.html`, `src/apitest/`, de ingang in `vite.config.js` en de dependency `leaflet`.
