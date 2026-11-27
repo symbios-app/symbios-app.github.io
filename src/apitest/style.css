@@ -1,0 +1,26 @@
+body { font: 14px system-ui, sans-serif; margin: 0; background: #fff; color: #1c1c1c; }
+main { max-width: 1000px; margin: 0 auto; padding: 16px; }
+nav { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 2px solid #2d5a3d; margin: 12px 0; }
+button { padding: 5px 10px; border: 1px solid #bbb; border-radius: 4px; background: #f4f4f4; cursor: pointer; }
+button.on, button.go { background: #2d5a3d; border-color: #2d5a3d; color: #fff; }
+button:disabled { opacity: 0.5; cursor: default; }
+input[type='number'] { width: 90px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.muted { color: #6b6b6b; }
+.error { color: #b00020; white-space: pre-wrap; }
+.map { height: 420px; margin: 8px 0; border: 1px solid #ccc; }
+.box { border: 1px solid #ccc; border-radius: 6px; padding: 0 12px 12px; margin: 12px 0; }
+.scroll { overflow-x: auto; }
+.tall { max-height: 360px; overflow: auto; }
+table { border-collapse: collapse; margin: 6px 0; }
+th, td { border: 1px solid #ddd; padding: 3px 8px; text-align: left; }
+pre { max-height: 360px; overflow: auto; background: #f6f6f6; padding: 8px; white-space: pre-wrap; word-break: break-all; }
+figure { margin: 16px 0; }
+svg { width: 100%; height: auto; }
+svg text { font-size: 11px; fill: #666; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; max-height: 80px; overflow: auto; }
+.legend i { display: inline-block; width: 10px; height: 10px; margin-right: 4px; }
+.legendimg { max-height: 220px; }
+.bar { display: flex; align-items: center; gap: 6px; }
+.bar span { width: 90px; }
+.bar i { height: 12px; background: #2a78d6; }
