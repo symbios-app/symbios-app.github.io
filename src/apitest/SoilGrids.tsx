@@ -1,6 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
-import { HeatLegend, MapView, Raw, Status, Table, getJson, heatColor, useLoad, type Loc, type PanelProps } from './shared';
+import { HeatLegend, MapView, Raw, Status, Table, getJson, useLoad, type Loc, type PanelProps } from './shared';
+import { PALETTES, hex, type Palette, type Scale } from './palette';
+import { viewValues } from './soilSample';
+import ScaleControls, { useSettings } from './ScaleControls';
+import { autoRange, buildScale } from './scale';
 
 const API = 'https://rest.isric.org/soilgrids/v2.0';
 // naam, d_factor (kaartwaarde ÷ factor = eenheid), eenheid, kleurbereik in die eenheid
@@ -20,16 +24,24 @@ const PROPS: Record<string, [string, number, string, number, number]> = {
   wv0033: ['Vochtgehalte bij 33 kPa', 10, 'vol%', 5, 45],
   wv1500: ['Vochtgehalte bij 1500 kPa', 10, 'vol%', 2, 25],
 };
+const COLORS: Record<string, Palette> = {
+  phh2o: PALETTES.ph, cec: PALETTES.neutral, soc: PALETTES.organic, nitrogen: PALETTES.organic, ocd: PALETTES.organic,
+  ocs: PALETTES.organic, clay: PALETTES.clay, silt: PALETTES.clay, sand: PALETTES.sand, cfvo: PALETTES.density,
+  bdod: PALETTES.density, wv0010: PALETTES.soilWater, wv0033: PALETTES.soilWater, wv1500: PALETTES.soilWater,
+};
 const DEPTHS = ['0-5cm', '5-15cm', '15-30cm', '30-60cm', '60-100cm', '100-200cm'];
 const VALUES = ['mean', 'Q0.05', 'Q0.5', 'Q0.95', 'uncertainty'];
 
-/** Eigen kleurschaal (rood → blauw) die de ISRIC-kaartserver op het raster toepast. */
-function sld(layer: string, min: number, max: number) {
-  const steps = 12;
-  const entry = (c: string, q: number) => `<ColorMapEntry color="${c}" quantity="${Math.round(q)}"/>`;
-  const entries = [entry(heatColor(0), -30000)];
-  for (let i = 0; i < steps; i++) entries.push(entry(heatColor(i / (steps - 1)), min + ((max - min) * i) / steps));
-  entries.push(entry(heatColor(1), max), entry(heatColor(1), 30000));
+/** Eigen kleurschaal die de ISRIC-kaartserver op het raster toepast (factor: eenheid → kaartwaarde). */
+function sld(layer: string, sc: Scale, factor: number) {
+  const steps = 16;
+  const entry = (value: number, q: number) => `<ColorMapEntry color="${hex(sc.color(value))}" quantity="${Math.round(q)}"/>`;
+  const entries = [entry(sc.lo, -30000)];
+  for (let i = 0; i < steps; i++) {
+    const from = sc.lo + ((sc.hi - sc.lo) * i) / steps;
+    entries.push(entry(from + (sc.hi - sc.lo) / steps / 2, from * factor));
+  }
+  entries.push(entry(sc.hi, sc.hi * factor), entry(sc.hi, 30000));
   return `<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld"><NamedLayer><Name>${layer}</Name><UserStyle><FeatureTypeStyle><Rule><RasterSymbolizer><ColorMap>${entries.join('')}</ColorMap></RasterSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>`;
 }
 
@@ -44,13 +56,17 @@ const query = (loc: Loc, props: string[], depths: string[], values: string[]) =>
 export default function SoilGrids({ loc, setLoc }: PanelProps) {
   const [layer, setLayer] = useState('phh2o');
   const [depth, setDepth] = useState('0-5cm');
-  const [opacity, setOpacity] = useState(0.65);
-  const [range, setRange] = useState<[number, number]>([PROPS.phh2o[3], PROPS.phh2o[4]]);
   const [point, setPoint] = useState<Loc | null>(null);
   const one = useLoad<{ url: string; json: any }>();
   const all = useLoad<{ url: string; json: any }>();
   const cls = useLoad<{ url: string; json: any }>();
   const [name, factor, unit] = PROPS[layer];
+  const [, , , low, high] = PROPS[layer];
+  const [settings, save] = useSettings(`bodem:${layer}`);
+  const sc = buildScale(settings, COLORS[layer], low, high);
+  const opacity = settings.opacity ?? 0.65;
+  const map = useRef<L.Map | null>(null);
+  const sample = useLoad<null>();
   const mapLayer = `${layer}_${layer === 'ocs' ? '0-30cm' : depth}_mean`;
 
   // Aangeklikt punt: alle diepten van de gekozen eigenschap.
@@ -60,9 +76,14 @@ export default function SoilGrids({ loc, setLoc }: PanelProps) {
     one.run(async () => ({ url, json: await getJson(url) }));
   }, [point, layer]);
 
-  function choose(next: string) {
-    setLayer(next);
-    setRange([PROPS[next][3], PROPS[next][4]]);
+  function auto() {
+    sample.run(async () => {
+      const mapName = `${layer}_${layer === 'ocs' ? '0-30cm' : depth}_mean`;
+      const { min, max } = await viewValues(map.current!, layer, mapName, 0, high * 2.5, factor);
+      const palette = (settings.palette && PALETTES[settings.palette]) || COLORS[layer];
+      save({ ...settings, mode: 'spread', ...autoRange(palette, min, max, settings.minSpan) });
+      return null;
+    });
   }
   function loadAll() {
     const url = query(loc, Object.keys(PROPS), [...DEPTHS, '0-30cm'], VALUES);
@@ -76,27 +97,26 @@ export default function SoilGrids({ loc, setLoc }: PanelProps) {
   return (
     <section>
       <div className="row">
-        <label>Op de kaart <select value={layer} onChange={(e) => choose(e.target.value)}>
+        <label>Op de kaart <select value={layer} onChange={(e) => setLayer(e.target.value)}>
           {Object.entries(PROPS).map(([k, v]) => <option key={k} value={k}>{v[0]}</option>)}
         </select></label>
         <label>Diepte <select value={depth} onChange={(e) => setDepth(e.target.value)} disabled={layer === 'ocs'}>
           {DEPTHS.map((d) => <option key={d}>{d}</option>)}
         </select></label>
-        <label>Rood bij <input type="number" step="any" value={range[0]} onChange={(e) => setRange([+e.target.value, range[1]])} /></label>
-        <label>Blauw bij <input type="number" step="any" value={range[1]} onChange={(e) => setRange([range[0], +e.target.value])} /></label>
-        <label>Dekking <input type="range" min="0" max="1" step="0.05" value={opacity} onChange={(e) => setOpacity(+e.target.value)} /></label>
       </div>
       <div className="row">
         <button className="go" onClick={loadAll} disabled={all.busy}>Alle bodemeigenschappen</button>
         <button className="go" onClick={classify} disabled={cls.busy}>Bodemclassificatie (WRB)</button>
         <span className="muted">Klik op de kaart voor het dieptprofiel. Fair use: max. 5 aanvragen per minuut.</span>
       </div>
-      <HeatLegend label={`${name}, ${layer === 'ocs' ? '0-30cm' : depth}`} low={`${range[0]} ${unit}`} high={`${range[1]} ${unit}`} />
-      <MapView loc={loc} setLoc={(l) => { setLoc(l); setPoint(l); }} deps={[mapLayer, opacity, range[0], range[1]]} layers={(g) => {
-        if (!(range[1] > range[0])) return;
+      <ScaleControls settings={settings} save={save} onAuto={auto} opacity={0.65} />
+      <Status busy={sample.busy} error={sample.error} />
+      <HeatLegend label={`${name}, ${layer === 'ocs' ? '0-30cm' : depth}`} unit={unit} sc={sc} measured={false} />
+      <MapView loc={loc} setLoc={(l) => { setLoc(l); setPoint(l); }} mapRef={map} deps={[mapLayer, JSON.stringify(settings)]} layers={(g) => {
+        if (!(sc.hi > sc.lo)) return;
         L.tileLayer.wms(`https://maps.isric.org/mapserv?map=/map/${layer}.map`, {
           layers: mapLayer, format: 'image/png', transparent: true, version: '1.1.1', opacity,
-          SLD_BODY: sld(mapLayer, range[0] * factor, range[1] * factor),
+          SLD_BODY: sld(mapLayer, sc, factor),
         } as L.WMSOptions).addTo(g);
       }} />
 

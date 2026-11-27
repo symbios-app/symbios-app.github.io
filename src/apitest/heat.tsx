@@ -1,6 +1,7 @@
 // Kleurvlakken voor Open-Meteo: een raster van punten over het zichtbare kaartbeeld, in één request.
 import L from 'leaflet';
-import { getJson, heatColor, scale } from './shared';
+import { getJson } from './shared';
+import type { Scale } from './palette';
 import type { Mode } from './OpenMeteo';
 
 // 16 × 16 = 256 locaties; Open-Meteo telt elke locatie als een call (max. 600 per minuut).
@@ -8,7 +9,7 @@ const N = 16;
 const PIXELS = 512; // beeldpunten van het vloeiende kleurbeeld
 
 export type Result = {
-  key: string; label: string; unit: string; min: number; max: number;
+  key: string; variable: string; label: string; unit: string; min: number; max: number;
   cells: { bounds: [[number, number], [number, number]]; value: number }[];
   grid: (number | null)[]; // N × N, rij 0 = zuid
   bounds: [[number, number], [number, number]];
@@ -81,7 +82,7 @@ export async function load(map: L.Map, mode: Mode, variable: string, date: strin
   const all = cells.map((c) => c.value);
   const unit = kind === 'elevation' ? 'm' : results[0][`${kind}_units`]?.[variable] ?? '';
   return {
-    key: `${mode.name}|${variable}`, label: `${variable} (${moment})`, unit,
+    key: `${mode.name}|${variable}`, variable, label: `${variable} (${moment})`, unit,
     min: Math.min(...all), max: Math.max(...all), cells,
     grid: values.map((v) => (typeof v === 'number' ? v : null)),
     bounds: [[view.getSouth(), view.getWest()], [view.getNorth(), view.getEast()]],
@@ -89,15 +90,11 @@ export async function load(map: L.Map, mode: Mode, variable: string, date: strin
 }
 
 /** Vloeiend kleurbeeld: tussen de meetpunten wordt lineair geïnterpoleerd (geen extra metingen). */
-function image(r: Result) {
+function image(r: Result, sc: Scale) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = PIXELS;
   const ctx = canvas.getContext('2d')!;
   const img = ctx.createImageData(PIXELS, PIXELS);
-  const colors = Array.from({ length: 256 }, (_, i) => {
-    const hex = parseInt(heatColor(i / 255).slice(1), 16);
-    return [hex >> 16, (hex >> 8) & 255, hex & 255];
-  });
   const clamp = (v: number) => Math.max(0, Math.min(N - 1, v));
   for (let py = 0; py < PIXELS; py++) {
     const y = clamp((1 - (py + 0.5) / PIXELS) * N - 0.5);
@@ -113,16 +110,15 @@ function image(r: Result) {
           if (v != null) { sum += v * w; weight += w; }
         }
       }
-      const t = Math.max(0, Math.min(1, scale(sum / weight, r.min, r.max)));
-      img.data.set([...colors[Math.round(t * 255)], 255], (py * PIXELS + px) * 4);
+      img.data.set(sc.color(sum / weight), (py * PIXELS + px) * 4);
     }
   }
   ctx.putImageData(img, 0, 0);
   return canvas.toDataURL();
 }
 
-export function draw(group: L.LayerGroup, r: Result) {
-  L.imageOverlay(image(r), r.bounds, { opacity: 0.55 }).addTo(group);
+export function draw(group: L.LayerGroup, r: Result, sc: Scale, opacity: number) {
+  L.imageOverlay(image(r, sc), r.bounds, { opacity }).addTo(group);
   // Onzichtbare vakken voor de waarde bij aanwijzen.
   r.cells.forEach((c) => L.rectangle(c.bounds, { stroke: false, fillOpacity: 0 })
     .bindTooltip(`${c.value} ${r.unit}`, { sticky: true }).addTo(group));

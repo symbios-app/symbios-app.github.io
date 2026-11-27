@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import type L from 'leaflet';
 import History from './History';
 import * as Heat from './heat';
+import { PALETTES, paletteFor } from './palette';
+import ScaleControls, { useSettings } from './ScaleControls';
+import { autoRange, buildScale } from './scale';
 import { Chart, HeatLegend, MapView, Raw, Status, Table, getJson, useLoad, type PanelProps } from './shared';
 
 type Group = 'current' | 'hourly' | 'daily';
@@ -63,6 +66,9 @@ export default function OpenMeteo({ loc, setLoc }: PanelProps) {
   // Alleen tonen als het resultaat bij de huidige keuze hoort.
   const heatData = heat.data && heat.data.key === `${mode.name}|${heatVar}` ? heat.data : null;
   const pick = (l: typeof loc) => { setLoc(l); setPoint(l); };
+  const [settings, save] = useSettings(`weer:${mode.name}:${heatVar}`);
+  const palette = (settings.palette && PALETTES[settings.palette]) || paletteFor(heatVar);
+  const sc = heatData && buildScale(settings, paletteFor(heatVar), heatData.min, heatData.max);
 
   function choose(n: number) {
     setI(n);
@@ -114,8 +120,15 @@ export default function OpenMeteo({ loc, setLoc }: PanelProps) {
           : mode.group && <span className="muted">Vink precies één variabele aan om die als kleuren op de kaart te zien.</span>}
         {heatVar && <span className="muted">Klik op de kaart voor de historie op dat punt.</span>}
       </div>
-      {heatData && <HeatLegend label={heatData.label} low={`${heatData.min} ${heatData.unit}`} high={`${heatData.max} ${heatData.unit}`} />}
-      <MapView loc={loc} setLoc={pick} mapRef={map} deps={[heatData]} layers={(g) => { if (heatData) Heat.draw(g, heatData); }} />
+      {heatData && sc && (
+        <>
+          <ScaleControls settings={settings} save={save} opacity={0.7}
+            onAuto={() => save({ ...settings, mode: 'spread', ...autoRange(palette, heatData.min, heatData.max, settings.minSpan) })} />
+          <HeatLegend label={heatData.label} unit={heatData.unit} sc={sc} />
+        </>
+      )}
+      <MapView loc={loc} setLoc={pick} mapRef={map} deps={[heatData, JSON.stringify(settings)]}
+        layers={(g) => { if (heatData && sc) Heat.draw(g, heatData, sc, settings.opacity ?? 0.7); }} />
       {heatVar && <Status busy={heat.busy} error={heat.error} />}
       {point && heatVar && mode.name !== 'Hoogte' && <History point={point} mode={mode} variable={heatVar} />}
       {point && mode.name === 'Hoogte' && <p className="muted">Hoogte heeft geen historie.</p>}

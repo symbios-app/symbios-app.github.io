@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import L from 'leaflet';
-import { HeatLegend, MapView, heatColor, scale, Raw, Status, Table, getJson, useLoad, type PanelProps } from './shared';
+import { HeatLegend, MapView, Raw, Status, Table, getJson, useLoad, type PanelProps } from './shared';
+import { PALETTES, css } from './palette';
+import ScaleControls, { useSettings } from './ScaleControls';
+import { autoRange, buildScale } from './scale';
 
 const API = 'https://api.pdok.nl/rvo/natura2000/ogc/v1/collections/natura2000';
 const WMS = 'https://service.pdok.nl/rvo/natura2000/wms/v1_0';
@@ -32,8 +35,9 @@ export default function Natura({ loc, setLoc }: PanelProps) {
   };
   const features: any[] = data?.json.features ?? [];
   const areas = features.map((f) => f.properties.shape_area / 1e4);
-  const min = Math.min(...areas), max = Math.max(...areas);
-  const fill = (p: any) => (colorBy === 'type' ? color(p.beschermin) : heatColor(scale(p.shape_area / 1e4, min, max)));
+  const [settings, save] = useSettings('natura:oppervlak');
+  const sc = buildScale(settings, PALETTES.area, Math.min(...areas), Math.max(...areas));
+  const fill = (p: any) => (colorBy === 'type' ? color(p.beschermin) : css(sc.color(p.shape_area / 1e4)));
 
   return (
     <section>
@@ -54,11 +58,15 @@ export default function Natura({ loc, setLoc }: PanelProps) {
         <div className="legend">
           {Object.values(TYPES).map(([label, c]) => <span key={label}><i style={{ background: c }} />{label}</span>)}
         </div>
-      ) : features.length > 0 && <HeatLegend label="Oppervlak deelgebied" low={`${min.toFixed(0)} ha`} high={`${max.toFixed(0)} ha`} />}
-      <MapView loc={loc} setLoc={setLoc} deps={[data, wms, colorBy]} fit={features.length > 0} layers={(g) => {
+      ) : features.length > 0 && <>
+        <ScaleControls settings={settings} save={save} opacity={0.45} onAuto={() => save({ ...settings, mode: 'spread',
+          ...autoRange((settings.palette && PALETTES[settings.palette]) || PALETTES.area, sc.min, sc.max, settings.minSpan) })} />
+        <HeatLegend label="Oppervlak deelgebied" unit="ha" sc={sc} />
+      </>}
+      <MapView loc={loc} setLoc={setLoc} deps={[data, wms, colorBy, JSON.stringify(settings)]} fit={features.length > 0} layers={(g) => {
         if (wms) L.tileLayer.wms(WMS, { layers: 'natura2000', format: 'image/png', transparent: true, opacity: 0.6 }).addTo(g);
         features.forEach((f) => L.geoJSON(f, {
-          style: { color: fill(f.properties), weight: 2, fillOpacity: 0.45 },
+          style: { color: fill(f.properties), weight: 2, fillOpacity: settings.opacity ?? 0.45 },
         }).bindTooltip(`${f.properties.naam_n2k} (${f.properties.beschermin})`, { sticky: true })
           .on('click', () => setPicked(f.properties)).addTo(g));
       }} />

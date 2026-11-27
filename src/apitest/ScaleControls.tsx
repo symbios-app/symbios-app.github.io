@@ -1,0 +1,63 @@
+// Instellingen per kaart, bewaard in de browser.
+import { useState } from 'react';
+import type { PALETTES } from './palette';
+import { DEFAULTS, type Settings } from './scale';
+
+const NAMES: Partial<Record<keyof typeof PALETTES, string>> = {
+  temperature: 'Temperatuur (blauw → rood)', rain: 'Neerslag (doorzichtig → blauw)', water: 'Water (wit → blauw)',
+  humidity: 'Vocht (bruin → blauw)', elevation: 'Hoogte (groen → bruin)', ph: 'pH (rood → blauw)',
+  organic: 'Bodem (licht → donkerbruin)', pm10: 'Luchtkwaliteit (groen → paars)', wind: 'Wind (wit → paars)',
+  neutral: 'Neutraal (wit → paars)', area: 'Groen (licht → donker)',
+};
+
+const memory = new Map<string, Settings>(); // als de browser opslag weigert
+function read(key: string): Settings {
+  try {
+    const stored = localStorage.getItem(`schaal:${key}`);
+    if (stored) return { ...DEFAULTS, ...JSON.parse(stored) };
+  } catch { /* geblokkeerd of beschadigd: gebruik het geheugen */ }
+  return memory.get(key) ?? DEFAULTS;
+}
+
+export function useSettings(key: string) {
+  const [, redraw] = useState(0);
+  const settings = read(key);
+  const save = (next: Settings) => {
+    memory.set(key, next);
+    try { localStorage.setItem(`schaal:${key}`, JSON.stringify(next)); } catch { /* zie boven */ }
+    redraw((n) => n + 1);
+  };
+  return [settings, save] as const;
+}
+
+export default function ScaleControls({ settings, save, onAuto, opacity }: {
+  settings: Settings; save: (s: Settings) => void; onAuto: () => void; opacity: number;
+}) {
+  const set = (change: Partial<Settings>) => save({ ...settings, ...change });
+  const number = (text: string) => (text === '' || !Number.isFinite(+text) ? undefined : +text);
+  // `key` zorgt dat het veld de nieuwe waarde toont na Auto of Standaard.
+  const field = (label: string, name: 'lo' | 'hi' | 'minSpan', change?: Partial<Settings>) => (
+    <label>{label} <input key={`${name}:${settings[name]}`} type="number" step="any" placeholder="auto" defaultValue={settings[name] ?? ''}
+      onBlur={(e) => { const v = number(e.target.value); if (v !== settings[name]) set({ ...change, [name]: v }); }}
+      onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /></label>
+  );
+  return (
+    <div className="row scalecontrols">
+      <button className="go" onClick={onAuto}>Auto</button>
+      <label>Kleuren <select value={settings.palette ?? ''} onChange={(e) => set({ palette: (e.target.value || undefined) as Settings['palette'] })}>
+        <option value="">Passend bij gegeven</option>
+        {Object.entries(NAMES).map(([k, name]) => <option key={k} value={k}>{name}</option>)}
+      </select></label>
+      <label>Manier <select value={settings.mode} onChange={(e) => set({ mode: e.target.value as Settings['mode'] })}>
+        <option value="fixed">Vaste kleur per waarde</option>
+        <option value="spread">Meer contrast (van–tot)</option>
+      </select></label>
+      {field('Van', 'lo', { mode: 'spread' })}
+      {field('Tot', 'hi', { mode: 'spread' })}
+      {field('Minimale breedte', 'minSpan')}
+      <label>Dekking <input type="range" min="0.1" max="1" step="0.05" value={settings.opacity ?? opacity}
+        onChange={(e) => set({ opacity: +e.target.value })} /></label>
+      <button onClick={() => save(DEFAULTS)}>Standaard</button>
+    </div>
+  );
+}

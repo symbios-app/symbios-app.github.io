@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import L from 'leaflet';
-import { Chart, HeatLegend, MapView, heatColor, scale, Raw, Status, Table, getJson, getText, useLoad, type PanelProps, type Series } from './shared';
+import { Chart, HeatLegend, MapView, Raw, Status, Table, getJson, getText, useLoad, type PanelProps, type Series } from './shared';
+import { PALETTES, css } from './palette';
+import ScaleControls, { useSettings } from './ScaleControls';
+import { autoRange, buildScale } from './scale';
 
 const API = 'https://publiek.broservices.nl/gm';
 type Well = { id: string; lat: number; lon: number; ground: number | null; tubes: string; fields: [string, string][] };
@@ -19,10 +22,10 @@ function parseCsv(csv: string) {
 
 type Value = { v: number; note: string };
 const COLOR_BY = {
-  latest: { label: 'Laatste grondwaterstand (m onder maaiveld)', unit: 'm', invert: true },
-  ground: { label: 'Maaiveldhoogte (m NAP)', unit: 'm', invert: false },
-  screen: { label: 'Bovenkant ondiepste filter (m NAP)', unit: 'm', invert: false },
-  tubes: { label: 'Aantal peilbuizen', unit: '', invert: false },
+  latest: { label: 'Laatste grondwaterstand (m onder maaiveld)', unit: 'm', palette: PALETTES.depth },
+  ground: { label: 'Maaiveldhoogte (m NAP)', unit: 'm', palette: PALETTES.elevation },
+  screen: { label: 'Bovenkant ondiepste filter (m NAP)', unit: 'm', palette: PALETTES.elevation },
+  tubes: { label: 'Aantal peilbuizen', unit: '', palette: PALETTES.neutral },
 };
 const distance = (w: Well, l: { lat: number; lon: number }) =>
   Math.hypot((w.lat - l.lat) * 111, (w.lon - l.lon) * 111 * Math.cos((l.lat * Math.PI) / 180));
@@ -90,8 +93,9 @@ export default function Bro({ loc, setLoc }: PanelProps) {
     return raw != null && Number.isFinite(+raw) ? { v: +raw, note: '' } : null;
   };
   const values = wells.flatMap((w) => valueOf(w)?.v ?? []);
-  const min = Math.min(...values), max = Math.max(...values);
   const info = COLOR_BY[colorBy];
+  const [settings, save] = useSettings(`bro:${colorBy}`);
+  const sc = buildScale(settings, info.palette, Math.min(...values), Math.max(...values));
 
   function find() {
     const body = JSON.stringify({ area: { enclosingCircle: { center: { lat: loc.lat, lon: loc.lon }, radius } } });
@@ -117,21 +121,25 @@ export default function Bro({ loc, setLoc }: PanelProps) {
         </select></label>
         <span className="muted">Klik op een put voor de historie. Grijs = geen waarde.</span>
       </div>
-      {values.length > 0 && (info.invert
-        ? <HeatLegend label={info.label} low={`${max} ${info.unit} (diep, weinig water)`} high={`${min} ${info.unit} (ondiep, veel water)`} />
-        : <HeatLegend label={info.label} low={`${min} ${info.unit}`} high={`${max} ${info.unit}`} />)}
+      {values.length > 0 && (
+        <>
+          <ScaleControls settings={settings} save={save} opacity={0.9} onAuto={() => save({ ...settings, mode: 'spread',
+            ...autoRange((settings.palette && PALETTES[settings.palette]) || info.palette, sc.min, sc.max, settings.minSpan) })} />
+          <HeatLegend label={info.label} unit={info.unit} sc={sc}
+            low={colorBy === 'latest' ? '(ondiep, nat)' : ''} high={colorBy === 'latest' ? '(diep, droog)' : ''} />
+        </>
+      )}
       {colorBy === 'latest' && <>
         <Status busy={levels.busy} error={levels.error} />
         <p className="muted">Standen voor de {MAX_LATEST} dichtstbijzijnde putten. De meetdatum verschilt per put (zie tooltip).</p>
       </>}
-      <MapView loc={loc} setLoc={setLoc} deps={[search.data, well.data?.well.id, levels.data, colorBy]} layers={(g) => {
+      <MapView loc={loc} setLoc={setLoc} deps={[search.data, well.data?.well.id, levels.data, colorBy, JSON.stringify(settings)]} layers={(g) => {
         wells.forEach((w) => {
           const value = valueOf(w);
-          const t = value ? scale(value.v, min, max) : 0;
           const active = w.id === well.data?.well.id;
           L.circleMarker([w.lat, w.lon], {
             radius: active ? 11 : 8, bubblingMouseEvents: false, weight: active ? 3 : 1,
-            color: '#222', fillColor: value ? heatColor(info.invert ? 1 - t : t) : '#999', fillOpacity: 0.9,
+            color: '#222', fillColor: value ? css(sc.color(value.v)) : '#999', fillOpacity: settings.opacity ?? 0.9,
           }).bindTooltip(value ? `${w.id}: ${value.v} ${info.unit} ${value.note}` : w.id).on('click', () => open(w)).addTo(g);
         });
       }} />

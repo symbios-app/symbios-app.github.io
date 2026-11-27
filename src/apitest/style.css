@@ -26,6 +26,7 @@ figure svg text { font-size: 11px; fill: #666; }
 .bar span { width: 90px; }
 .bar i { height: 12px; background: #2a78d6; }
 .heatlegend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; }
-.heatlegend i { display: inline-block; width: 220px; height: 14px; border-radius: 3px; }
+.heatlegend i { display: inline-block; width: 220px; height: 14px; border-radius: 3px; border: 1px solid #ccc; background-size: auto, 10px 10px; }
 .leaflet-control-layers { font-size: 13px; }
 .leaflet-interactive:focus { outline: none; }
+.scalecontrols { background: #f6f6f6; padding: 6px 8px; border-radius: 6px; }

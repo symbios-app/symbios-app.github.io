@@ -1,5 +1,6 @@
 import { Component, useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import L from 'leaflet';
+import { css, type Scale } from './palette';
 
 export type Loc = { lat: number; lon: number };
 export type PanelProps = { loc: Loc; setLoc: (l: Loc) => void };
@@ -86,20 +87,18 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: s
   }
 }
 
-// Kleurschaal: rood = weinig, geel = midden, blauw = veel.
-const STOPS = [[215, 48, 39], [253, 174, 97], [255, 230, 120], [116, 173, 209], [49, 54, 149]];
-export function heatColor(t: number) {
-  const x = Math.max(0, Math.min(1, t)) * (STOPS.length - 1);
-  const i = Math.min(Math.floor(x), STOPS.length - 2);
-  return '#' + STOPS[i].map((c, k) => Math.round(c + (STOPS[i + 1][k] - c) * (x - i)).toString(16).padStart(2, '0')).join('');
-}
-export const scale = (v: number, min: number, max: number) => (max > min ? (v - min) / (max - min) : 0.5);
-
-export function HeatLegend({ label, low, high }: { label: string; low: string; high: string }) {
-  const gradient = `linear-gradient(90deg, ${[0, 0.25, 0.5, 0.75, 1].map(heatColor).join(',')})`;
+export function HeatLegend({ label, unit, sc, measured = true, low, high }: {
+  label: string; unit: string; sc: Scale; measured?: boolean; low?: string; high?: string;
+}) {
+  const num = (v: number) => +v.toFixed(2);
+  const gradient = `linear-gradient(90deg, ${Array.from({ length: 21 }, (_, i) => css(sc.color(sc.lo + ((sc.hi - sc.lo) * i) / 20))).join(',')})`;
   return (
     <div className="heatlegend">
-      <b>{label}</b><span>{low}</span><i style={{ background: gradient }} /><span>{high}</span>
+      <b>{label}</b>
+      <span>{num(sc.lo)} {unit} {low}</span>
+      <i style={{ backgroundImage: `${gradient}, repeating-conic-gradient(#bbb 0 25%, #fff 0 50%)` }} />
+      <span>{num(sc.hi)} {unit} {high}</span>
+      {measured && <span className="muted">gemeten: {num(sc.min)} tot {num(sc.max)} {unit}</span>}
     </div>
   );
 }
