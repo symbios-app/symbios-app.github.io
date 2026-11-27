@@ -8,6 +8,7 @@ import OpenMeteo from './OpenMeteo';
 import SoilGrids from './SoilGrids';
 import Natura from './Natura';
 import Bro from './Bro';
+import Combine from './Combine';
 import { ErrorBoundary, type Loc } from './shared';
 
 const TABS = [
@@ -15,6 +16,7 @@ const TABS = [
   ['SoilGrids', SoilGrids],
   ['Natura 2000', Natura],
   ['BRO grondwater', Bro],
+  ['Combineren', Combine],
 ] as const;
 
 function App() {

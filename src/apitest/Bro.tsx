@@ -5,7 +5,7 @@ import { PALETTES, css } from './palette';
 import ScaleControls, { useSettings } from './ScaleControls';
 import { autoRange, buildScale } from './scale';
 
-const API = 'https://publiek.broservices.nl/gm';
+export const API = 'https://publiek.broservices.nl/gm';
 type Well = { id: string; lat: number; lon: number; ground: number | null; tubes: string; fields: [string, string][] };
 
 /** Waardekolommen uit de BRO-CSV ("… Waarde [m]", t.o.v. NAP), gesorteerd op tijd. */
@@ -31,13 +31,24 @@ const distance = (w: Well, l: { lat: number; lon: number }) =>
   Math.hypot((w.lat - l.lat) * 111, (w.lon - l.lon) * 111 * Math.cos((l.lat * Math.PI) / 180));
 const MAX_LATEST = 25;
 
+/** De BRO-server weigert snelle reeksen aanvragen (429): even wachten en opnieuw proberen. */
+async function patient<T>(request: () => Promise<T>): Promise<T> {
+  for (const wait of [1500, 4000]) {
+    try { return await request(); } catch (e) {
+      if (!(e as Error).message.startsWith('HTTP 429')) throw e;
+      await new Promise((done) => setTimeout(done, wait));
+    }
+  }
+  return request();
+}
+
 /** Laatste meting van de eerste standreeks van een put, omgerekend naar m onder maaiveld. */
-async function latestLevel(w: Well): Promise<Value | null> {
+export async function latestLevel(w: Well): Promise<Value | null> {
   if (w.ground == null) return null;
-  const relations = await getJson(`${API}/v1/gmw-relations/${w.id}`);
+  const relations = await patient(() => getJson(`${API}/v1/gmw-relations/${w.id}`));
   const gld = relations.monitoringTubeReferences?.flatMap((t: any) => t.gldReferences)[0];
   if (!gld) return null;
-  const last = parseCsv(await getText(`${API}/gld/v1/seriesAsCsv/${gld.broId}`))
+  const last = parseCsv(await patient(() => getText(`${API}/gld/v1/seriesAsCsv/${gld.broId}`)))
     .map((s) => s.points[s.points.length - 1]).sort((a, b) => b[0] - a[0])[0];
   return last ? { v: +(w.ground - last[1]).toFixed(2), note: new Date(last[0]).toLocaleDateString('nl-NL') } : null;
 }
@@ -49,7 +60,7 @@ const leaves = (el: Element): [string, string][] =>
     .filter((e) => !e.children.length && e.textContent!.trim())
     .map((e) => [e.localName, e.textContent!.trim()]);
 
-function parseWells(text: string): Well[] {
+export function parseWells(text: string): Well[] {
   return [...xml(text).getElementsByTagNameNS('*', 'GMW_C')].map((el) => {
     const first = (name: string) => el.getElementsByTagNameNS('*', name)[0];
     const pos = first('standardizedLocation')?.getElementsByTagNameNS('*', 'pos')[0]?.textContent!.trim().split(/\s+/);

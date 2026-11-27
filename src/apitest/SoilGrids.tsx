@@ -8,7 +8,7 @@ import { autoRange, buildScale } from './scale';
 
 const API = 'https://rest.isric.org/soilgrids/v2.0';
 // naam, d_factor (kaartwaarde ÷ factor = eenheid), eenheid, kleurbereik in die eenheid
-const PROPS: Record<string, [string, number, string, number, number]> = {
+export const PROPS: Record<string, [string, number, string, number, number]> = {
   phh2o: ['pH (water)', 10, 'pH', 4, 7.5],
   cec: ['Kationenuitwisselcapaciteit (CEC)', 10, 'cmol/kg', 5, 40],
   soc: ['Organische koolstof', 10, 'g/kg', 5, 100],
@@ -24,16 +24,16 @@ const PROPS: Record<string, [string, number, string, number, number]> = {
   wv0033: ['Vochtgehalte bij 33 kPa', 10, 'vol%', 5, 45],
   wv1500: ['Vochtgehalte bij 1500 kPa', 10, 'vol%', 2, 25],
 };
-const COLORS: Record<string, Palette> = {
+export const COLORS: Record<string, Palette> = {
   phh2o: PALETTES.ph, cec: PALETTES.neutral, soc: PALETTES.organic, nitrogen: PALETTES.organic, ocd: PALETTES.organic,
   ocs: PALETTES.organic, clay: PALETTES.clay, silt: PALETTES.clay, sand: PALETTES.sand, cfvo: PALETTES.density,
   bdod: PALETTES.density, wv0010: PALETTES.soilWater, wv0033: PALETTES.soilWater, wv1500: PALETTES.soilWater,
 };
-const DEPTHS = ['0-5cm', '5-15cm', '15-30cm', '30-60cm', '60-100cm', '100-200cm'];
+export const DEPTHS = ['0-5cm', '5-15cm', '15-30cm', '30-60cm', '60-100cm', '100-200cm'];
 const VALUES = ['mean', 'Q0.05', 'Q0.5', 'Q0.95', 'uncertainty'];
 
 /** Eigen kleurschaal die de ISRIC-kaartserver op het raster toepast (factor: eenheid → kaartwaarde). */
-function sld(layer: string, sc: Scale, factor: number) {
+export function sld(layer: string, sc: Scale, factor: number) {
   const steps = 16;
   const entry = (value: number, q: number) => `<ColorMapEntry color="${hex(sc.color(value))}" quantity="${Math.round(q)}"/>`;
   const entries = [entry(sc.lo, -30000)];
@@ -79,7 +79,7 @@ export default function SoilGrids({ loc, setLoc }: PanelProps) {
   function auto() {
     sample.run(async () => {
       const mapName = `${layer}_${layer === 'ocs' ? '0-30cm' : depth}_mean`;
-      const { min, max } = await viewValues(map.current!, layer, mapName, 0, high * 2.5, factor);
+      const { min, max } = await viewValues(map.current!, layer, mapName, high * 2.5, factor);
       const palette = (settings.palette && PALETTES[settings.palette]) || COLORS[layer];
       save({ ...settings, mode: 'spread', ...autoRange(palette, min, max, settings.minSpan) });
       return null;

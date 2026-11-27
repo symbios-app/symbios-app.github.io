@@ -11,7 +11,7 @@ const NAMES: Partial<Record<keyof typeof PALETTES, string>> = {
 };
 
 const memory = new Map<string, Settings>(); // als de browser opslag weigert
-function read(key: string): Settings {
+export function readSettings(key: string): Settings {
   try {
     const stored = localStorage.getItem(`schaal:${key}`);
     if (stored) return { ...DEFAULTS, ...JSON.parse(stored) };
@@ -19,12 +19,16 @@ function read(key: string): Settings {
   return memory.get(key) ?? DEFAULTS;
 }
 
+export function writeSettings(key: string, next: Settings) {
+  memory.set(key, next);
+  try { localStorage.setItem(`schaal:${key}`, JSON.stringify(next)); } catch { /* zie boven */ }
+}
+
 export function useSettings(key: string) {
   const [, redraw] = useState(0);
-  const settings = read(key);
+  const settings = readSettings(key);
   const save = (next: Settings) => {
-    memory.set(key, next);
-    try { localStorage.setItem(`schaal:${key}`, JSON.stringify(next)); } catch { /* zie boven */ }
+    writeSettings(key, next);
     redraw((n) => n + 1);
   };
   return [settings, save] as const;

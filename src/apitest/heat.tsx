@@ -92,7 +92,7 @@ export async function load(map: L.Map, mode: Mode, variable: string, date: strin
 }
 
 /** Vloeiend kleurbeeld: tussen de meetpunten wordt lineair geïnterpoleerd (geen extra metingen). */
-function image(r: Result, sc: Scale) {
+export function image(r: Result, sc: Scale) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = PIXELS;
   const ctx = canvas.getContext('2d')!;
