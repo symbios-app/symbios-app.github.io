@@ -78,6 +78,9 @@ docs/                SPEC.md, beslissingen (docs/decisions/*.md)
 
 - Werk in de fasen hieronder, één fase tegelijk. Begin een fase in **plan mode**: lees de relevante
   delen van `docs/SPEC.md`, stel open vragen, en laat het plan goedkeuren.
+- Bij het starten of hervatten van een sessie doet een hook (`.claude/settings.json`) automatisch
+  `git pull --ff-only`. Meldt die dat de pull is overgeslagen, los dat eerst op (git status) voordat
+  je verder werkt, want er kunnen wijzigingen van een andere sessie op GitHub staan.
 - Kleine commits met duidelijke Nederlandse berichten. Voor elke push: `npm run build` en
   `npm test` moeten slagen. Push naar `main` alleen als de gebruiker daarom vraagt of de fase af is
   en getest – elke push gaat direct live.
