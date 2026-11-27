@@ -33,3 +33,12 @@ figure svg text { font-size: 11px; fill: #666; }
 .layer { padding-bottom: 6px; }
 .layer .row { margin: 6px 0; }
 .readout { min-height: 1.4em; margin: 4px 0; font-weight: 600; }
+.search { position: relative; max-width: 460px; }
+.search input { width: 100%; box-sizing: border-box; padding: 6px 8px; }
+.search ul { position: absolute; z-index: 1200; left: 0; right: 0; margin: 2px 0; padding: 4px; list-style: none; background: #fff; border: 1px solid #bbb; border-radius: 4px; max-height: 340px; overflow: auto; }
+.search li button { width: 100%; text-align: left; border: 0; background: none; }
+.search li button:hover { background: #eef3ee; }
+.overlayinfo { margin: 6px 0; }
+.overlayinfo img { max-width: 100%; }
+.overlayinfo .tall { max-height: 200px; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 4px; }

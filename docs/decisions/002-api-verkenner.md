@@ -1,18 +1,46 @@
 # 002 – API-verkenner online (tijdelijk)
 
 ## Context
-Om te zien wat Open-Meteo, SoilGrids, PDOK Natura 2000 en BRO kunnen leveren is er een testpagina op
-`/apitest`. De Worker met `guarded()` is nog niet aangesloten.
+Om te zien wat de bronnen zonder API-sleutel kunnen leveren is er een testpagina op `/apitest`. De Worker
+met `guarded()` is nog niet aangesloten.
 
 ## Besluit
 De pagina gaat mee in de productiebuild (tweede ingang in `vite.config.js`) en roept de API's
 rechtstreeks vanuit de browser aan. Dit is op verzoek van de gebruiker een uitzondering op de regel
 in `001-budgetbewaking.md`.
 
+## Bronnen
+| Bron | Gebruik | Limiet / rem in de pagina | Bewaard in de browser |
+|---|---|---|---|
+| Open-Meteo | weer, bodem, lucht, historie, kleurkaarten | 600/min, 10.000/dag; alleen niet-commercieel | kaartpunten 15 min (hoogte 30 dagen) |
+| ISRIC SoilGrids | bodemeigenschappen, WMS | fair use 5/min (REST) | zolang de pagina open is |
+| PDOK Natura 2000 | gebiedsgrenzen | geen gepubliceerd | idem |
+| BRO (publiek.broservices.nl) | putkenmerken, meetreeksen | weigert snelle reeksen; opnieuw proberen | idem |
+| BRO-peilbuizen (PDOK OGC) | putten als kaartpunten | 15/min | 24 uur |
+| Luchtmeetnet | PM2.5, PM10, NO₂ per station | officieel 100 per 5 min; 10/min | 15 min |
+| GBIF | waarnemingen rond een punt | geen harde limiet; 30/min | 24 uur |
+| PDOK Locatieserver | zoekbalk | 15/min | 24 uur |
+| AHN (PDOK WMS + WCS) | hoogtekaart en hoogte op klikpunt | 15/min (WCS) | 30 dagen (hoogte) |
+| BRO Bodemkaart (PDOK WMS) | kaartlaag | tegels | browsercache |
+| EFFIS / GWIS (WMS) | brandrisico FWI | tegels | browsercache |
+
+Vaste lijsten in `src/apitest/data/` (maken met `node scripts/apitest-referentie.mjs natura|stations`):
+namen en begrenzing van de Natura 2000-gebieden (de Locatieserver kent geen natuurgebieden) en de
+Luchtmeetnet-stations met coördinaten (dat kost 1 aanvraag per station).
+
+## Niet opgenomen of anders (controle 28-11-2026)
+- **ESA WorldCover (Terrascope):** verbinding wordt verbroken. Overgeslagen.
+- **EEA Natura 2000:** `bio.discomap.eea.europa.eu` onbereikbaar. Overgeslagen. EMODnet is geprobeerd als
+  vervanger, maar dekt alleen zee.
+- Beide zijn getest vanaf één netwerk; later opnieuw proberen.
+- **EFFIS `ecmwf007.fwi`:** wordt geweigerd. Vervangen door `mf010.fwi` (EFFIS) en `ecmwf.fwi` (GWIS).
+
 ## Gevolgen
 - De pagina is openbaar. Ze gebruikt geen sleutels en geen database.
-- Aanvragen komen vanaf het apparaat van de bezoeker, zonder budgetbewaking; alleen een cache zolang
-  de pagina open is. Weerkaartpunten worden 15 minuten (hoogte 30 dagen) in de browser bewaard.
-- Open-Meteo: alleen niet-commercieel gebruik. SoilGrids: fair use van 5 aanvragen per minuut.
+- Aanvragen komen vanaf het apparaat van de bezoeker, zonder budgetbewaking. De remmen en caches gelden
+  per browser, niet voor alle bezoekers samen.
+- `supabase/migrations/20261128000000_apitest_bronnen.sql` legt de quota vast voor de Worker; nog niet
+  uitgevoerd (net als de budgetmigratie).
 - Verwijderen zodra de echte app deze bronnen via de Worker toont (uiterlijk na fase 3):
-  `apitest.html`, `src/apitest/`, de ingang in `vite.config.js` en de dependency `leaflet`.
+  `apitest.html`, `src/apitest/`, `scripts/apitest-referentie.mjs`, de ingang in `vite.config.js` en de
+  dependency `leaflet`.

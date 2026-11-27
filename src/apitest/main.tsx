@@ -1,5 +1,5 @@
-// Alleen voor lokaal testen (npm run dev → /apitest.html). Zit niet in de productiebuild.
-// Roept externe API's rechtstreeks vanuit de browser aan, zonder guarded(): niet deployen.
+// API-verkenner op /apitest. Roept externe API's rechtstreeks vanuit de browser aan, zonder guarded():
+// een tijdelijke uitzondering, zie docs/decisions/002-api-verkenner.md.
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import 'leaflet/dist/leaflet.css';
@@ -9,13 +9,21 @@ import SoilGrids from './SoilGrids';
 import Natura from './Natura';
 import Bro from './Bro';
 import Combine from './Combine';
+import Air from './Air';
+import Wells from './Wells';
+import Gbif from './Gbif';
+import Search from './Search';
 import { ErrorBoundary, type Loc } from './shared';
+import type { Well } from './sources';
 
 const TABS = [
   ['Open-Meteo', OpenMeteo],
   ['SoilGrids', SoilGrids],
   ['Natura 2000', Natura],
   ['BRO grondwater', Bro],
+  ['Peilbuizen', Wells],
+  ['Luchtmeetnet', Air],
+  ['Biodiversiteit', Gbif],
   ['Combineren', Combine],
 ] as const;
 
@@ -23,6 +31,13 @@ function App() {
   const [tab, setTab] = useState(0);
   const [loc, setLoc] = useState<Loc>({ lat: 51.566, lon: 5.265 }); // Kampina
   const Panel = TABS[tab][1];
+  const [well, setWell] = useState<Well | null>(null);
+  const openWell = (w: Well) => {
+    setWell(w);
+    setLoc({ lat: w.lat, lon: w.lon });
+    setTab(TABS.findIndex(([, c]) => c === Bro));
+  };
+  const choose = (i: number) => { setWell(null); setTab(i); };
   const set = (key: keyof Loc, v: string) => {
     if (v !== '' && Number.isFinite(+v)) setLoc({ ...loc, [key]: +v });
   };
@@ -34,12 +49,15 @@ function App() {
         <label>Lengte <input type="number" step="0.001" value={loc.lon} onChange={(e) => set('lon', e.target.value)} /></label>
         <span className="muted">Klik op een kaart om de locatie te kiezen. Die geldt voor alle tabbladen.</span>
       </div>
+      <Search onPick={setLoc} />
       <nav>
         {TABS.map(([name], i) => (
-          <button key={name} className={i === tab ? 'on' : ''} onClick={() => setTab(i)}>{name}</button>
+          <button key={name} className={i === tab ? 'on' : ''} onClick={() => choose(i)}>{name}</button>
         ))}
       </nav>
-      <ErrorBoundary key={tab}><Panel loc={loc} setLoc={setLoc} /></ErrorBoundary>
+      <ErrorBoundary key={tab}>
+        {Panel === Bro ? <Bro loc={loc} setLoc={setLoc} initialWell={well} /> : <Panel loc={loc} setLoc={setLoc} openWell={openWell} />}
+      </ErrorBoundary>
     </main>
   );
 }

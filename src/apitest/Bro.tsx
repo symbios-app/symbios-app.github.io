@@ -4,9 +4,9 @@ import { Chart, HeatLegend, MapView, Raw, Status, Table, getJson, getText, useLo
 import { PALETTES, css } from './palette';
 import ScaleControls, { useSettings } from './ScaleControls';
 import { autoRange, buildScale } from './scale';
+import type { Well } from './sources';
 
 export const API = 'https://publiek.broservices.nl/gm';
-type Well = { id: string; lat: number; lon: number; ground: number | null; tubes: string; fields: [string, string][] };
 
 /** Waardekolommen uit de BRO-CSV ("… Waarde [m]", t.o.v. NAP), gesorteerd op tijd. */
 function parseCsv(csv: string) {
@@ -72,7 +72,7 @@ export function parseWells(text: string): Well[] {
   }).filter((w) => Number.isFinite(w.lat) && Number.isFinite(w.lon));
 }
 
-export default function Bro({ loc, setLoc }: PanelProps) {
+export default function Bro({ loc, setLoc, initialWell }: PanelProps & { initialWell?: Well | null }) {
   const [radius, setRadius] = useState(3);
   const search = useLoad<{ wells: Well[]; raw: string }>();
   const well = useLoad<{ well: Well; relations: any; url: string }>();
@@ -81,6 +81,7 @@ export default function Bro({ loc, setLoc }: PanelProps) {
   const levels = useLoad<Map<string, Value>>();
 
   useEffect(() => { find(); }, []);
+  useEffect(() => { if (initialWell) open(initialWell); }, [initialWell?.id]);
   useEffect(() => {
     if (colorBy !== 'latest' || !wells.length) return;
     const queue = [...wells].sort((a, b) => distance(a, loc) - distance(b, loc)).slice(0, MAX_LATEST);

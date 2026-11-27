@@ -1,9 +1,13 @@
 import { Component, useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import L from 'leaflet';
+import { heightAt } from './ahn';
+import { OVERLAYS, activeOverlays, makeLayer, saveOverlays } from './overlays';
 import { css, type Scale } from './palette';
+import type { Well } from './sources';
 
-export type Loc = { lat: number; lon: number };
-export type PanelProps = { loc: Loc; setLoc: (l: Loc) => void };
+/** `view` wordt alleen door de zoekbalk gezet: de kaart springt dan naar die begrenzing. */
+export type Loc = { lat: number; lon: number; view?: [[number, number], [number, number]] };
+export type PanelProps = { loc: Loc; setLoc: (l: Loc) => void; openWell?: (w: Well) => void };
 
 // Cache per URL zolang de pagina open is, zodat herhaald klikken geen quota kost.
 const cache = new Map<string, Promise<string>>();
@@ -113,6 +117,7 @@ export function MapView({ loc, setLoc, layers, deps = [], fit = false, mapRef }:
   const group = useRef<L.FeatureGroup | null>(null);
   const click = useRef(setLoc);
   click.current = setLoc;
+  const [overlays, setOverlays] = useState<string[]>(activeOverlays);
 
   useEffect(() => {
     const m = L.map(el.current!).setView([loc.lat, loc.lon], 11);
@@ -122,7 +127,27 @@ export function MapView({ loc, setLoc, layers, deps = [], fit = false, mapRef }:
     const satellite = L.tileLayer('https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/{z}/{x}/{y}.jpeg', {
       attribution: 'Luchtfoto: PDOK (alleen Nederland)', maxZoom: 19,
     });
-    L.control.layers({ Kaart: road, Satelliet: satellite }, undefined, { collapsed: false }).addTo(m);
+    m.createPane('wms-onder').style.zIndex = '250'; // boven de achtergrond, onder de datalagen
+    const extra = Object.fromEntries(OVERLAYS.map((o) => [o.name, makeLayer(o)]));
+    const active = new Set(activeOverlays());
+    OVERLAYS.forEach((o) => active.has(o.id) && extra[o.name].addTo(m));
+    L.control.layers({ Kaart: road, Satelliet: satellite }, extra, { collapsed: false }).addTo(m);
+    const toggle = (on: boolean) => (e: L.LayersControlEvent) => {
+      const id = OVERLAYS.find((o) => o.name === e.name)!.id;
+      if (on) active.add(id); else active.delete(id);
+      saveOverlays([...active]);
+      if (!on && id === 'ahn') m.closePopup();
+      setOverlays([...active]);
+    };
+    m.on('overlayadd', toggle(true));
+    m.on('overlayremove', toggle(false));
+    m.on('click', (e) => {
+      if (!active.has('ahn')) return;
+      const popup = L.popup().setLatLng(e.latlng).setContent('Hoogte laden…').openOn(m);
+      heightAt(e.latlng.lat, e.latlng.lng).then(
+        (h) => popup.setContent(h == null ? 'AHN: geen hoogte op dit punt' : `AHN-maaiveld: <b>${h} m NAP</b>`),
+        () => popup.setContent('Hoogte ophalen mislukt'));
+    });
     group.current = L.featureGroup().addTo(m);
     marker.current = L.circleMarker([loc.lat, loc.lon], { radius: 6, color: '#fff', weight: 3, fillColor: '#000', fillOpacity: 1, interactive: false }).addTo(m);
     m.on('click', (e) => click.current({ lat: +e.latlng.lat.toFixed(4), lon: +e.latlng.lng.toFixed(4) }));
@@ -137,6 +162,10 @@ export function MapView({ loc, setLoc, layers, deps = [], fit = false, mapRef }:
   }, [loc.lat, loc.lon]);
 
   useEffect(() => {
+    if (loc.view) map.current!.fitBounds(loc.view, { animate: false, maxZoom: 16 });
+  }, [loc.view]);
+
+  useEffect(() => {
     group.current!.clearLayers();
     layers?.(group.current!);
     marker.current!.bringToFront();
@@ -147,7 +176,17 @@ export function MapView({ loc, setLoc, layers, deps = [], fit = false, mapRef }:
     if (bounds.isValid()) map.current!.fitBounds(bounds);
   }, deps);
 
-  return <div ref={el} className="map" />;
+  return (
+    <>
+      <div ref={el} className="map" />
+      {OVERLAYS.filter((o) => overlays.includes(o.id)).map((o) => (
+        <details className="overlayinfo" key={o.id} open>
+          <summary><b>{o.name}</b> <span className="muted">{o.source} · {o.date}</span></summary>
+          <div className="tall"><img src={o.legend} alt={`Legenda ${o.name}`} /></div>
+        </details>
+      ))}
+    </>
+  );
 }
 
 export type Series = { name: string; points: [number, number | null][] };

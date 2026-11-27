@@ -26,6 +26,21 @@ GitHub Action (elke 15 min) ──► scripts/collect.mjs ──► Supabase
 
 Zonder Supabase-instellingen werkt de site ook: de history wordt dan lokaal in de browser bewaard.
 
+## API-verkenner (`/apitest`, tijdelijk)
+
+Testpagina om de bronnen zonder API-sleutel te bekijken. Zie `docs/decisions/002-api-verkenner.md`.
+
+| Bron | Inhoud |
+|---|---|
+| Open-Meteo | weer, bodem, luchtkwaliteit, historie |
+| ISRIC SoilGrids | bodemeigenschappen (250 m) |
+| PDOK Natura 2000 | gebiedsgrenzen |
+| BRO / PDOK OGC | peilbuizen en grondwaterstanden |
+| Luchtmeetnet | PM2.5, PM10, NO₂ |
+| GBIF | soortwaarnemingen |
+| PDOK Locatieserver | zoeken op plaats |
+| AHN, BRO Bodemkaart, EFFIS/GWIS | kaartlagen: hoogte, bodemtype, brandrisico |
+
 ## Eenmalige setup
 
 1. **Cloudflare:** Workers & Pages → Create → Import a repository → kies deze repo.
