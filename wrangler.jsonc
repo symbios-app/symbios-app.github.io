@@ -1,0 +1,10 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "symbios-app",
+  "compatibility_date": "2026-11-27",
+  // Alleen statische bestanden: de Vite-build in ./dist.
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
