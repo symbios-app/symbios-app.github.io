@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import L from 'leaflet';
-import { MapView, Raw, Status, Table, getJson, useLoad, type PanelProps } from './shared';
+import { HeatLegend, MapView, heatColor, scale, Raw, Status, Table, getJson, useLoad, type PanelProps } from './shared';
 
 const API = 'https://api.pdok.nl/rvo/natura2000/ogc/v1/collections/natura2000';
 const WMS = 'https://service.pdok.nl/rvo/natura2000/wms/v1_0';
@@ -17,6 +17,9 @@ export default function Natura({ loc, setLoc }: PanelProps) {
   const [wms, setWms] = useState(false);
   const { data, error, busy, run } = useLoad<{ url: string; json: any }>();
   const meta = useLoad<unknown>();
+  const [colorBy, setColorBy] = useState<'area' | 'type'>('area');
+  const [picked, setPicked] = useState<any>(null);
+  useEffect(() => { around(radius); }, []);
 
   const fetchItems = (params: Record<string, string>) => {
     const url = `${API}/items?${new URLSearchParams({ f: 'json', limit: '100', ...params })}`;
@@ -28,6 +31,9 @@ export default function Natura({ loc, setLoc }: PanelProps) {
     fetchItems({ bbox: [loc.lon - dLon, loc.lat - dLat, loc.lon + dLon, loc.lat + dLat].map((n) => n.toFixed(5)).join(',') });
   };
   const features: any[] = data?.json.features ?? [];
+  const areas = features.map((f) => f.properties.shape_area / 1e4);
+  const min = Math.min(...areas), max = Math.max(...areas);
+  const fill = (p: any) => (colorBy === 'type' ? color(p.beschermin) : heatColor(scale(p.shape_area / 1e4, min, max)));
 
   return (
     <section>
@@ -41,16 +47,29 @@ export default function Natura({ loc, setLoc }: PanelProps) {
           collectie: await getJson(`${API}?f=json`), filters: await getJson(`${API}/queryables?f=json`),
         }))}>Metadata</button>
       </div>
-      <div className="legend">
-        {Object.values(TYPES).map(([label, c]) => <span key={label}><i style={{ background: c }} />{label}</span>)}
-      </div>
-      <MapView loc={loc} setLoc={setLoc} deps={[data, wms]} fit={features.length > 0} layers={(g) => {
+      <label>Kleur op kaart <select value={colorBy} onChange={(e) => setColorBy(e.target.value as 'area' | 'type')}>
+        <option value="area">Oppervlak</option><option value="type">Type richtlijn</option>
+      </select></label>
+      {colorBy === 'type' ? (
+        <div className="legend">
+          {Object.values(TYPES).map(([label, c]) => <span key={label}><i style={{ background: c }} />{label}</span>)}
+        </div>
+      ) : features.length > 0 && <HeatLegend label="Oppervlak deelgebied" low={`${min.toFixed(0)} ha`} high={`${max.toFixed(0)} ha`} />}
+      <MapView loc={loc} setLoc={setLoc} deps={[data, wms, colorBy]} fit={features.length > 0} layers={(g) => {
         if (wms) L.tileLayer.wms(WMS, { layers: 'natura2000', format: 'image/png', transparent: true, opacity: 0.6 }).addTo(g);
         features.forEach((f) => L.geoJSON(f, {
-          style: { color: color(f.properties.beschermin), weight: 2, fillOpacity: 0.25 },
-        }).bindTooltip(`${f.properties.naam_n2k} (${f.properties.beschermin})`, { sticky: true }).addTo(g));
+          style: { color: fill(f.properties), weight: 2, fillOpacity: 0.45 },
+        }).bindTooltip(`${f.properties.naam_n2k} (${f.properties.beschermin})`, { sticky: true })
+          .on('click', () => setPicked(f.properties)).addTo(g));
       }} />
       <Status busy={busy} error={error} />
+      {picked && (
+        <div className="box">
+          <h3>{picked.naam_n2k}</h3>
+          <Table head={['Veld', 'Waarde']} rows={Object.entries(picked)} />
+          <p className="muted">Deze API heeft geen historie, alleen de huidige begrenzing.</p>
+        </div>
+      )}
       {data && (
         <>
           <p>

@@ -1,9 +1,43 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import L from 'leaflet';
-import { Chart, MapView, Raw, Status, Table, getJson, getText, useLoad, type PanelProps, type Series } from './shared';
+import { Chart, HeatLegend, MapView, heatColor, scale, Raw, Status, Table, getJson, getText, useLoad, type PanelProps, type Series } from './shared';
 
 const API = 'https://publiek.broservices.nl/gm';
 type Well = { id: string; lat: number; lon: number; ground: number | null; tubes: string; fields: [string, string][] };
+
+/** Waardekolommen uit de BRO-CSV ("… Waarde [m]", t.o.v. NAP), gesorteerd op tijd. */
+function parseCsv(csv: string) {
+  const [head, ...lines] = csv.trim().split(/\r?\n/);
+  const rows = lines.map((line) => line.split(','));
+  return head.split(',').flatMap((name, col) => {
+    if (!name.includes('Waarde')) return [];
+    const points = rows.filter((c) => c[col] !== '' && c[col] != null && Number.isFinite(+c[col]))
+      .map((c) => [+c[0], +c[col]] as [number, number]).sort((a, b) => a[0] - b[0]);
+    return points.length ? [{ name: name.replace(' [m]', ''), points }] : [];
+  });
+}
+
+type Value = { v: number; note: string };
+const COLOR_BY = {
+  latest: { label: 'Laatste grondwaterstand (m onder maaiveld)', unit: 'm', invert: true },
+  ground: { label: 'Maaiveldhoogte (m NAP)', unit: 'm', invert: false },
+  screen: { label: 'Bovenkant ondiepste filter (m NAP)', unit: 'm', invert: false },
+  tubes: { label: 'Aantal peilbuizen', unit: '', invert: false },
+};
+const distance = (w: Well, l: { lat: number; lon: number }) =>
+  Math.hypot((w.lat - l.lat) * 111, (w.lon - l.lon) * 111 * Math.cos((l.lat * Math.PI) / 180));
+const MAX_LATEST = 25;
+
+/** Laatste meting van de eerste standreeks van een put, omgerekend naar m onder maaiveld. */
+async function latestLevel(w: Well): Promise<Value | null> {
+  if (w.ground == null) return null;
+  const relations = await getJson(`${API}/v1/gmw-relations/${w.id}`);
+  const gld = relations.monitoringTubeReferences?.flatMap((t: any) => t.gldReferences)[0];
+  if (!gld) return null;
+  const last = parseCsv(await getText(`${API}/gld/v1/seriesAsCsv/${gld.broId}`))
+    .map((s) => s.points[s.points.length - 1]).sort((a, b) => b[0] - a[0])[0];
+  return last ? { v: +(w.ground - last[1]).toFixed(2), note: new Date(last[0]).toLocaleDateString('nl-NL') } : null;
+}
 
 const xml = (text: string) => new DOMParser().parseFromString(text, 'application/xml');
 /** Alle bladelementen als [naam, waarde]; genoeg om elk BRO-XML-object leesbaar te tonen. */
@@ -29,6 +63,35 @@ export default function Bro({ loc, setLoc }: PanelProps) {
   const search = useLoad<{ wells: Well[]; raw: string }>();
   const well = useLoad<{ well: Well; relations: any; url: string }>();
   const wells = search.data?.wells ?? [];
+  const [colorBy, setColorBy] = useState<keyof typeof COLOR_BY>('latest');
+  const levels = useLoad<Map<string, Value>>();
+
+  useEffect(() => { find(); }, []);
+  useEffect(() => {
+    if (colorBy !== 'latest' || !wells.length) return;
+    const queue = [...wells].sort((a, b) => distance(a, loc) - distance(b, loc)).slice(0, MAX_LATEST);
+    levels.run(async () => {
+      const found = new Map<string, Value>();
+      // Vier tegelijk, om de BRO-server niet te overspoelen.
+      await Promise.all([0, 1, 2, 3].map(async () => {
+        for (let w = queue.shift(); w; w = queue.shift()) {
+          const value = await latestLevel(w).catch(() => null);
+          if (value) found.set(w.id, value);
+        }
+      }));
+      return found;
+    });
+  }, [search.data, colorBy]);
+
+  const valueOf = (w: Well): Value | null => {
+    if (colorBy === 'latest') return levels.data?.get(w.id) ?? null;
+    const raw = colorBy === 'ground' ? w.ground : colorBy === 'tubes' ? w.tubes
+      : w.fields.find(([k]) => k === 'shallowestScreenTopPosition')?.[1];
+    return raw != null && Number.isFinite(+raw) ? { v: +raw, note: '' } : null;
+  };
+  const values = wells.flatMap((w) => valueOf(w)?.v ?? []);
+  const min = Math.min(...values), max = Math.max(...values);
+  const info = COLOR_BY[colorBy];
 
   function find() {
     const body = JSON.stringify({ area: { enclosingCircle: { center: { lat: loc.lat, lon: loc.lon }, radius } } });
@@ -49,13 +112,28 @@ export default function Bro({ loc, setLoc }: PanelProps) {
       <div className="row">
         <label>Straal (km) <input type="number" min="0.5" max="20" step="0.5" value={radius} onChange={(e) => setRadius(+e.target.value)} /></label>
         <button className="go" onClick={find} disabled={search.busy}>Zoek peilbuizen (GMW)</button>
-        <span className="muted">Blauw = peilbuis; klik erop op de kaart of kies hem onder de tabel.</span>
+        <label>Kleur op kaart <select value={colorBy} onChange={(e) => setColorBy(e.target.value as keyof typeof COLOR_BY)}>
+          {Object.entries(COLOR_BY).map(([k, c]) => <option key={k} value={k}>{c.label}</option>)}
+        </select></label>
+        <span className="muted">Klik op een put voor de historie. Grijs = geen waarde.</span>
       </div>
-      <MapView loc={loc} setLoc={setLoc} deps={[search.data, well.data?.well.id]} layers={(g) => {
-        wells.forEach((w) => L.circleMarker([w.lat, w.lon], {
-          radius: 6, bubblingMouseEvents: false,
-          color: w.id === well.data?.well.id ? '#e8702a' : '#2a78d6', fillOpacity: 0.7,
-        }).bindTooltip(w.id).on('click', () => open(w)).addTo(g));
+      {values.length > 0 && (info.invert
+        ? <HeatLegend label={info.label} low={`${max} ${info.unit} (diep, weinig water)`} high={`${min} ${info.unit} (ondiep, veel water)`} />
+        : <HeatLegend label={info.label} low={`${min} ${info.unit}`} high={`${max} ${info.unit}`} />)}
+      {colorBy === 'latest' && <>
+        <Status busy={levels.busy} error={levels.error} />
+        <p className="muted">Standen voor de {MAX_LATEST} dichtstbijzijnde putten. De meetdatum verschilt per put (zie tooltip).</p>
+      </>}
+      <MapView loc={loc} setLoc={setLoc} deps={[search.data, well.data?.well.id, levels.data, colorBy]} layers={(g) => {
+        wells.forEach((w) => {
+          const value = valueOf(w);
+          const t = value ? scale(value.v, min, max) : 0;
+          const active = w.id === well.data?.well.id;
+          L.circleMarker([w.lat, w.lon], {
+            radius: active ? 11 : 8, bubblingMouseEvents: false, weight: active ? 3 : 1,
+            color: '#222', fillColor: value ? heatColor(info.invert ? 1 - t : t) : '#999', fillOpacity: 0.9,
+          }).bindTooltip(value ? `${w.id}: ${value.v} ${info.unit} ${value.note}` : w.id).on('click', () => open(w)).addTo(g);
+        });
       }} />
       <Status busy={search.busy} error={search.error} />
       <Status busy={well.busy} error={well.error} />
@@ -90,6 +168,11 @@ function WellDetail({ well, relations, url }: { well: Well; relations: any; url:
     csv: await getText(`${API}/gld/v1/seriesAsCsv/${id}`),
     summary: await getJson(`${API}/gld/v1/objects/${id}/observationsSummary`),
   }));
+  // Historie meteen tonen als de put een standreeks heeft.
+  useEffect(() => {
+    const first = tubes.flatMap((t) => t.gldReferences)[0];
+    if (first) openSeries(first.broId);
+  }, []);
   const openObject = (url: string) => object.run(async () => ({ url, text: await getText(url) }));
 
   return (
@@ -141,17 +224,9 @@ function WellDetail({ well, relations, url }: { well: Well; relations: any; url:
 }
 
 function Levels({ csv, id, ground }: { csv: string; id: string; ground: number | null }) {
-  const [head, ...lines] = csv.trim().split(/\r?\n/);
-  const names = head.split(',');
-  // Waardekolommen heten "… Waarde [m]" (voorlopig, beoordeeld, controle, onbekend), t.o.v. NAP.
-  const series: Series[] = names.flatMap((name, col) => {
-    if (!name.includes('Waarde')) return [];
-    const points = lines.map((line) => line.split(','))
-      .filter((c) => c[col] !== '' && c[col] != null && Number.isFinite(+c[col]))
-      .map((c) => [+c[0], +(ground == null ? +c[col] : ground - +c[col]).toFixed(3)] as [number, number])
-      .sort((a, b) => a[0] - b[0]);
-    return points.length ? [{ name: name.replace(' [m]', ''), points }] : [];
-  });
+  const series: Series[] = parseCsv(csv).map((x) => ({
+    name: x.name, points: x.points.map(([t, v]) => [t, +(ground == null ? v : ground - v).toFixed(3)] as [number, number]),
+  }));
   // Bij lange reeksen uitdunnen zodat de grafiek vlot blijft.
   const total = series.reduce((n, s) => n + s.points.length, 0);
   const thinned = series.map((s) => ({ ...s, points: s.points.filter((_, i) => i % Math.ceil(s.points.length / 3000) === 0) }));

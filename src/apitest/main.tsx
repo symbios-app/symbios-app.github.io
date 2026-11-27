@@ -8,7 +8,7 @@ import OpenMeteo from './OpenMeteo';
 import SoilGrids from './SoilGrids';
 import Natura from './Natura';
 import Bro from './Bro';
-import type { Loc } from './shared';
+import { ErrorBoundary, type Loc } from './shared';
 
 const TABS = [
   ['Open-Meteo', OpenMeteo],
@@ -37,7 +37,7 @@ function App() {
           <button key={name} className={i === tab ? 'on' : ''} onClick={() => setTab(i)}>{name}</button>
         ))}
       </nav>
-      <Panel loc={loc} setLoc={setLoc} />
+      <ErrorBoundary key={tab}><Panel loc={loc} setLoc={setLoc} /></ErrorBoundary>
     </main>
   );
 }

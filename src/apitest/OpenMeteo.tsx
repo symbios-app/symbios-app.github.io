@@ -1,8 +1,11 @@
-import { useState } from 'react';
-import { Chart, MapView, Raw, Status, Table, getJson, useLoad, type PanelProps } from './shared';
+import { useEffect, useRef, useState } from 'react';
+import type L from 'leaflet';
+import History from './History';
+import * as Heat from './heat';
+import { Chart, HeatLegend, MapView, Raw, Status, Table, getJson, useLoad, type PanelProps } from './shared';
 
 type Group = 'current' | 'hourly' | 'daily';
-type Mode = {
+export type Mode = {
   name: string; url: string; group?: Group; vars: string; on?: number; params?: Record<string, string>;
   range?: [string, string];
 };
@@ -41,14 +44,30 @@ export default function OpenMeteo({ loc, setLoc }: PanelProps) {
   const [i, setI] = useState(0);
   const mode = MODES[i];
   const all = mode.vars.split(' ').filter(Boolean);
-  const [picked, setPicked] = useState<string[]>(MODES[0].vars.split(' '));
+  const [picked, setPicked] = useState<string[]>(MODES[0].vars.split(' ').slice(0, 1));
   const [range, setRange] = useState<[string, string]>(['', '']);
   const [query, setQuery] = useState('Oisterwijk');
   const { data, error, busy, run } = useLoad<{ url: string; json: any; mode: Mode }>();
 
+  // Precies één variabele aangevinkt (of Hoogte) → die komt als kleurvlakken op de kaart.
+  const heatVar = mode.name === 'Hoogte' ? 'elevation' : mode.group && picked.length === 1 ? picked[0] : '';
+  const map = useRef<L.Map | null>(null);
+  const [point, setPoint] = useState<typeof loc | null>(null);
+  const [refresh, setRefresh] = useState(0);
+  const heat = useLoad<Heat.Result | null>();
+  useEffect(() => {
+    // Korte vertraging zodat snel doorklikken geen quota kost.
+    const timer = setTimeout(() => heat.run(async () => (heatVar ? Heat.load(map.current!, mode, heatVar, range[1]) : null)), 500);
+    return () => clearTimeout(timer);
+  }, [i, heatVar, range[1], refresh]);
+  // Alleen tonen als het resultaat bij de huidige keuze hoort.
+  const heatData = heat.data && heat.data.key === `${mode.name}|${heatVar}` ? heat.data : null;
+  const pick = (l: typeof loc) => { setLoc(l); setPoint(l); };
+
   function choose(n: number) {
     setI(n);
-    setPicked(MODES[n].vars.split(' ').slice(0, MODES[n].on));
+    setPicked(MODES[n].vars.split(' ').slice(0, 1));
+    setPoint(null);
     setRange(MODES[n].range ?? ['', '']);
   }
 
@@ -90,7 +109,16 @@ export default function OpenMeteo({ loc, setLoc }: PanelProps) {
         {mode.name === 'Plaats zoeken' && <input value={query} onChange={(e) => setQuery(e.target.value)} />}
         <button className="go" onClick={load} disabled={busy || (!!mode.group && !picked.length)}>Ophalen</button>
       </div>
-      <MapView loc={loc} setLoc={setLoc} />
+      <div className="row">
+        {heatVar ? <button onClick={() => setRefresh(refresh + 1)}>Kaartkleuren vernieuwen voor dit gebied</button>
+          : mode.group && <span className="muted">Vink precies één variabele aan om die als kleuren op de kaart te zien.</span>}
+        {heatVar && <span className="muted">Klik op de kaart voor de historie op dat punt.</span>}
+      </div>
+      {heatData && <HeatLegend label={heatData.label} low={`${heatData.min} ${heatData.unit}`} high={`${heatData.max} ${heatData.unit}`} />}
+      <MapView loc={loc} setLoc={pick} mapRef={map} deps={[heatData]} layers={(g) => { if (heatData) Heat.draw(g, heatData); }} />
+      {heatVar && <Status busy={heat.busy} error={heat.error} />}
+      {point && heatVar && mode.name !== 'Hoogte' && <History point={point} mode={mode} variable={heatVar} />}
+      {point && mode.name === 'Hoogte' && <p className="muted">Hoogte heeft geen historie.</p>}
       <Status busy={busy} error={error} />
       {data && <Result {...data} setLoc={setLoc} />}
       <p className="muted">Weerdata: <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0, niet-commercieel, max. 600/min, 5.000/uur, 10.000/dag).</p>

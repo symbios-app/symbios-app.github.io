@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Component, useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import L from 'leaflet';
 
 export type Loc = { lat: number; lon: number };
@@ -77,9 +77,36 @@ export function Table({ head, rows }: { head: string[]; rows: unknown[][] }) {
   );
 }
 
-/** Leaflet-kaart met PDOK-achtergrond. `layers` tekent extra lagen en wordt herbouwd als `deps` wijzigt. */
-export function MapView({ loc, setLoc, layers, deps = [], fit = false }: PanelProps & {
-  layers?: (group: L.LayerGroup) => void; deps?: unknown[]; fit?: boolean;
+/** Voorkomt een wit scherm: een fout in één tabblad blijft binnen dat tabblad. */
+export class ErrorBoundary extends Component<{ children: ReactNode }, { error: string }> {
+  state = { error: '' };
+  static getDerivedStateFromError(e: Error) { return { error: e.message }; }
+  render() {
+    return this.state.error ? <p className="error">Er ging iets mis in dit tabblad: {this.state.error}</p> : this.props.children;
+  }
+}
+
+// Kleurschaal: rood = weinig, geel = midden, blauw = veel.
+const STOPS = [[215, 48, 39], [253, 174, 97], [255, 230, 120], [116, 173, 209], [49, 54, 149]];
+export function heatColor(t: number) {
+  const x = Math.max(0, Math.min(1, t)) * (STOPS.length - 1);
+  const i = Math.min(Math.floor(x), STOPS.length - 2);
+  return '#' + STOPS[i].map((c, k) => Math.round(c + (STOPS[i + 1][k] - c) * (x - i)).toString(16).padStart(2, '0')).join('');
+}
+export const scale = (v: number, min: number, max: number) => (max > min ? (v - min) / (max - min) : 0.5);
+
+export function HeatLegend({ label, low, high }: { label: string; low: string; high: string }) {
+  const gradient = `linear-gradient(90deg, ${[0, 0.25, 0.5, 0.75, 1].map(heatColor).join(',')})`;
+  return (
+    <div className="heatlegend">
+      <b>{label}</b><span>{low}</span><i style={{ background: gradient }} /><span>{high}</span>
+    </div>
+  );
+}
+
+/** Leaflet-kaart met wegenkaart en satellietbeeld. `layers` tekent extra lagen en wordt herbouwd als `deps` wijzigt. */
+export function MapView({ loc, setLoc, layers, deps = [], fit = false, mapRef }: PanelProps & {
+  layers?: (group: L.LayerGroup) => void; deps?: unknown[]; fit?: boolean; mapRef?: MutableRefObject<L.Map | null>;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
@@ -90,13 +117,18 @@ export function MapView({ loc, setLoc, layers, deps = [], fit = false }: PanelPr
 
   useEffect(() => {
     const m = L.map(el.current!).setView([loc.lat, loc.lon], 11);
-    L.tileLayer('https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/standaard/EPSG:3857/{z}/{x}/{y}.png', {
-      attribution: 'Kaart: PDOK / Kadaster', maxZoom: 19,
+    const road = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap-bijdragers', maxZoom: 19,
     }).addTo(m);
+    const satellite = L.tileLayer('https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/{z}/{x}/{y}.jpeg', {
+      attribution: 'Luchtfoto: PDOK (alleen Nederland)', maxZoom: 19,
+    });
+    L.control.layers({ Kaart: road, Satelliet: satellite }, undefined, { collapsed: false }).addTo(m);
     group.current = L.featureGroup().addTo(m);
-    marker.current = L.circleMarker([loc.lat, loc.lon], { radius: 8, color: '#c00', fillOpacity: 0.8 }).addTo(m);
+    marker.current = L.circleMarker([loc.lat, loc.lon], { radius: 6, color: '#fff', weight: 3, fillColor: '#000', fillOpacity: 1, interactive: false }).addTo(m);
     m.on('click', (e) => click.current({ lat: +e.latlng.lat.toFixed(4), lon: +e.latlng.lng.toFixed(4) }));
     map.current = m;
+    if (mapRef) mapRef.current = m;
     return () => { m.remove(); };
   }, []);
 
@@ -109,8 +141,11 @@ export function MapView({ loc, setLoc, layers, deps = [], fit = false }: PanelPr
     group.current!.clearLayers();
     layers?.(group.current!);
     marker.current!.bringToFront();
-    const bounds = group.current!.getBounds();
-    if (fit && bounds.isValid()) map.current!.fitBounds(bounds);
+    if (!fit) return;
+    // Niet group.getBounds(): tegellagen (WMS) hebben geen grenzen en laten die functie crashen.
+    const bounds = L.latLngBounds([]);
+    group.current!.eachLayer((l: any) => { if (l.getBounds) bounds.extend(l.getBounds()); });
+    if (bounds.isValid()) map.current!.fitBounds(bounds);
   }, deps);
 
   return <div ref={el} className="map" />;
