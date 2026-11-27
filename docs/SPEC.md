@@ -76,6 +76,10 @@ Per laag: **hoogste kwaliteit (NL & Europa)** → **wereldwijde fallback** → o
 
 ### 12. Actuele brandhaarden
 - Overal: NASA FIRMS VIIRS (375 m, bijna realtime, ~3 uur)
+- Gebruik alleen **NOAA-20 en NOAA-21** (FIRMS-bronnen `VIIRS_NOAA20_NRT`, `VIIRS_NOAA21_NRT`).
+  Niet gebruiken: Suomi NPP (niet meer beschikbaar) en MODIS Terra (stopt per 1 december 2026).
+  Gevolg: geen ochtendpassage (±10:30) meer; overdag detecties rond 13:30 lokale tijd.
+  NASA onderzoekt Sentinel-3 als aanvulling voor de ochtend.
 - Valse-meldingenfilter: detecties met lage betrouwbaarheid boven kassen/industrie
   (gecontroleerd via ESA WorldCover 10 m) wegfilteren.
 
