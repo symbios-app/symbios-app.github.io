@@ -27,8 +27,16 @@ description: Gebruik bij elke wijziging aan het Supabase-databaseschema van Symb
    clustering in SQL, niet in de Worker.
 6. **Views** met `with (security_invoker = on)` zodat RLS van de onderliggende tabel geldt.
    Functies die de API aanroept: `security invoker`, tenzij er een goede reden is.
-7. **Opslagbudget (500 MB):** historie als aggregaten (dag/maand), ruwe data met een bewaartermijn.
-   Voeg bij grote tabellen een opruimfunctie of `pg_cron`-job toe.
+7. **Opslagbudget (500 MB) – verplicht voor elke tabel die groeit:**
+   ```sql
+   create trigger refuse_when_frozen before insert on public.<tabel>
+     for each row execute function public.refuse_when_frozen();
+   insert into public.retention_policy values ('<tabel>', '<tijdkolom>', <dagen>)
+     on conflict (table_name) do update set keep_days = excluded.keep_days;
+   ```
+   Historie: uur → dag (2 jaar) → maand. Meetwaarden als `real`-kolommen, geen jsonb.
+   Controleer na de migratie: `select * from unguarded_tables;` moet leeg zijn.
+   Wijzig nooit `storage_guard` of de grenzen in `api_quota` zonder akkoord van de gebruiker.
 8. **Afsluiten met** `notify pgrst, 'reload schema';`.
 9. **Uitvoeren:** via de Supabase MCP-server (`apply_migration`) als die gekoppeld is, anders de
    gebruiker vragen het bestand in de SQL Editor te plakken. Controleer daarna met een

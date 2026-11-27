@@ -25,10 +25,17 @@ Volg deze stappen in volgorde. Lees eerst de betreffende laag in `docs/SPEC.md` 
 4. **Fallback-keten.** Als de laag een NL/EU-bron en een wereldwijde fallback heeft: probeer de
    NL/EU-bron eerst; valt die buiten de dekking of faalt hij, gebruik de fallback. Leg de gekozen
    bron vast in het datapunt.
-5. **Cache.** Gebruik `worker/lib/cache.ts` met de TTL uit `docs/SPEC.md` §4. Nooit een externe API
-   aanroepen zonder eerst de cache te controleren.
-6. **Limieten.** Maximaal 50 subrequests en ~10 ms CPU per Worker-aanroep. Grote responses of
-   backfills → script in `scripts/` dat via GitHub Actions draait.
+5. **Quota + cache (verplicht).** Voeg in een nieuwe migratie een rij toe aan `api_quota`
+   (±50 % van de officiële limiet, echte limiet in `official_limit`). Bundel endpoints die
+   dezelfde limiet delen onder één `source`. Doe de call **uitsluitend** via
+   `guarded(store, { key: gridKey(...), source, ttlSeconds, cost, request, parse })` uit
+   `worker/lib/guard.ts`, met de TTL uit `docs/SPEC.md` §4. Kies de rastergrootte van `gridKey`
+   ongeveer gelijk aan de resolutie van de bron. Cache alleen het geparste, kleine resultaat
+   (max. 200 kB). Toon `stale`-data in de UI met de meetdatum.
+6. **Limieten.** Eén `guarded()`-call kost tot 3 subrequests (max. 50 per Worker-aanroep, dus
+   hooguit ~15 calls per aanroep) en ~10 ms CPU. Kan de bron meerdere locaties in één request
+   (zoals Open-Meteo), gebruik dat. Grote responses of backfills → script in `scripts/` dat via
+   GitHub Actions draait, óók via quota (roep `take_quota` aan met de service role).
 7. **Geheimen.** Keys alleen via `wrangler secret put` / `env`, nooit in de frontend of repo. Voeg de
    naam (zonder waarde) toe aan `.env.example`.
 8. **Tests.** Vitest-test met een opgeslagen voorbeeldrespons in `worker/sources/__fixtures__/`

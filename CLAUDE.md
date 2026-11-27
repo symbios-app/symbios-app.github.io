@@ -44,6 +44,18 @@ docs/                SPEC.md, beslissingen (docs/decisions/*.md)
   volgens de TTL's in `docs/SPEC.md` §4.
 - Kaartlagen die als WMS/WMTS bestaan worden **rechtstreeks** in de kaart geladen, niet via de Worker.
 
+## Budgetbewaking (verplicht – zie docs/decisions/001-budgetbewaking.md)
+
+- **Elke** externe API-call gaat via `guarded()` uit `worker/lib/guard.ts`. Een kale `fetch` naar
+  een externe API is een bug. De browser roept geen externe API's aan (behalve WMS/WMTS-tegels).
+- Coördinaten in cache-sleutels altijd via `gridKey()` (eindig aantal sleutels).
+- Nieuwe bron → eerst een rij in `api_quota` (±50 % van de officiële limiet, limiet in
+  `official_limit`). Zonder rij weigert de database elke call.
+- Nieuwe tabel die groeit → trigger `refuse_when_frozen` + rij in `retention_policy`.
+  `select * from unguarded_tables` moet leeg zijn.
+- Historie: uur → dag (2 jaar) → maand. Meetwaarden als `real`-kolommen, niet als jsonb.
+- Pas de grenzen in `api_quota` / `storage_guard` nooit omhoog aan zonder het de gebruiker te vragen.
+
 ## Codeerregels
 
 - **TypeScript** voor alle nieuwe code (frontend, worker, shared). Bestaande `.js/.jsx` mag je
@@ -102,10 +114,17 @@ docs/                SPEC.md, beslissingen (docs/decisions/*.md)
 
 Basis-testsite (fase "-1"): React + Vite, Open-Meteo-temperatuur, opslag in Supabase-tabel
 `api_snapshots`, history-grafiek en simpele analyse. Mag worden omgebouwd in fase 0.
+Let op: de testsite roept Open-Meteo nog vanuit de browser aan; in fase 0 gaat dat via de Worker
+en `guarded()`.
+
+Budgetbewaking staat klaar: migratie `supabase/migrations/20261127200000_budget_guard.sql`
+(getest op Postgres 16) en `worker/lib/guard.ts` met tests. In fase 0 wordt `guarded()` aangesloten
+met `supabaseGuardStore(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)` (Worker-secrets).
 
 ## Commando's
 
 - `npm run dev` – lokale frontend (Vite)
 - `npm run build` – productiebuild naar `dist/`
+- `npm test` – Vitest (o.a. `worker/lib/guard.test.ts`)
 - `npx wrangler dev` – Worker + assets lokaal (na fase 0)
 - Supabase-secrets lokaal in `.env.local` (staat in `.gitignore`)
