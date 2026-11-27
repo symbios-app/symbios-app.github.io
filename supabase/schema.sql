@@ -18,6 +18,10 @@ create index if not exists api_snapshots_source_time
 -- GitHub Action (service role key) schrijven.
 alter table public.api_snapshots enable row level security;
 
+-- Nieuwere Supabase-projecten geven anon/authenticated niet automatisch tabelrechten.
+grant usage on schema public to anon, authenticated;
+grant select, insert on public.api_snapshots to anon, authenticated;
+
 drop policy if exists "public read" on public.api_snapshots;
 create policy "public read" on public.api_snapshots
   for select to anon, authenticated using (true);
@@ -42,3 +46,6 @@ from public.api_snapshots
 group by source, date_trunc('day', observed_at);
 
 grant select on public.api_daily_stats to anon, authenticated;
+
+-- Laat de Supabase-API de nieuwe tabel direct herkennen.
+notify pgrst, 'reload schema';
