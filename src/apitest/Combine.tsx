@@ -9,7 +9,7 @@ import { PALETTES, css, paletteFor, type Palette } from './palette';
 import ScaleControls, { readSettings, writeSettings } from './ScaleControls';
 import { autoRange, buildScale } from './scale';
 import { HeatLegend, MapView, getJson, getText, type PanelProps } from './shared';
-import { soilRaster } from './soilSample';
+import { soilRaster, viewValues } from './soilSample';
 
 const WEATHER: Record<string, string> = {
   temperature_2m: 'Luchttemperatuur', soil_temperature_0cm: 'Bodemtemperatuur 0 cm', soil_temperature_6cm: 'Bodemtemperatuur 6 cm',
@@ -102,7 +102,7 @@ type Data =
   | { kind: 'weer'; grid: Heat.Result }
   | { kind: 'natura'; features: any[] }
   | { kind: 'bro'; wells: { lat: number; lon: number; id: string; value: number; date: string }[] }
-  | { kind: 'soil' };
+  | { kind: 'soil'; range: { min: number; max: number } | null };
 type State = { signature: string; data?: Data; error?: string };
 
 /** Wat bepaalt of een laag opnieuw opgehaald moet worden (dekking en zichtbaarheid niet). */
@@ -111,7 +111,13 @@ const signature = (l: Layer, refresh: number) =>
 
 async function fetchLayer(map: L.Map, layer: Layer, centre: { lat: number; lon: number }): Promise<Data> {
   if (layer.type === 'calc') return { kind: 'calc', raster: await calculate(map, layer) };
-  if (layer.type === 'soil') return { kind: 'soil' }; // komt als kaarttegels, niets op te halen
+  if (layer.type === 'soil') {
+    // De kaart zelf komt als tegels; hier alleen het bereik in beeld, voor het contrast.
+    const [, name, depth] = layer.source.split(':');
+    const [, factor, , , high] = PROPS[name];
+    const range = await viewValues(map, name, soilMapName(name, depth), high * 2.5, factor).catch(() => null);
+    return { kind: 'soil', range };
+  }
   if (layer.type === 'weer') {
     const name = layer.source.split(':')[1];
     return { kind: 'weer', grid: await Heat.load(map, weatherMode(name), name, '', 10) };
@@ -141,7 +147,8 @@ function scaling(layer: Layer, data?: Data) {
   let key: string, palette: Palette, min: number, max: number, label: string, unit: string, measured = true;
   if (layer.type === 'soil') {
     const name = layer.source.split(':')[1];
-    [key, palette, min, max, measured] = [`bodem:${name}`, COLORS[name], PROPS[name][3], PROPS[name][4], false];
+    const seen = data?.kind === 'soil' && readSettings(`bodem:${name}`).mode === 'spread' ? data.range : null;
+    [key, palette, min, max, measured] = [`bodem:${name}`, COLORS[name], seen?.min ?? PROPS[name][3], seen?.max ?? PROPS[name][4], !!seen];
     ({ label, unit } = describe(layer.source));
   } else if (layer.type === 'weer' && data?.kind === 'weer') {
     const name = layer.source.split(':')[1];

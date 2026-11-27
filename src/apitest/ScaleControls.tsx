@@ -13,7 +13,7 @@ const NAMES: Partial<Record<keyof typeof PALETTES, string>> = {
 const memory = new Map<string, Settings>(); // als de browser opslag weigert
 export function readSettings(key: string): Settings {
   try {
-    const stored = localStorage.getItem(`schaal:${key}`);
+    const stored = localStorage.getItem(`schaal2:${key}`);
     if (stored) return { ...DEFAULTS, ...JSON.parse(stored) };
   } catch { /* geblokkeerd of beschadigd: gebruik het geheugen */ }
   return memory.get(key) ?? DEFAULTS;
@@ -21,7 +21,7 @@ export function readSettings(key: string): Settings {
 
 export function writeSettings(key: string, next: Settings) {
   memory.set(key, next);
-  try { localStorage.setItem(`schaal:${key}`, JSON.stringify(next)); } catch { /* zie boven */ }
+  try { localStorage.setItem(`schaal2:${key}`, JSON.stringify(next)); } catch { /* zie boven */ }
 }
 
 export function useSettings(key: string) {
@@ -53,8 +53,8 @@ export default function ScaleControls({ settings, save, onAuto, opacity }: {
         {Object.entries(NAMES).map(([k, name]) => <option key={k} value={k}>{name}</option>)}
       </select></label>
       <label>Manier <select value={settings.mode} onChange={(e) => set({ mode: e.target.value as Settings['mode'] })}>
+        <option value="spread">Contrast (standaard)</option>
         <option value="fixed">Vaste kleur per waarde</option>
-        <option value="spread">Meer contrast (van–tot)</option>
       </select></label>
       {field('Van', 'lo', { mode: 'spread' })}
       {field('Tot', 'hi', { mode: 'spread' })}

@@ -1,6 +1,7 @@
 // Echte SoilGrids-waarden voor het beeld: de kaartserver maakt een plaatje waarin de roodwaarde van
 // elk beeldpunt de klasse aangeeft, en dat lezen we uit. Kost geen REST-quota. Via POST, omdat de
 // stijlbeschrijving te lang is voor een URL.
+import { useEffect, useState, type MutableRefObject } from 'react';
 import L from 'leaflet';
 import { typicalRange } from './calc';
 
@@ -46,4 +47,28 @@ export async function viewValues(map: L.Map, layer: string, mapName: string, max
   const range = typicalRange(await soilRaster(map.getBounds(), layer, mapName, factor, maxValue, 256, 256));
   if (!range) throw new Error('Geen bodemwaarden in beeld.');
   return range;
+}
+
+/** Bereik van de waarden in beeld; opnieuw gemeten na verschuiven of zoomen. */
+export function useViewRange(
+  map: MutableRefObject<L.Map | null>, layer: string, depth: string, maxValue: number, factor: number,
+) {
+  const [range, setRange] = useState<{ key: string; min: number; max: number } | null>(null);
+  const key = `${layer}_${depth}_mean`;
+  useEffect(() => {
+    const m = map.current!;
+    let timer: ReturnType<typeof setTimeout>;
+    let current = true;
+    const measure = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => viewValues(m, layer, key, maxValue, factor).then(
+        (r) => current && setRange({ key, ...r }),
+        () => current && setRange(null), // geen bodemdata in beeld: dan het standaardbereik
+      ), 600);
+    };
+    measure();
+    m.on('moveend', measure);
+    return () => { current = false; clearTimeout(timer); m.off('moveend', measure); };
+  }, [key]);
+  return range?.key === key ? range : null;
 }

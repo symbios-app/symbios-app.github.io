@@ -24,6 +24,24 @@ describe('instelbare schaal', () => {
     expect(sc.color(19)[0]).toBeGreaterThan(sc.color(34)[0]);
   });
 
+  it('geeft in een koude nacht duidelijk contrast binnen blauw', () => {
+    const sc = buildScale({ mode: 'spread' }, PALETTES.temperature, -5.5, -2.4);
+    expect(difference(sc.color(-5.5), sc.color(-2.4))).toBeGreaterThan(200);
+    for (const v of [-5.5, -4]) expect(sc.color(v)[2]).toBeGreaterThan(sc.color(v)[0]);
+  });
+
+  it('houdt waarden die heel dicht bij elkaar liggen bijna gelijk', () => {
+    const sc = buildScale({ mode: 'spread' }, PALETTES.temperature, 1.4, 1.6);
+    const close = difference(sc.color(1.4), sc.color(1.6));
+    const cold = buildScale({ mode: 'spread' }, PALETTES.temperature, -5.5, -2.4);
+    expect(close).toBeLessThan(difference(cold.color(-5.5), cold.color(-2.4)) / 4);
+  });
+
+  it('kleurt schone lucht niet rood', () => {
+    const sc = buildScale({ mode: 'spread' }, PALETTES.pm10, 5, 15);
+    for (const v of [5, 15]) expect(sc.color(v)[1]).toBeGreaterThan(sc.color(v)[0]);
+  });
+
   it('gebruikt zelf gekozen grenzen en kleurschema', () => {
     const sc = buildScale({ mode: 'spread', palette: 'water', lo: 10, hi: 20 }, PALETTES.temperature, 12, 18);
     expect([sc.lo, sc.hi]).toEqual([10, 20]);

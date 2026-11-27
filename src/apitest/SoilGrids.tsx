@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { HeatLegend, MapView, Raw, Status, Table, getJson, useLoad, type Loc, type PanelProps } from './shared';
 import { PALETTES, hex, type Palette, type Scale } from './palette';
-import { viewValues } from './soilSample';
+import { useViewRange, viewValues } from './soilSample';
 import ScaleControls, { useSettings } from './ScaleControls';
 import { autoRange, buildScale } from './scale';
 
@@ -63,9 +63,11 @@ export default function SoilGrids({ loc, setLoc }: PanelProps) {
   const [name, factor, unit] = PROPS[layer];
   const [, , , low, high] = PROPS[layer];
   const [settings, save] = useSettings(`bodem:${layer}`);
-  const sc = buildScale(settings, COLORS[layer], low, high);
   const opacity = settings.opacity ?? 0.65;
   const map = useRef<L.Map | null>(null);
+  const seen = useViewRange(map, layer, layer === 'ocs' ? '0-30cm' : depth, high * 2.5, factor);
+  const spread = settings.mode === 'spread' && seen;
+  const sc = buildScale(settings, COLORS[layer], spread ? seen.min : low, spread ? seen.max : high);
   const sample = useLoad<null>();
   const mapLayer = `${layer}_${layer === 'ocs' ? '0-30cm' : depth}_mean`;
 
@@ -111,8 +113,8 @@ export default function SoilGrids({ loc, setLoc }: PanelProps) {
       </div>
       <ScaleControls settings={settings} save={save} onAuto={auto} opacity={0.65} />
       <Status busy={sample.busy} error={sample.error} />
-      <HeatLegend label={`${name}, ${layer === 'ocs' ? '0-30cm' : depth}`} unit={unit} sc={sc} measured={false} />
-      <MapView loc={loc} setLoc={(l) => { setLoc(l); setPoint(l); }} mapRef={map} deps={[mapLayer, JSON.stringify(settings)]} layers={(g) => {
+      <HeatLegend label={`${name}, ${layer === 'ocs' ? '0-30cm' : depth}`} unit={unit} sc={sc} measured={!!spread} />
+      <MapView loc={loc} setLoc={(l) => { setLoc(l); setPoint(l); }} mapRef={map} deps={[mapLayer, JSON.stringify(settings), seen?.min, seen?.max]} layers={(g) => {
         if (!(sc.hi > sc.lo)) return;
         L.tileLayer.wms(`https://maps.isric.org/mapserv?map=/map/${layer}.map`, {
           layers: mapLayer, format: 'image/png', transparent: true, version: '1.1.1', opacity,

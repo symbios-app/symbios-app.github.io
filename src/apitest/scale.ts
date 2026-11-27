@@ -9,14 +9,35 @@ export type Settings = {
   minSpan?: number;
   opacity?: number;
 };
-export const DEFAULTS: Settings = { mode: 'fixed' };
+const SEE_THROUGH = new Map<Palette, number>([[PALETTES.rain, 0.05], [PALETTES.probability, 0], [PALETTES.cloud, 0]]);
 
-// Schalen die bij doorzichtig beginnen: bij uitsmeren het hele zichtbare verloop gebruiken.
-const SEQUENTIAL = new Map<Palette, { zero: number; from: number; to: number }>([
-  [PALETTES.rain, { zero: 0.05, from: 0.2, to: 8 }],
-  [PALETTES.probability, { zero: 0, from: 10, to: 100 }],
-  [PALETTES.cloud, { zero: 0, from: 10, to: 100 }],
-]);
+// Standaard contrast: de kleuren worden verdeeld over wat er gemeten is.
+export const DEFAULTS: Settings = { mode: 'spread' };
+
+/** Kleurverloop voor contrast, passend bij waar de waarden zitten (koud blijft blauw, heet blijft rood). */
+function ramp(palette: Palette, lo: number, hi: number): string[] {
+  const mid = (lo + hi) / 2;
+  if (palette === PALETTES.temperature) {
+    if (mid <= 8) return ['#08306b', '#2171b5', '#6baed6', '#c6dbef', '#f7fbff'];
+    if (mid < 18) return ['#2c7fb8', '#7fcdbb', '#edf8b1', '#fec44f', '#ec7014'];
+    return ['#fff7bc', '#fec44f', '#fe9929', '#e31a1c', '#67000d'];
+  }
+  if (palette === PALETTES.rain || palette === PALETTES.probability) return ['#ffffff', '#c6dbef', '#6baed6', '#2171b5', '#08306b'];
+  if (palette === PALETTES.cloud) return ['#ffffff', '#bdbdbd', '#525252'];
+  if (palette === PALETTES.humidity || palette === PALETTES.soilMoisture) {
+    const wet = mid >= (palette === PALETTES.humidity ? 60 : 0.2);
+    return wet ? ['#f6e8c3', '#80cdc1', '#2171b5', '#08306b'] : ['#543005', '#bf812d', '#f6e8c3'];
+  }
+  // Luchtkwaliteit en UV: tinten van de klasse waarin de waarden vallen, zodat schone lucht niet rood wordt.
+  const AIR = [PALETTES.pm10, PALETTES.pm25, PALETTES.no2, PALETTES.ozone, PALETTES.so2, PALETTES.aqi, PALETTES.uv];
+  if (AIR.includes(palette)) {
+    const base = makeScale(palette, mid, mid).color(mid).slice(0, 3);
+    const mix = (to: number, part: number) => '#' + base.map((c) => Math.round(c + (to - c) * part).toString(16).padStart(2, '0')).join('');
+    return [mix(255, 0.85), mix(0, 0), mix(0, 0.65)];
+  }
+  // Overige schalen: het hele eigen verloop.
+  return palette.stops.map(([, colour]) => colour);
+}
 
 const clean = (v: number) => +v.toFixed(6);
 function niceStep(raw: number) {
@@ -49,20 +70,15 @@ export function buildScale(s: Settings, fallback: Palette, min: number, max: num
   const hi = s.hi ?? auto.hi;
   if (!palette.absolute) return { ...makeScale({ ...palette, minSpan: 0 }, lo, hi), min, max };
 
-  // Blijf binnen de kleurfamilie rond deze waarden (koud blijft blauw), maar met meer verschil.
-  const sequential = SEQUENTIAL.get(palette);
-  const width = palette.minSpan * 1.6; // duidelijker verschil, zonder van kleurfamilie te wisselen
-  let from = sequential?.from ?? (lo + hi) / 2 - width / 2;
-  let to = sequential?.to ?? from + width;
-  if (!sequential && palette.floor != null && from < palette.floor) {
-    to += palette.floor - from;
-    from = palette.floor;
-  }
-  const base = makeScale(palette, from, to);
-  const color = (v: number): RGBA => {
-    if (sequential && v <= sequential.zero) return base.color(sequential.zero);
-    const t = Math.max(0, Math.min(1, (v - lo) / (hi - lo || 1)));
-    return base.color(from + t * (to - from));
-  };
+  // Een breed temperatuurbereik heeft met de vaste kleuren al volop contrast.
+  if (palette === PALETTES.temperature && hi - lo >= 20) return { ...makeScale(palette, min, max), lo, hi, min, max };
+
+  const colours = ramp(palette, lo, hi);
+  const stretched = makeScale({
+    absolute: false, minSpan: 0, stops: colours.map((c, i): [number, string] => [i / (colours.length - 1), c]),
+  }, lo, hi);
+  // Geen regen (of 0 % kans/bewolking) blijft doorzichtig.
+  const zero = SEE_THROUGH.get(palette);
+  const color = (v: number): RGBA => (zero != null && v <= zero ? [255, 255, 255, 0] : stretched.color(v));
   return { lo, hi, min, max, color };
 }
