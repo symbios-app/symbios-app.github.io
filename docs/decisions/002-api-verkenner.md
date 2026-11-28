@@ -31,9 +31,12 @@ Luchtmeetnet-stations met coördinaten (dat kost 1 aanvraag per station).
 
 ## Grondwaterkaart
 De Peilbuizen-tab toont de grondwaterstand onder maaiveld als vlak: gewogen gemiddelde (1/afstand²) van
-putten binnen een instelbaar bereik (standaard 1000 m), daarbuiten leeg, met alleen metingen van de afgelopen
-2 jaar (aanvinkbaar: ook ouder). Vaste kleuren van blauw (nat) naar bruin (droog). Een schatting, geen meting.
-Per 90 putten opvragen, 3 tegelijk, een dag bewaard.
+putten binnen een instelbaar bereik (standaard 1000 m), daarbuiten leeg. Vaste kleuren van blauw (nat) naar
+bruin (droog). Een schatting, geen meting.
+- Drie PDOK-lijsten (putten, peilbuizen, meetreeksen) geven vooraf welke putten een reeks hebben en wanneer
+  voor het laatst gemeten is. Daarmee wordt op periode gefilterd (week t/m alles, standaard 2 jaar).
+- Daarvan worden de 90 verst uit elkaar liggende gekozen; per put één CSV bij de BRO, 4 tegelijk, een dag
+  bewaard.
 
 ## BGT-bostype
 `shared/bgt.ts` zet `fysiek_voorkomen` om naar loofbos, naaldbos, gemengd, heide of overig; dit wordt later

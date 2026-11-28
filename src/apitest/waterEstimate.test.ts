@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { estimate, spread, type Level } from './waterEstimate';
+import { estimate, farthest, type Level } from './waterEstimate';
 
 const level = (lat: number, lon: number, v: number): Level => ({ id: `${lat},${lon}`, lat, lon, v, t: 0 });
 const wells = [level(51.5, 5.2, 1), level(51.5, 5.21, 3)];
@@ -18,10 +18,14 @@ describe('grondwaterkaart', () => {
     expect(estimate(wells, 51.508, 5.2, 1000)!.alpha).toBeLessThan(0.5);
   });
 
-  it('spreidt de keuze over het gebied', () => {
-    const cluster = Array.from({ length: 20 }, (_, i) => level(51.5 + i * 1e-6, 5.2, 1));
-    const far = level(51.6, 5.4, 2);
-    expect(spread([...cluster, far]).slice(0, 2)).toContain(far);
-    expect(spread([...cluster, far])).toHaveLength(21);
+  it('kiest de punten die het verst uit elkaar liggen', () => {
+    // 20 putten vlak bij elkaar en 4 op de hoeken: de hoeken horen bij de eerste vijf.
+    const cluster = Array.from({ length: 20 }, (_, i) => level(51.55 + i * 1e-6, 5.25, 1));
+    const corners = [level(51.5, 5.2, 2), level(51.5, 5.3, 3), level(51.6, 5.2, 4), level(51.6, 5.3, 5)];
+    const chosen = farthest([...cluster, ...corners], 5);
+    for (const c of corners) expect(chosen).toContain(c);
+    expect(chosen).toHaveLength(5);
+    expect(farthest([...cluster, ...corners], 9).slice(0, 5)).toEqual(chosen);
+    expect(farthest(corners, 90)).toHaveLength(4);
   });
 });

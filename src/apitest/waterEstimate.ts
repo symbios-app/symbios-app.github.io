@@ -24,21 +24,32 @@ export function estimate(levels: Level[], lat: number, lon: number, radius: numb
   return { value: sum / weight, alpha: Math.min(1, (2 * (radius - nearest)) / radius) };
 }
 
-/** Verdeel de keuze over het gebied: eerst uit elk vakje één put, dan de tweede, enzovoort. */
-export function spread<T extends { lat: number; lon: number }>(items: T[], cells = 10): T[] {
-  if (!items.length) return [];
-  const lats = items.map((i) => i.lat), lons = items.map((i) => i.lon);
-  const south = Math.min(...lats), west = Math.min(...lons);
-  const h = (Math.max(...lats) - south) / cells || 1, w = (Math.max(...lons) - west) / cells || 1;
-  const buckets = new Map<string, T[]>();
-  for (const item of items) {
-    const key = `${Math.min(cells - 1, Math.floor((item.lat - south) / h))}:${Math.min(cells - 1, Math.floor((item.lon - west) / w))}`;
-    if (!buckets.has(key)) buckets.set(key, []);
-    buckets.get(key)!.push(item);
+/**
+ * De `k` punten die zo ver mogelijk uit elkaar liggen: begin in het midden en kies steeds het punt
+ * dat het verst van alle gekozen punten ligt. Een grotere k begint met dezelfde keuze.
+ */
+export function farthest<T extends { lat: number; lon: number }>(items: T[], k: number): T[] {
+  if (!items.length || k <= 0) return [];
+  const midLat = items.reduce((sum, i) => sum + i.lat, 0) / items.length;
+  const midLon = items.reduce((sum, i) => sum + i.lon, 0) / items.length;
+  let next = 0;
+  items.forEach((p, i) => {
+    if (metres(p.lat, p.lon, midLat, midLon) < metres(items[next].lat, items[next].lon, midLat, midLon)) next = i;
+  });
+  // Per punt de afstand tot het dichtstbijzijnde gekozen punt; -1 = al gekozen.
+  const gap = items.map(() => Infinity);
+  const chosen: T[] = [];
+  while (chosen.length < Math.min(k, items.length)) {
+    const pick = items[next];
+    chosen.push(pick);
+    gap[next] = -1;
+    let best = -1;
+    items.forEach((p, i) => {
+      if (gap[i] < 0) return;
+      gap[i] = Math.min(gap[i], metres(p.lat, p.lon, pick.lat, pick.lon));
+      if (best < 0 || gap[i] > gap[best]) best = i;
+    });
+    next = best;
   }
-  const queue: T[] = [];
-  for (let round = 0; queue.length < items.length; round++) {
-    for (const bucket of buckets.values()) if (bucket[round]) queue.push(bucket[round]);
-  }
-  return queue;
+  return chosen;
 }

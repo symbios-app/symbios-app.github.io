@@ -3,18 +3,16 @@ import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import AreaStats from './AreaStats';
 import { focusArea, focusBounds, inFocus } from './areas';
-import { cached, fetchJson, takeSlot } from './cache';
-import { YEAR, estimate, loadLevels, spread, type Level } from './groundwater';
+import { candidates, estimate, farthest, loadLevels, type Level } from './groundwater';
 import { PALETTES, css } from './palette';
 import ScaleControls, { useSettings } from './ScaleControls';
 import { autoRange, buildScale } from './scale';
-import { parseWellFeatures, type Well } from './sources';
+import type { Well } from './sources';
+import { PERIODS, measuredWithin, type Candidate } from './wellSeries';
 import { HeatLegend, MapView, Status, useLoad, type PanelProps } from './shared';
 import { waterSurface } from './waterSurface';
 
-const API = 'https://api.pdok.nl/bzk/bro-gminsamenhang-karakteristieken/ogc/v1/collections/gm_gmw/items';
 const MIN_ZOOM = 11;
-const MAX = 1000;
 const BATCH = 90; // putten per keer opvragen (BRO weigert snelle reeksen)
 // Vaste kleuren: een diepte heeft altijd dezelfde, natuurlijke kleur.
 const REALISTIC = { mode: 'fixed' as const, lo: 0, hi: 4 };
@@ -25,12 +23,12 @@ export default function Wells({ loc, setLoc, openWell }: PanelProps) {
   const [selected, setSelected] = useState<Well | null>(null);
   const [zoomedOut, setZoomedOut] = useState(false);
   const [dots, setDots] = useState(false);
-  const [old, setOld] = useState(false);
+  const [days, setDays] = useState(730);
   const [radius, setRadius] = useState(1000);
   const [limit, setLimit] = useState(BATCH);
   const [levels, setLevels] = useState<Level[]>([]);
   const [done, setDone] = useState(0);
-  const wells = useLoad<{ wells: Well[]; fetchedAt: number }>();
+  const wells = useLoad<{ found: Candidate[]; total: number; complete: boolean }>();
   const [settings, save] = useSettings('peil:kaart', REALISTIC);
 
   function load() {
@@ -45,11 +43,8 @@ export default function Wells({ loc, setLoc, openWell }: PanelProps) {
     setSelected(null);
     setLimit(BATCH);
     wells.run(async () => {
-      const result = await cached(`gmw:${bbox}`, 24 * 3_600_000, async () => {
-        takeSlot('pdok-gmw', 15);
-        return parseWellFeatures(await fetchJson(`${API}?f=json&limit=${MAX}&bbox=${bbox}`));
-      });
-      return { wells: result.data.filter((w) => inFocus(w.lat, w.lon)), fetchedAt: result.fetchedAt };
+      const result = await candidates(bbox);
+      return { ...result, found: result.found.filter((c) => inFocus(c.lat, c.lon)) };
     });
   }
   // Genoeg ingezoomd dat de metingen een aaneengesloten beeld geven (met een gebied: dat gebied).
@@ -61,20 +56,21 @@ export default function Wells({ loc, setLoc, openWell }: PanelProps) {
     return () => clearTimeout(timer);
   }, [loc.view]);
 
-  const list = wells.data?.wells ?? [];
-  const todo = Math.min(limit, list.length);
+  // Alleen putten met een meting in de gekozen periode, en daarvan de verst uit elkaar liggende.
+  const list = (wells.data?.found ?? []).filter((c) => measuredWithin(c, days));
+  const sample = farthest(list, limit);
+  const todo = sample.length;
 
   useEffect(() => {
     let stop = false;
     setLevels([]);
     setDone(0);
-    if (!list.length) return;
-    loadLevels(spread(list).slice(0, todo), (found, n) => { setLevels(found); setDone(n); }, () => stop);
-    return () => { stop = true; };
-  }, [wells.data, limit]);
+    if (!sample.length) return;
+    const timer = setTimeout(() => loadLevels(sample, (found, n) => { setLevels(found); setDone(n); }, () => stop), 200);
+    return () => { stop = true; clearTimeout(timer); };
+  }, [wells.data, days, limit]);
 
-  const recent = levels.filter((l) => Date.now() - l.t < 2 * YEAR);
-  const used = old ? levels : recent;
+  const used = levels;
   const values = used.map((l) => l.v);
   const sc = buildScale(settings, PALETTES.depth, Math.min(...values), Math.max(...values));
   const dates = used.map((l) => l.t).sort((a, b) => a - b);
@@ -93,20 +89,22 @@ export default function Wells({ loc, setLoc, openWell }: PanelProps) {
         <label>Bereik per put <select value={radius} onChange={(e) => setRadius(+e.target.value)}>
           {[250, 500, 750, 1000, 2000].map((r) => <option key={r} value={r}>{r} m</option>)}
         </select></label>
-        <label><input type="checkbox" checked={old} onChange={() => setOld(!old)} />Ook metingen ouder dan 2 jaar</label>
+        <label>Gemeten in <select value={days} onChange={(e) => { setLimit(BATCH); setSelected(null); setDays(+e.target.value); }}>
+          {PERIODS.map(([label, d]) => <option key={d} value={d}>{label}</option>)}
+        </select></label>
         <label><input type="checkbox" checked={dots} onChange={() => setDots(!dots)} />Putten tonen</label>
         {list.length > todo && done >= todo && <button onClick={() => setLimit(limit + BATCH)}>Meer putten opvragen</button>}
       </div>
       {wells.data && (
         <p className="muted">
-          {list.length} putten{list.length >= MAX && ' (maximum; zoom in voor alles)'}. Standen opgevraagd: {done} van {todo}
-          {done < todo && ' (bezig…)'} · met reeks: {levels.length} · in de kaart: {used.length}
+          {wells.data.total} putten{!wells.data.complete && ' (maximum; zoom in voor alles)'} · met een meting in deze periode: {list.length}.
+          Standen opgevraagd: {done} van {todo}{done < todo && ' (bezig…)'} · in de kaart: {used.length}
           {dates.length > 0 && ` (metingen van ${date(dates[0])} t/m ${date(dates.at(-1)!)})`}.
         </p>
       )}
       {zoomedOut && <p className="error">Zoom verder in (niveau {MIN_ZOOM} of hoger) en klik opnieuw.</p>}
       <Status busy={wells.busy} error={wells.error} />
-      {done >= todo && todo > 0 && !used.length && <p>Geen {old ? '' : 'recente '}grondwaterstanden bij deze putten.</p>}
+      {wells.data && !list.length && <p>Geen putten met een meting in deze periode. Kies een langere periode of zoom uit.</p>}
       <ScaleControls settings={settings} save={save} opacity={0.8} defaults={REALISTIC} onAuto={() => values.length && save({
         ...settings, mode: 'spread', ...autoRange(PALETTES.depth, Math.min(...values), Math.max(...values)) })} />
       <HeatLegend label="Grondwater onder maaiveld" unit="m" sc={sc} measured={values.length > 0} low="(nat)" high="(droog)" />
@@ -114,7 +112,7 @@ export default function Wells({ loc, setLoc, openWell }: PanelProps) {
         <AreaStats mean={round(values.reduce((a, b) => a + b, 0) / values.length)} min={round(Math.min(...values))} max={round(Math.max(...values))} unit="m onder maaiveld" />
       )}
       <MapView loc={loc} setLoc={(l) => { setSelected(null); setLoc(l); }} mapRef={map}
-        deps={[levels, old, radius, dots, shown?.id, JSON.stringify(settings)]} layers={(g) => {
+        deps={[levels, days, radius, dots, shown?.id, JSON.stringify(settings)]} layers={(g) => {
           waterSurface(used, radius, sc.color, settings.opacity ?? 0.8)?.addTo(g);
           if (!dots) return;
           const renderer = L.canvas({ padding: 0.5 });
@@ -133,7 +131,7 @@ export default function Wells({ loc, setLoc, openWell }: PanelProps) {
         <div className="box">
           <h3>{shown.id} <span className="muted">{selected ? 'gekozen put' : 'dichtstbijzijnde put met meting'}</span></h3>
           <p>
-            {shownLevel ? <>Laatste stand <b>{shownLevel.v} m onder maaiveld</b> op {date(shownLevel.t)} · </> : 'Geen stand · '}
+            {shownLevel ? <>Laatste stand <b>{shownLevel.v} m onder maaiveld</b> op {date(shownLevel.t)} · </> : 'Stand niet opgevraagd · '}
             maaiveld {shown.ground ?? 'onbekend'} m NAP · {shown.tubes} buis/buizen · geregistreerd{' '}
             {field(shown, 'object_registration_time')?.slice(0, 10) ?? 'onbekend'}
           </p>
