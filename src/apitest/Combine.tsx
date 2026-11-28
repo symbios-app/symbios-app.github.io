@@ -13,6 +13,12 @@ import { HeatLegend, MapView, getJson, getText, type PanelProps } from './shared
 import { soilRaster, viewValues } from './soilSample';
 import { YEAR } from './groundwater';
 import { waterSurface } from './waterSurface';
+import { OVERLAYS } from './overlays';
+import { bgtLayer, BGT_MIN_ZOOM } from './bgtLayer';
+import { TYPES as BGT_TYPES } from './bgtData';
+import { cached, fetchJson, takeSlot } from './cache';
+import { GROUPS, gbifUrl, parseMeasurements, parseOccurrences, parseWellFeatures, type Group, type Well } from './sources';
+import stations from './data/luchtmeetnet-stations.json';
 
 const WEATHER: Record<string, string> = {
   temperature_2m: 'Luchttemperatuur', soil_temperature_0cm: 'Bodemtemperatuur 0 cm', soil_temperature_6cm: 'Bodemtemperatuur 6 cm',
@@ -30,19 +36,36 @@ const weatherMode = (variable: string) => ({
 const NATURA = 'https://api.pdok.nl/rvo/natura2000/ogc/v1/collections/natura2000/items';
 const WIDTH = 384; // beeldpunten van het rekenraster
 
+const AIR_API = 'https://api.luchtmeetnet.nl/open_api/measurements';
+const WELLS_API = 'https://api.pdok.nl/bzk/bro-gminsamenhang-karakteristieken/ogc/v1/collections/gm_gmw/items';
+const GBIF_KM = 2;
+const AIR_FETCH = 8; // hooguit zoveel stations met actuele waarde (Luchtmeetnet: 10 per minuut)
+
 // Een bron is "soil:<eigenschap>:<diepte>", "weer:<variabele>" of "getal:<waarde>".
+// Bij "wms" is source het id van een kaartlaag uit overlays.ts.
 type Layer = { id: number; visible: boolean; opacity: number } & (
   | { type: 'natura' } | { type: 'bro' } | { type: 'soil' | 'weer'; source: string } | { type: 'calc'; a: string; b: string; op: Op }
+  | { type: 'wms'; source: string } | { type: 'bgt' } | { type: 'lucht' } | { type: 'gbif' } | { type: 'peilbuizen' }
 );
-const TYPES = { calc: 'Berekening', soil: 'Bodem (SoilGrids)', weer: 'Weer & lucht (Open-Meteo)', natura: 'Natura 2000-grenzen', bro: 'Grondwater (BRO)' };
+const TYPES = {
+  calc: 'Berekening', soil: 'Bodem (SoilGrids)', weer: 'Weer & lucht (Open-Meteo)', wms: 'Kaartlaag (AHN, bodemkaart, brandrisico)',
+  bgt: 'Bostype (BGT)', natura: 'Natura 2000-grenzen', bro: 'Grondwater (BRO)', peilbuizen: 'Peilbuizen (BRO)',
+  lucht: 'Luchtmeetnet (fijnstof)', gbif: 'Biodiversiteit (GBIF)',
+};
+/** Lagen met lijnen of punten; die komen bovenop de kleurlagen. */
+const ON_TOP: Layer['type'][] = ['natura', 'bro', 'peilbuizen', 'lucht', 'gbif'];
 
 function create(type: Layer['type'], id: number): Layer {
   const base = { id, visible: true, opacity: 0.8 };
   if (type === 'calc') return { ...base, type, a: 'soil:phh2o:0-5cm', op: '/', b: 'weer:soil_temperature_0cm' };
   if (type === 'soil') return { ...base, type, source: 'soil:phh2o:0-5cm' };
   if (type === 'weer') return { ...base, type, source: 'weer:soil_temperature_0cm' };
+  if (type === 'wms') return { ...base, type, opacity: 0.6, source: OVERLAYS[0].id };
   return { ...base, type };
 }
+
+/** Kleur voor PM2.5 (µg/m³); 15 is de WHO-advieswaarde voor een daggemiddelde. */
+const pmColor = (v: number | null) => (v == null ? '#999' : v < 15 ? '#1a9e77' : v < 25 ? '#c9a100' : v < 50 ? '#e8702a' : '#d6456a');
 
 const STORE = 'combi-lagen';
 function stored(): Layer[] {
@@ -108,14 +131,69 @@ type Data =
   | { kind: 'weer'; grid: Heat.Result }
   | { kind: 'natura'; features: any[] }
   | { kind: 'bro'; wells: { lat: number; lon: number; id: string; value: number; date: string; t: number }[] }
-  | { kind: 'soil'; range: { min: number; max: number } | null };
+  | { kind: 'soil'; range: { min: number; max: number } | null }
+  | { kind: 'wms' } | { kind: 'bgt' }
+  | { kind: 'lucht'; stations: { id: string; name: string; lat: number; lon: number; pm25: number | null; t: number | null }[] }
+  | { kind: 'gbif'; points: { lat: number; lon: number; name: string; date: string; group: Group }[] }
+  | { kind: 'peilbuizen'; wells: Well[] };
 type State = { signature: string; data?: Data; error?: string };
 
 /** Wat bepaalt of een laag opnieuw opgehaald moet worden (dekking en zichtbaarheid niet). */
-const signature = (l: Layer, refresh: number) =>
-  `${refresh}|${l.type}|${'source' in l ? l.source : ''}|${l.type === 'calc' ? `${l.a}${l.op}${l.b}` : ''}`;
+const signature = (l: Layer, refresh: number, where: string) =>
+  `${refresh}|${l.type}|${'source' in l ? l.source : ''}|${l.type === 'calc' ? `${l.a}${l.op}${l.b}` : ''}|${l.type === 'gbif' ? where : ''}`;
+
+/** Stations in beeld; van de dichtstbijzijnde de laatste PM2.5 (zelfde cache als het Luchtmeetnet-tabblad). */
+async function airStations(map: L.Map, centre: { lat: number; lon: number }) {
+  const b = focusBounds() ?? map.getBounds();
+  const seen = stations.items.filter((s) => b.contains([s.lat, s.lon]) && inFocus(s.lat, s.lon))
+    .sort((x, y) => Math.hypot(x.lat - centre.lat, x.lon - centre.lon) - Math.hypot(y.lat - centre.lat, y.lon - centre.lon));
+  const result: Extract<Data, { kind: 'lucht' }>['stations'] = [];
+  for (const [i, s] of seen.entries()) {
+    let pm25: number | null = null, t: number | null = null;
+    if (i < AIR_FETCH) {
+      try {
+        const { data } = await cached(`rivm:${s.id}`, 15 * 60_000, async () => {
+          takeSlot('rivm', 10);
+          return parseMeasurements(await fetchJson(`${AIR_API}?station_number=${s.id}&page=1&order_by=timestamp_measured&order_direction=desc`));
+        });
+        const last = data.PM25.at(-1);
+        if (last) [t, pm25] = last;
+      } catch { /* limiet of storing: station zonder waarde tonen */ }
+    }
+    result.push({ id: s.id, name: s.name, lat: s.lat, lon: s.lon, pm25, t });
+  }
+  return result;
+}
 
 async function fetchLayer(map: L.Map, layer: Layer, centre: { lat: number; lon: number }): Promise<Data> {
+  if (layer.type === 'wms') return { kind: 'wms' };
+  if (layer.type === 'bgt') return { kind: 'bgt' };
+  if (layer.type === 'lucht') return { kind: 'lucht', stations: await airStations(map, centre) };
+  if (layer.type === 'gbif') {
+    // Zelfde aanvraag en cache als het tabblad Biodiversiteit (straal rond het gekozen punt).
+    const lat = centre.lat.toFixed(3), lon = centre.lon.toFixed(3);
+    const points: Extract<Data, { kind: 'gbif' }>['points'] = [];
+    for (const group of Object.keys(GROUPS) as Group[]) {
+      const { data } = await cached(`gbif:${group}:${lat},${lon},${GBIF_KM}`, 24 * 3_600_000, async () => {
+        takeSlot('gbif', 30);
+        return parseOccurrences(await fetchJson(gbifUrl(group, +lat, +lon, GBIF_KM)));
+      });
+      data.points.forEach((p) => points.push({ lat: p.lat, lon: p.lon, name: p.name, date: p.date, group }));
+    }
+    return { kind: 'gbif', points };
+  }
+  if (layer.type === 'peilbuizen') {
+    if (!focusArea() && map.getZoom() < 11) throw new Error('Zoom verder in (niveau 11 of hoger) of kies "alleen mijn gebied" en laad opnieuw.');
+    const b = focusBounds() ?? map.getBounds();
+    // Zelfde afronding en cache als het tabblad Peilbuizen.
+    const bbox = [Math.floor(b.getWest() * 100), Math.floor(b.getSouth() * 100), Math.ceil(b.getEast() * 100), Math.ceil(b.getNorth() * 100)]
+      .map((n) => (n / 100).toFixed(2)).join(',');
+    const { data } = await cached(`gmw:${bbox}`, 24 * 3_600_000, async () => {
+      takeSlot('pdok-gmw', 15);
+      return parseWellFeatures(await fetchJson(`${WELLS_API}?f=json&limit=1000&bbox=${bbox}`));
+    });
+    return { kind: 'peilbuizen', wells: data.filter((w) => inFocus(w.lat, w.lon)) };
+  }
   if (layer.type === 'calc') return { kind: 'calc', raster: await calculate(map, layer) };
   if (layer.type === 'soil') {
     // De kaart zelf komt als tegels; hier alleen het bereik in beeld, voor het contrast.
@@ -221,20 +299,32 @@ export default function Combine({ loc, setLoc }: PanelProps) {
   const [, redraw] = useState(0);
   const [states, setStates] = useState<Record<number, State>>({});
   const [hover, setHover] = useState('');
+  const [bgtStatus, setBgtStatus] = useState('');
   const map = useRef<L.Map | null>(null);
+  const forest = useRef<L.LayerGroup | null>(null);
   const latest = useRef({ layers, states });
   latest.current = { layers, states };
+  const where = `${loc.lat},${loc.lon}`;
+
+  // De BGT-boskaart laadt zichzelf bij schuiven en zoomen; één exemplaar, aan zolang er een zichtbare BGT-laag is.
+  useEffect(() => {
+    const m = map.current;
+    if (!m) return;
+    const wanted = layers.some((l) => l.type === 'bgt' && l.visible);
+    if (wanted && !forest.current) forest.current = bgtLayer(m, setBgtStatus).addTo(m);
+    if (!wanted && forest.current) { forest.current.remove(); forest.current = null; }
+  }, [layers]);
 
   useEffect(() => {
     try { localStorage.setItem(STORE, JSON.stringify(layers)); } catch { /* alleen deze sessie */ }
   }, [layers]);
 
-  const wanted = layers.map((l) => `${l.id}:${signature(l, refresh)}`).join(';');
+  const wanted = layers.map((l) => `${l.id}:${signature(l, refresh, where)}`).join(';');
   useEffect(() => {
     // Korte vertraging zodat snel doorklikken geen aanvragen kost.
     const timer = setTimeout(() => {
       for (const layer of latest.current.layers) {
-        const sig = signature(layer, refresh);
+        const sig = signature(layer, refresh, where);
         if (latest.current.states[layer.id]?.signature === sig) continue;
         setStates((s) => ({ ...s, [layer.id]: { signature: sig } }));
         const done = (result: Partial<State>) => setStates((s) =>
@@ -274,7 +364,7 @@ export default function Combine({ loc, setLoc }: PanelProps) {
   const add = (kind: Layer['type']) => {
     const next = [...layers];
     let at = 0;
-    if (kind !== 'natura' && kind !== 'bro') while (at < next.length && (next[at].type === 'natura' || next[at].type === 'bro')) at++;
+    if (!ON_TOP.includes(kind)) while (at < next.length && ON_TOP.includes(next[at].type)) at++;
     next.splice(at, 0, create(kind, Date.now()));
     setLayers(next);
   };
@@ -306,6 +396,25 @@ export default function Combine({ loc, setLoc }: PanelProps) {
         L.imageOverlay(Heat.image(data.grid, s.sc), data.grid.bounds, { opacity, pane }).addTo(group);
       } else if (data.kind === 'calc' && s) {
         L.imageOverlay(image(data.raster, s.sc.color), data.raster.bounds, { opacity, pane }).addTo(group);
+      } else if (layer.type === 'wms') {
+        const o = OVERLAYS.find((x) => x.id === layer.source);
+        if (o) L.tileLayer.wms(o.url, {
+          format: 'image/png', transparent: true, version: '1.3.0', attribution: o.source, ...o.options, opacity: layer.opacity, pane,
+        } as L.WMSOptions).addTo(group);
+      } else if (data.kind === 'lucht') {
+        data.stations.forEach((st) => L.circleMarker([st.lat, st.lon], {
+          pane, radius: 7, color: '#222', weight: 1, fillColor: pmColor(st.pm25), fillOpacity: 0.95,
+        }).bindTooltip(`${st.name}: ${st.pm25 == null ? 'geen actuele PM2.5 opgehaald'
+          : `PM2.5 ${st.pm25} µg/m³ (${new Date(st.t!).toLocaleString('nl-NL', { dateStyle: 'short', timeStyle: 'short' })})`}`).addTo(group));
+      } else if (data.kind === 'gbif') {
+        const renderer = L.canvas({ pane, padding: 0.5 });
+        data.points.forEach((p) => L.circleMarker([p.lat, p.lon], {
+          renderer, radius: 4, color: '#fff', weight: 1, fillColor: GROUPS[p.group].color, fillOpacity: 0.9,
+        }).bindTooltip(`${GROUPS[p.group].label}: ${p.name} · ${p.date || 'datum onbekend'}`).addTo(group));
+      } else if (data.kind === 'peilbuizen') {
+        data.wells.forEach((w) => L.circleMarker([w.lat, w.lon], {
+          pane, radius: 4, color: '#fff', weight: 1, fillColor: '#2a78d6', fillOpacity: 1,
+        }).bindTooltip(`Peilbuis ${w.id}${w.ground != null ? `, maaiveld ${w.ground} m NAP` : ''}`).addTo(group));
       } else if (data.kind === 'natura') {
         data.features.forEach((f) => L.geoJSON(f, {
           pane, style: { color: '#0b3d0b', weight: 2.5, opacity: layer.opacity, fillOpacity: layer.opacity * 0.1 },
@@ -352,7 +461,12 @@ export default function Combine({ loc, setLoc }: PanelProps) {
                   <SourceSelect constant value={layer.b} onChange={(b) => update(layer.id, { b })} />
                 </>
               )}
-              {layer.type === 'natura' && (
+              {layer.type === 'wms' && (
+                <select aria-label="Kaartlaag" value={layer.source} onChange={(e) => update(layer.id, { source: e.target.value })}>
+                  {OVERLAYS.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+                </select>
+              )}
+              {(layer.type === 'natura' || layer.type === 'wms') && (
                 <label>Dekking <input type="range" min="0.1" max="1" step="0.05" value={layer.opacity}
                   onChange={(e) => update(layer.id, { opacity: +e.target.value })} /></label>
               )}
@@ -366,6 +480,39 @@ export default function Combine({ loc, setLoc }: PanelProps) {
               <p className="muted">Let op: de deler komt dicht bij nul. Rond nul worden de uitkomsten extreem; daaronder (|waarde| &lt; {NEAR_ZERO}) blijft de kaart leeg. Het verschil (−) is dan vaak bruikbaarder.</p>
             )}
             {state?.data?.kind === 'bro' && !state.data.wells.length && <p>Geen putten met een grondwaterstand binnen 3 km.</p>}
+            {layer.type === 'wms' && (() => {
+              const o = OVERLAYS.find((x) => x.id === layer.source);
+              return o && (
+                <details>
+                  <summary className="muted">{o.source} · {o.date}</summary>
+                  <div className="tall"><img src={o.legend} alt={`Legenda ${o.name}`} /></div>
+                </details>
+              );
+            })()}
+            {layer.type === 'bgt' && (
+              <>
+                <div className="legend">
+                  {Object.values(BGT_TYPES).slice(0, 4).map(([label, colour]) => <span key={label}><i style={{ background: colour }} />{label}</span>)}
+                </div>
+                <p className="muted">
+                  {bgtStatus || `Zoom in tot niveau ${BGT_MIN_ZOOM} of hoger.`} Ligt altijd onder de punt- en lijnlagen; laadt bij schuiven
+                  en zoomen vanzelf bij.
+                </p>
+              </>
+            )}
+            {state?.data?.kind === 'lucht' && (
+              <p className="muted">
+                {state.data.stations.length} station(s) in beeld; kleur = laatste PM2.5 van de {Math.min(AIR_FETCH, state.data.stations.length)} dichtstbijzijnde
+                (groen &lt; 15, geel &lt; 25, oranje &lt; 50, rood ≥ 50 µg/m³; grijs = niet opgehaald). Verschoven? Klik "Lagen opnieuw laden".
+              </p>
+            )}
+            {state?.data?.kind === 'gbif' && (
+              <div className="legend">
+                {(Object.keys(GROUPS) as Group[]).map((g) => <span key={g}><i style={{ background: GROUPS[g].color }} />{GROUPS[g].label}</span>)}
+                <span className="muted">{state.data.points.length} waarnemingen binnen {GBIF_KM} km van het gekozen punt, afgelopen 10 jaar.</span>
+              </div>
+            )}
+            {state?.data?.kind === 'peilbuizen' && <p className="muted">{state.data.wells.length} peilbuizen in beeld. Waterstanden: zie de laag Grondwater (BRO).</p>}
             {s && (
               <>
                 <HeatLegend label={s.label} unit={s.unit} sc={s.sc} measured={s.measured} />
@@ -387,7 +534,8 @@ export default function Combine({ loc, setLoc }: PanelProps) {
       <p className="muted">
         Berekende lagen gebruiken de actuele weerwaarden en gelden voor het beeld op het moment van laden. Weerdata heeft een
         resolutie van enkele kilometers, bodemdata 250 m: een uitkomst is nooit fijner of zekerder dan de grofste bron.
-        Bronnen: ISRIC SoilGrids (CC BY 4.0), Open-Meteo.com (CC BY 4.0), PDOK Natura 2000, BRO.
+        Bronnen: ISRIC SoilGrids (CC BY 4.0), Open-Meteo.com (CC BY 4.0), PDOK Natura 2000, BRO, BGT (PDOK), AHN (PDOK),
+        BRO Bodemkaart, EFFIS/GWIS (Copernicus), Luchtmeetnet.nl, GBIF.org.
       </p>
     </section>
   );
