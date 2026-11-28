@@ -40,10 +40,13 @@ bruin (droog). Een schatting, geen meting.
 
 ## BGT-bostype
 `shared/bgt.ts` zet `fysiek_voorkomen` om naar loofbos, naaldbos, gemengd, heide of overig; dit wordt later
-de bron voor het bostype in de drempelregels. PDOK heeft geen openbare BGT-WMS en de vectortegels bestaan
-alleen op zoom 17. De boskaart vraagt daarom per vast vak van ±2,8 × 2,8 km in één aanvraag alleen bos en
-heide op (`filter=fysiek_voorkomen IN (…)`), vanaf zoom 12, hooguit 60 vakken, 30/min, 30 dagen bewaard.
-Met `datetime` komen alleen de geldige objecten mee.
+de bron voor het bostype in de drempelregels. De klik-gegevens komen altijd uit de BGT.
+
+De boskaart gebruikt vanaf zoom 16 de BGT (vakken van ±2,8 km, gefilterd op bos en heide, 30/min) en op
+zoom 12–15 en voor een gevolgd gebied **TOP10NL** `terrein_vlak` (vakken van ±5,5 km, 60/min). Reden: de
+BGT-server doet 14 tot 42 seconden over een nog niet eerder gevraagd vak, TOP10NL 1,6 tot 3 seconden voor een
+vier keer zo groot vak. TOP10NL is 1:10.000 met een eigen opnamejaar per vlak (in de tooltip). Vakken worden
+30 dagen bewaard; nog niet geladen vakken zijn grijs.
 
 ## Gevolgde gebieden
 Een bezoeker kan een Natura 2000-gebied volgen of zelf een vlak tekenen; dat blijft in de eigen browser

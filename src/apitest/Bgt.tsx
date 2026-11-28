@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { focusArea } from './areas';
 import { BGT_SOURCE, TYPES, boxAround, fetchBgt, type Vlak } from './bgtData';
-import { BGT_MIN_ZOOM, bgtLayer } from './bgtLayer';
+import { BGT_DETAIL_ZOOM, BGT_MIN_ZOOM, bgtLayer } from './bgtLayer';
 import { contains } from './geo';
 import { MapView, Status, Table, useLoad, type PanelProps } from './shared';
 
@@ -32,8 +32,9 @@ export default function Bgt({ loc, setLoc }: PanelProps) {
   return (
     <section>
       <p className="muted">
-        Boskaart vanaf zoomniveau {BGT_MIN_ZOOM}: bos en heide, per vak opgehaald en 30 dagen bewaard.
-        Klik op de kaart voor alle terreindelen in ±200 × 200 m.
+        Boskaart (bos en heide) vanaf zoomniveau {BGT_MIN_ZOOM}. Tot niveau {BGT_DETAIL_ZOOM - 1} uit TOP10NL (snel, overzicht);
+        vanaf niveau {BGT_DETAIL_ZOOM} uit de BGT (precies, maar de eerste keer traag). Klik op de kaart voor de
+        BGT-terreindelen in ±200 × 200 m.
       </p>
       <div className="legend">
         {MAP_TYPES.map(([label, colour]) => <span key={label}><i style={{ background: colour }} />{label}</span>)}
@@ -66,7 +67,7 @@ export default function Bgt({ loc, setLoc }: PanelProps) {
           </p>
         </>
       )}
-      <p className="muted">Bron: {BGT_SOURCE} (CC0), actuele objecten.</p>
+      <p className="muted">Bron: {BGT_SOURCE} en TOP10NL (Kadaster, CC BY 4.0).</p>
     </section>
   );
 }

@@ -14,3 +14,9 @@ const MAP: Record<string, Bostype> = {
 export function bgtNaarBostype(fysiekVoorkomen: string | null | undefined): Bostype {
   return MAP[(fysiekVoorkomen ?? '').trim().toLowerCase()] ?? 'overig';
 }
+
+/** TOP10NL (BRT) `typelandgebruik`, voor het snelle overzicht: "bos: loofbos", "heide" enz. */
+export function top10NaarBostype(typeLandgebruik: string | null | undefined): Bostype {
+  const value = (typeLandgebruik ?? '').trim().toLowerCase();
+  return bgtNaarBostype(value.startsWith('bos: ') ? value.slice(5) : value);
+}

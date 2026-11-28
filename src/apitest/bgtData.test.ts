@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import fixture from './__fixtures__/bgt.json';
-import { boxAround, cellsFor, parseBgt, validateBox } from './bgtData';
+import { boxAround, cellsFor, parseBgt, parseTop10, validateBox } from './bgtData';
 
 describe('BGT', () => {
   it('leest een echte respons', () => {
@@ -25,6 +25,15 @@ describe('BGT', () => {
     expect(() => validateBox({ west: 5, south: 51, east: 6, north: 52 })).toThrow(/te groot/);
     expect(() => validateBox({ west: 5.1, south: 51, east: 5, north: 51.01 })).toThrow(/Ongeldig/);
     expect(() => validateBox({ west: NaN, south: 51, east: 5, north: 52 })).toThrow(/Ongeldige/);
+  });
+
+  it('neemt uit TOP10NL alleen bos en heide over', () => {
+    const ring = [[5.2, 51.5], [5.201, 51.5], [5.201, 51.501], [5.2, 51.5]];
+    const feature = (type: string) => ({ id: type, properties: { typelandgebruik: type, bronactualiteit: '2025-01-01' }, geometry: { type: 'Polygon', coordinates: [ring] } });
+    const vlakken = parseTop10({ features: [feature('grasland'), feature('bos: naaldbos'), feature('heide')] });
+    expect(vlakken.map((v) => v.type)).toEqual(['naaldbos', 'heide']);
+    expect(vlakken[0].year).toBe(2025);
+    expect(cellsFor({ west: 5.21, south: 51.551, east: 5.29, north: 51.58 }, 'top10').length).toBeLessThan(cellsFor({ west: 5.21, south: 51.551, east: 5.29, north: 51.58 }).length);
   });
 
   it('verdeelt een beeld in vaste vakken, het midden eerst', () => {
