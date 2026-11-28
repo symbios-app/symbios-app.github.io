@@ -46,3 +46,4 @@ figure svg text { font-size: 11px; fill: #666; }
 .areabar .only.on { font-weight: 700; color: #c2185b; }
 .areabar .drawing { background: #fdeef4; padding: 6px; border-radius: 4px; }
 .areastats { margin: 4px 0; }
+img.leaflet-image-layer.blocks { image-rendering: pixelated; }

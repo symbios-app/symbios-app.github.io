@@ -127,14 +127,14 @@ export default function OpenMeteo({ loc, setLoc }: PanelProps) {
       </div>
       {heatData && sc && (
         <>
-          <ScaleControls settings={settings} save={save} opacity={0.7}
+          <ScaleControls smooth settings={settings} save={save} opacity={0.7}
             onAuto={() => save({ ...settings, mode: 'spread', ...autoRange(palette, heatData.min, heatData.max, settings.minSpan) })} />
           <HeatLegend label={heatData.label} unit={heatData.unit} sc={sc} />
           {focusArea() && <AreaStats mean={heatData.mean} min={heatData.min} max={heatData.max} unit={heatData.unit} />}
         </>
       )}
       <MapView loc={loc} setLoc={pick} mapRef={map} deps={[heatData, JSON.stringify(settings)]}
-        layers={(g) => { if (heatData && sc) Heat.draw(g, heatData, sc, settings.opacity ?? 0.7); }} />
+        layers={(g) => { if (heatData && sc) Heat.draw(g, heatData, sc, settings.opacity ?? 0.7, settings.smooth ?? 1); }} />
       {heatVar && <Status busy={heat.busy} error={heat.error} />}
       {point && heatVar && mode.name !== 'Hoogte' && <History point={point} mode={mode} variable={heatVar} />}
       {point && mode.name === 'Hoogte' && <p className="muted">Hoogte heeft geen historie.</p>}

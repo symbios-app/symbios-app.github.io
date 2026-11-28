@@ -3,6 +3,7 @@ import L from 'leaflet';
 import { focusBounds, inFocus } from './areas';
 import { fixedGrid, readPoint, writePoints } from './heatGrid';
 import type { Scale } from './palette';
+import { blur, sampleAt } from './smooth';
 import type { Mode } from './OpenMeteo';
 
 const PIXELS = 512; // beeldpunten van het vloeiende kleurbeeld
@@ -95,36 +96,34 @@ export async function load(map: L.Map, mode: Mode, variable: string, date: strin
   };
 }
 
-/** Vloeiend kleurbeeld: tussen de meetpunten wordt lineair geïnterpoleerd (geen extra metingen). */
-export function image(r: Result, sc: Scale) {
+/**
+ * Kleurbeeld tussen de meetpunten (geen extra metingen). `length` is de overgang: 0 = rechthoeken,
+ * 1 = geleidelijk van punt naar punt, hoger = nog langer uitgesmeerd.
+ */
+export function image(r: Result, sc: Scale, length = 1) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = PIXELS;
   const ctx = canvas.getContext('2d')!;
   const img = ctx.createImageData(PIXELS, PIXELS);
-  const clamp = (v: number, n: number) => Math.max(0, Math.min(n - 1, v));
+  // Boven 100 % eerst uitsmeren; met mate, anders blijft er één egale kleur over.
+  const smooth = { grid: blur(r, (length - 1) * 0.4), rows: r.rows, cols: r.cols };
   for (let py = 0; py < PIXELS; py++) {
-    const y = clamp((1 - (py + 0.5) / PIXELS) * r.rows - 0.5, r.rows);
+    const y = (1 - (py + 0.5) / PIXELS) * r.rows - 0.5;
     for (let px = 0; px < PIXELS; px++) {
-      const x = clamp(((px + 0.5) / PIXELS) * r.cols - 0.5, r.cols);
-      // Geen kleur waar het dichtstbijzijnde meetpunt geen waarde heeft.
-      if (r.grid[Math.round(y) * r.cols + Math.round(x)] == null) continue;
-      let sum = 0, weight = 0;
-      for (const row of [Math.floor(y), Math.ceil(y)]) {
-        for (const col of [Math.floor(x), Math.ceil(x)]) {
-          const v = r.grid[row * r.cols + col];
-          const w = (1 - Math.abs(y - row) || 1e-6) * (1 - Math.abs(x - col) || 1e-6);
-          if (v != null) { sum += v * w; weight += w; }
-        }
-      }
-      img.data.set(sc.color(sum / weight), (py * PIXELS + px) * 4);
+      const value = sampleAt(smooth, ((px + 0.5) / PIXELS) * r.cols - 0.5, y, length);
+      if (value != null) img.data.set(sc.color(value), (py * PIXELS + px) * 4);
     }
   }
   ctx.putImageData(img, 0, 0);
   return canvas.toDataURL();
 }
 
-export function draw(group: L.LayerGroup, r: Result, sc: Scale, opacity: number) {
-  L.imageOverlay(image(r, sc), r.bounds, { opacity }).addTo(group);
+/** Als afbeelding op de kaart; zonder overgang blijven de randen van de vakken scherp. */
+export const overlay = (r: Result, sc: Scale, length: number, options: L.ImageOverlayOptions) =>
+  L.imageOverlay(image(r, sc, length), r.bounds, { ...options, className: length === 0 ? 'blocks' : '' });
+
+export function draw(group: L.LayerGroup, r: Result, sc: Scale, opacity: number, length: number) {
+  overlay(r, sc, length, { opacity }).addTo(group);
   // Onzichtbare vakken voor de waarde bij aanwijzen.
   r.cells.forEach((c) => L.rectangle(c.bounds, { stroke: false, fillOpacity: 0 })
     .bindTooltip(`${c.value} ${r.unit}`, { sticky: true }).addTo(group));

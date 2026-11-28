@@ -34,8 +34,10 @@ export function useSettings(key: string, fallback?: Settings) {
   return [settings, save] as const;
 }
 
-export default function ScaleControls({ settings, save, onAuto, opacity, defaults = DEFAULTS }: {
+export default function ScaleControls({ settings, save, onAuto, opacity, defaults = DEFAULTS, smooth = false }: {
   settings: Settings; save: (s: Settings) => void; onAuto: () => void; opacity: number; defaults?: Settings;
+  /** Alleen voor kaarten uit losse meetpunten. */
+  smooth?: boolean;
 }) {
   const set = (change: Partial<Settings>) => save({ ...settings, ...change });
   const number = (text: string) => (text === '' || !Number.isFinite(+text) ? undefined : +text);
@@ -61,6 +63,11 @@ export default function ScaleControls({ settings, save, onAuto, opacity, default
       {field('Minimale breedte', 'minSpan')}
       <label>Dekking <input type="range" min="0.1" max="1" step="0.05" value={settings.opacity ?? opacity}
         onChange={(e) => set({ opacity: +e.target.value })} /></label>
+      {smooth && (
+        <label>Overgang <input type="range" aria-label="Overgang tussen meetpunten" min="0" max="4" step="0.1"
+          value={settings.smooth ?? 1} onChange={(e) => set({ smooth: +e.target.value })} />
+          {' '}{Math.round((settings.smooth ?? 1) * 100)}%</label>
+      )}
       <button onClick={() => save(defaults)}>Standaard</button>
     </div>
   );

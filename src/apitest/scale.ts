@@ -8,6 +8,7 @@ export type Settings = {
   hi?: number;
   minSpan?: number;
   opacity?: number;
+  smooth?: number; // overgang tussen meetpunten: 0 = rechthoeken, 1 = geleidelijk, tot 4
 };
 const SEE_THROUGH = new Map<Palette, number>([[PALETTES.rain, 0.05], [PALETTES.probability, 0], [PALETTES.cloud, 0]]);
 

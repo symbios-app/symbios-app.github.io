@@ -393,7 +393,7 @@ export default function Combine({ loc, setLoc }: PanelProps) {
           SLD_BODY: sld(mapName, s.sc, PROPS[name][1]),
         } as L.WMSOptions).addTo(group);
       } else if (data.kind === 'weer' && s) {
-        L.imageOverlay(Heat.image(data.grid, s.sc), data.grid.bounds, { opacity, pane }).addTo(group);
+        Heat.overlay(data.grid, s.sc, s.settings.smooth ?? 1, { opacity, pane }).addTo(group);
       } else if (data.kind === 'calc' && s) {
         L.imageOverlay(image(data.raster, s.sc.color), data.raster.bounds, { opacity, pane }).addTo(group);
       } else if (layer.type === 'wms') {
@@ -518,7 +518,7 @@ export default function Combine({ loc, setLoc }: PanelProps) {
                 <HeatLegend label={s.label} unit={s.unit} sc={s.sc} measured={s.measured} />
                 <details>
                   <summary>Kleuren en schaal</summary>
-                  <ScaleControls settings={s.settings} save={save} opacity={layer.opacity} onAuto={() => save({
+                  <ScaleControls smooth={layer.type === 'weer'} settings={s.settings} save={save} opacity={layer.opacity} onAuto={() => save({
                     ...s.settings, mode: 'spread',
                     ...autoRange((s.settings.palette && PALETTES[s.settings.palette]) || s.palette, s.sc.min, s.sc.max, s.settings.minSpan),
                   })} />
