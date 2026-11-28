@@ -42,6 +42,19 @@ Testpagina om de bronnen zonder API-sleutel te bekijken. Zie `docs/decisions/002
 | BGT | bostype (loof, naald, gemengd, heide) |
 | AHN, BRO Bodemkaart, EFFIS/GWIS | kaartlagen: hoogte, bodemtype, brandrisico |
 
+## API (Worker)
+
+| Route | Voorbeeld | Cache |
+|---|---|---|
+| `/api/health` | toont of secrets zijn ingesteld, niet de waarden | geen |
+| `/api/knmi/stations` | stationslijst | 30 dagen |
+| `/api/knmi/nearest` | `?lat=51.57&lon=5.27` | 10 min per station |
+| `/api/knmi/daily` | `?station=…&from=2026-10-01&to=2026-10-31` (max. 1 jaar) | 30 dagen / 1 uur lopend jaar |
+| `/api/knmi/wms` | `?layer=neerslag|verdamping|temperatuur|minimum` | 1 dag |
+
+KNMI werkt pas met de Worker-secrets `KNMI_EDR_KEY`, `KNMI_WMS_KEY`, `SUPABASE_URL`,
+`SUPABASE_SERVICE_ROLE_KEY` en de migraties; zonder die geeft de API 503 (er wordt dan niets aangeroepen).
+
 ## Eenmalige setup
 
 1. **Cloudflare:** Workers & Pages → Create → Import a repository → kies deze repo.

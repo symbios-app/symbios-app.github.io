@@ -55,6 +55,11 @@ beperkt punten, tabellen en cijfers tot binnen de grens (`geo.ts`, `areas.ts`).
   gefilterd; hooguit 1.500 waarnemingen per soortgroep, met pauzes tegen 429.
 - Kaartlagen (WMS) worden alleen visueel gemaskeerd; de browser haalt de tegels nog gewoon op.
 
+## KNMI (wél via de Worker)
+De KNMI-sleutels mogen niet in de browser, dus de KNMI-tab gebruikt `/api/knmi/*` met `guarded()`
+(bronnen `knmi-edr` en `knmi-wms`, 8/min). Kaartlagen: één vaste uitsnede van Nederland per laag en dag,
+als base64 in de cache. Nog niet tegen echte KNMI-antwoorden getest; de testvoorbeelden zijn zelf opgesteld.
+
 ## Niet opgenomen of anders (controle 28-11-2026)
 - **ESA WorldCover (Terrascope):** verbinding wordt verbroken. Overgeslagen.
 - **EEA Natura 2000:** `bio.discomap.eea.europa.eu` onbereikbaar. Overgeslagen. EMODnet is geprobeerd als

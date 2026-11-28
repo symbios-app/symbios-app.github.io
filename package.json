@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.50.0",
+    "hono": "^4.13.23",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },

@@ -1,0 +1,20 @@
+{
+  "_opmerking": "Zelf opgesteld volgens de CoverageJSON-specificatie, NIET een echte KNMI-respons. Vervangen zodra er een sleutel is om mee te testen.",
+  "type": "CoverageCollection",
+  "parameters": {
+    "ta": { "observedProperty": { "label": { "en": "Air Temperature" } }, "unit": { "symbol": { "value": "°C" } } },
+    "rh": { "observedProperty": { "label": { "en": "Relative Humidity" } }, "unit": { "symbol": "%" } },
+    "pp": { "observedProperty": { "label": { "en": "Air Pressure at Sea Level" } }, "unit": { "symbol": "hPa" } }
+  },
+  "coverages": [
+    {
+      "type": "Coverage",
+      "domain": { "type": "Domain", "axes": { "t": { "values": ["2026-11-28T09:00:00Z", "2026-11-28T09:10:00Z", "2026-11-28T09:20:00Z"] } } },
+      "ranges": {
+        "ta": { "type": "NdArray", "values": [4.1, 4.4, null] },
+        "rh": { "type": "NdArray", "values": [91, 90, 88] },
+        "pp": { "type": "NdArray", "values": [1012, 1012, 1011] }
+      }
+    }
+  ]
+}
