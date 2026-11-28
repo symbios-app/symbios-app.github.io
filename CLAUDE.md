@@ -128,6 +128,8 @@ met `supabaseGuardStore(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)` (Worker-secret
 
 De tijdelijke API-verkenner (`/apitest`, zie `docs/decisions/002-api-verkenner.md`) toont de bronnen
 zonder sleutel, inclusief BGT-bostype (`shared/bgt.ts`: `bgtNaarBostype()`), en kan gebieden volgen.
+Er is een minimale Worker (`worker/index.ts`, alleen `/api/health`) zodat runtime-secrets ingesteld
+kunnen worden; `/api/health` toont per secret alleen óf het is ingesteld. Fase 0 vervangt dit door Hono.
 Nog niet uitgevoerd in Supabase: de budgetmigratie en de quota-migraties erna. Nog niet gebouwd:
 de Worker (fase 0) en KNMI via de Worker (wacht op migratie en secrets `KNMI_EDR_KEY`,
 `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`).
