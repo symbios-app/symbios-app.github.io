@@ -123,7 +123,9 @@ export function HeatLegend({ label, unit, sc, measured = true, low, high }: {
 }
 
 /** Leaflet-kaart met wegenkaart en satellietbeeld. `layers` tekent extra lagen en wordt herbouwd als `deps` wijzigt. */
-export function MapView({ loc, setLoc, layers, deps = [], fit = false, mapRef }: PanelProps & {
+export function MapView({ loc, setLoc, layers, deps = [], fit = false, mapRef, forest = false }: PanelProps & {
+  /** Het tabblad tekent de boskaart zelf; dan niet ook als aan/uit-laag aanbieden. */
+  forest?: boolean;
   layers?: (group: L.LayerGroup) => void; deps?: unknown[]; fit?: boolean; mapRef?: MutableRefObject<L.Map | null>;
 }) {
   const el = useRef<HTMLDivElement>(null);
@@ -158,8 +160,10 @@ export function MapView({ loc, setLoc, layers, deps = [], fit = false, mapRef }:
     const active = new Set(activeOverlays());
     OVERLAYS.forEach((o) => active.has(o.id) && extra[o.name].addTo(m));
     m.createPane('bgt').style.zIndex = '350'; // vlakken boven de rasterlagen, onder de datalagen
-    extra[BGT_NAME] = bgtLayer(m, setBgtStatus) as unknown as L.TileLayer.WMS;
-    if (active.has('bgt')) extra[BGT_NAME].addTo(m);
+    if (!forest) {
+      extra[BGT_NAME] = bgtLayer(m, setBgtStatus) as unknown as L.TileLayer.WMS;
+      if (active.has('bgt')) extra[BGT_NAME].addTo(m);
+    }
     L.control.layers({ Kaart: road, Satelliet: satellite }, extra, { collapsed: false }).addTo(m);
     const toggle = (on: boolean) => (e: L.LayersControlEvent) => {
       const id = e.name === BGT_NAME ? 'bgt' : OVERLAYS.find((o) => o.name === e.name)!.id;
@@ -233,11 +237,11 @@ export function MapView({ loc, setLoc, layers, deps = [], fit = false, mapRef }:
   return (
     <>
       <div ref={el} className="map" />
-      {overlays.includes('bgt') && (
+      {!forest && overlays.includes('bgt') && (
         <div className="overlayinfo">
           <b>{BGT_NAME}</b> <span className="muted">{bgtInfo.explanation} Bron: {bgtInfo.source}.</span>
           <div className="legend">
-            {Object.values(TYPES).map(([label, colour]) => <span key={label}><i style={{ background: colour }} />{label}</span>)}
+            {Object.values(TYPES).slice(0, 4).map(([label, colour]) => <span key={label}><i style={{ background: colour }} />{label}</span>)}
           </div>
           <div>{bgtStatus}</div>
         </div>

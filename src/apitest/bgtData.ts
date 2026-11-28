@@ -2,7 +2,7 @@
 // `datetime=<nu>` is nodig: zonder dat komen ook vervallen versies van objecten mee.
 import { bgtNaarBostype, type Bostype } from '../../shared/bgt';
 import { fetchJson, takeSlot } from './cache';
-import { hectares, type Polygon } from './geo';
+import { hectares, simplify, type Polygon } from './geo';
 import { keep } from './idb';
 
 const API = 'https://api.pdok.nl/lv/bgt/ogc/v1/collections/begroeidterreindeel/items';
@@ -18,7 +18,7 @@ export const TYPES: Record<Bostype, [label: string, colour: string]> = {
   overig: ['Overig groen', '#bbbbbb'],
 };
 
-export type Vlak = { type: Bostype; bgt: string; plus: string; m2: number; polygons: Polygon[] };
+export type Vlak = { id: string; type: Bostype; bgt: string; plus: string; m2: number; polygons: Polygon[] };
 export type Box = { west: number; south: number; east: number; north: number };
 
 export function validateBox({ west, south, east, north }: Box) {
@@ -36,10 +36,10 @@ export function boxAround(lat: number, lon: number, metres = 100): Box {
 }
 
 export function parseBgt(json: any): { vlakken: Vlak[]; more: boolean } {
-  const vlakken = (json.features ?? []).map(({ properties: p, geometry }: any): Vlak => {
+  const vlakken = (json.features ?? []).map(({ id, properties: p, geometry }: any): Vlak => {
     const polygons: Polygon[] = geometry.type === 'MultiPolygon' ? geometry.coordinates : [geometry.coordinates];
     return {
-      type: bgtNaarBostype(p.fysiek_voorkomen), bgt: p.fysiek_voorkomen ?? 'onbekend', plus: p.plus_fysiek_voorkomen ?? '',
+      id: String(id ?? p.lokaal_id), type: bgtNaarBostype(p.fysiek_voorkomen), bgt: p.fysiek_voorkomen ?? 'onbekend', plus: p.plus_fysiek_voorkomen ?? '',
       m2: Math.round(hectares(polygons) * 1e4), polygons,
     };
   });
@@ -57,3 +57,55 @@ export async function fetchBgt(box: Box, limit: number) {
     return parseBgt(await fetchJson(`${API}?f=json&limit=${limit}&bbox=${bbox}&datetime=${now}Z`));
   });
 }
+
+// ── Overzichtskaart ─────────────────────────────────────────────────────────
+// Alleen bos en heide, per vast vak van ±2,8 × 2,8 km. Zo hoeft gras, tuin en berm niet mee en
+// worden eenmaal opgehaalde vakken hergebruikt.
+export const CELL = { width: 0.04, height: 0.025 };
+const FOREST = "fysiek_voorkomen IN ('loofbos','naaldbos','gemengd bos','heide')";
+
+export type Cell = Box & { key: string };
+
+export function cellsFor({ west, south, east, north }: Box): Cell[] {
+  const cells: Cell[] = [];
+  for (let y = Math.floor(south / CELL.height); y * CELL.height < north; y++) {
+    for (let x = Math.floor(west / CELL.width); x * CELL.width < east; x++) {
+      const round = (n: number) => +n.toFixed(4);
+      cells.push({
+        key: `${x}:${y}`, west: round(x * CELL.width), south: round(y * CELL.height),
+        east: round((x + 1) * CELL.width), north: round((y + 1) * CELL.height),
+      });
+    }
+  }
+  // Vanuit het midden naar buiten, zodat je eerst ziet waar je naar kijkt.
+  const cx = (west + east) / 2, cy = (south + north) / 2;
+  const far = (c: Cell) => Math.hypot(((c.west + c.east) / 2 - cx) * 0.62, (c.south + c.north) / 2 - cy);
+  return cells.sort((a, b) => far(a) - far(b));
+}
+
+/** Wacht op een plek binnen de rem van 30 aanvragen per minuut. */
+async function slot(stopped: () => boolean) {
+  for (;;) {
+    if (stopped()) throw new Error('gestopt');
+    try { return takeSlot('pdok-bgt', 30); } catch { await new Promise((done) => setTimeout(done, 3000)); }
+  }
+}
+
+/** Bos en heide in één vak, 30 dagen bewaard. */
+export const forestCell = (cell: Cell, stopped: () => boolean) => keep(`bgtcel:${cell.key}`, 30 * 24 * 3_600_000, async () => {
+  const now = new Date().toISOString().slice(0, 19);
+  let url: string | undefined = `${API}?f=json&limit=1000&bbox=${cell.west},${cell.south},${cell.east},${cell.north}`
+    + `&datetime=${now}Z&filter-lang=cql2-text&filter=${encodeURIComponent(FOREST)}`;
+  const vlakken: Vlak[] = [];
+  for (let page = 0; url && page < 4; page++) {
+    await slot(stopped);
+    const json: any = await fetchJson(url);
+    vlakken.push(...parseBgt(json).vlakken);
+    url = json.links?.find((l: any) => l.rel === 'next')?.href;
+  }
+  // Randen op ±3 m vereenvoudigen scheelt veel ruimte en tekentijd.
+  return {
+    vlakken: vlakken.map((v) => ({ ...v, polygons: v.polygons.map((p) => p.map((r) => simplify(r, 0.00003))) })),
+    complete: !url,
+  };
+});

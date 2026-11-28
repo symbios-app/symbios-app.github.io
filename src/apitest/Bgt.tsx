@@ -1,17 +1,26 @@
-// Bostype uit de BGT: klik → de begroeide terreindelen in ±200 × 200 m rond het punt.
-import { useEffect, useRef } from 'react';
+// Bostype uit de BGT: een boskaart van het beeld; klik → de terreindelen in ±200 × 200 m rond het punt.
+import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
+import { focusArea } from './areas';
 import { BGT_SOURCE, TYPES, boxAround, fetchBgt, type Vlak } from './bgtData';
-import { drawVlakken } from './bgtLayer';
+import { BGT_MIN_ZOOM, bgtLayer } from './bgtLayer';
 import { contains } from './geo';
 import { MapView, Status, Table, useLoad, type PanelProps } from './shared';
 
+const MAP_TYPES = (['loofbos', 'naaldbos', 'gemengd', 'heide'] as const).map((k) => TYPES[k]);
+
 export default function Bgt({ loc, setLoc }: PanelProps) {
   const map = useRef<L.Map | null>(null);
+  const [progress, setProgress] = useState('');
   const data = useLoad<{ vlakken: Vlak[]; more: boolean; lat: number; lon: number }>();
 
-  // Hier gaat het om een klein stukje: meteen ver inzoomen.
-  useEffect(() => { map.current!.setView([loc.lat, loc.lon], 17, { animate: false }); }, []);
+  // De boskaart staat op dit tabblad altijd aan.
+  useEffect(() => {
+    const m = map.current!;
+    if (!focusArea()) m.setView([loc.lat, loc.lon], 14, { animate: false });
+    const forest = bgtLayer(m, setProgress).addTo(m);
+    return () => { forest.remove(); };
+  }, []);
   useEffect(() => {
     const { lat, lon } = loc;
     data.run(async () => ({ ...(await fetchBgt(boxAround(lat, lon), 100)), lat, lon }));
@@ -22,15 +31,23 @@ export default function Bgt({ loc, setLoc }: PanelProps) {
 
   return (
     <section>
-      <p className="muted">Klik op de kaart: je ziet de begroeide terreindelen in een vlak van ±200 × 200 m.</p>
+      <p className="muted">
+        Boskaart vanaf zoomniveau {BGT_MIN_ZOOM}: bos en heide, per vak opgehaald en 30 dagen bewaard.
+        Klik op de kaart voor alle terreindelen in ±200 × 200 m.
+      </p>
       <div className="legend">
-        {Object.values(TYPES).map(([label, colour]) => <span key={label}><i style={{ background: colour }} />{label}</span>)}
+        {MAP_TYPES.map(([label, colour]) => <span key={label}><i style={{ background: colour }} />{label}</span>)}
       </div>
-      <MapView loc={loc} setLoc={setLoc} mapRef={map} deps={[data.data]} layers={(g) => {
+      <p><b>Kaart:</b> {progress}</p>
+      <MapView forest loc={loc} setLoc={setLoc} mapRef={map} deps={[data.data]} layers={(g) => {
         if (!data.data) return;
         const b = boxAround(data.data.lat, data.data.lon);
         L.rectangle([[b.south, b.west], [b.north, b.east]], { color: '#000', weight: 1, dashArray: '4', fill: false, interactive: false }).addTo(g);
-        drawVlakken(g, vlakken, { highlight: under });
+        // Alleen de omtrek van het aangeklikte object, zodat de boskaart zichtbaar blijft.
+        if (under) {
+          L.polygon(under.polygons.map((p) => p.map((r) => r.map(([lon, lat]): [number, number] => [lat, lon]))),
+            { color: '#000', weight: 3, fill: false, interactive: false }).addTo(g);
+        }
       }} />
       <Status busy={data.busy} error={data.error} />
       {data.data && (
