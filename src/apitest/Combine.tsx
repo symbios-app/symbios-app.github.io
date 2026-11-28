@@ -11,6 +11,8 @@ import ScaleControls, { readSettings, writeSettings } from './ScaleControls';
 import { autoRange, buildScale } from './scale';
 import { HeatLegend, MapView, getJson, getText, type PanelProps } from './shared';
 import { soilRaster, viewValues } from './soilSample';
+import { YEAR } from './groundwater';
+import { waterSurface } from './waterSurface';
 
 const WEATHER: Record<string, string> = {
   temperature_2m: 'Luchttemperatuur', soil_temperature_0cm: 'Bodemtemperatuur 0 cm', soil_temperature_6cm: 'Bodemtemperatuur 6 cm',
@@ -105,7 +107,7 @@ type Data =
   | { kind: 'calc'; raster: Raster }
   | { kind: 'weer'; grid: Heat.Result }
   | { kind: 'natura'; features: any[] }
-  | { kind: 'bro'; wells: { lat: number; lon: number; id: string; value: number; date: string }[] }
+  | { kind: 'bro'; wells: { lat: number; lon: number; id: string; value: number; date: string; t: number }[] }
   | { kind: 'soil'; range: { min: number; max: number } | null };
 type State = { signature: string; data?: Data; error?: string };
 
@@ -140,7 +142,7 @@ async function fetchLayer(map: L.Map, layer: Layer, centre: { lat: number; lon: 
   await Promise.all([0, 1, 2, 3].map(async () => {
     for (let w = queue.shift(); w; w = queue.shift()) {
       const level = await latestLevel(w).catch(() => null);
-      if (level) wells.push({ lat: w.lat, lon: w.lon, id: w.id, value: level.v, date: level.note });
+      if (level) wells.push({ lat: w.lat, lon: w.lon, id: w.id, value: level.v, date: level.note, t: level.t });
     }
   }));
   return { kind: 'bro', wells };
@@ -166,11 +168,12 @@ function scaling(layer: Layer, data?: Data) {
       : layer.op === '*' ? [a.unit, b.unit].filter(Boolean).join(' · ') : a.unit === b.unit ? a.unit : '';
   } else if (layer.type === 'bro' && data?.kind === 'bro' && data.wells.length) {
     const values = data.wells.map((w) => w.value);
-    [key, palette, min, max] = ['bro:latest', PALETTES.depth, Math.min(...values), Math.max(...values)];
+    [key, palette, min, max] = ['combi:grondwater', PALETTES.depth, Math.min(...values), Math.max(...values)];
     label = 'Grondwater onder maaiveld';
     unit = 'm';
   } else return null;
-  const settings = readSettings(key);
+  // Grondwater: standaard vaste, natuurlijke kleuren.
+  const settings = readSettings(key, layer.type === 'bro' ? { mode: 'fixed', lo: 0, hi: 4 } : undefined);
   return { key, palette, settings, label, unit, measured, sc: buildScale(settings, palette, min, max) };
 }
 
@@ -308,8 +311,10 @@ export default function Combine({ loc, setLoc }: PanelProps) {
           pane, style: { color: '#0b3d0b', weight: 2.5, opacity: layer.opacity, fillOpacity: layer.opacity * 0.1 },
         } as L.GeoJSONOptions).bindTooltip(f.properties.naam_n2k, { sticky: true }).addTo(group));
       } else if (data.kind === 'bro' && s) {
+        const recent = data.wells.filter((w) => Date.now() - w.t < 2 * YEAR).map((w) => ({ ...w, v: w.value }));
+        waterSurface(recent, 750, s.sc.color, opacity, pane)?.addTo(group);
         data.wells.forEach((w) => L.circleMarker([w.lat, w.lon], {
-          pane, radius: 7, color: '#222', weight: 1, fillColor: css(s.sc.color(w.value)), fillOpacity: opacity,
+          pane, radius: 3, color: '#222', weight: 1, fillColor: css(s.sc.color(w.value)), fillOpacity: 1,
         }).bindTooltip(`${w.id}: ${w.value} m onder maaiveld (${w.date})`).addTo(group));
       }
     });

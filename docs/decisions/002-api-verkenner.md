@@ -29,6 +29,12 @@ Vaste lijsten in `src/apitest/data/` (maken met `node scripts/apitest-referentie
 namen en begrenzing van de Natura 2000-gebieden (de Locatieserver kent geen natuurgebieden) en de
 Luchtmeetnet-stations met coördinaten (dat kost 1 aanvraag per station).
 
+## Grondwaterkaart
+De Peilbuizen-tab toont de grondwaterstand onder maaiveld als vlak: gewogen gemiddelde (1/afstand²) van
+putten binnen een instelbaar bereik (standaard 1000 m), daarbuiten leeg, met alleen metingen van de afgelopen
+2 jaar (aanvinkbaar: ook ouder). Vaste kleuren van blauw (nat) naar bruin (droog). Een schatting, geen meting.
+Per 90 putten opvragen, 3 tegelijk, een dag bewaard.
+
 ## BGT-bostype
 `shared/bgt.ts` zet `fysiek_voorkomen` om naar loofbos, naaldbos, gemengd, heide of overig; dit wordt later
 de bron voor het bostype in de drempelregels. PDOK heeft geen openbare BGT-WMS en de vectortegels bestaan

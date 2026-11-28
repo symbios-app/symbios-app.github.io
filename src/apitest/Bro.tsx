@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import L from 'leaflet';
 import { Chart, HeatLegend, MapView, Raw, Status, Table, getJson, getText, useLoad, type PanelProps, type Series } from './shared';
 import { focusArea, inFocus } from './areas';
+import { YEAR } from './groundwater';
+import { waterSurface } from './waterSurface';
 import { PALETTES, css } from './palette';
 import ScaleControls, { useSettings } from './ScaleControls';
 import { autoRange, buildScale } from './scale';
@@ -21,7 +23,7 @@ function parseCsv(csv: string) {
   });
 }
 
-type Value = { v: number; note: string };
+type Value = { v: number; note: string; t?: number };
 const COLOR_BY = {
   latest: { label: 'Laatste grondwaterstand (m onder maaiveld)', unit: 'm', palette: PALETTES.depth },
   ground: { label: 'Maaiveldhoogte (m NAP)', unit: 'm', palette: PALETTES.elevation },
@@ -44,14 +46,14 @@ async function patient<T>(request: () => Promise<T>): Promise<T> {
 }
 
 /** Laatste meting van de eerste standreeks van een put, omgerekend naar m onder maaiveld. */
-export async function latestLevel(w: Well): Promise<Value | null> {
+export async function latestLevel(w: Well): Promise<(Value & { t: number }) | null> {
   if (w.ground == null) return null;
   const relations = await patient(() => getJson(`${API}/v1/gmw-relations/${w.id}`));
   const gld = relations.monitoringTubeReferences?.flatMap((t: any) => t.gldReferences)[0];
   if (!gld) return null;
   const last = parseCsv(await patient(() => getText(`${API}/gld/v1/seriesAsCsv/${gld.broId}`)))
     .map((s) => s.points[s.points.length - 1]).sort((a, b) => b[0] - a[0])[0];
-  return last ? { v: +(w.ground - last[1]).toFixed(2), note: new Date(last[0]).toLocaleDateString('nl-NL') } : null;
+  return last ? { v: +(w.ground - last[1]).toFixed(2), note: new Date(last[0]).toLocaleDateString('nl-NL'), t: last[0] } : null;
 }
 
 const xml = (text: string) => new DOMParser().parseFromString(text, 'application/xml');
@@ -155,11 +157,19 @@ export default function Bro({ loc, setLoc, initialWell }: PanelProps & { initial
         <p className="muted">Standen voor de {MAX_LATEST} dichtstbijzijnde putten. De meetdatum verschilt per put (zie tooltip).</p>
       </>}
       <MapView loc={loc} setLoc={setLoc} deps={[search.data, well.data?.well.id, levels.data, colorBy, JSON.stringify(settings)]} layers={(g) => {
+        if (colorBy === 'latest') {
+          // Vlak tussen de putten, alleen met metingen van de afgelopen 2 jaar.
+          const recent = wells.flatMap((w) => {
+            const last = levels.data?.get(w.id);
+            return last?.t && Date.now() - last.t < 2 * YEAR ? [{ id: w.id, lat: w.lat, lon: w.lon, v: last.v, t: last.t }] : [];
+          });
+          waterSurface(recent, 750, buildScale({ mode: 'fixed' }, PALETTES.depth, 0, 4).color, 0.75)?.addTo(g);
+        }
         wells.forEach((w) => {
           const value = valueOf(w);
           const active = w.id === well.data?.well.id;
           L.circleMarker([w.lat, w.lon], {
-            radius: active ? 11 : 8, bubblingMouseEvents: false, weight: active ? 3 : 1,
+            radius: active ? 10 : 5, bubblingMouseEvents: false, weight: active ? 3 : 1,
             color: '#222', fillColor: value ? css(sc.color(value.v)) : '#999', fillOpacity: settings.opacity ?? 0.9,
           }).bindTooltip(value ? `${w.id}: ${value.v} ${info.unit} ${value.note}` : w.id).on('click', () => open(w)).addTo(g);
         });

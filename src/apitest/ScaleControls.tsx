@@ -11,12 +11,12 @@ const NAMES: Partial<Record<keyof typeof PALETTES, string>> = {
 };
 
 const memory = new Map<string, Settings>(); // als de browser opslag weigert
-export function readSettings(key: string): Settings {
+export function readSettings(key: string, fallback: Settings = DEFAULTS): Settings {
   try {
     const stored = localStorage.getItem(`schaal2:${key}`);
-    if (stored) return { ...DEFAULTS, ...JSON.parse(stored) };
+    if (stored) return { ...fallback, ...JSON.parse(stored) };
   } catch { /* geblokkeerd of beschadigd: gebruik het geheugen */ }
-  return memory.get(key) ?? DEFAULTS;
+  return memory.get(key) ?? fallback;
 }
 
 export function writeSettings(key: string, next: Settings) {
@@ -24,9 +24,9 @@ export function writeSettings(key: string, next: Settings) {
   try { localStorage.setItem(`schaal2:${key}`, JSON.stringify(next)); } catch { /* zie boven */ }
 }
 
-export function useSettings(key: string) {
+export function useSettings(key: string, fallback?: Settings) {
   const [, redraw] = useState(0);
-  const settings = readSettings(key);
+  const settings = readSettings(key, fallback);
   const save = (next: Settings) => {
     writeSettings(key, next);
     redraw((n) => n + 1);
@@ -34,8 +34,8 @@ export function useSettings(key: string) {
   return [settings, save] as const;
 }
 
-export default function ScaleControls({ settings, save, onAuto, opacity }: {
-  settings: Settings; save: (s: Settings) => void; onAuto: () => void; opacity: number;
+export default function ScaleControls({ settings, save, onAuto, opacity, defaults = DEFAULTS }: {
+  settings: Settings; save: (s: Settings) => void; onAuto: () => void; opacity: number; defaults?: Settings;
 }) {
   const set = (change: Partial<Settings>) => save({ ...settings, ...change });
   const number = (text: string) => (text === '' || !Number.isFinite(+text) ? undefined : +text);
@@ -61,7 +61,7 @@ export default function ScaleControls({ settings, save, onAuto, opacity }: {
       {field('Minimale breedte', 'minSpan')}
       <label>Dekking <input type="range" min="0.1" max="1" step="0.05" value={settings.opacity ?? opacity}
         onChange={(e) => set({ opacity: +e.target.value })} /></label>
-      <button onClick={() => save(DEFAULTS)}>Standaard</button>
+      <button onClick={() => save(defaults)}>Standaard</button>
     </div>
   );
 }
