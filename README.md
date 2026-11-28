@@ -39,6 +39,7 @@ Testpagina om de bronnen zonder API-sleutel te bekijken. Zie `docs/decisions/002
 | Luchtmeetnet | PM2.5, PM10, NO₂ |
 | GBIF | soortwaarnemingen |
 | PDOK Locatieserver | zoeken op plaats |
+| BGT | bostype (loof, naald, gemengd, heide) |
 | AHN, BRO Bodemkaart, EFFIS/GWIS | kaartlagen: hoogte, bodemtype, brandrisico |
 
 ## Eenmalige setup

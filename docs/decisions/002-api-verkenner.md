@@ -23,10 +23,17 @@ in `001-budgetbewaking.md`.
 | AHN (PDOK WMS + WCS) | hoogtekaart en hoogte op klikpunt | 15/min (WCS) | 30 dagen (hoogte) |
 | BRO Bodemkaart (PDOK WMS) | kaartlaag | tegels | browsercache |
 | EFFIS / GWIS (WMS) | brandrisico FWI | tegels | browsercache |
+| BGT (PDOK OGC) | bostype bij klik (±200 × 200 m) en kaartlaag vanaf zoom 16 | 30/min | 7 dagen |
 
 Vaste lijsten in `src/apitest/data/` (maken met `node scripts/apitest-referentie.mjs natura|stations`):
 namen en begrenzing van de Natura 2000-gebieden (de Locatieserver kent geen natuurgebieden) en de
 Luchtmeetnet-stations met coördinaten (dat kost 1 aanvraag per station).
+
+## BGT-bostype
+`shared/bgt.ts` zet `fysiek_voorkomen` om naar loofbos, naaldbos, gemengd, heide of overig; dit wordt later
+de bron voor het bostype in de drempelregels. PDOK heeft geen openbare BGT-WMS en de vectortegels bestaan
+alleen op zoom 17, daarom haalt de laag vlakken per beeld op (vanaf zoom 16, hooguit 1000). Aanvragen
+vragen met `datetime` alleen de geldige objecten op.
 
 ## Gevolgde gebieden
 Een bezoeker kan een Natura 2000-gebied volgen of zelf een vlak tekenen; dat blijft in de eigen browser

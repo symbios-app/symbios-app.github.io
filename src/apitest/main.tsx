@@ -12,6 +12,7 @@ import Combine from './Combine';
 import Air from './Air';
 import Wells from './Wells';
 import Gbif from './Gbif';
+import Bgt from './Bgt';
 import Search from './Search';
 import AreaBar from './AreaBar';
 import { centreOf, focusArea, useAreas } from './areas';
@@ -26,6 +27,7 @@ const TABS = [
   ['Peilbuizen', Wells],
   ['Luchtmeetnet', Air],
   ['Biodiversiteit', Gbif],
+  ['Bostype (BGT)', Bgt],
   ['Combineren', Combine],
 ] as const;
 

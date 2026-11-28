@@ -1,6 +1,8 @@
 import { Component, useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import L from 'leaflet';
 import { heightAt } from './ahn';
+import { TYPES } from './bgtData';
+import { BGT_NAME, bgtInfo, bgtLayer } from './bgtLayer';
 import { activeArea, focusArea, getState, update, useAreas } from './areas';
 import { keep } from './idb';
 import { OVERLAYS, activeOverlays, makeLayer, saveOverlays } from './overlays';
@@ -131,6 +133,7 @@ export function MapView({ loc, setLoc, layers, deps = [], fit = false, mapRef }:
   const click = useRef(setLoc);
   click.current = setLoc;
   const [overlays, setOverlays] = useState<string[]>(activeOverlays);
+  const [bgtStatus, setBgtStatus] = useState('');
   const areas = useAreas();
   const areaGroup = useRef<L.LayerGroup | null>(null);
 
@@ -154,9 +157,12 @@ export function MapView({ loc, setLoc, layers, deps = [], fit = false, mapRef }:
     const extra = Object.fromEntries(OVERLAYS.map((o) => [o.name, makeLayer(o)]));
     const active = new Set(activeOverlays());
     OVERLAYS.forEach((o) => active.has(o.id) && extra[o.name].addTo(m));
+    m.createPane('bgt').style.zIndex = '350'; // vlakken boven de rasterlagen, onder de datalagen
+    extra[BGT_NAME] = bgtLayer(m, setBgtStatus) as unknown as L.TileLayer.WMS;
+    if (active.has('bgt')) extra[BGT_NAME].addTo(m);
     L.control.layers({ Kaart: road, Satelliet: satellite }, extra, { collapsed: false }).addTo(m);
     const toggle = (on: boolean) => (e: L.LayersControlEvent) => {
-      const id = OVERLAYS.find((o) => o.name === e.name)!.id;
+      const id = e.name === BGT_NAME ? 'bgt' : OVERLAYS.find((o) => o.name === e.name)!.id;
       if (on) active.add(id); else active.delete(id);
       saveOverlays([...active]);
       if (!on && id === 'ahn') m.closePopup();
@@ -227,6 +233,15 @@ export function MapView({ loc, setLoc, layers, deps = [], fit = false, mapRef }:
   return (
     <>
       <div ref={el} className="map" />
+      {overlays.includes('bgt') && (
+        <div className="overlayinfo">
+          <b>{BGT_NAME}</b> <span className="muted">{bgtInfo.explanation} Bron: {bgtInfo.source}.</span>
+          <div className="legend">
+            {Object.values(TYPES).map(([label, colour]) => <span key={label}><i style={{ background: colour }} />{label}</span>)}
+          </div>
+          <div>{bgtStatus}</div>
+        </div>
+      )}
       {OVERLAYS.filter((o) => overlays.includes(o.id)).map((o) => (
         <details className="overlayinfo" key={o.id} open>
           <summary><b>{o.name}</b> <span className="muted">{o.source} · {o.date}</span></summary>
