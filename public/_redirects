@@ -1,0 +1,4 @@
+# Oude adressen van de API-testpagina
+/apitest /developers/api-test 301
+/apitest.html /developers/api-test 301
+/apitest/ /developers/api-test 301

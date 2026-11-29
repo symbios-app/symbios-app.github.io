@@ -1,5 +1,7 @@
 # 002 – API-verkenner online (tijdelijk)
 
+> Sinds 003 heet de pagina de API-testpagina en staat hij op `/developers/api-test`; `/apitest` verwijst door.
+
 ## Context
 Om te zien wat de bronnen zonder API-sleutel kunnen leveren is er een testpagina op `/apitest`. De Worker
 met `guarded()` is nog niet aangesloten.
@@ -77,5 +79,5 @@ als base64 in de cache. Nog niet tegen echte KNMI-antwoorden getest; de testvoor
 - `supabase/migrations/20261128000000_apitest_bronnen.sql` legt de quota vast voor de Worker; nog niet
   uitgevoerd (net als de budgetmigratie).
 - Verwijderen zodra de echte app deze bronnen via de Worker toont (uiterlijk na fase 3):
-  `apitest.html`, `src/apitest/`, `scripts/apitest-referentie.mjs`, de ingang in `vite.config.js` en de
+  `developers/api-test.html`, `src/apitest/`, `scripts/apitest-referentie.mjs`, de ingang in `vite.config.js` en de
   dependency `leaflet`.

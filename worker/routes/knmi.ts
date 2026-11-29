@@ -55,7 +55,7 @@ async function png(res: Response) {
   return base64;
 }
 
-const image = (c: Context, base64: string, maxAge: number) => new Response(
+const image = (base64: string, maxAge: number) => new Response(
   Uint8Array.from(atob(base64), (ch) => ch.charCodeAt(0)),
   { headers: { 'Content-Type': 'image/png', 'Cache-Control': `public, max-age=${maxAge}` } },
 );
@@ -140,7 +140,7 @@ knmi.get('/wms', async (c) => {
   const { dataset, name } = await mapLayer(deps, layer);
   const { value } = await wms(deps, `knmi-wms:kaart:${dataset}:${date ?? 'laatste'}`, date ? 30 * DAY : DAY,
     mapUrl(dataset, name, date), png);
-  return image(c, value, date ? DAY : 3600);
+  return image(value, date ? DAY : 3600);
 });
 
 knmi.get('/wms/legend', async (c) => {
@@ -149,7 +149,7 @@ knmi.get('/wms/legend', async (c) => {
   const { value } = await wms(deps, `knmi-wms:legenda:${dataset}`, 30 * DAY,
     `${WMS}?DATASET=${dataset}&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetLegendGraphic&LAYERS=${encodeURIComponent(name)}&LAYER=${encodeURIComponent(name)}&FORMAT=image/png`,
     png);
-  return image(c, value, DAY);
+  return image(value, DAY);
 });
 
 knmi.onError((error, c) => {

@@ -48,7 +48,7 @@ docs/                SPEC.md, beslissingen (docs/decisions/*.md)
 
 - **Elke** externe API-call gaat via `guarded()` uit `worker/lib/guard.ts`. Een kale `fetch` naar
   een externe API is een bug. De browser roept geen externe API's aan (behalve WMS/WMTS-tegels).
-  Tijdelijke uitzondering: de API-verkenner (`apitest.html`, `src/apitest/`), zie
+  Tijdelijke uitzondering: de API-verkenner (`developers/api-test.html`, `src/apitest/`), zie
   `docs/decisions/002-api-verkenner.md`. Neem die code niet over in de echte app.
 - Coördinaten in cache-sleutels altijd via `gridKey()` (eindig aantal sleutels).
 - Nieuwe bron → eerst een rij in `api_quota` (±50 % van de officiële limiet, limiet in
@@ -117,28 +117,24 @@ docs/                SPEC.md, beslissingen (docs/decisions/*.md)
 
 ## Huidige stand
 
-Basis-testsite (fase "-1"): React + Vite, Open-Meteo-temperatuur, opslag in Supabase-tabel
-`api_snapshots`, history-grafiek en simpele analyse. Mag worden omgebouwd in fase 0.
-Let op: de testsite roept Open-Meteo nog vanuit de browser aan; in fase 0 gaat dat via de Worker
-en `guarded()`.
+**Platformombouw** (plan goedgekeurd 29-11-2026; zie `docs/decisions/003-platform.md`), op `main`, na elke
+fase pushen als alle controles slagen. Fase 2 (fundament) is klaar: design system (`src/ui/`), layout met
+taal en weergave, routes, en de API-testpagina op `/developers/api-test` (`/apitest` verwijst door). De
+oude testhomepage en de verzamel-Action zijn verwijderd; de tabel `api_snapshots` staat nog in Supabase.
+Volgende: fase 3 (data-laag met gemerkte voorbeelddata, home en gebiedenoverzicht).
 
-Budgetbewaking staat klaar: migratie `supabase/migrations/20261127200000_budget_guard.sql`
-(getest op Postgres 16) en `worker/lib/guard.ts` met tests. In fase 0 wordt `guarded()` aangesloten
-met `supabaseGuardStore(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)` (Worker-secrets).
-
-De tijdelijke API-verkenner (`/apitest`, zie `docs/decisions/002-api-verkenner.md`) toont de bronnen
-zonder sleutel, inclusief BGT-bostype (`shared/bgt.ts`: `bgtNaarBostype()`), en kan gebieden volgen.
-Er is een minimale Worker (`worker/index.ts`, alleen `/api/health`) zodat runtime-secrets ingesteld
-kunnen worden; `/api/health` toont per secret alleen óf het is ingesteld. Dit is nu een Hono-app
-(`worker/app.ts`) met `/api/knmi/*` via `guarded()`; nog niet tegen echte KNMI-antwoorden getest.
-Nog niet uitgevoerd in Supabase: de budgetmigratie en de quota-migraties erna. Nog niet gebouwd:
-de Worker (fase 0) en KNMI via de Worker (wacht op migratie en secrets `KNMI_EDR_KEY`,
-`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`).
+De API-testpagina toont de bronnen zonder sleutel, inclusief BGT-bostype (`shared/bgt.ts`:
+`bgtNaarBostype()`), en kan gebieden volgen. De Worker (`worker/app.ts`) heeft `/api/health` en
+`/api/knmi/*` via `guarded()`; nog niet tegen echte KNMI-antwoorden getest. Nog niet uitgevoerd in
+Supabase: de budgetmigratie en de quota-migraties erna. KNMI wacht daarop en op de secrets
+`KNMI_EDR_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`.
 
 ## Commando's
 
 - `npm run dev` – lokale frontend (Vite)
 - `npm run build` – productiebuild naar `dist/`
-- `npm test` – Vitest (o.a. `worker/lib/guard.test.ts`)
+- `npm test` – Vitest
+- `npm run check` – lint, typecheck, tests en build
+- `node scripts/browsercheck.mjs` – browsercontrole tegen een draaiende `wrangler dev`
 - `npx wrangler dev` – Worker + assets lokaal (na fase 0)
-- Supabase-secrets lokaal in `.env.local` (staat in `.gitignore`)
+- Worker-secrets lokaal in `.dev.vars` (staat in `.gitignore`)

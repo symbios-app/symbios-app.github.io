@@ -1,0 +1,59 @@
+// Controle in een echte browser: elke pagina op telefoon- en desktopformaat, licht en donker, met
+// toegankelijkheidscontrole (axe), console-fouten, horizontaal schuiven en de oude adressen.
+//
+//   npm run build && npx wrangler dev --port 8787   (in een andere terminal)
+//   node scripts/browsercheck.mjs [basis-url] [map-voor-schermafbeeldingen]
+//
+// Chrome wordt gezocht op de gewone Windows-plek; anders: zet CHROME_PATH.
+import { mkdirSync } from 'node:fs';
+import AxeBuilder from '@axe-core/playwright';
+import { chromium } from 'playwright-core';
+
+const base = process.argv[2] ?? 'http://127.0.0.1:8787';
+const shots = process.argv[3];
+if (shots) mkdirSync(shots, { recursive: true });
+
+const PAGES = (process.env.PAGES ?? '/,/gebieden,/vergelijken,/mijn,/methodologie,/developers,/developers/componenten,/bestaat-niet').split(',');
+const SIZES = { telefoon: { width: 360, height: 780 }, desktop: { width: 1280, height: 900 } };
+
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  args: ['--disable-gpu', '--renderer-process-limit=1'],
+});
+const problems = [];
+
+for (const [size, viewport] of Object.entries(SIZES)) {
+  for (const scheme of ['light', 'dark']) {
+    const context = await browser.newContext({ viewport, colorScheme: scheme, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    let where = '';
+    page.on('pageerror', (e) => problems.push(`${where}: ${e.message}`));
+    page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) problems.push(`${where}: console ${m.type()}: ${m.text()}`); });
+    for (const path of PAGES) {
+      where = `${path} ${size} ${scheme}`;
+      await page.goto(base + path, { waitUntil: 'networkidle', timeout: 60_000 });
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      if (wide > 0) problems.push(`${where}: ${wide}px horizontaal schuiven`);
+      const menu = await page.locator('.menu-toggle').isVisible();
+      if (menu !== (size === 'telefoon')) problems.push(`${where}: menuknop ${menu ? 'zichtbaar' : 'onzichtbaar'}`);
+      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+      for (const v of violations) problems.push(`${where}: axe ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
+      if (shots) await page.screenshot({ path: `${shots}/${path.replace(/\W+/g, '_') || 'home'}-${size}-${scheme}.png`, fullPage: true });
+    }
+    await context.close();
+  }
+}
+
+// Oude adressen en de testpagina zelf.
+const page = await browser.newPage();
+for (const old of ['/apitest', '/apitest.html', '/developers/api-test']) {
+  await page.goto(base + old, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+  const path = new URL(page.url()).pathname;
+  const heading = await page.locator('h1').textContent({ timeout: 15_000 }).catch(() => null);
+  console.log(`${old} → ${path} (${heading})`);
+  if (path !== '/developers/api-test' || heading !== 'API-verkenner') problems.push(`${old}: komt niet op de testpagina uit`);
+}
+await browser.close();
+
+console.log(problems.length ? `\n${problems.length} problemen:\n${[...new Set(problems)].join('\n')}` : '\nGeen problemen gevonden.');
+process.exit(problems.length ? 1 : 0);

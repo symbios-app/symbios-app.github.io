@@ -1,0 +1,286 @@
+// Herbruikbare bouwstenen. Statussen en trends hebben altijd tekst en een vorm, nooit alleen kleur.
+import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Link } from 'react-router';
+import { useLocale, useMessages } from '../app/preferences';
+
+export type Status = 'good' | 'attention' | 'poor' | 'unknown';
+export type Trend = 'up' | 'down' | 'flat';
+
+type ButtonProps = {
+  variant?: 'primary' | 'secondary' | 'ghost';
+  children: ReactNode;
+} & (
+  | ({ to: string } & Omit<React.ComponentProps<typeof Link>, 'to'>)
+  | ({ to?: undefined } & React.ButtonHTMLAttributes<HTMLButtonElement>)
+);
+
+export function Button({ variant = 'primary', className = '', ...props }: ButtonProps) {
+  const cls = `button button-${variant} ${className}`.trim();
+  if (props.to !== undefined) return <Link {...props} className={cls} />;
+  return <button type="button" {...props} className={cls} />;
+}
+
+export function Card({ title, children }: { title?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="card">
+      {title && <h3>{title}</h3>}
+      {children}
+    </section>
+  );
+}
+
+const STATUS_SHAPE: Record<Status, string> = {
+  good: 'M2 6.5l2.8 2.8L10 3.7',
+  attention: 'M6 1.8v5.4M6 9.6v.6',
+  poor: 'M2.5 2.5l7 7M9.5 2.5l-7 7',
+  unknown: 'M2.5 6h7',
+};
+
+export function StatusBadge({ status, label }: { status: Status; label?: string }) {
+  const t = useMessages();
+  return (
+    <span className={`badge badge-${status}`}>
+      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+        <path d={STATUS_SHAPE[status]} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+      {label ?? t.status[status]}
+    </span>
+  );
+}
+
+const TREND_SHAPE: Record<Trend, string> = { up: 'M2 9l8-6M5 3h5v5', down: 'M2 3l8 6M5 9h5V4', flat: 'M2 6h8M7 3l3 3-3 3' };
+
+export function TrendLabel({ trend, detail }: { trend: Trend; detail?: string }) {
+  const t = useMessages();
+  return (
+    <span className="trend">
+      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+        <path d={TREND_SHAPE[trend]} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      {t.trend[trend]}
+      {detail && <span className="num">{detail}</span>}
+    </span>
+  );
+}
+
+export function KpiTile({ label, value, unit, trend, trendDetail, status, children }: {
+  label: string; value: ReactNode; unit?: string; trend?: Trend; trendDetail?: string; status?: Status; children?: ReactNode;
+}) {
+  return (
+    <div className="kpi">
+      <span className="kpi-label">{label}</span>
+      <span className="kpi-value">{value}{unit && <small>{unit}</small>}</span>
+      {trend && <TrendLabel trend={trend} detail={trendDetail} />}
+      {status && <StatusBadge status={status} />}
+      {children}
+    </div>
+  );
+}
+
+export const statusOfScore = (score: number | null): Status =>
+  score === null ? 'unknown' : score >= 70 ? 'good' : score >= 45 ? 'attention' : 'poor';
+
+/** Peilschaal van 0 tot 100: maatstreepjes zoals op een waterpeilschaal, met een wijzer op de score. */
+export function StaffGauge({ score }: { score: number | null }) {
+  const t = useMessages();
+  const x = (v: number) => 4 + v * 2.92;
+  const label = score === null ? t.status.unknown : t.data.scoreLabel(Math.round(score));
+  return (
+    <div className="gauge">
+      <svg viewBox="0 0 300 38" role="img" aria-label={label}>
+        <rect className="zone-poor" x={x(0)} y="16" width={x(45) - x(0) - 1} height="5" />
+        <rect className="zone-attention" x={x(45)} y="16" width={x(70) - x(45) - 1} height="5" />
+        <rect className="zone-good" x={x(70)} y="16" width={x(100) - x(70)} height="5" />
+        {Array.from({ length: 21 }, (_, i) => i * 5).map((v) => (
+          <line key={v} className="tick" x1={x(v)} x2={x(v)} y1="22" y2={v % 25 === 0 ? 30 : 26} />
+        ))}
+        {[0, 25, 50, 75, 100].map((v) => (
+          <text key={v} x={x(v)} y="38" textAnchor={v === 0 ? 'start' : v === 100 ? 'end' : 'middle'}>{v}</text>
+        ))}
+        {score !== null && <path className="marker" d={`M${x(score)} 15l-6 -11h12z`} />}
+      </svg>
+    </div>
+  );
+}
+
+/** Altijd zichtbaar bij gesimuleerde cijfers, ook in een afdruk. */
+export function SampleLabel() {
+  return <span className="sample">{useMessages().data.simulated}</span>;
+}
+
+export function SourceInfo({ source, updated, tier, simulated }: {
+  source: string; updated: string; tier: 1 | 2 | 3; simulated?: boolean;
+}) {
+  const t = useMessages();
+  const locale = useLocale();
+  return (
+    <div className="row">
+      {simulated && <SampleLabel />}
+      <dl className="source">
+        <div><dt>{t.data.source}:</dt><dd>{source}</dd></div>
+        <div><dt>{t.data.updated}:</dt><dd><time dateTime={updated}>{new Date(updated).toLocaleDateString(locale, { dateStyle: 'medium' })}</time></dd></div>
+        <div><dt>{t.data.reliability}:</dt><dd>{t.data[`tier${tier}`]}</dd></div>
+      </dl>
+    </div>
+  );
+}
+
+export type Column<Row> = { key: string; label: string; align?: 'right'; render: (row: Row) => ReactNode };
+
+export function DataTable<Row>({ caption, columns, rows, rowKey, stack }: {
+  caption: string; columns: Column<Row>[]; rows: Row[]; rowKey: (row: Row, i: number) => string;
+  /** Op een smal scherm elke rij onder elkaar, voor tabellen met veel tekst. */
+  stack?: boolean;
+}) {
+  return (
+    // Toetsenbordgebruikers moeten een brede tabel kunnen schuiven.
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+    <div className="table-scroll" tabIndex={0} role="region" aria-label={caption}>
+      <table className={`table${stack ? ' table-stack' : ''}`}>
+        <caption className="visually-hidden">{caption}</caption>
+        <thead>
+          <tr>{columns.map((c) => <th key={c.key} scope="col" className={c.align ? 'align-right' : undefined}>{c.label}</th>)}</tr>
+        </thead>
+        <tbody>
+          {rows.map((row, i) => (
+            <tr key={rowKey(row, i)}>
+              {columns.map((c) => <td key={c.key} data-label={c.label} className={c.align ? 'align-right' : undefined}>{c.render(row)}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Tabbladen volgens het ARIA-patroon: pijltjes, Home en End wisselen. */
+export function Tabs<Id extends string>({ label, tabs, value, onChange, children }: {
+  label: string; tabs: { id: Id; label: string }[]; value: Id; onChange: (id: Id) => void; children: ReactNode;
+}) {
+  const base = useId();
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const onKey = (e: KeyboardEvent, i: number) => {
+    const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    const j = (next + tabs.length) % tabs.length;
+    refs.current[j]?.focus();
+    onChange(tabs[j].id);
+  };
+  return (
+    <div>
+      <div className="tablist" role="tablist" aria-label={label}>
+        {tabs.map((tab, i) => (
+          <button
+            key={tab.id}
+            ref={(el) => { refs.current[i] = el; }}
+            type="button"
+            role="tab"
+            id={`${base}-${tab.id}`}
+            className="tab"
+            aria-selected={tab.id === value}
+            aria-controls={`${base}-panel`}
+            tabIndex={tab.id === value ? 0 : -1}
+            onClick={() => onChange(tab.id)}
+            onKeyDown={(e) => onKey(e, i)}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+      <div className="tabpanel" role="tabpanel" id={`${base}-panel`} aria-labelledby={`${base}-${value}`}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function Select<V extends string>({ label, value, options, onChange }: {
+  label: string; value: V; options: { value: V; label: string }[]; onChange: (v: V) => void;
+}) {
+  return (
+    <label className="field">
+      <span>{label}</span>
+      <select className="select" value={value} onChange={(e) => onChange(e.target.value as V)}>
+        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </label>
+  );
+}
+
+export function Segmented<V extends string>({ label, value, options, onChange }: {
+  label: string; value: V; options: { value: V; label: string; title?: string }[]; onChange: (v: V) => void;
+}) {
+  const name = useId();
+  return (
+    <fieldset className="segmented">
+      <legend>{label}</legend>
+      {options.map((o) => (
+        <label key={o.value} title={o.title}>
+          <input type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} />
+          <span>{o.label}</span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+/** Kader rond een grafiek, altijd met de mogelijkheid dezelfde cijfers als tabel te lezen. */
+export function ChartFrame({ title, controls, table, footer, children }: {
+  title: string; controls?: ReactNode; table?: ReactNode; footer?: ReactNode; children: ReactNode;
+}) {
+  const t = useMessages();
+  const [asTable, setAsTable] = useState(false);
+  return (
+    <figure className="chartframe">
+      <div className="chartframe-head">
+        <figcaption><h3>{title}</h3></figcaption>
+        <div className="row no-print">
+          {controls}
+          {table && (
+            <Button variant="ghost" aria-pressed={asTable} onClick={() => setAsTable(!asTable)}>
+              {asTable ? t.data.showChart : t.data.showTable}
+            </Button>
+          )}
+        </div>
+      </div>
+      {asTable && table ? table : children}
+      {footer}
+    </figure>
+  );
+}
+
+export function Skeleton({ height = '1rem', width = '100%' }: { height?: string; width?: string }) {
+  return <span className="skeleton" style={{ height, width }} />;
+}
+
+export function Loading({ lines = 3 }: { lines?: number }) {
+  const t = useMessages();
+  return (
+    <div className="grid" role="status">
+      <span className="visually-hidden">{t.data.loading}</span>
+      {Array.from({ length: lines }, (_, i) => <Skeleton key={i} height="1.2rem" width={`${100 - i * 12}%`} />)}
+    </div>
+  );
+}
+
+export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="state">
+      <h3>{title}</h3>
+      {children && <p className="muted">{children}</p>}
+      {action}
+    </div>
+  );
+}
+
+export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  const t = useMessages();
+  return (
+    <div className="state state-error" role="alert">
+      <h3>{t.data.errorTitle}</h3>
+      <p>{message}</p>
+      {onRetry && <Button variant="secondary" onClick={onRetry}>{t.data.retry}</Button>}
+    </div>
+  );
+}

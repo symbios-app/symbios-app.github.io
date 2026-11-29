@@ -3,10 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Symbios – testsite</title>
+    <meta name="description" content="Symbios brengt de gegevens over een natuurgebied bij elkaar: biodiversiteit, water, bodem, klimaat en beheer." />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>Symbios</title>
+    <script>
+      // Vóór het eerste beeld, zodat de pagina niet kort in het verkeerde thema verschijnt.
+      try {
+        var theme = localStorage.getItem('symbios:theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+        if (localStorage.getItem('symbios:lang') === 'en') document.documentElement.lang = 'en';
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

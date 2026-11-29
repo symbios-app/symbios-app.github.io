@@ -1,4 +1,4 @@
-// API-verkenner op /apitest. Roept externe API's rechtstreeks vanuit de browser aan, zonder guarded():
+// API-testpagina op /developers/api-test. Roept externe API's rechtstreeks vanuit de browser aan, zonder guarded():
 // een tijdelijke uitzondering, zie docs/decisions/002-api-verkenner.md.
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -53,6 +53,7 @@ function App() {
   };
   return (
     <main>
+      <p><a href="/developers">Terug naar Symbios</a></p>
       <h1>API-verkenner</h1>
       <div className="row">
         <label>Breedte <input type="number" step="0.001" value={loc.lat} onChange={(e) => set('lat', e.target.value)} /></label>

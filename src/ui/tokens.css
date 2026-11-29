@@ -1,0 +1,111 @@
+/* Ontwerptokens. Kleuren komen uit het onderwerp: diep bosgroen, bodembruin, brem als enige accent.
+   Alle tekstkleuren halen op hun ondergrond minimaal 4,5 : 1 (gecontroleerd met axe). */
+:root {
+  color-scheme: light;
+
+  --bg: #f5f7f4;
+  --surface: #ffffff;
+  --surface-2: #ebf0e9;
+  --line: #d8e0d6;
+  --line-strong: #748578; /* randen van invoervelden: 3 : 1 */
+
+  --text: #16241d;
+  --text-muted: #51635a;
+
+  --primary: #14513a;
+  --primary-hover: #0e3d2c;
+  --on-primary: #ffffff;
+  --earth: #7a5c3e;
+  --accent: #f0b429; /* alleen als vlak, nooit als tekst op een lichte ondergrond */
+  --on-accent: #1f1a05;
+  --link: #14603f;
+  --focus: #9a6700;
+
+  --good: #17663f;
+  --good-bg: #e3f1e8;
+  --attention: #835400;
+  --attention-bg: #fbefd2;
+  --poor: #a02d1c;
+  --poor-bg: #fbe6e2;
+  --unknown: #51635a;
+  --unknown-bg: #ebf0e9;
+
+  --font: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --text-xs: 0.8125rem;
+  --text-s: 0.9375rem;
+  --text-m: 1rem;
+  --text-l: 1.25rem;
+  --text-xl: 1.625rem;
+  --text-2xl: clamp(2rem, 1.4rem + 2.4vw, 3.25rem);
+
+  /* Vierpuntsschaal */
+  --s1: 0.25rem;
+  --s2: 0.5rem;
+  --s3: 0.75rem;
+  --s4: 1rem;
+  --s5: 1.5rem;
+  --s6: 2rem;
+  --s7: 3rem;
+  --s8: 4.5rem;
+
+  --radius-s: 4px;
+  --radius: 10px;
+  --shadow: 0 8px 28px rgb(16 40 28 / 0.12);
+  --page: 75rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #0f1713;
+    --surface: #17211c;
+    --surface-2: #1f2b25;
+    --line: #2c3b33;
+    --line-strong: #6f877a;
+    --text: #e6eee8;
+    --text-muted: #a4b5ab;
+    --primary: #7fd3a8;
+    --primary-hover: #9ce0bd;
+    --on-primary: #07210f;
+    --earth: #c9a67f;
+    --accent: #f0b429;
+    --link: #8edbb2;
+    --focus: #f0b429;
+    --good: #86dcab;
+    --good-bg: #163326;
+    --attention: #f3c966;
+    --attention-bg: #352a10;
+    --poor: #ffa596;
+    --poor-bg: #3d1d18;
+    --unknown: #a4b5ab;
+    --unknown-bg: #1f2b25;
+    --shadow: 0 8px 28px rgb(0 0 0 / 0.45);
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0f1713;
+  --surface: #17211c;
+  --surface-2: #1f2b25;
+  --line: #2c3b33;
+  --line-strong: #6f877a;
+  --text: #e6eee8;
+  --text-muted: #a4b5ab;
+  --primary: #7fd3a8;
+  --primary-hover: #9ce0bd;
+  --on-primary: #07210f;
+  --earth: #c9a67f;
+  --accent: #f0b429;
+  --link: #8edbb2;
+  --focus: #f0b429;
+  --good: #86dcab;
+  --good-bg: #163326;
+  --attention: #f3c966;
+  --attention-bg: #352a10;
+  --poor: #ffa596;
+  --poor-bg: #3d1d18;
+  --unknown: #a4b5ab;
+  --unknown-bg: #1f2b25;
+  --shadow: 0 8px 28px rgb(0 0 0 / 0.45);
+}
