@@ -15,6 +15,8 @@ import { matchAreas } from '../src/features/explore/PlaceSearch';
 import { gridAround, gridForView, parseDay, parseNow } from '../src/data/live/grid';
 import { cached, clearCacheFor } from '../src/data/live/http';
 import { recalculate, scorePrefixes, waitFor, RECALC_GAP_MS } from '../src/data/live/refresh';
+import { zoomLimits } from '../src/features/map/zoom';
+import { mapStyle, setMapStyle, DEFAULT_MAP_STYLE } from '../src/data/local';
 import { rampColor } from '../src/features/dashboard/EnvironmentMap';
 
 /** Dagpunten over een aantal jaren, met per jaar (oudste eerst) een vaste waarde. */
@@ -417,5 +419,38 @@ describe('opnieuw berekenen', () => {
     expect(waitFor(area.ref, now + 60_000)).toBe(RECALC_GAP_MS - 60_000);
     expect(await recalculate(area, [], now + 60_000)).toBe(false);
     expect(waitFor(area.ref, now + RECALC_GAP_MS)).toBe(0);
+  });
+});
+
+describe('zoomgrenzen en kaartweergave', () => {
+  it('laat niet verder inzoomen dan de resolutie van het model en niet verder uitzoomen dan 600 km', () => {
+    const size = { x: 900, y: 448 };
+    // Bij 52° N is een pixel op zoom 13 ±11,8 m: 448 px ≈ 5,3 km ≥ 2 cellen van 2 km; zoom 14 zou te fijn zijn.
+    expect(zoomLimits(size, 52, 2).max).toBe(13);
+    expect(zoomLimits(size, 52, 10).max).toBe(11);
+    expect(zoomLimits(size, 52, 0.25).max).toBe(16);
+    // Uitzoomen: 900 px mag hoogstens 600 km beslaan.
+    const { min } = zoomLimits(size, 52, 2);
+    expect(900 * (156543.03 * Math.cos((52 * Math.PI) / 180)) / 2 ** min).toBeLessThanOrEqual(600_000);
+    expect(900 * (156543.03 * Math.cos((52 * Math.PI) / 180)) / 2 ** (min - 1)).toBeGreaterThan(600_000);
+  });
+
+  it('houdt breedte en lengte in een uitsnede altijd geldig', () => {
+    const grid = gridForView([[80, 170], [95, 200]], 2);
+    expect(Math.max(...grid.points.map((p) => p.lat))).toBeLessThan(85);
+    expect(Math.max(...grid.points.map((p) => p.lon))).toBeLessThan(180);
+    expect(gridForView([[52, 5], [52, 5]], 2).points.length).toBeGreaterThan(0);
+  });
+
+  it('bewaart de kaartweergave en zet nooit beide lagen uit', () => {
+    // Zonder browseropslag (deze testomgeving) geldt de standaard; het bewaren test platform.test.tsx.
+    mapStyle.reset();
+    expect(mapStyle.get()).toEqual(DEFAULT_MAP_STYLE);
+    setMapStyle({ points: true, fade: 140 });
+    expect(mapStyle.get()).toEqual({ cells: true, points: true, fade: 100 });
+    setMapStyle({ cells: false });
+    setMapStyle({ points: false });
+    expect(mapStyle.get()).toMatchObject({ cells: false, points: true });
+    setMapStyle(DEFAULT_MAP_STYLE);
   });
 });

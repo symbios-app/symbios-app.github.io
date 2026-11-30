@@ -1,12 +1,13 @@
 // Nederlands is de brontaal: het type van dit object bepaalt wat elke andere taal moet bevatten.
 import { analysis, compare } from './analysis.nl';
-import { about, limits, mine, report, upload } from './extra.nl';
+import { about, limits, mine, report, settings, upload } from './extra.nl';
 import { chart, dash, measureKinds, speciesGroups, variables } from './dashboard.nl';
 
 export const nl = {
   about,
   limits,
   mine,
+  settings,
   report,
   upload,
   analysis,

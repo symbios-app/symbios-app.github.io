@@ -116,3 +116,23 @@ export const about = {
   privacyTitle: 'Privacy',
   privacy: 'Symbios heeft geen accounts en bewaart niets op een server. Je browser vraagt de gegevens rechtstreeks bij de bronnen op; die zien daarbij je IP-adres en de coördinaten die je bekijkt.',
 };
+
+export const settings = {
+  title: 'Instellingen',
+  open: 'Instellingen',
+  lead: 'Alleen voor deze browser bewaard.',
+  general: 'Taal en weergave',
+  maps: 'Omgevingskaarten',
+  mapsLead: 'Hoe de kaarten bij klimaat, lucht en bodem de waarden tekenen.',
+  show: 'Tonen',
+  cells: 'Rechthoeken (een vlak per modelcel)',
+  points: 'Punten (op het middelpunt van elke cel)',
+  atLeastOne: 'Minstens één van beide staat aan.',
+  fade: (n: number) => `Vervaging: ${n}%`,
+  fadeHelp: 'Bij 0% zie je scherpe vakken; hoe hoger, hoe meer de cellen in elkaar overlopen. De waarden zelf veranderen niet.',
+  fadeOff: 'Vervaging werkt alleen met rechthoeken.',
+  reset: 'Standaard herstellen',
+  preview: (cells: boolean, points: boolean, fade: number) =>
+    `Voorbeeld: ${[cells ? `rechthoeken met ${fade}% vervaging` : '', points ? 'punten' : ''].filter(Boolean).join(' en ')}`,
+  previewCaption: 'Voorbeeld met verzonnen kleuren; op de kaart gebruikt Symbios alleen echte gegevens.',
+};

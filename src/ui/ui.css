@@ -171,3 +171,14 @@ a { color: var(--link); text-underline-offset: 0.18em; }
   .card, .kpi, .chartframe, .table-scroll { break-inside: avoid; }
 }
 
+
+/* Instellingen */
+.settings-link { padding-inline: var(--s2); }
+.settings-maps { display: grid; gap: var(--s5); grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 48rem) { .settings-maps { grid-template-columns: minmax(0, 1fr) 14rem; } }
+.settings-fields { display: grid; gap: var(--s3); margin: 0; padding: 0; border: 0; min-width: 0; }
+.settings-fields legend { font-weight: 600; margin-bottom: var(--s2); }
+.settings-range input { width: 100%; accent-color: var(--primary); }
+.settings-figure { margin: 0; display: grid; gap: var(--s2); }
+.settings-preview { width: 100%; height: auto; }
+.settings-preview-bg { fill: var(--surface-2); stroke: var(--line); }

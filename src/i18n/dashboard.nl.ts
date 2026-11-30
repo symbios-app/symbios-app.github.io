@@ -109,6 +109,8 @@ export const dash = {
   } as Partial<Record<string, { now: string; day: string }>>,
   envWhen: (when: string) => `Stand: ${when}`,
   envExplain: (points: number, km: string) => `${points} modelpunten in een raster, ongeveer ${km} km uit elkaar. De kleuren lopen van de laagste naar de hoogste waarde op deze kaart.`,
+  envAtMax: (km: string) => `Verder inzoomen geeft geen fijnere gegevens: het model werkt met cellen van ${km} km.`,
+  envStyleLink: 'Kaartweergave aanpassen (punten, rechthoeken, vervaging)',
   envRefining: 'Fijner raster voor deze uitsnede laden…',
   envZoomHint: (km: string) => `Zoom in of schuif en houd de kaart 2 seconden stil: dan komt er een raster over wat je ziet, tot cellen van ${km} km (fijner kan het model niet).`,
   envTable: 'Waarden als tabel',

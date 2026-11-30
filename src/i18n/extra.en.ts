@@ -118,3 +118,23 @@ export const about: typeof nl.about = {
   privacyTitle: 'Privacy',
   privacy: 'Symbios has no accounts and stores nothing on a server. Your browser asks the sources directly; they see your IP address and the coordinates you look at.',
 };
+
+export const settings: typeof nl.settings = {
+  title: 'Settings',
+  open: 'Settings',
+  lead: 'Stored in this browser only.',
+  general: 'Language and appearance',
+  maps: 'Maps of the surroundings',
+  mapsLead: 'How the maps for climate, air and soil draw the values.',
+  show: 'Show',
+  cells: 'Rectangles (one area per model cell)',
+  points: 'Points (at the centre of each cell)',
+  atLeastOne: 'At least one of the two stays on.',
+  fade: (n) => `Blending: ${n}%`,
+  fadeHelp: 'At 0% you see sharp squares; the higher, the more the cells blend into each other. The values themselves do not change.',
+  fadeOff: 'Blending only works with rectangles.',
+  reset: 'Restore defaults',
+  preview: (cells, points, fade) =>
+    `Preview: ${[cells ? `rectangles with ${fade}% blending` : '', points ? 'points' : ''].filter(Boolean).join(' and ')}`,
+  previewCaption: 'Preview with made-up colours; on the map Symbios only uses real data.',
+};

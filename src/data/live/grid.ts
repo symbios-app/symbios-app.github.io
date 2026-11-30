@@ -71,8 +71,11 @@ export const MIN_CELL_KM: Record<GridGroup, { now: number; day: number }> = { we
  * Raster over het zichtbare deel van de kaart: hoogstens 6 × 6 punten, cellen niet kleiner dan `minKm`.
  * De randen worden op 0,01° afgerond, zodat bijna dezelfde uitsnede dezelfde (bewaarde) aanvraag geeft.
  */
-export function gridForView([[s, w], [north, e]]: Box, minKm: number): Grid {
+export function gridForView([[s0, w0], [n0, e0]]: Box, minKm: number): Grid {
   const r = (v: number) => Math.round(v * 100) / 100;
+  // Altijd geldige breedte (±85°) en lengte (±180°), en een vak van minstens 0,02°.
+  const s = Math.max(-85, Math.min(84.98, s0)), w = Math.max(-180, Math.min(179.98, w0));
+  const north = Math.min(85, Math.max(s + 0.02, n0)), e = Math.min(180, Math.max(w + 0.02, e0));
   const box: Box = [[r(s), r(w)], [r(north), r(e)]];
   const kmTall = (box[1][0] - box[0][0]) * 111;
   const kmWide = (box[1][1] - box[0][1]) * 111 * Math.cos((((s + north) / 2) * Math.PI) / 180);

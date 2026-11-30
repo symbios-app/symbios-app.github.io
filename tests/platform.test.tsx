@@ -7,6 +7,7 @@ import { PreferencesProvider } from '../src/app/preferences';
 import { en } from '../src/i18n/en';
 import { nl } from '../src/i18n/nl';
 import { statusOfScore } from '../src/ui/components';
+import { mapStyle } from '../src/data/local';
 
 const open = (path: string) => render(
   <PreferencesProvider>
@@ -19,10 +20,11 @@ const open = (path: string) => render(
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  mapStyle.reset();
 });
 
 describe('platform', () => {
-  it.each(['/', '/gebieden', '/vergelijken', '/mijn', '/methodologie', '/developers', '/developers/componenten', '/bestaat-niet'])(
+  it.each(['/', '/gebieden', '/vergelijken', '/instellingen', '/mijn', '/methodologie', '/developers', '/developers/componenten', '/bestaat-niet'])(
     'toont %s met precies één hoofdkop', async (path) => {
       open(path);
       expect(await screen.findAllByRole('heading', { level: 1 })).toHaveLength(1);
@@ -60,5 +62,23 @@ describe('platform', () => {
   it('deelt scores in', () => {
     expect([statusOfScore(70), statusOfScore(69), statusOfScore(45), statusOfScore(44), statusOfScore(null)])
       .toEqual(['good', 'attention', 'attention', 'poor', 'unknown']);
+  });
+});
+
+describe('instellingen', () => {
+  it('past de kaartweergave aan en houdt minstens één laag aan', async () => {
+    open('/instellingen');
+    const cells = await screen.findByLabelText(nl.settings.cells) as HTMLInputElement;
+    const points = screen.getByLabelText(nl.settings.points) as HTMLInputElement;
+    expect(cells.checked).toBe(true);
+    expect(cells.disabled).toBe(true); // de enige die aanstaat
+    fireEvent.click(points);
+    expect(points.checked).toBe(true);
+    expect(cells.disabled).toBe(false);
+    fireEvent.change(screen.getByLabelText(nl.settings.fade(0)), { target: { value: '60' } });
+    expect(screen.getByText(nl.settings.fade(60))).toBeTruthy();
+    expect(JSON.parse(localStorage.getItem('symbios:kaartweergave')!)).toEqual({ cells: true, points: true, fade: 60 });
+    fireEvent.click(screen.getByRole('button', { name: nl.settings.reset }));
+    expect(points.checked).toBe(false);
   });
 });

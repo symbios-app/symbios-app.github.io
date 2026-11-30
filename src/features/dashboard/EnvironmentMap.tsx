@@ -7,7 +7,9 @@ import { useAsync } from '../../app/useAsync';
 import {
   GRID_VARIABLES, MIN_CELL_KM, gridAround, gridForView, loadGrid, momentRange, type Box, type Grid, type GridGroup, type GridValues, type GridVariable, type Hue,
 } from '../../data/live/grid';
+import { mapStyle } from '../../data/local';
 import type { Area } from '../../data/types';
+import { Link } from 'react-router';
 import { SOURCES } from '../../data/variables';
 import { Button, DataTable, ErrorState, Segmented, Select, SourceInfo } from '../../ui/components';
 import Lazy from '../map/Lazy';
@@ -67,7 +69,10 @@ export default function EnvironmentMap({ area, layers, layer: wanted, moment: wa
   const home = useMemo(() => gridAround(area), [area]);
   // Na inzoomen of schuiven (en 2 seconden stilstaan) het raster over de zichtbare uitsnede, zo fijn als het model toelaat.
   const [view, setView] = useState<Box | null>(null);
-  const minKm = spec ? MIN_CELL_KM[spec.group][moment === 'now' ? 'now' : 'day'] : 10;
+  // SoilGrids-lagen zijn 250 m; de modellen hun eigen celgrootte.
+  const minKm = spec ? MIN_CELL_KM[spec.group][moment === 'now' ? 'now' : 'day'] : 0.25;
+  const style = mapStyle.use();
+  const [atMax, setAtMax] = useState(false);
   const wantedGrid = useMemo(() => (view ? gridForView(view, minKm) : home), [view, minKm, home]);
   const gridKey = `${wantedGrid.points.length}:${wantedGrid.points[0].lat.toFixed(3)}:${wantedGrid.points[0].lon.toFixed(3)}:${wantedGrid.step.lat.toFixed(4)}`;
 
@@ -94,11 +99,15 @@ export default function EnvironmentMap({ area, layers, layer: wanted, moment: wa
   }, [values, spec]);
 
   const point = (i: number) => `${formatNumber(grid.points[i].lat, 3, locale)}, ${formatNumber(grid.points[i].lon, 3, locale)}`;
-  const labels = grid.points.map((_, i) => {
+  const directions = shown?.data.directions;
+  // Vast per raster en waarden, zodat de kaart niet bij elke herteken opnieuw tekent.
+  const labels = useMemo(() => grid.points.map((_, i) => {
     const v = values?.[i] ?? null;
-    const dir = layer === 'wind' ? shown?.data.directions[i] : null;
+    const dir = layer === 'wind' ? directions?.[i] : null;
     return `${number(v)}${dir != null ? ` ${d.windFrom(compass(dir))}` : ''}`;
-  });
+    // number en compass hangen alleen af van taal en eenheid.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [grid, values, layer, directions, locale, unit]);
   const rows = grid.points.map((p, i) => ({ i, ...p, value: values?.[i] ?? null, direction: shown?.data.directions[i] ?? null }));
   const when = moment === 'now'
     ? (shown?.data.time ? `${formatDate(shown.data.time.slice(0, 10), 'day', locale)} ${shown.data.time.slice(11, 16)}` : '')
@@ -139,7 +148,10 @@ export default function EnvironmentMap({ area, layers, layer: wanted, moment: wa
             labels={labels}
             wms={isWms(layer) ? WMS[layer] : undefined}
             label={`${d.envTitle}: ${name}`}
-            arrows={layer === 'wind' ? shown?.data.directions : undefined}
+            arrows={layer === 'wind' ? directions : undefined}
+            minKm={minKm}
+            style={style}
+            onLimit={setAtMax}
           />
         </Lazy>
         <div className="layers envmap-side">
@@ -166,6 +178,8 @@ export default function EnvironmentMap({ area, layers, layer: wanted, moment: wa
               {d.envNotes[layer] && <p className="muted small">{moment === 'now' ? d.envNotes[layer]!.now : d.envNotes[layer]!.day}</p>}
             </>
           ) : <p className="muted small">{d.noData}</p>}
+          <p className="muted small" role="status">{atMax ? d.envAtMax(formatNumber(minKm, minKm < 1 ? 2 : 0, locale)) : ''}</p>
+          <p className="small no-print"><Link to="/instellingen#kaarten">{d.envStyleLink}</Link></p>
           {!isWms(layer) && (
             <>
               <p className="muted small" role="status">{refining ? d.envRefining : ''}</p>

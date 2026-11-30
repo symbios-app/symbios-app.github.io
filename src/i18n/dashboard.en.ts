@@ -111,6 +111,8 @@ export const dash: typeof nl.dash = {
   },
   envWhen: (when) => `As of: ${when}`,
   envExplain: (points, km) => `${points} model points in a grid, about ${km} km apart. The colours run from the lowest to the highest value on this map.`,
+  envAtMax: (km) => `Zooming in further gives no finer data: the model works with cells of ${km} km.`,
+  envStyleLink: 'Change map display (points, rectangles, blending)',
   envRefining: 'Loading a finer grid for this view…',
   envZoomHint: (km) => `Zoom in or pan and hold the map still for 2 seconds: a grid over what you see follows, down to cells of ${km} km (the model is not finer).`,
   envTable: 'Values as a table',

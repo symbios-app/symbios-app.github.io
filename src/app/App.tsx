@@ -11,6 +11,7 @@ const Dashboard = lazy(() => import('../features/dashboard/Dashboard'));
 const Report = lazy(() => import('../features/report/Report'));
 const Compare = lazy(() => import('../features/compare/Compare'));
 const Mine = lazy(() => import('../features/mine/Mine'));
+const SettingsPage = lazy(() => import('../features/settings/Settings'));
 const Methodology = lazy(() => import('../features/about/Methodology'));
 const Developers = lazy(() => import('../features/developers/Developers'));
 const Components = lazy(() => import('../features/developers/Components'));
@@ -28,6 +29,7 @@ export default function App() {
             <Route path="/gebieden/:ref/rapport" element={<Report />} />
             <Route path="/vergelijken" element={<Compare />} />
             <Route path="/mijn" element={<Mine />} />
+            <Route path="/instellingen" element={<SettingsPage />} />
             <Route path="/methodologie" element={<Methodology />} />
             <Route path="/developers" element={<Developers />} />
             <Route path="/developers/componenten" element={<Components />} />

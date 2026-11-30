@@ -83,3 +83,15 @@ export function addUpload(upload: Omit<Upload, 'id'>) {
   }
 }
 export const removeUpload = (id: string) => uploads.set(uploads.get().filter((u) => u.id !== id));
+
+/** Hoe omgevingskaarten getekend worden: rechthoeken (met vervaging 0–100) en/of punten. */
+export type MapStyle = { cells: boolean; points: boolean; fade: number };
+export const DEFAULT_MAP_STYLE: MapStyle = { cells: true, points: false, fade: 0 };
+export const mapStyle = createStore<MapStyle>('symbios:kaartweergave', DEFAULT_MAP_STYLE);
+
+/** Altijd minstens één van beide aan; vervaging tussen 0 en 100. */
+export function setMapStyle(part: Partial<MapStyle>) {
+  const next = { ...DEFAULT_MAP_STYLE, ...mapStyle.get(), ...part };
+  if (!next.cells && !next.points) return;
+  mapStyle.set({ ...next, fade: Math.max(0, Math.min(100, Math.round(next.fade))) });
+}
