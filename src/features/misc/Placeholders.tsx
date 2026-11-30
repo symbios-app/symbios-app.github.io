@@ -2,7 +2,7 @@ import { useMessages } from '../../app/preferences';
 import { useTitle } from '../../app/useTitle';
 import { Button, EmptyState } from '../../ui/components';
 
-export function Building({ page }: { page: 'areas' | 'compare' | 'mine' | 'methodology' }) {
+export function Building({ page }: { page: 'compare' | 'mine' | 'methodology' }) {
   const t = useMessages();
   const title = t.nav[page];
   useTitle(title);

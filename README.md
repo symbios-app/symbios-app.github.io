@@ -26,11 +26,24 @@ Elke push naar `main` wordt door Cloudflare Workers Builds gebouwd en gedeployd.
 | `src/app/` | routes, layout, taal en weergave |
 | `src/ui/` | ontwerptokens en herbruikbare onderdelen (zie `/developers/componenten`) |
 | `src/features/` | de pagina's |
+| `src/data/` | gegevensmodel, voorbeeldbron en gebiedenlijst (grenzen: `node scripts/gebieden-grenzen.mjs`) |
 | `src/i18n/` | Nederlands (brontaal) en Engels; het type dwingt volledigheid af |
 | `src/apitest/`, `developers/api-test.html` | de API-testpagina, een aparte ingang |
 | `worker/` | Hono-API onder `/api/*` met budgetbewaking |
 | `shared/` | pure functies voor frontend en worker |
 | `supabase/` | schema en migraties |
+
+## Gegevens en score
+
+Alle cijfers over gebieden zijn nu **gesimuleerd** (`src/data/mock/`): met een vaste seed, vanaf 2016, met
+seizoen, trend, samenhang tussen neerslag, grondwater en bodemvocht, gaten, uitschieters en het effect van
+verzonnen beheermaatregelen. De gebiedsgrenzen zijn echt (PDOK / RVO). Provincie, type en beheerder zijn
+met de hand ingevuld en nog niet gecontroleerd. De app praat alleen met `DataProvider` (`src/data/`), zodat
+een echte bron de voorbeeldbron later kan vervangen.
+
+De gezondheidsscore (`shared/score.ts`) is indicatief: per meetwaarde 100 binnen een voorbeeldreferentie en
+daarbuiten lineair naar 0, gemiddeld per thema over het laatste jaar, gewogen (biodiversiteit 35%, water
+25%, bodem 25%, klimaat 15%). Verdachte metingen tellen niet mee.
 
 ## API-testpagina (`/developers/api-test`, tijdelijk)
 

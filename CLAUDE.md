@@ -121,7 +121,9 @@ docs/                SPEC.md, beslissingen (docs/decisions/*.md)
 fase pushen als alle controles slagen. Fase 2 (fundament) is klaar: design system (`src/ui/`), layout met
 taal en weergave, routes, en de API-testpagina op `/developers/api-test` (`/apitest` verwijst door). De
 oude testhomepage en de verzamel-Action zijn verwijderd; de tabel `api_snapshots` staat nog in Supabase.
-Volgende: fase 3 (data-laag met gemerkte voorbeelddata, home en gebiedenoverzicht).
+Fase 3 is klaar: data-laag (`src/data/`, interface `DataProvider`, nu alleen gesimuleerde voorbeelddata),
+score (`shared/score.ts`), startpagina, gebiedenoverzicht met kaart en filters, en een voorlopige
+gebiedspagina. Volgende: fase 4 (gebiedsdashboard met grafieken en tijdsfilters).
 
 De API-testpagina toont de bronnen zonder sleutel, inclusief BGT-bostype (`shared/bgt.ts`:
 `bgtNaarBostype()`), en kan gebieden volgen. De Worker (`worker/app.ts`) heeft `/api/health` en

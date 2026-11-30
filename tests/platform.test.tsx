@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
 import App from '../src/app/App';
+import { CATALOG } from '../src/data/catalog';
 import { PreferencesProvider } from '../src/app/preferences';
 import { en } from '../src/i18n/en';
 import { nl } from '../src/i18n/nl';
@@ -22,7 +23,7 @@ afterEach(() => {
 });
 
 describe('platform', () => {
-  it.each(['/', '/gebieden', '/vergelijken', '/mijn', '/methodologie', '/developers', '/developers/componenten', '/bestaat-niet'])(
+  it.each(['/', '/vergelijken', '/mijn', '/methodologie', '/developers', '/developers/componenten', '/bestaat-niet'])(
     'toont %s met precies één hoofdkop', (path) => {
       open(path);
       expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
@@ -60,5 +61,28 @@ describe('platform', () => {
   it('deelt scores in', () => {
     expect([statusOfScore(70), statusOfScore(69), statusOfScore(45), statusOfScore(44), statusOfScore(null)])
       .toEqual(['good', 'attention', 'attention', 'poor', 'unknown']);
+  });
+});
+
+describe('gebiedenoverzicht', () => {
+  const loaded = () => screen.findAllByRole('heading', { level: 2 }, { timeout: 20_000 });
+  const names = () => screen.queryAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+
+  it('toont alle gebieden met filters uit de URL', { timeout: 30_000 }, async () => {
+    open('/gebieden?provincie=Drenthe');
+    await loaded();
+    expect(names()).toEqual(['Drents-Friese Wold & Leggelderveld', 'Dwingelderveld']);
+    expect((screen.getByLabelText(nl.areas.province) as HTMLSelectElement).value).toBe('Drenthe');
+    fireEvent.click(screen.getByRole('button', { name: nl.areas.reset }));
+    expect(names()).toHaveLength(CATALOG.length);
+  });
+
+  it('zoekt zonder op hoofdletters te letten en meldt een lege uitkomst', { timeout: 30_000 }, async () => {
+    open('/gebieden');
+    await loaded();
+    fireEvent.change(screen.getByLabelText(nl.areas.search), { target: { value: 'VELUWE' } });
+    expect(names()).toEqual(['Veluwe']);
+    fireEvent.change(screen.getByLabelText(nl.areas.search), { target: { value: 'zzz' } });
+    expect(screen.getByText(nl.areas.noneTitle)).toBeTruthy();
   });
 });

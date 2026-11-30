@@ -13,7 +13,7 @@ const base = process.argv[2] ?? 'http://127.0.0.1:8787';
 const shots = process.argv[3];
 if (shots) mkdirSync(shots, { recursive: true });
 
-const PAGES = (process.env.PAGES ?? '/,/gebieden,/vergelijken,/mijn,/methodologie,/developers,/developers/componenten,/bestaat-niet').split(',');
+const PAGES = (process.env.PAGES ?? '/,/gebieden,/gebieden/kampina,/gebieden?provincie=Drenthe,/vergelijken,/mijn,/methodologie,/developers,/developers/componenten,/bestaat-niet').split(',');
 const SIZES = { telefoon: { width: 360, height: 780 }, desktop: { width: 1280, height: 900 } };
 
 const browser = await chromium.launch({

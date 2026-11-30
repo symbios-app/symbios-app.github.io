@@ -29,7 +29,7 @@ export function Card({ title, children }: { title?: ReactNode; children: ReactNo
   );
 }
 
-const STATUS_SHAPE: Record<Status, string> = {
+export const STATUS_SHAPE: Record<Status, string> = {
   good: 'M2 6.5l2.8 2.8L10 3.7',
   attention: 'M6 1.8v5.4M6 9.6v.6',
   poor: 'M2.5 2.5l7 7M9.5 2.5l-7 7',
