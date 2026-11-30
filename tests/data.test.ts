@@ -12,6 +12,8 @@ import { dutchName, geometryQuery, groupOf, parseRecords, yearPoints } from '../
 import { parseSoil } from '../src/data/live/soil';
 import { averageSeries, dailyMean, droughtDeficit, fillRecent, parseArchive, placementOf, series as makeSeries } from '../src/data/live/weather';
 import { matchAreas } from '../src/features/explore/PlaceSearch';
+import { gridAround, parseDay, parseNow } from '../src/data/live/grid';
+import { rampColor } from '../src/features/dashboard/EnvironmentMap';
 
 /** Dagpunten over een aantal jaren, met per jaar (oudste eerst) een vaste waarde. */
 const years = (until: string, values: number[]) => values.flatMap((value, i) => {
@@ -312,5 +314,46 @@ describe('score per dag, week, maand of jaar', () => {
     // Recent gemeten, maar pas twee jaar lang: te weinig om te vergelijken, en dat wordt gemeld.
     expect(health({ groundwater: years('2026-06-30', [1, 1]) }, '2026-06-30', { window: 'week' }).short).toEqual(['groundwater']);
     expect(health({ groundwater: old }, '2026-06-30', { window: 'year' }).indicators[0].until).toBe('2026-06-10');
+  });
+});
+
+describe('omgevingskaart', () => {
+  it('legt een raster van 5 × 5 punten over het gebied en 20 km eromheen', () => {
+    const grid = gridAround({ bbox: [[52, 5], [52.02, 5.032]] });
+    expect(grid.points).toHaveLength(25);
+    const lats = grid.points.map((p) => p.lat);
+    // 20 km ≈ 0,18° breedte aan beide kanten; de buitenste middelpunten liggen een halve cel naar binnen.
+    expect(Math.max(...lats) - Math.min(...lats)).toBeCloseTo(0.8 * (0.02 + 2 * 20 / 111), 2);
+    expect(grid.points[0].lat).toBeGreaterThan(grid.points[24].lat); // eerst noord
+    expect(grid.step.km).toBeGreaterThan(8);
+  });
+
+  it('leest nu-waarden, telt neerslag over 24 uur op en zet bodemvocht om naar procent', () => {
+    const hourly = { time: Array.from({ length: 26 }, (_, h) => `2026-11-30T${String(h % 24).padStart(2, '0')}:00`), precipitation: Array.from({ length: 26 }, () => 1) };
+    hourly.time = Array.from({ length: 26 }, (_, h) => new Date(Date.UTC(2026, 10, 29, 12 + h)).toISOString().slice(0, 16));
+    const point = { current: { time: '2026-11-30T13:30', temperature_2m: 7.5, soil_moisture_0_to_1cm: 0.267, wind_direction_10m: 203 }, hourly };
+    const now = parseNow([point, { current: { time: '2026-11-30T13:30' } }], 'weather');
+    expect(now.values.temperature).toEqual([7.5, null]);
+    expect(now.values.soilMoisture![0]).toBeCloseTo(26.7);
+    expect(now.values.precipitation![0]).toBe(24); // 26 uren, waarvan 25 tot nu: de laatste 24
+    expect(now.directions[0]).toBe(203);
+    expect(now.time).toBe('2026-11-30T13:30');
+  });
+
+  it('middelt luchtwaarden over een dag en zoekt de dag in weerdagwaarden', () => {
+    const times = Array.from({ length: 24 }, (_, h) => `2026-11-20T${String(h).padStart(2, '0')}:00`);
+    const air = parseDay([{ hourly: { time: times, ammonia: times.map(() => 4), nitrogen_dioxide: times.map(() => 10), pm2_5: times.map(() => 6) } }], 'air', '2026-11-20');
+    expect(air.values.ammonia).toEqual([4]);
+    const weather = parseDay([{ daily: { time: ['2026-11-20'], temperature_2m_mean: [5.2], soil_moisture_0_to_7cm_mean: [0.314], wind_direction_10m_dominant: [357] } }], 'weather', '2026-11-20');
+    expect(weather.values.temperature).toEqual([5.2]);
+    expect(weather.values.soilMoisture![0]).toBeCloseTo(31.4);
+    expect(weather.directions).toEqual([357]);
+    expect(parseDay([{ daily: { time: [] } }], 'weather', '2026-11-20').values.temperature).toEqual([null]);
+  });
+
+  it('kleurt van licht naar donker binnen één tint', () => {
+    expect(rampColor('blue', 0)).toBe('#e3eef9');
+    expect(rampColor('blue', 1)).toBe('#0d4a8f');
+    expect(rampColor('blue', 2)).toBe('#0d4a8f');
   });
 });

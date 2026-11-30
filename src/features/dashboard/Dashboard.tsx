@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { periodOf } from '../../../shared/aggregate';
 import { addDays } from '../../../shared/dates';
@@ -10,7 +10,7 @@ import { useTitle } from '../../app/useTitle';
 import { areaPath, resolveArea } from '../../data/areas';
 import { HISTORY_START } from '../../data/live/weather';
 import { followed, toggleFollow, useMeasures } from '../../data/local';
-import type { Area, Series, ThemeId, VariableId } from '../../data/types';
+import type { Area, Series, SpeciesRecord, ThemeId, VariableId } from '../../data/types';
 import { SOURCES, THEMES, variablesOfTheme } from '../../data/variables';
 import {
   Button, EmptyState, ErrorState, Loading, Segmented, Select, StaffGauge, StatusBadge, Tabs, TrendLabel, statusOfScore,
@@ -19,6 +19,7 @@ import AreaShape from '../areas/AreaShape';
 import AnalysisTab from './AnalysisTab';
 import Limits, { Warnings } from '../mine/Limits';
 import Uploads from '../mine/Uploads';
+import EnvironmentMap, { type MapLayer } from './EnvironmentMap';
 import ManagementTab from './ManagementTab';
 import MapSection from './MapSection';
 import ScorePanel from './ScorePanel';
@@ -30,6 +31,17 @@ import VariableTile from './VariableTile';
 import { TAB_IDS, useDashboardState, type StepChoice } from './useDashboardState';
 import { GROUP_OF, GROUP_SOURCE, today, useSources } from './useSources';
 import { useHealth } from './useHealth';
+import Lazy from '../map/Lazy';
+
+const DetailMap = lazy(() => import('./DetailMap'));
+const NO_RECORDS: SpeciesRecord[] = [];
+
+/** Wat er per thema op de omgevingskaart kan. */
+const MAP_LAYERS: Partial<Record<ThemeId, MapLayer[]>> = {
+  climate: ['temperature', 'precipitation', 'wind', 'humidity'],
+  air: ['ammonia', 'nitrogenDioxide', 'pm25'],
+  soil: ['soilMoisture', 'soilTemperature', 'ph', 'cec'],
+};
 
 export default function DashboardRoute() {
   const { ref = '' } = useParams();
@@ -122,6 +134,18 @@ function Dashboard({ area }: { area: Area }) {
       <div className="grid chartgrid">
         {variablesOfTheme(theme).map((id) => variableBlock(id, (s) => <VariableChart series={s} period={period} state={state} measures={measures} />, '18rem'))}
       </div>
+      {MAP_LAYERS[theme] && (
+        <EnvironmentMap area={area} layers={MAP_LAYERS[theme]!} layer={state.layer} moment={state.moment} onChange={(part) => change(part)} />
+      )}
+      {theme === 'water' && wells.data && wells.data.wells.length > 0 && (
+        <section className="section" aria-labelledby="peilbuizen">
+          <h2 id="peilbuizen">{t.dash.wellsTitle}</h2>
+          <Lazy className="map map-detail">
+            <DetailMap area={area} wells={wells.data.wells} selected={well?.id} records={NO_RECORDS} onWell={choose} />
+          </Lazy>
+          {wells.data.nearby && <p className="muted small">{t.dash.wellsNearby}</p>}
+        </section>
+      )}
       {theme === 'soil' && <SoilCard area={area} />}
     </div>
   );

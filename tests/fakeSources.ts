@@ -31,12 +31,34 @@ const air = () => {
 
 const ring = [[5.1, 52.29], [5.13, 52.29], [5.13, 52.31], [5.1, 52.31], [5.1, 52.29]];
 
+/** Net als Open-Meteo: bij meerdere punten een lijst, bij één punt een object. */
+const perPoint = (u: URL, one: () => object) => {
+  const n = (u.searchParams.get('latitude') ?? '').split(',').length;
+  return n > 1 ? Array.from({ length: n }, one) : one();
+};
+
+const current = (u: URL) => {
+  const time = `${TODAY}T12:00`;
+  const fields = (u.searchParams.get('current') ?? '').split(',');
+  const values: Record<string, number> = {
+    temperature_2m: 7.5, relative_humidity_2m: 89, wind_speed_10m: 11.5, wind_direction_10m: 203,
+    soil_temperature_0cm: 7.9, soil_moisture_0_to_1cm: 0.267, ammonia: 5.1, nitrogen_dioxide: 14.3, pm2_5: 9.8,
+  };
+  return {
+    latitude: 52.3, longitude: 5.11,
+    current: { time, ...Object.fromEntries(fields.map((f) => [f, values[f] ?? 0])) },
+    ...(u.searchParams.has('hourly') ? { hourly: { time: [`${TODAY}T11:00`, time], precipitation: [0.4, 0.6] } } : {}),
+  };
+};
+
 export function fakeFetch(url: string): Response {
   const u = new URL(url);
   const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });
-  if (u.host === 'archive-api.open-meteo.com') return json(archive());
-  if (u.host === 'api.open-meteo.com') return new Response('niet nagebootst', { status: 404 });
-  if (u.host === 'air-quality-api.open-meteo.com') return json(air());
+  if (u.host === 'archive-api.open-meteo.com') return json(perPoint(u, archive));
+  // De verwachting kent alleen `current` (omgevingskaart); de aanvulling van het archief valt terug.
+  if (u.host === 'api.open-meteo.com') return u.searchParams.has('current') ? json(perPoint(u, () => current(u))) : new Response('niet nagebootst', { status: 404 });
+  if (u.host === 'air-quality-api.open-meteo.com' && u.searchParams.has('current')) return json(perPoint(u, () => current(u)));
+  if (u.host === 'air-quality-api.open-meteo.com') return json(perPoint(u, air));
   if (u.host === 'rest.isric.org') return new Response('stuk', { status: 503 });
   if (u.pathname.startsWith('/v1/species/')) {
     return json(u.pathname.endsWith('vernacularNames')

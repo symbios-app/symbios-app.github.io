@@ -20,6 +20,9 @@ export type DashboardState = {
   tab: TabId; range: RangeId; step: StepChoice; from: string; to: string; measures: boolean; reference: boolean; well: string;
   /** Over welke periode de toestandsscore gaat. */
   window: ScoreWindow;
+  /** Omgevingskaart: wat erop staat en wanneer ('now' of een datum). */
+  layer: string;
+  moment: string;
 };
 
 export function stateFrom(params: URLSearchParams): DashboardState {
@@ -34,6 +37,8 @@ export function stateFrom(params: URLSearchParams): DashboardState {
     measures: params.get('maatregelen') !== 'uit',
     reference: params.get('advies') !== 'uit',
     well: params.get('put') ?? '',
+    layer: params.get('kaart') ?? '',
+    moment: /^\d{4}-\d{2}-\d{2}$/.test(params.get('moment') ?? '') ? params.get('moment')! : 'now',
     window: (Object.keys(WINDOW_PARAM) as ScoreWindow[]).find((w) => WINDOW_PARAM[w] === (params.get('score') ?? '')) ?? 'year',
   };
 }
@@ -50,6 +55,8 @@ export function paramsFrom(state: DashboardState, base = new URLSearchParams()) 
   set('advies', state.reference ? '' : 'uit');
   set('put', state.well);
   set('score', WINDOW_PARAM[state.window]);
+  set('kaart', state.layer);
+  set('moment', state.moment === 'now' ? '' : state.moment);
   return params;
 }
 

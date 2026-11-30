@@ -63,7 +63,7 @@ dagen van het weerarchief komen uit de verwachting van Open-Meteo (voorlopig).
 | Pagina | Inhoud |
 |---|---|
 | `/gebieden` | elke plek kiezen: zoeken, klikken, tekenen, of een Natura 2000-gebied of nationaal park |
-| `/gebieden/:plek` | score, thema's, soorten, grafieken met periodefilter, kaart, analyse, beheer, rapport |
+| `/gebieden/:plek` | score (dag/week/maand/jaar), thema's, soorten, grafieken met periodefilter, kaart, analyse, beheer, rapport; bij klimaat, lucht en bodem een kaart van de omgeving (raster van 25 modelpunten nu of op een dag, of SoilGrids-lagen) |
 | `/vergelijken` | tot drie plekken, of twee jaren van dezelfde plek |
 | `/mijn` | volglijst, waarschuwingsgrenzen en eigen uploads (alleen in deze browser) |
 | `/methodologie` | bronnen, score, voorspellingen en beperkingen |

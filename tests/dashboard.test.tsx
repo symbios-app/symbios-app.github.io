@@ -133,3 +133,17 @@ describe('score per periode', () => {
     expect(within(table).getAllByText(nl.dash.windowColumn.week).length).toBeGreaterThan(0);
   });
 });
+
+describe('omgevingskaart', () => {
+  it('toont bij klimaat en weer een kaart met keuzelijst en de waarden als tabel', { timeout: 60_000 }, async () => {
+    open(`${areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek')}&tab=klimaat`);
+    const section = (await screen.findByRole('heading', { name: nl.dash.envTitle }, wait)).closest('section')!;
+    const select = within(section).getByLabelText(nl.dash.envLayer) as HTMLSelectElement;
+    expect([...select.options].map((o) => o.textContent)).toEqual(['Temperatuur', 'Neerslag', 'Wind', 'Luchtvochtigheid']);
+    fireEvent.click(await within(section).findByText(nl.dash.envTable, {}, wait));
+    const table = await within(section).findByRole('table', {}, wait);
+    expect(within(table).getAllByText('7,5 °C')).toHaveLength(25);
+    fireEvent.change(select, { target: { value: 'wind' } });
+    expect(await within(section).findAllByText(nl.dash.compass[5], {}, wait)).toHaveLength(25); // 203° = ZW
+  });
+});
