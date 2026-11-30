@@ -64,14 +64,16 @@ dagen van het weerarchief komen uit de verwachting van Open-Meteo (voorlopig).
 |---|---|
 | `/gebieden` | elke plek kiezen: zoeken, klikken, tekenen, of een Natura 2000-gebied of nationaal park |
 | `/gebieden/:plek` | score (dag/week/maand/jaar), thema's, soorten, grafieken met periodefilter, kaart, analyse, beheer, rapport; bij klimaat, lucht en bodem een kaart van de omgeving (raster van 25 modelpunten nu of op een dag, of SoilGrids-lagen) |
-| `/vergelijken` | tot drie plekken, of twee jaren van dezelfde plek |
+| `/vergelijken` | tot drie plekken over een gekozen periode, of twee jaren van dezelfde plek (ook een deel van het jaar) |
 | `/mijn` | account en groepen, volglijst, waarschuwingsgrenzen en eigen uploads |
 | `/inloggen` | optioneel inloggen (e-maillink of Google), alleen nodig om met een groep te delen |
 | `/groep/:code` | lid worden van een groep via een uitnodigingslink (7 dagen geldig) |
 | `/instellingen` | taal, thema en kaartweergave (rechthoeken, punten, vervaging) |
 | `/methodologie` | bronnen, score, voorspellingen en beperkingen |
 
-Filters, periode, tabblad en analysekeuzes staan in de URL, dus een link toont hetzelfde. Grafieken zijn als
+Filters, periode, tabblad en analysekeuzes staan in de URL, dus een link toont hetzelfde. Elke grafiek heeft
+ook een eigen periodekeuze (standaard "zoals de periodebalk"; `src/ui/PeriodPicker.tsx`, in de URL als `tijd-…`),
+ook in Analyse, Vergelijken en het rapport. Grafieken zijn als
 CSV, SVG of PNG te exporteren; het rapport druk je af of sla je op als PDF.
 
 ## Voorspellingen

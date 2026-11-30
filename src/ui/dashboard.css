@@ -214,6 +214,9 @@
 .tag-local { border-style: dashed; }
 .share { display: inline-flex; flex-direction: column; gap: 2px; }
 .select-small { padding-block: 2px; font-size: var(--text-xs); }
+.period-picker { display: flex; flex-wrap: wrap; align-items: end; gap: var(--s2) var(--s3); }
+.period-picker .field { font-size: var(--text-xs); }
+.period-picker > .muted { padding-bottom: 4px; }
 .groups { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); }
 .members { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s1); }
 .members li { display: flex; align-items: center; gap: var(--s2); }

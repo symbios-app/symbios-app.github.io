@@ -66,6 +66,23 @@ export function periodOf(range: RangeId, first: string, last: string, from?: str
   return { from: start < first ? first : start, to: last };
 }
 
+export const RANGE_IDS: RangeId[] = ['week', 'month', 'year', '5year', 'all', 'custom'];
+
+/** Een gekozen periode zoals die in de URL staat: een vaste lengte, of eigen data (`van~tot`). */
+export type PeriodChoice = { range: RangeId; from: string; to: string };
+
+export function choiceText(choice: PeriodChoice) {
+  return choice.range === 'custom' ? `${choice.from}~${choice.to}` : choice.range;
+}
+
+/** Leest `choiceText` terug; iets onbekends geeft `null` (dan geldt de standaard). */
+export function parseChoice(text: string | null | undefined): PeriodChoice | null {
+  if (!text) return null;
+  const [from, to, extra] = text.split('~');
+  if (to !== undefined) return extra === undefined && valid(from) && valid(to) ? { range: 'custom', from, to } : null;
+  return RANGE_IDS.includes(text as RangeId) && text !== 'custom' ? { range: text as RangeId, from: '', to: '' } : null;
+}
+
 /** De even lange periode ervoor, voor "vergeleken met". */
 export function previousPeriod({ from, to }: Period): Period {
   const length = daysBetween(from, to) + 1;

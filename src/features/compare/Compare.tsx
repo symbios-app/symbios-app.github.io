@@ -12,6 +12,9 @@ import { useFollowedAreas } from '../../data/items';
 import type { Series, VariableId } from '../../data/types';
 import { SOURCES, VARIABLES } from '../../data/variables';
 import { Button, ChartFrame, DataTable, EmptyState, Loading, Segmented, Select, SourceInfo } from '../../ui/components';
+import { PeriodPicker, resolvePeriod, usePeriodParam } from '../../ui/PeriodPicker';
+import { addDays } from '../../../shared/dates';
+import { HISTORY_START } from '../../data/live/weather';
 import { today } from '../dashboard/useSources';
 import { loadVariable } from './loadVariable';
 import PlaceSearch from '../explore/PlaceSearch';
@@ -27,6 +30,14 @@ const decode = (values: string[]): Item[] => values.slice(0, 3).map((v) => {
 });
 
 type Loaded = { ref: string; name: string; months: Month[]; series: Series };
+const MONTHS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'];
+
+/** Maanden binnen een jaar uit de URL (`maanden=4-9`); standaard het hele jaar. */
+export function monthSpan(text: string | null): [string, string] {
+  const [a, b] = (text ?? '').split('-').map(Number);
+  const ok = (n: number) => Number.isInteger(n) && n >= 1 && n <= 12;
+  return ok(a) && ok(b) && a <= b ? [MONTHS[a - 1], MONTHS[b - 1]] : ['01', '12'];
+}
 
 export default function Compare() {
   const t = useMessages();
@@ -43,6 +54,17 @@ export default function Compare() {
   const years = Array.from({ length: thisYear - 2016 + 1 }, (_, i) => String(thisYear - i));
   const yearA = years.includes(params.get('jaar') ?? '') ? params.get('jaar')! : String(thisYear - 1);
   const yearB = years.includes(params.get('met') ?? '') ? params.get('met')! : String(thisYear - 2);
+  // De tijd: bij plekken een periode (standaard alles), bij twee jaren welke maanden.
+  const [span, setSpan] = usePeriodParam('periode');
+  const last = addDays(today(), -1);
+  const period = useMemo(() => resolvePeriod(span, HISTORY_START, last, 'all'), [span, last]);
+  const [monthFrom, monthTo] = monthSpan(params.get('maanden'));
+  const monthName = (mm: string) => new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(new Date(`2024-${mm}-01T00:00:00Z`));
+  const setMonths = (from: string, to: string) => update((p) => {
+    const [a, b] = from <= to ? [from, to] : [to, from];
+    if (a === '01' && b === '12') p.delete('maanden');
+    else p.set('maanden', `${Number(a)}-${Number(b)}`);
+  });
 
   const update = (change: (p: URLSearchParams) => void) => setParams((previous) => {
     const next = new URLSearchParams(previous);
@@ -81,16 +103,18 @@ export default function Compare() {
       const one = ok[0];
       if (!one) return [];
       // Beide jaren op dezelfde as: elk jaar op de maanden van het eerste gekozen jaar leggen.
+      const inSpan = (m: Month) => m.month.slice(5) >= monthFrom && m.month.slice(5) <= monthTo;
       return [yearA, yearB].map((year, i) => ({
         id: year, label: year, slot: SLOTS[i],
-        points: one.months.flatMap((m) => (m.month.startsWith(year) && m.value !== null ? [{ date: monthStart(`${yearA}-${m.month.slice(5)}`), value: m.value }] : [])),
+        points: one.months.flatMap((m) => (m.month.startsWith(year) && inSpan(m) && m.value !== null ? [{ date: monthStart(`${yearA}-${m.month.slice(5)}`), value: m.value }] : [])),
       }));
     }
+    const [from, to] = [period.from.slice(0, 7), period.to.slice(0, 7)];
     return ok.map((d, i) => ({
       id: d.ref, label: d.name, slot: SLOTS[i],
-      points: d.months.flatMap((m) => (m.value === null ? [] : [{ date: monthStart(m.month), value: m.value }])),
+      points: d.months.flatMap((m) => (m.value === null || m.month < from || m.month > to ? [] : [{ date: monthStart(m.month), value: m.value }])),
     }));
-  }, [ok, mode, yearA, yearB]);
+  }, [ok, mode, yearA, yearB, monthFrom, monthTo, period]);
 
   const summary = lines.map((line) => {
     const values = line.points.map((p) => p.value);
@@ -125,7 +149,12 @@ export default function Compare() {
           <>
             <Select label={c.year} value={yearA} onChange={(v) => update((p) => p.set('jaar', v))} options={years.map((y) => ({ value: y, label: y }))} />
             <Select label={c.otherYear} value={yearB} onChange={(v) => update((p) => p.set('met', v))} options={years.map((y) => ({ value: y, label: y }))} />
+            <Select label={c.fromMonth} value={monthFrom} onChange={(v) => setMonths(v, monthTo)} options={MONTHS.map((mm) => ({ value: mm, label: monthName(mm) }))} />
+            <Select label={c.toMonth} value={monthTo} onChange={(v) => setMonths(monthFrom, v)} options={MONTHS.map((mm) => ({ value: mm, label: monthName(mm) }))} />
           </>
+        )}
+        {mode === 'areas' && (
+          <PeriodPicker value={span} onChange={setSpan} period={period} first={HISTORY_START} last={last} ranges={['year', '5year', 'all', 'custom']} fallback="all" />
         )}
       </div>
 

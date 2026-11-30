@@ -9,6 +9,8 @@ import { pointRef, areaPath, naturaRef } from '../src/data/areas';
 import { followed, measures, thresholds, uploads } from '../src/data/local';
 import { nl } from '../src/i18n/nl';
 import { fakeFetch } from './fakeSources';
+import { addDays } from '../shared/dates';
+import { today } from '../src/features/dashboard/useSources';
 
 const open = (path: string) => render(
   <PreferencesProvider>
@@ -190,5 +192,49 @@ describe('alleen actuele metingen in de tegels', () => {
     expect(screen.getByText(nl.dash.lastMeasured('1 jun 2019'))).toBeTruthy();
     expect(screen.queryByText('1,4')).toBeNull();
     expect(document.querySelector('.sparkline')).toBeNull();
+  });
+});
+
+describe('een eigen periode per grafiek', () => {
+  it('kiest bij één grafiek een andere periode, ook met eigen data, terwijl de rest de periodebalk volgt', { timeout: 60_000 }, async () => {
+    open(`${areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek')}&tab=klimaat`);
+    const about = (id: 'temperature' | 'precipitation', unit: string) => `${nl.dash.period} (${nl.variables[id].name} (${unit}))`;
+    const select = await screen.findByLabelText(about('temperature', '°C'), {}, wait) as HTMLSelectElement;
+    expect(select.value).toBe('');
+    fireEvent.change(select, { target: { value: 'custom' } });
+    // Eigen data beginnen bij wat er nu staat: het laatste jaar van de periodebalk.
+    const last = addDays(today(), -1);
+    const from = await screen.findByLabelText(`${nl.dash.from} (${nl.variables.temperature.name} (°C))`, {}, wait) as HTMLInputElement;
+    expect(from.value).toBe(addDays(last, -364));
+    fireEvent.change(from, { target: { value: '2024-04-01' } });
+    await vi.waitFor(() => expect((screen.getByLabelText(`${nl.dash.from} (${nl.variables.temperature.name} (°C))`) as HTMLInputElement).value).toBe('2024-04-01'));
+    // De andere grafieken volgen nog steeds de periodebalk.
+    expect((screen.getByLabelText(about('precipitation', 'mm')) as HTMLSelectElement).value).toBe('');
+    fireEvent.change(screen.getByLabelText(about('temperature', '°C')), { target: { value: '' } });
+    await vi.waitFor(() => expect(screen.queryByLabelText(`${nl.dash.from} (${nl.variables.temperature.name} (°C))`)).toBeNull());
+  });
+
+  it('zoekt verbanden over een gekozen periode', { timeout: 60_000 }, async () => {
+    open(`${areaPath(pointRef(52.3, 5.11, 1000))}?tab=analyse&x=temperature&y=precipitation&tijd-verband=5year`);
+    const months = Number((await screen.findByText(nl.analysis.pairs, {}, wait)).nextElementSibling!.textContent);
+    expect(months).toBeGreaterThanOrEqual(58);
+    expect(months).toBeLessThanOrEqual(61);
+    // Over een jaar zijn er nog maar 12 of 13 maanden; met een half jaar is het te weinig.
+    const select = screen.getByLabelText(`${nl.dash.period} (${nl.analysis.correlationTitle})`);
+    fireEvent.change(select, { target: { value: 'year' } });
+    await vi.waitFor(() => expect(Number(screen.getByText(nl.analysis.pairs).nextElementSibling!.textContent)).toBeLessThanOrEqual(13), wait);
+    fireEvent.change(select, { target: { value: 'custom' } });
+    fireEvent.change(await screen.findByLabelText(`${nl.dash.from} (${nl.analysis.correlationTitle})`, {}, wait), { target: { value: addDays(today(), -180) } });
+    await screen.findByText(nl.analysis.tooFewPairs, {}, wait);
+  });
+
+  it('vergelijkt twee jaren over een deel van het jaar', { timeout: 60_000 }, async () => {
+    open('/vergelijken?modus=jaren&v=precipitation&plek=punt~52.3,5.11,1000!Eerste&maanden=4-9');
+    const table = await screen.findByRole('region', { name: nl.compare.tableTitle }, wait);
+    expect((screen.getByLabelText(nl.compare.fromMonth) as HTMLSelectElement).value).toBe('04');
+    expect((screen.getByLabelText(nl.compare.toMonth) as HTMLSelectElement).value).toBe('09');
+    const rows = within(table).getAllByRole('row').slice(1);
+    expect(rows).toHaveLength(2);
+    for (const row of rows) expect(within(row).getAllByRole('cell').at(-1)!.textContent).toBe('6');
   });
 });

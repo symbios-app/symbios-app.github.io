@@ -67,7 +67,7 @@ export const report = {
   back: 'Terug naar het gebied',
   made: (date: string) => `Opgemaakt op ${date}`,
   score: 'Toestand',
-  trends: 'Verloop in de laatste vijf jaar (per maand)',
+  trends: 'Verloop',
   species: 'Meest gemelde soorten in het laatste jaar',
   measures: 'Vastgelegde maatregelen',
   sources: 'Bronnen',

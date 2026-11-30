@@ -69,7 +69,7 @@ export const report: typeof nl.report = {
   back: 'Back to the area',
   made: (date) => `Created on ${date}`,
   score: 'Condition',
-  trends: 'The last five years (per month)',
+  trends: 'Trends',
   species: 'Most reported species in the last year',
   measures: 'Recorded measures',
   sources: 'Sources',

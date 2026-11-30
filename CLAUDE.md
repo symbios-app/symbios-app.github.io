@@ -163,8 +163,9 @@ server-kant (Worker, Supabase, cron, auth).
   `docs/decisions/005-groepen.md`). Uploads blijven in de browser.
 - **Omgevingskaarten** (klimaat, lucht, bodem): raster van modelpunten, fijner bij inzoomen, zoomgrenzen
   volgens de modelresolutie; weergave in `/instellingen`.
-- Alle keuzes (tab, periode, analyse, vergelijking) staan in de URL.
-- Laatste stand: 175 tests groen, browsercontrole schoon.
+- Alle keuzes (tab, periode, analyse, vergelijking) staan in de URL. Elke grafiek kan een eigen periode hebben
+  (`src/ui/PeriodPicker.tsx`, URL `tijd-<variabele>`); zonder keuze volgt hij de periodebalk.
+- Laatste stand: 179 tests groen, browsercontrole schoon.
 
 **Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen). Nog handmatig door de
 gebruiker: Auth-URL's, Google-provider en eigen SMTP (zie `docs/decisions/005-groepen.md`).

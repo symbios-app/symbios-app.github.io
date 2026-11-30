@@ -3,7 +3,7 @@ import { fileName, toCsv } from '../src/charts/export';
 import { parseDate, parseNumber, readMeasurements, splitCsv } from '../shared/csv';
 import { breached, recentValue } from '../shared/threshold';
 import { freshness } from '../shared/fresh';
-import { aggregate, periodOf, previousPeriod, samePeriodEarlier, stepFor, usableStep } from '../shared/aggregate';
+import { aggregate, choiceText, parseChoice, periodOf, previousPeriod, samePeriodEarlier, stepFor, usableStep } from '../shared/aggregate';
 import { addDays, addYears, daysBetween, dayOfYear } from '../shared/dates';
 import { INDICATORS, closeEnough, health, isStale, judge, samePeriodValues, trendOf, valueScore, yearlyValues } from '../shared/score';
 import { distanceToArea, samplePoints, type Polygon } from '../shared/geo';
@@ -51,6 +51,14 @@ describe('datums en periodes', () => {
     expect(previousPeriod({ from: '2026-03-02', to: '2026-03-31' })).toEqual({ from: '2026-01-31', to: '2026-03-01' });
     expect(stepFor({ from: '2016-01-01', to: '2026-01-01' })).toBe('month');
     expect(usableStep('day', { from: '2026-01-01', to: '2026-03-01' }, 'month')).toBe('month');
+  });
+
+  it('zet een eigen periode per grafiek in de URL en leest hem terug', () => {
+    expect(choiceText({ range: '5year', from: '', to: '' })).toBe('5year');
+    expect(choiceText({ range: 'custom', from: '2020-04-01', to: '2020-09-30' })).toBe('2020-04-01~2020-09-30');
+    expect(parseChoice('2020-04-01~2020-09-30')).toEqual({ range: 'custom', from: '2020-04-01', to: '2020-09-30' });
+    expect(parseChoice('month')).toEqual({ range: 'month', from: '', to: '' });
+    for (const wrong of [null, '', 'custom', 'decennium', '2020-04-01', '2020-13-01~2020-09-30', 'a~b~c']) expect(parseChoice(wrong)).toBeNull();
   });
 });
 

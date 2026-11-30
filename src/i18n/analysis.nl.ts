@@ -60,6 +60,8 @@ export const compare = {
   none: 'Kies minstens één plek. Zoek een natuurgebied of plaats, of kies er een uit je volglijst.',
   year: 'Jaar',
   otherYear: 'Vergelijken met',
+  fromMonth: 'Van maand',
+  toMonth: 'Tot en met maand',
   pickArea: 'Plek',
   loading: (name: string) => `${name} ophalen…`,
   failed: (name: string) => `${name} kon niet geladen worden.`,

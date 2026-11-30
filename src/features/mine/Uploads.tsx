@@ -9,19 +9,31 @@ import { useLocale, useMessages } from '../../app/preferences';
 import { addUpload, removeUpload, uploads, type Upload } from '../../data/local';
 import type { Area } from '../../data/types';
 import { Button, ChartFrame, DataTable, SourceInfo } from '../../ui/components';
+import { PeriodPicker, resolvePeriod, usePeriodParam } from '../../ui/PeriodPicker';
+import { addDays } from '../../../shared/dates';
+import { HISTORY_START } from '../../data/live/weather';
 import { today } from '../dashboard/useSources';
 
 const MAX_BYTES = 2_000_000;
 
-function UploadChart({ item, period, step }: { item: Upload; period: Period; step: Step | 'auto' }) {
+function UploadChart({ item, period: bar, step }: { item: Upload; period: Period; step: Step | 'auto' }) {
   const t = useMessages();
   const locale = useLocale();
+  // Eigen metingen kunnen ouder zijn dan de open bronnen: de keuze loopt over de hele upload.
+  const [own, setOwn] = usePeriodParam(`tijd-${item.id}`);
+  const firstPoint = item.points[0]?.observed_at.slice(0, 10) ?? HISTORY_START;
+  const lastPoint = item.points.at(-1)?.observed_at.slice(0, 10) ?? '';
+  const first = firstPoint < HISTORY_START ? firstPoint : HISTORY_START;
+  const yesterday = addDays(today(), -1);
+  const last = lastPoint > yesterday ? lastPoint : yesterday;
+  const period = resolvePeriod(own, first, last, bar);
   const chosen = step === 'auto' ? stepFor(period) : step;
   const buckets = aggregate(within(item.points, period), chosen, 'mean');
   const title = `${item.name}${item.unit ? ` (${item.unit})` : ''}`;
   return (
     <ChartFrame
       title={title}
+      controls={<PeriodPicker inherit value={own} onChange={setOwn} period={period} first={first} last={last} about={title} />}
       csv={{ name: item.name, rows: [[t.dash.date, item.name, t.data.source], ...buckets.map((b) => [b.date, +b.value.toFixed(4), t.upload.own])] }}
       table={(
         <div className="tall">

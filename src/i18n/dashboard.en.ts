@@ -32,6 +32,7 @@ export const dash: typeof nl.dash = {
   tabs: { overview: 'Overview', biodiversity: 'Biodiversity', species: 'Species', water: 'Water', soil: 'Soil', climate: 'Climate and weather', air: 'Air', analysis: 'Analysis', management: 'Management' },
   period: 'Period',
   ranges: { week: 'Week', month: 'Month', year: 'Year', '5year': '5 years', all: 'All', custom: 'Custom' },
+  sameAsBar: 'Same as the period bar',
   from: 'From',
   to: 'Up to and including',
   step: 'Per',

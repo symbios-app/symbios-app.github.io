@@ -11,6 +11,9 @@ import { useLocale, useMessages } from '../../app/preferences';
 import type { Series, VariableId } from '../../data/types';
 import { SOURCES, VARIABLES, VARIABLE_IDS } from '../../data/variables';
 import { ChartFrame, DataTable, EmptyState, Segmented, Select, SourceInfo } from '../../ui/components';
+import { PeriodPicker, resolvePeriod, usePeriodParam } from '../../ui/PeriodPicker';
+import { addDays } from '../../../shared/dates';
+import { HISTORY_START } from '../../data/live/weather';
 import { today } from './useSources';
 
 const METHODS: ForecastMethod[] = ['seasonalTrend', 'holtWinters', 'movingAverage', 'linear'];
@@ -66,10 +69,17 @@ export default function AnalysisTab({ series }: { series: Partial<Record<Variabl
 
   const xSeries = series[x];
   const ySeries = series[y];
-  const matched = useMemo(
-    () => (xSeries && ySeries ? pairs(monthlyOf(xSeries), monthlyOf(ySeries), Number(lag), season === 'uit') : []),
-    [xSeries, ySeries, lag, season],
-  );
+  // Verbanden over een gekozen periode (standaard alles); het seizoen wordt over de hele reeks bepaald.
+  const [span, setSpan] = usePeriodParam('tijd-verband');
+  const [view, setView] = usePeriodParam('tijd-voorspelling');
+  const last = addDays(today(), -1);
+  const viewPeriod = useMemo(() => resolvePeriod(view, HISTORY_START, last, 'all'), [view, last]);
+  const spanPeriod = useMemo(() => resolvePeriod(span, HISTORY_START, last, 'all'), [span, last]);
+  const matched = useMemo(() => {
+    if (!xSeries || !ySeries) return [];
+    const [from, to] = [spanPeriod.from.slice(0, 7), spanPeriod.to.slice(0, 7)];
+    return pairs(monthlyOf(xSeries), monthlyOf(ySeries), Number(lag), season === 'uit').filter((p) => p.month >= from && p.month <= to);
+  }, [xSeries, ySeries, lag, season, spanPeriod]);
   const r = matched.length >= 12 ? pearson(matched.map((p) => p.x), matched.map((p) => p.y)) : null;
   const rho = matched.length >= 12 ? spearman(matched.map((p) => p.x), matched.map((p) => p.y)) : null;
 
@@ -81,7 +91,9 @@ export default function AnalysisTab({ series }: { series: Partial<Record<Variabl
   const number = (v: number, digits = info.digits) => formatNumber(v, digits, locale);
   const unit = info.unit;
 
-  const measured = training.flatMap((m) => (m.value === null ? [] : [{ date: monthStart(m.month), value: m.value }]));
+  // Hoeveel van het verleden de grafiek toont; de voorspelling rekent altijd met de gekozen gegevens.
+  const shownFrom = `${viewPeriod.from.slice(0, 7)}-01`;
+  const measured = training.flatMap((m) => (m.value === null || monthStart(m.month) < shownFrom ? [] : [{ date: monthStart(m.month), value: m.value }]));
   const predicted = typeof result === 'string' ? [] : result.points.map((p) => ({ date: monthStart(p.month), value: p.value, low: p.low, high: p.high }));
   const joint = measured.at(-1);
   const lines = [
@@ -110,6 +122,7 @@ export default function AnalysisTab({ series }: { series: Partial<Record<Variabl
         {!chosen?.points.length ? <EmptyState title={t.variables[variable].name}>{a.noSeries}</EmptyState> : (
           <ChartFrame
             title={title}
+            controls={<PeriodPicker value={view} onChange={setView} period={viewPeriod} first={HISTORY_START} last={last} about={title} ranges={['year', '5year', 'all']} fallback="all" />}
             csv={{
               name: `voorspelling-${variable}`,
               rows: [
@@ -189,6 +202,8 @@ export default function AnalysisTab({ series }: { series: Partial<Record<Variabl
             <input type="checkbox" checked={season === 'uit'} onChange={(e) => setSeason(e.target.checked ? 'uit' : 'in')} />
             {a.deseason}
           </label>
+          <PeriodPicker value={span} onChange={setSpan} period={spanPeriod} first={HISTORY_START} last={last} about={a.correlationTitle}
+            ranges={['year', '5year', 'all', 'custom']} fallback="all" />
         </div>
         {r === null ? <p className="muted">{a.tooFewPairs}</p> : (
           <div className="card">

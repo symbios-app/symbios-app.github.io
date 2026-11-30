@@ -30,6 +30,7 @@ export const dash = {
   tabs: { overview: 'Overzicht', biodiversity: 'Biodiversiteit', species: 'Soorten', water: 'Water', soil: 'Bodem', climate: 'Klimaat en weer', air: 'Lucht', analysis: 'Analyse', management: 'Beheer' },
   period: 'Periode',
   ranges: { week: 'Week', month: 'Maand', year: 'Jaar', '5year': '5 jaar', all: 'Alles', custom: 'Eigen' },
+  sameAsBar: 'Zoals de periodebalk',
   from: 'Van',
   to: 'Tot en met',
   step: 'Per',

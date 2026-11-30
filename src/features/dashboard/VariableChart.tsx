@@ -9,6 +9,9 @@ import { useLocale, useMessages } from '../../app/preferences';
 import type { Measure, Series, VariableId } from '../../data/types';
 import { SOURCES, VARIABLES } from '../../data/variables';
 import { ChartFrame, DataTable, SourceInfo } from '../../ui/components';
+import { PeriodPicker, resolvePeriod, usePeriodParam } from '../../ui/PeriodPicker';
+import { addDays } from '../../../shared/dates';
+import { HISTORY_START } from '../../data/live/weather';
 import type { DashboardState } from './useDashboardState';
 import { today } from './useSources';
 
@@ -18,7 +21,7 @@ export function guidelineOf(variable: VariableId) {
   return indicator?.method === 'norm' ? indicator.reference : null;
 }
 
-export default function VariableChart({ series, period, state, measures }: {
+export default function VariableChart({ series, period: bar, state, measures }: {
   series: Series; period: Period; state: DashboardState; measures: Measure[];
 }) {
   const t = useMessages();
@@ -26,6 +29,10 @@ export default function VariableChart({ series, period, state, measures }: {
   const variable = VARIABLES[series.variable];
   const info = t.variables[series.variable];
   const source = SOURCES[series.source];
+  // Elke grafiek kan een eigen periode hebben; zonder keuze geldt de periodebalk.
+  const [own, setOwn] = usePeriodParam(`tijd-${series.variable}`);
+  const last = addDays(today(), -1);
+  const period = useMemo(() => resolvePeriod(own, HISTORY_START, last, bar), [own, last, bar]);
   const step = variable.frequency === 'year' ? 'year' : usableStep(state.step, period, variable.frequency);
 
   // Maand- en jaarwaarden dragen de eerste dag als datum: de periode ruim genoeg nemen om ze te vangen.
@@ -46,6 +53,7 @@ export default function VariableChart({ series, period, state, measures }: {
   return (
     <ChartFrame
       title={title}
+      controls={<PeriodPicker inherit value={own} onChange={setOwn} period={period} first={HISTORY_START} last={last} about={title} />}
       csv={{
         name: `${series.variable}-${period.from}-${period.to}`,
         rows: [

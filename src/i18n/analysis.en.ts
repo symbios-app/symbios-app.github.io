@@ -61,6 +61,8 @@ export const compare: typeof nl.compare = {
   remove: 'Remove',
   none: 'Choose at least one spot. Search a nature area or place, or pick one from your watch list.',
   year: 'Year',
+  fromMonth: 'From month',
+  toMonth: 'Up to and including month',
   otherYear: 'Compare with',
   pickArea: 'Spot',
   loading: (name) => `Fetching ${name}…`,
