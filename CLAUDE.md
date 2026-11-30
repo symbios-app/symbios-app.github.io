@@ -14,10 +14,21 @@ nieuwe fase begint. Communiceer met de gebruiker in het Nederlands.
 - Deploy: elke push naar `main` wordt automatisch gebouwd en gedeployd door Cloudflare Workers Builds
   (build: `npm run build`, deploy: `npx wrangler deploy`). Er is geen GitHub Pages meer.
 
-Gewenste mappenstructuur (groei hier naartoe, niet alles in één keer):
+- **Frontend:** twee losse Vite-ingangen: het platform (`index.html` → `src/main.tsx`, React Router) en
+  de API-testpagina (`developers/api-test.html` → `src/apitest/`). Kaarten met **Leaflet** (niet MapLibre,
+  zie `docs/decisions/003-platform.md`), grafieken als eigen SVG met `d3-scale`/`d3-shape`.
+
+Mappenstructuur (groei hier naartoe, niet alles in één keer):
 
 ```
-src/                 frontend (React)
+src/app/             routes (pagina's laden lazy), layout, taal/weergave, useAsync
+src/ui/              tokens.css, ui.css, dashboard.css, components.tsx (Card, KpiTile, Tabs, ChartFrame …)
+src/charts/          TimeChart, Scatter, Sparkline, export (CSV/SVG/PNG)
+src/data/            types, variables (+ SOURCES), areas (gebiedsverwijzingen), local (browseropslag),
+  live/              open bronnen vanuit de browser: http (cache + rem), weather, gbif, bro, soil
+src/features/        home, explore, dashboard, compare, mine, report, about, developers
+src/i18n/            nl.ts is de bron; en.ts moet hetzelfde type hebben
+src/apitest/         de API-testpagina (tijdelijk, niet hergebruiken)
 worker/              Hono-API + cron (TypeScript)
   routes/            één bestand per resource (pins, areas, ingest, layers …)
   sources/           één bestand per externe databron (zie skill nieuwe-databron)
@@ -82,13 +93,26 @@ docs/                SPEC.md, beslissingen (docs/decisions/*.md)
 - Bij het starten of hervatten van een sessie doet een hook (`.claude/settings.json`) automatisch
   `git pull --ff-only`. Meldt die dat de pull is overgeslagen, los dat eerst op (git status) voordat
   je verder werkt, want er kunnen wijzigingen van een andere sessie op GitHub staan.
-- Kleine commits met duidelijke Nederlandse berichten. Voor elke push: `npm run build` en
-  `npm test` moeten slagen. Push naar `main` alleen als de gebruiker daarom vraagt of de fase af is
-  en getest – elke push gaat direct live.
+- Kleine commits met duidelijke Nederlandse berichten. Voor elke push: lint, typecheck, `npm test`,
+  `npm run build` en de browsercontrole moeten slagen. De gebruiker wil dat je dan zelf commit en
+  pusht naar `main`, zonder te vragen – elke push gaat direct live.
+- **Geen verzonnen data.** Wat geen open bron heeft, toon je niet (of als lege staat met uitleg).
+  Testgegevens alleen in `tests/` (`tests/fakeSources.ts`), nooit in de site.
+- Elke plek moet even goed werken als een Natura 2000-gebied: nieuwe functies werken op een `Area`
+  uit `resolveArea()`, niet op een vaste gebiedenlijst.
+- Zuinig met externe bronnen tijdens het ontwikkelen: tests gebruiken nagebootste antwoorden; met echte
+  bronnen alleen gericht controleren (`scripts/livecheck.mjs` of één pagina). Open-Meteo heeft een
+  daglimiet die de gebruiker zelf ook gebruikt.
+- Deze machine heeft weinig geheugen (8 GB, vaak < 1 GB vrij). Draai controles na elkaar, niet
+  tegelijk; stop je eigen `wrangler dev`/`vite preview` na gebruik. Vitest draait met max. 2 werkers.
 - Leg belangrijke keuzes vast in `docs/decisions/NNN-titel.md` (kort: context, besluit, gevolgen).
 - Werk dit bestand bij als de architectuur of de fase verandert.
 
 ## Fasering
+
+De oorspronkelijke fases hieronder lopen door elkaar met de platformombouw (zie Huidige stand): een
+deel van fase 1–4 en 7 is in de browser al gebouwd met open bronnen; wat nog ontbreekt is vooral de
+server-kant (Worker, Supabase, cron, auth).
 
 - **Fase 0 – Fundament:** TypeScript, Vitest, Hono-Worker met `/api/health`, `run_worker_first`,
   `supabase/migrations/` met PostGIS, gedeelde types, confidence-tier- en unit-helpers met tests.
@@ -111,25 +135,34 @@ docs/                SPEC.md, beslissingen (docs/decisions/*.md)
 
 ## Open vragen (beantwoorden vóór of tijdens de betreffende fase)
 
-- Wat is een "perceel"? (vaste rastercel, door de gebruiker getekend vlak, of punt + straal)
+- Wat is een "perceel"? In de frontend is een gebied nu een verwijzing (`src/data/areas.ts`):
+  `n2000~naam`, `park~naam`, `punt~lat,lon,straal` of `vorm~…` (getekend vlak). Voor de Copernicus-
+  Statistical API is nog te kiezen hoe dat op percelen/rastercellen wordt afgebeeld.
 - Welk AI-model/welke provider voor de uitlegknop, en wie betaalt de tokens?
 - Hoe ruw is de pH-KCl → pH-H₂O-omrekening (+0.6) en de 15-jarige pH-schatting? Toon ze in de UI
   als **modelschatting**, niet als meting.
 
 ## Huidige stand
 
-**Platformombouw** (plan goedgekeurd 29-11-2026; zie `docs/decisions/003-platform.md`), op `main`, na elke
-fase pushen als alle controles slagen. Fase 2 (fundament) is klaar: design system (`src/ui/`), layout met
-taal en weergave, routes, en de API-testpagina op `/developers/api-test` (`/apitest` verwijst door). De
-oude testhomepage en de verzamel-Action zijn verwijderd; de tabel `api_snapshots` staat nog in Supabase.
-**Alleen echte data** (30-11-2026, `docs/decisions/004-echte-data.md`): geen voorbeelddata meer. Elke plek is
-te bekijken (Natura 2000, nationaal park, punt met straal, eigen vlak). De browser roept de open bronnen
-rechtstreeks aan (`src/data/live/`: Open-Meteo, CAMS, GBIF, BRO, PDOK, SoilGrids), zuinig en met cache.
-Klaar (fases 2–7 van de platformombouw): verkennen, gebiedsdashboard met toestandsscore, periodefilter,
-grafieken, soorten, kaartlagen, analyse (voorspellingen, afwijkingen, verbanden: `shared/forecast.ts`,
-`shared/analysis.ts`), vergelijken, export (CSV, SVG, PNG, rapport), drempels, CSV-upload, maatregelen en
-volglijst (alles in de browser), methodologie, NL/EN en licht/donker. Open: e-mailmeldingen en accounts,
-bronnen via de Worker (wacht op migraties en secrets), Waterinfo, KNMI, satellieten, branden.
+**Platformombouw** (29/30-11-2026, `docs/decisions/003-platform.md` en `004-echte-data.md`): klaar en live.
+- **Alleen echte data**, rechtstreeks uit de browser (`src/data/live/`): Open-Meteo/ERA5 (weer, bodem,
+  sinds 2016), CAMS (NH₃, NO₂, PM2,5, sinds 2022), GBIF, BRO-peilbuizen, PDOK (grenzen, zoeken, kaart),
+  SoilGrids. Antwoorden in IndexedDB bewaard, per bron een rem, bij 429 wachten en opnieuw.
+- **Pagina's:** `/` start, `/gebieden` verkennen (zoeken, klikken, tekenen, 184 beschermde gebieden),
+  `/gebieden/:ref` dashboard (score, thema's, soorten, grafieken, kaart, Analyse, Beheer),
+  `/gebieden/:ref/rapport` (afdrukken/PDF), `/vergelijken`, `/mijn`, `/methodologie`, `/developers`,
+  `/developers/componenten`, `/developers/api-test` (`/apitest` verwijst door via `public/_redirects`).
+- **Rekenwerk in `shared/`** (met tests): `score.ts` (lucht tegen advieswaarden, water/bodem/droogte
+  tegen eerdere jaren), `aggregate.ts`, `monthly.ts`, `forecast.ts` (4 methoden, interval, backtest),
+  `analysis.ts` (afwijkingen, correlaties), `csv.ts` (upload), `threshold.ts`, `geo.ts`.
+- **Eigen gegevens** (volglijst, maatregelen, grenzen, uploads) alleen in `localStorage`; geen accounts.
+- Alle keuzes (tab, periode, analyse, vergelijking) staan in de URL.
+- Laatste stand: 138 tests groen. Niet gecommit bij het schrijven hiervan: het actieve tabblad in beeld
+  houden op smalle schermen (`src/ui/components.tsx`, `Tabs`) – nog door de browsercontrole halen en pushen.
+
+**Open:** e-mailmeldingen en accounts; bronnen via de Worker met gedeelde cache (wacht op migraties en
+secrets); Waterinfo/waterkwaliteit, KNMI-metingen, satelliet (Copernicus), branden (FIRMS); Vitest
+bijwerken (`npm audit`). De oude tabel `api_snapshots` staat nog in Supabase.
 
 De API-testpagina toont de bronnen zonder sleutel, inclusief BGT-bostype (`shared/bgt.ts`:
 `bgtNaarBostype()`), en kan gebieden volgen. De Worker (`worker/app.ts`) heeft `/api/health` en
@@ -141,8 +174,11 @@ Supabase: de budgetmigratie en de quota-migraties erna. KNMI wacht daarop en op 
 
 - `npm run dev` – lokale frontend (Vite)
 - `npm run build` – productiebuild naar `dist/`
-- `npm test` – Vitest
-- `npm run check` – lint, typecheck, tests en build
-- `node scripts/browsercheck.mjs` – browsercontrole tegen een draaiende `wrangler dev`
-- `npx wrangler dev` – Worker + assets lokaal (na fase 0)
+- `npm test` – Vitest (geen echte aanroepen; nagebootste bronnen in `tests/fakeSources.ts`)
+- `npm run lint`, `npm run typecheck`, `npm run check` (alles plus build)
+- `npx wrangler dev --port 8787 --ip 127.0.0.1` – site + API + redirects lokaal (of lichter:
+  `npx vite preview --port 8787`, zonder redirects)
+- `node scripts/browsercheck.mjs` – alle pagina's: axe (WCAG AA), console, telefoon/desktop, licht/donker,
+  oude adressen. In Git Bash met `PAGES=/…` eerst `MSYS_NO_PATHCONV=1` zetten, anders wordt `/` een pad.
+- `node scripts/livecheck.mjs [map] [pad]` – één gebiedspagina met de echte bronnen (zuinig gebruiken)
 - Worker-secrets lokaal in `.dev.vars` (staat in `.gitignore`)
