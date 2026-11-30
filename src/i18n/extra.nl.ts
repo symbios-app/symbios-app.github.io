@@ -178,6 +178,7 @@ export const account = {
   ownerRole: 'eigenaar',
   invite: 'Uitnodigingslink maken',
   inviteReady: 'Link gekopieerd. Hij werkt 7 dagen.',
+  inviteValid: 'Deel deze link met wie lid mag worden. Hij werkt 7 dagen.',
   inviteLink: 'Uitnodigingslink',
   leave: 'Groep verlaten',
   confirmLeave: (name: string) => `Groep ${name} verlaten?`,

@@ -5,7 +5,7 @@ import { useMessages } from '../../app/preferences';
 import { useAsync } from '../../app/useAsync';
 import { useTitle } from '../../app/useTitle';
 import { RADII, areaPath, areasAt, drawnRef, pointRef, type Place } from '../../data/areas';
-import { followed } from '../../data/local';
+import { useFollowedAreas } from '../../data/items';
 import { Button, Select } from '../../ui/components';
 import Lazy from '../map/Lazy';
 import AreaList from './AreaList';
@@ -27,7 +27,7 @@ export default function Explore() {
   const [problem, setProblem] = useState('');
   const [natura, setNatura] = useState(true);
   const centre = useRef<(() => { lat: number; lon: number }) | null>(null);
-  const list = followed.use();
+  const list = useFollowedAreas();
 
   const here = useAsync(spot ? `punt:${spot.lat},${spot.lon}` : 'geen', async () => (spot ? areasAt(spot.lat, spot.lon) : []));
 

@@ -180,6 +180,7 @@ export const account: typeof nl.account = {
   ownerRole: 'owner',
   invite: 'Create invitation link',
   inviteReady: 'Link copied. It works for 7 days.',
+  inviteValid: 'Share this link with whoever may join. It works for 7 days.',
   inviteLink: 'Invitation link',
   leave: 'Leave group',
   confirmLeave: (name) => `Leave group ${name}?`,

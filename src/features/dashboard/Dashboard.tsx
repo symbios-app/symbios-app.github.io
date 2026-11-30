@@ -9,7 +9,9 @@ import { useAsync } from '../../app/useAsync';
 import { useTitle } from '../../app/useTitle';
 import { areaPath, resolveArea } from '../../data/areas';
 import { HISTORY_START } from '../../data/live/weather';
-import { followed, toggleFollow, useMeasures } from '../../data/local';
+import { toggleFollowItem, useFollowItems, useMeasureItems } from '../../data/items';
+import { account } from '../../data/remote/account';
+import { useAccountError } from '../account/Owner';
 import type { Area, Series, SpeciesRecord, ThemeId, VariableId } from '../../data/types';
 import { SOURCES, THEMES, VARIABLES, variablesOfTheme } from '../../data/variables';
 import {
@@ -69,7 +71,17 @@ export default function DashboardRoute() {
 
 function Actions({ area }: { area: Area }) {
   const t = useMessages();
-  const isFollowed = followed.use().some((a) => a.ref === area.ref);
+  const follows = useFollowItems();
+  const { status, groups } = account.use();
+  const [error, setError] = useState<string | null>(null);
+  const message = useAccountError();
+  const followedBy = (groupId: string | null) => follows.some((f) => f.ref === area.ref && f.groupId === groupId);
+  const isFollowed = follows.some((f) => f.ref === area.ref);
+  const toggle = (groupId: string | null) => {
+    setError(null);
+    toggleFollowItem({ ref: area.ref, name: area.name }, follows, groupId).catch((err) => setError(message(err)));
+  };
+  const star = <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z" fill={isFollowed ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>;
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
@@ -78,15 +90,36 @@ function Actions({ area }: { area: Area }) {
   }, [copied]);
   return (
     <div className="row no-print">
-      <Button variant="secondary" aria-pressed={isFollowed} onClick={() => toggleFollow(area)}>
-        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z" fill={isFollowed ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>
-        {isFollowed ? t.area.following : t.area.follow}
-      </Button>
+      {status === 'in' && groups.length > 0 ? (
+        // Met groepen: zelf volgen en/of volgen met een groep.
+        <details className="follow-menu">
+          <summary className="button button-secondary">{star}{isFollowed ? t.area.following : t.area.follow}</summary>
+          <fieldset className="follow-options">
+            <legend className="visually-hidden">{t.account.follow}</legend>
+            <label className="check">
+              <input type="checkbox" checked={followedBy(null)} onChange={() => toggle(null)} />
+              {t.account.followMe}
+            </label>
+            {groups.map((g) => (
+              <label key={g.id} className="check">
+                <input type="checkbox" checked={followedBy(g.id)} onChange={() => toggle(g.id)} />
+                {t.account.followGroup(g.name)}
+              </label>
+            ))}
+          </fieldset>
+        </details>
+      ) : (
+        <Button variant="secondary" aria-pressed={isFollowed} onClick={() => toggle(null)}>
+          {star}
+          {isFollowed ? t.area.following : t.area.follow}
+        </Button>
+      )}
       <Button variant="secondary" to={`${areaPath(area.ref)}/rapport${area.kind === 'point' || area.kind === 'drawn' ? `?naam=${encodeURIComponent(area.name)}` : ''}`}>{t.report.open}</Button>
       <Button variant="secondary" onClick={() => navigator.clipboard?.writeText(window.location.href).then(() => setCopied(true), () => {})}>
         {copied ? t.area.copied : t.area.share}
       </Button>
       <span className="visually-hidden" role="status">{copied ? t.area.copied : ''}</span>
+      {error && <p className="error small" role="alert">{error}</p>}
     </div>
   );
 }
@@ -95,7 +128,7 @@ function Dashboard({ area }: { area: Area }) {
   const t = useMessages();
   const locale = useLocale();
   const [state, change] = useDashboardState();
-  const measures = useMeasures(area.ref);
+  const measures = useMeasureItems(area.ref);
   const sources = useSources(area, state.well);
   const { groups, series, wells, well } = sources;
 

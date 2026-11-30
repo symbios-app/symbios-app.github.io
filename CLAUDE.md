@@ -150,23 +150,31 @@ server-kant (Worker, Supabase, cron, auth).
   SoilGrids. Antwoorden in IndexedDB bewaard, per bron een rem, bij 429 wachten en opnieuw.
 - **Pagina's:** `/` start, `/gebieden` verkennen (zoeken, klikken, tekenen, 184 beschermde gebieden),
   `/gebieden/:ref` dashboard (score, thema's, soorten, grafieken, kaart, Analyse, Beheer),
-  `/gebieden/:ref/rapport` (afdrukken/PDF), `/vergelijken`, `/mijn`, `/methodologie`, `/developers`,
+  `/gebieden/:ref/rapport` (afdrukken/PDF), `/vergelijken`, `/mijn`, `/instellingen`, `/inloggen`,
+  `/auth/terug`, `/groep/:code` (uitnodiging), `/methodologie`, `/developers`,
   `/developers/componenten`, `/developers/api-test` (`/apitest` verwijst door via `public/_redirects`).
 - **Rekenwerk in `shared/`** (met tests): `score.ts` (lucht tegen advieswaarden, water/bodem/droogte
   tegen eerdere jaren), `aggregate.ts`, `monthly.ts`, `forecast.ts` (4 methoden, interval, backtest),
   `analysis.ts` (afwijkingen, correlaties), `csv.ts` (upload), `threshold.ts`, `geo.ts`.
-- **Eigen gegevens** (volglijst, maatregelen, grenzen, uploads) alleen in `localStorage`; geen accounts.
+- **Score**: alleen bronnen dichtbij genoeg (peilbuis ≤ 500 m buiten het gebied, modelcel ≤ 1 cel) en alleen
+  actuele metingen (`shared/fresh.ts`: hoogstens een week oud, dagscore de laatste dag); per dag/week/maand/jaar.
+- **Eigen gegevens**: zonder account in `localStorage`; met account (Supabase Auth, optioneel) in Supabase,
+  persoonlijk of gedeeld met een groep, live bijgewerkt via Realtime (`src/data/items.ts`, `src/data/remote/`,
+  `docs/decisions/005-groepen.md`). Uploads blijven in de browser.
+- **Omgevingskaarten** (klimaat, lucht, bodem): raster van modelpunten, fijner bij inzoomen, zoomgrenzen
+  volgens de modelresolutie; weergave in `/instellingen`.
 - Alle keuzes (tab, periode, analyse, vergelijking) staan in de URL.
-- Laatste stand: 138 tests groen, browsercontrole schoon.
+- Laatste stand: 175 tests groen, browsercontrole schoon.
 
-**Open:** e-mailmeldingen en accounts; bronnen via de Worker met gedeelde cache (wacht op migraties en
-secrets); Waterinfo/waterkwaliteit, KNMI-metingen, satelliet (Copernicus), branden (FIRMS); Vitest
+**Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen). Nog handmatig door de
+gebruiker: Auth-URL's, Google-provider en eigen SMTP (zie `docs/decisions/005-groepen.md`).
+
+**Open:** e-mailmeldingen; bronnen via de Worker met gedeelde cache (wacht op secrets); Waterinfo/waterkwaliteit, KNMI-metingen, satelliet (Copernicus), branden (FIRMS); Vitest
 bijwerken (`npm audit`). De oude tabel `api_snapshots` staat nog in Supabase.
 
 De API-testpagina toont de bronnen zonder sleutel, inclusief BGT-bostype (`shared/bgt.ts`:
 `bgtNaarBostype()`), en kan gebieden volgen. De Worker (`worker/app.ts`) heeft `/api/health` en
-`/api/knmi/*` via `guarded()`; nog niet tegen echte KNMI-antwoorden getest. Nog niet uitgevoerd in
-Supabase: de budgetmigratie en de quota-migraties erna. KNMI wacht daarop en op de secrets
+`/api/knmi/*` via `guarded()`; nog niet tegen echte KNMI-antwoorden getest. KNMI wacht op de secrets
 `KNMI_EDR_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`.
 
 ## Commando's

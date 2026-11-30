@@ -4,7 +4,10 @@ import { formatDate, formatNumber } from '../../charts/format';
 import { useLocale, useMessages } from '../../app/preferences';
 import { useTitle } from '../../app/useTitle';
 import { areaPath, resolveArea } from '../../data/areas';
-import { followed, removeThreshold, removeUpload, thresholds, toggleFollow, uploads, type Threshold } from '../../data/local';
+import { removeThresholdItem, toggleFollowItem, useFollowItems, useThresholdItems, type ThresholdItem } from '../../data/items';
+import { removeUpload, uploads } from '../../data/local';
+import Groups, { AccountCard } from '../account/Groups';
+import { OwnerTag, useAccountError } from '../account/Owner';
 import { VARIABLES } from '../../data/variables';
 import { Button, DataTable, StatusBadge } from '../../ui/components';
 import { loadVariable } from '../compare/loadVariable';
@@ -17,8 +20,11 @@ export default function Mine() {
   const m = t.mine;
   const locale = useLocale();
   useTitle(m.title);
-  const list = followed.use();
-  const rules = thresholds.use();
+  const list = useFollowItems();
+  const rules = useThresholdItems();
+  const [error, setError] = useState<string | null>(null);
+  const message = useAccountError();
+  const attempt = (task: Promise<void>) => { setError(null); task.catch((err) => setError(message(err))); };
   const files = uploads.use();
   const text = useRuleText();
   const [checked, setChecked] = useState<Record<string, Checked>>({});
@@ -38,7 +44,7 @@ export default function Mine() {
     }
   };
 
-  const state = (rule: Threshold) => {
+  const state = (rule: ThresholdItem) => {
     const value = checked[rule.id];
     if (value === undefined) return '–';
     if (value === 'busy') return m.checking;
@@ -68,15 +74,19 @@ export default function Mine() {
         <h1>{m.title}</h1>
         <p className="muted">{m.lead}</p>
       </div>
+      <AccountCard />
+      <Groups />
+      {error && <p className="error" role="alert">{error}</p>}
 
       <section className="section" aria-labelledby="volg">
         <h2 id="volg">{m.followed}</h2>
         {list.length === 0 ? <p className="muted">{m.noFollowed}</p> : (
           <ul className="rules">
             {list.map((a) => (
-              <li key={a.ref}>
+              <li key={a.id}>
                 <Link to={areaPath(a.ref, a.name)}>{a.name}</Link>
-                <Button variant="ghost" aria-label={`${m.unfollow}: ${a.name}`} onClick={() => toggleFollow(a)}>{m.unfollow}</Button>
+                <OwnerTag item={a} />
+                <Button variant="ghost" aria-label={`${m.unfollow}: ${a.name}`} onClick={() => attempt(toggleFollowItem({ ref: a.ref, name: a.name }, list, a.groupId))}>{m.unfollow}</Button>
               </li>
             ))}
           </ul>
@@ -96,9 +106,9 @@ export default function Mine() {
               rowKey={(r) => r.id}
               columns={[
                 { key: 'area', label: m.area, render: (r) => <Link to={areaPath(r.ref, r.area)}>{r.area}</Link> },
-                { key: 'rule', label: m.rule, render: text },
+                { key: 'rule', label: m.rule, render: (r) => <>{text(r)} <OwnerTag item={r} /></> },
                 { key: 'state', label: m.state, render: state },
-                { key: 'remove', label: m.remove, render: (r) => <Button variant="ghost" aria-label={`${m.remove}: ${text(r)}`} onClick={() => removeThreshold(r.id)}>×</Button> },
+                { key: 'remove', label: m.remove, render: (r) => <Button variant="ghost" aria-label={`${m.remove}: ${text(r)}`} onClick={() => attempt(removeThresholdItem(r))}>×</Button> },
               ]}
             />
           </>

@@ -1,5 +1,5 @@
 import { analysis, compare } from './analysis.en';
-import { about, limits, mine, report, settings, upload } from './extra.en';
+import { about, account, limits, mine, report, settings, upload } from './extra.en';
 import { chart, dash, measureKinds, speciesGroups, variables } from './dashboard.en';
 import type { Messages } from './nl';
 
@@ -8,6 +8,7 @@ export const en: Messages = {
   limits,
   mine,
   settings,
+  account,
   report,
   upload,
   analysis,

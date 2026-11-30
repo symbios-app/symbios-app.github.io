@@ -9,7 +9,7 @@ import { useAsync } from '../../app/useAsync';
 import { useTitle } from '../../app/useTitle';
 import { areaPath, resolveArea } from '../../data/areas';
 import { loadSpecies } from '../../data/live/gbif';
-import { useMeasures } from '../../data/local';
+import { useMeasureItems } from '../../data/items';
 import type { Area, VariableId } from '../../data/types';
 import { SOURCES, VARIABLES } from '../../data/variables';
 import { Button, DataTable, ErrorState, Loading, StaffGauge, StatusBadge, statusOfScore } from '../../ui/components';
@@ -36,7 +36,7 @@ function Report({ area }: { area: Area }) {
   const locale = useLocale();
   const { lang } = usePreferences();
   const { series, groups } = useSources(area, '');
-  const measures = useMeasures(area.ref);
+  const measures = useMeasureItems(area.ref);
   const until = addDays(today(), -1);
   const species = useAsync(`rapport-soorten:${area.ref}`, () => loadSpecies(area, addDays(until, -364), until));
   const health = useHealth(series, until);

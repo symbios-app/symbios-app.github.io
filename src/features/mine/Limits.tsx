@@ -4,7 +4,9 @@ import { toDate } from '../../../shared/dates';
 import { breached, recentValue, type Operator } from '../../../shared/threshold';
 import { formatDate, formatNumber } from '../../charts/format';
 import { useLocale, useMessages } from '../../app/preferences';
-import { addThreshold, removeThreshold, thresholds, type Threshold } from '../../data/local';
+import { addThresholdItem, removeThresholdItem, shareThreshold, useThresholdItems } from '../../data/items';
+import type { Threshold } from '../../data/local';
+import { OwnerSelect, OwnerTag, ShareSelect, useAccountError } from '../account/Owner';
 import type { Area, Series, VariableId } from '../../data/types';
 import { VARIABLES, VARIABLE_IDS } from '../../data/variables';
 import { Button, Select, StatusBadge } from '../../ui/components';
@@ -31,17 +33,22 @@ export default function Limits({ area, series }: { area: Area; series: Partial<R
   const l = t.limits;
   const locale = useLocale();
   const text = useRuleText();
-  const rules = thresholds.use().filter((r) => r.ref === area.ref);
+  const all = useThresholdItems();
+  const rules = all.filter((r) => r.ref === area.ref);
   const [variable, setVariable] = useState<VariableId>('groundwater');
   const [operator, setOperator] = useState<Operator>('above');
   const [value, setValue] = useState('');
+  const [owner, setOwner] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const message = useAccountError();
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const limit = Number(value.replace(',', '.'));
     if (value.trim() === '' || !Number.isFinite(limit)) return;
-    addThreshold({ ref: area.ref, area: area.name, variable, operator, limit });
-    setValue('');
+    setError(null);
+    addThresholdItem({ ref: area.ref, area: area.name, variable, operator, limit }, owner || null)
+      .then(() => setValue(''), (err) => setError(message(err)));
   };
 
   return (
@@ -55,8 +62,10 @@ export default function Limits({ area, series }: { area: Area; series: Partial<R
           <span>{l.value}</span>
           <input className="input" inputMode="decimal" required pattern="-?[0-9]+([.,][0-9]+)?" value={value} onChange={(e) => setValue(e.target.value)} />
         </label>
+        <OwnerSelect value={owner} onChange={setOwner} />
         <Button type="submit">{l.add}</Button>
       </form>
+      {error && <p className="error" role="alert">{error}</p>}
       {rules.length === 0 ? <p className="muted">{l.none}</p> : (
         <ul className="rules">
           {rules.map((rule) => {
@@ -71,7 +80,9 @@ export default function Limits({ area, series }: { area: Area; series: Partial<R
                     {l.now(`${formatNumber(stand.value, VARIABLES[rule.variable].digits, locale)} ${VARIABLES[rule.variable].unit}`.trim(), formatDate(stand.until, 'day', locale))}
                   </span>
                 )}
-                <Button variant="ghost" aria-label={`${t.mine.remove}: ${text(rule)}`} onClick={() => removeThreshold(rule.id)}>{t.mine.remove}</Button>
+                <OwnerTag item={rule} />
+                <ShareSelect item={rule} label={text(rule)} onShare={(groupId) => shareThreshold(rule, groupId)} />
+                <Button variant="ghost" aria-label={`${t.mine.remove}: ${text(rule)}`} onClick={() => { removeThresholdItem(rule).catch((err) => setError(message(err))); }}>{t.mine.remove}</Button>
               </li>
             );
           })}
@@ -85,7 +96,7 @@ export default function Limits({ area, series }: { area: Area; series: Partial<R
 export function Warnings({ areaRef, series }: { areaRef: string; series: Partial<Record<VariableId, Series>> }) {
   const t = useMessages();
   const text = useRuleText();
-  const hit = thresholds.use().filter((r) => r.ref === areaRef && standOf(r, series[r.variable])?.breached);
+  const hit = useThresholdItems().filter((r) => r.ref === areaRef && standOf(r, series[r.variable])?.breached);
   if (!hit.length) return null;
   return (
     <div role="status" className="grid">

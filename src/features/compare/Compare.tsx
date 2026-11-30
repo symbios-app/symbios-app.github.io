@@ -8,7 +8,7 @@ import { useLocale, useMessages } from '../../app/preferences';
 import { useAsync } from '../../app/useAsync';
 import { useTitle } from '../../app/useTitle';
 import { areaPath, pointRef, resolveArea, type Place } from '../../data/areas';
-import { followed } from '../../data/local';
+import { useFollowedAreas } from '../../data/items';
 import type { Series, VariableId } from '../../data/types';
 import { SOURCES, VARIABLES } from '../../data/variables';
 import { Button, ChartFrame, DataTable, EmptyState, Loading, Segmented, Select, SourceInfo } from '../../ui/components';
@@ -34,7 +34,7 @@ export default function Compare() {
   const locale = useLocale();
   useTitle(c.title);
   const [params, setParams] = useSearchParams();
-  const list = followed.use();
+  const list = useFollowedAreas();
 
   const mode = params.get('modus') === 'jaren' ? 'periods' : 'areas';
   const items = decode(params.getAll('plek'));

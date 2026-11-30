@@ -1,0 +1,126 @@
+// @vitest-environment jsdom
+// Accounts en groepen met een nagebootste Supabase (tests/fakeSupabase.ts): geen echte aanroepen.
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import App from '../src/app/App';
+import { PreferencesProvider } from '../src/app/preferences';
+import { areaPath, pointRef } from '../src/data/areas';
+import { followed, measures, thresholds } from '../src/data/local';
+import { account, resetAccountForTests, startAccount } from '../src/data/remote/account';
+import { useClientForTests } from '../src/data/remote/client';
+import { AUTH_STORAGE_KEY } from '../src/data/remote/config';
+import { nl } from '../src/i18n/nl';
+import { createFakeSupabase } from './fakeSupabase';
+import { fakeFetch } from './fakeSources';
+
+const open = (path: string) => render(
+  <PreferencesProvider>
+    <MemoryRouter initialEntries={[path]}>
+      <App />
+    </MemoryRouter>
+  </PreferencesProvider>,
+);
+const wait = { timeout: 25_000 };
+let fake: ReturnType<typeof createFakeSupabase>;
+
+beforeAll(() => { vi.stubGlobal('fetch', vi.fn(async (url: string) => fakeFetch(String(url)))); });
+afterAll(() => vi.unstubAllGlobals());
+beforeEach(() => {
+  fake = createFakeSupabase();
+  fake.addUser('anna', 'anna@example.invalid');
+  fake.addUser('bas', 'bas@example.invalid');
+  fake.signInAs('anna');
+  useClientForTests(fake.client);
+  resetAccountForTests();
+  localStorage.setItem(AUTH_STORAGE_KEY, 'sessie');
+});
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+  for (const store of [followed, thresholds, measures]) store.reset();
+  resetAccountForTests();
+});
+
+/** Anna maakt een groep en Bas wordt lid (rechtstreeks in de nagebootste database). */
+async function teamWithBas() {
+  const group = (await fake.client.rpc('create_group', { p_name: 'Beheerteam', p_display_name: 'Anna' })).data as string;
+  const code = (await fake.client.rpc('create_invite', { p_group: group })).data as string;
+  await fake.asUser('bas', () => fake.client.rpc('join_group', { p_code: code, p_display_name: 'Bas' }));
+  return group;
+}
+
+describe('account', () => {
+  it('laadt niets zonder sessie', async () => {
+    localStorage.removeItem(AUTH_STORAGE_KEY);
+    const spy = vi.spyOn(fake.client.auth, 'getSession');
+    await startAccount();
+    expect(account.get().status).toBe('off');
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('stuurt een inloglink en zegt dat het e-mailadres niet gedeeld wordt', async () => {
+    localStorage.removeItem(AUTH_STORAGE_KEY);
+    fake.signInAs(null);
+    open('/inloggen');
+    fireEvent.change(await screen.findByLabelText(nl.account.email), { target: { value: 'iemand@example.invalid' } });
+    fireEvent.click(screen.getByRole('button', { name: nl.account.sendLink }));
+    await screen.findByText(nl.account.linkSent('iemand@example.invalid'), {}, wait);
+    expect(fake.sent).toEqual(['iemand@example.invalid']);
+    expect(screen.getByText(nl.account.privacy)).toBeTruthy();
+  });
+
+  it('maakt een groep en ziet een nieuw lid direct verschijnen', { timeout: 60_000 }, async () => {
+    open('/mijn');
+    await screen.findByText(nl.account.signedInAs('anna@example.invalid'), {}, wait);
+    const form = screen.getByRole('form', { name: nl.account.newGroup });
+    fireEvent.change(within(form).getByLabelText(nl.account.groupName), { target: { value: 'Beheerteam' } });
+    fireEvent.change(within(form).getByLabelText(nl.account.yourName), { target: { value: 'Anna' } });
+    fireEvent.click(within(form).getByRole('button', { name: nl.account.create }));
+    await screen.findByRole('heading', { name: 'Beheerteam' }, wait);
+    expect(screen.getByText(nl.account.members(1))).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: nl.account.invite }));
+    const link = await screen.findByLabelText(nl.account.inviteLink, {}, wait) as HTMLInputElement;
+    const code = decodeURIComponent(link.value.split('/groep/')[1]);
+    // Bas wordt lid in een andere browser: via Realtime verschijnt dat hier.
+    await fake.asUser('bas', () => fake.client.rpc('join_group', { p_code: code, p_display_name: 'Bas' }));
+    await screen.findByText(nl.account.members(2), {}, wait);
+    expect(screen.getByText('Bas')).toBeTruthy();
+  });
+
+  it('deelt een waarschuwing met de groep en toont een wijziging van een ander lid direct', { timeout: 60_000 }, async () => {
+    const group = await teamWithBas();
+    open(`${areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek')}&tab=beheer`);
+    await screen.findByRole('heading', { name: nl.limits.title }, wait);
+    const form = screen.getByRole('form', { name: nl.limits.add });
+    fireEvent.change(within(form).getByLabelText(new RegExp(`^${nl.limits.variable}`)), { target: { value: 'ammonia' } });
+    fireEvent.change(within(form).getByLabelText(nl.limits.value), { target: { value: '1,5' } });
+    fireEvent.change(await within(form).findByLabelText(nl.account.owner, {}, wait), { target: { value: group } });
+    fireEvent.click(within(form).getByRole('button', { name: nl.limits.add }));
+    await waitFor(() => expect(fake.tables.thresholds).toHaveLength(1), wait);
+    expect(fake.tables.thresholds[0]).toMatchObject({ group_id: group, user_id: null, variable: 'ammonia', limit: 1.5 });
+    // Niets in de browser opgeslagen: het staat in het account van de groep.
+    expect(thresholds.get()).toEqual([]);
+
+    // Bas zet de grens op 9: Anna ziet dat zonder te verversen, met zijn naam erbij.
+    const rowId = fake.tables.thresholds[0].id;
+    await fake.asUser('bas', () => fake.client.from('thresholds').update({ limit: 9 }).eq('id', rowId) as unknown as Promise<unknown>);
+    expect((await screen.findAllByText(new RegExp(`${nl.variables.ammonia.name} ${nl.limits.above} 9`), {}, wait)).length).toBeGreaterThan(0);
+    await waitFor(() => expect(document.querySelector('.tag-group')?.getAttribute('title')).toContain('Bas'), wait);
+    expect(screen.getAllByText('Beheerteam').length).toBeGreaterThan(0);
+  });
+
+  it('zet gegevens uit deze browser over naar het account', { timeout: 60_000 }, async () => {
+    localStorage.setItem('symbios:drempels', JSON.stringify([{ id: 'x1', ref: 'punt~52,5,1000', area: 'Plek', variable: 'pm25', operator: 'above', limit: 5 }]));
+    localStorage.setItem('symbios:volglijst', JSON.stringify([{ ref: 'punt~52,5,1000', name: 'Plek' }]));
+    for (const store of [followed, thresholds, measures]) store.reset();
+    open('/mijn');
+    fireEvent.click(await screen.findByRole('button', { name: nl.account.importButton }, wait));
+    await waitFor(() => expect(fake.tables.thresholds).toHaveLength(1), wait);
+    expect(fake.tables.thresholds[0]).toMatchObject({ user_id: 'anna', group_id: null, variable: 'pm25' });
+    expect(fake.tables.follows[0]).toMatchObject({ user_id: 'anna', ref: 'punt~52,5,1000' });
+    await waitFor(() => expect(thresholds.get()).toEqual([]), wait);
+    expect(followed.get()).toEqual([]);
+  });
+});

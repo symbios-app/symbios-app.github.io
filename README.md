@@ -65,7 +65,10 @@ dagen van het weerarchief komen uit de verwachting van Open-Meteo (voorlopig).
 | `/gebieden` | elke plek kiezen: zoeken, klikken, tekenen, of een Natura 2000-gebied of nationaal park |
 | `/gebieden/:plek` | score (dag/week/maand/jaar), thema's, soorten, grafieken met periodefilter, kaart, analyse, beheer, rapport; bij klimaat, lucht en bodem een kaart van de omgeving (raster van 25 modelpunten nu of op een dag, of SoilGrids-lagen) |
 | `/vergelijken` | tot drie plekken, of twee jaren van dezelfde plek |
-| `/mijn` | volglijst, waarschuwingsgrenzen en eigen uploads (alleen in deze browser) |
+| `/mijn` | account en groepen, volglijst, waarschuwingsgrenzen en eigen uploads |
+| `/inloggen` | optioneel inloggen (e-maillink of Google), alleen nodig om met een groep te delen |
+| `/groep/:code` | lid worden van een groep via een uitnodigingslink (7 dagen geldig) |
+| `/instellingen` | taal, thema en kaartweergave (rechthoeken, punten, vervaging) |
 | `/methodologie` | bronnen, score, voorspellingen en beperkingen |
 
 Filters, periode, tabblad en analysekeuzes staan in de URL, dus een link toont hetzelfde. Grafieken zijn als
@@ -79,10 +82,17 @@ fouten in het verleden en een toets op de laatste maanden die bij het schatten z
 te gatenrijke data levert geen voorspelling maar een uitleg. Afwijkingen: robuuste z-score per
 kalendermaand. Verbanden: Pearson en Spearman, met vertraging en zonder seizoen.
 
+## Accounts en groepen
+
+Zonder account staat alles in de eigen browser. Wie inlogt (Supabase Auth: e-maillink of Google) kan
+waarschuwingen, maatregelen en de volglijst delen met een groep: elk lid ziet en wijzigt ze, en wijzigingen
+komen via Realtime direct bij iedereen. De database bepaalt wie wat mag (RLS); zie
+`docs/decisions/005-groepen.md` en `supabase/migrations/20261130150000_groepen.sql`.
+
 ## Nog te doen
 
-- Bronnen via de Worker met gedeelde cache en `guarded()` (wacht op de migraties en secrets).
-- E-mailmeldingen en accounts, zodat eigen gegevens op meer apparaten staan.
+- Bronnen via de Worker met gedeelde cache en `guarded()` (de migraties staan er nu; wacht op de secrets).
+- E-mailmeldingen bij overschreden grenzen.
 - Waterkwaliteit (Rijkswaterstaat Waterinfo, waterschappen), KNMI-metingen, satellietdata en branden.
 - NDFF is niet vrij toegankelijk; alleen met een abonnement te koppelen.
 - Vitest bijwerken (meldingen van `npm audit` betreffen alleen ontwikkelgereedschap).

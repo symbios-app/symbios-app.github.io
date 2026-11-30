@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router';
 import { useMessages } from '../../app/preferences';
 import { useTitle } from '../../app/useTitle';
 import { areaPath, naturaRef, pointRef, type Place } from '../../data/areas';
-import { followed } from '../../data/local';
+import { useFollowedAreas } from '../../data/items';
 import { Button, StaffGauge } from '../../ui/components';
 import PlaceSearch from '../explore/PlaceSearch';
 
@@ -16,7 +16,7 @@ export default function Home() {
   const t = useMessages();
   const h = t.home;
   const navigate = useNavigate();
-  const list = followed.use();
+  const list = useFollowedAreas();
   useTitle();
   const audiences = [[h.researchers, h.researchersText], [h.managers, h.managersText], [h.public, h.publicText]];
 

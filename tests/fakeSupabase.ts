@@ -1,0 +1,145 @@
+// Nagebootste Supabase-client voor tests: tabellen in het geheugen met dezelfde zichtbaarheid als de RLS
+// (eigen rijen en rijen van je groepen), de groepsfuncties en Realtime-meldingen. ALLEEN voor tests.
+type Row = Record<string, unknown>;
+type Listener = { table: string; cb: () => void };
+
+let counter = 0;
+const id = () => `id-${++counter}`;
+
+export function createFakeSupabase() {
+  const tables: Record<string, Row[]> = { groups: [], group_members: [], group_invites: [], follows: [], thresholds: [], measures: [] };
+  const users = new Map<string, string>(); // id → e-mail
+  let current: string | null = null;
+  const authListeners: ((event: string, session: unknown) => void)[] = [];
+  let listeners: Listener[] = [];
+  const sent: string[] = [];
+
+  const session = () => (current ? { user: { id: current, email: users.get(current) ?? null } } : null);
+  const memberOf = (user: string | null, group: unknown) => tables.group_members.some((m) => m.group_id === group && m.user_id === user);
+  const visible = (table: string, row: Row, user: string | null) => {
+    if (!user) return false;
+    if (table === 'groups') return memberOf(user, row.id);
+    if (table === 'group_members') return memberOf(user, row.group_id);
+    if (table === 'group_invites') return false;
+    return row.user_id === user || (row.group_id != null && memberOf(user, row.group_id));
+  };
+  const notify = (table: string) => listeners.filter((l) => l.table === table).forEach((l) => l.cb());
+
+  function builder(table: string) {
+    let action: 'select' | 'insert' | 'update' | 'delete' = 'select';
+    let payload: Row | Row[] | null = null;
+    const filters: [string, unknown][] = [];
+    const run = () => {
+      const user = current;
+      const match = (r: Row) => visible(table, r, user) && filters.every(([k, v]) => r[k] === v);
+      if (action === 'select') {
+        const rows = tables[table].filter(match).map((r) => (table === 'group_members'
+          ? { ...r, groups: { name: tables.groups.find((g) => g.id === r.group_id)?.name } } : { ...r }));
+        return { data: rows, error: null };
+      }
+      if (action === 'insert') {
+        for (const row of ([] as Row[]).concat(payload as Row)) {
+          const full = { id: id(), ...row, updated_by: user, updated_at: new Date().toISOString() };
+          if (!visible(table, full, user)) return { data: null, error: { message: 'row-level security', code: '42501' } };
+          tables[table].push(full);
+        }
+        notify(table);
+        return { data: null, error: null };
+      }
+      const hits = tables[table].filter(match);
+      if (action === 'update') hits.forEach((r) => Object.assign(r, payload, { updated_by: user, updated_at: new Date().toISOString() }));
+      if (action === 'delete') {
+        if (table === 'group_members') {
+          // Alleen jezelf of (als eigenaar) een ander.
+          const allowed = hits.filter((r) => r.user_id === user || tables.group_members.some((m) => m.group_id === r.group_id && m.user_id === user && m.role === 'owner'));
+          tables[table] = tables[table].filter((r) => !allowed.includes(r));
+        } else tables[table] = tables[table].filter((r) => !hits.includes(r));
+      }
+      notify(table);
+      return { data: null, error: null };
+    };
+    const chain = {
+      select: () => { action = 'select'; return chain; },
+      insert: (row: Row | Row[]) => { action = 'insert'; payload = row; return chain; },
+      update: (patch: Row) => { action = 'update'; payload = patch; return chain; },
+      delete: () => { action = 'delete'; return chain; },
+      eq: (column: string, value: unknown) => { filters.push([column, value]); return chain; },
+      then: (resolve: (v: unknown) => unknown, reject?: (e: unknown) => unknown) => Promise.resolve().then(run).then(resolve, reject),
+    };
+    return chain;
+  }
+
+  const rpc = async (name: string, args: Record<string, string>) => {
+    const user = current;
+    if (name === 'invite_group_name') {
+      const invite = tables.group_invites.find((i) => i.code === args.p_code);
+      return { data: invite ? tables.groups.find((g) => g.id === invite.group_id)?.name ?? null : null, error: null };
+    }
+    if (!user) return { data: null, error: { message: 'Niet ingelogd', code: '42501' } };
+    if (name === 'create_group') {
+      const group = { id: id(), name: args.p_name, created_by: user };
+      tables.groups.push(group);
+      tables.group_members.push({ group_id: group.id, user_id: user, role: 'owner', display_name: args.p_display_name });
+      notify('group_members');
+      return { data: group.id, error: null };
+    }
+    if (name === 'create_invite') {
+      if (!memberOf(user, args.p_group)) return { data: null, error: { message: 'Geen lid', code: '42501' } };
+      const code = `code-${++counter}`;
+      tables.group_invites.push({ code, group_id: args.p_group });
+      return { data: code, error: null };
+    }
+    if (name === 'join_group') {
+      const invite = tables.group_invites.find((i) => i.code === args.p_code);
+      if (!invite) return { data: null, error: { message: 'ongeldig', code: 'P0002' } };
+      if (!memberOf(user, invite.group_id)) tables.group_members.push({ group_id: invite.group_id, user_id: user, role: 'member', display_name: args.p_display_name });
+      notify('group_members');
+      return { data: invite.group_id, error: null };
+    }
+    return { data: null, error: { message: `onbekende functie ${name}` } };
+  };
+
+  const client = {
+    auth: {
+      getSession: async () => ({ data: { session: session() }, error: null }),
+      onAuthStateChange: (cb: (event: string, s: unknown) => void) => {
+        authListeners.push(cb);
+        return { data: { subscription: { unsubscribe: () => {} } } };
+      },
+      signInWithOtp: async ({ email }: { email: string }) => { sent.push(email); return { data: {}, error: null }; },
+      signInWithOAuth: async () => ({ data: { provider: 'google', url: null }, error: null }),
+      signOut: async () => { current = null; authListeners.forEach((cb) => cb('SIGNED_OUT', null)); return { error: null }; },
+    },
+    from: (table: string) => builder(table),
+    rpc,
+    channel: () => {
+      const mine: Listener[] = [];
+      const channel = {
+        on: (_type: string, filter: { table: string }, cb: () => void) => { mine.push({ table: filter.table, cb }); return channel; },
+        subscribe: () => { listeners.push(...mine); return channel; },
+      };
+      return channel;
+    },
+    removeChannel: async () => { listeners = []; },
+  };
+
+  return {
+    client,
+    sent,
+    tables,
+    /** Een gebruiker die bestaat (met e-mail). */
+    addUser: (userId: string, email: string) => users.set(userId, email),
+    /** Als deze gebruiker ingelogd zijn (zonder authenticatiemelding). */
+    signInAs: (userId: string | null) => { current = userId; },
+    /** Iets doen namens een andere gebruiker (bv. een ander groepslid), daarna terug. */
+    asUser: async <T,>(userId: string, task: () => Promise<T>) => {
+      const before = current;
+      current = userId;
+      try {
+        return await task();
+      } finally {
+        current = before;
+      }
+    },
+  };
+}

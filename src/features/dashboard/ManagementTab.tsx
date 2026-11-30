@@ -4,8 +4,9 @@ import { addDays } from '../../../shared/dates';
 import { windowMean } from '../../../shared/score';
 import { formatDate, formatNumber } from '../../charts/format';
 import { useLocale, useMessages } from '../../app/preferences';
-import { addMeasure, removeMeasure } from '../../data/local';
-import type { Measure, MeasureKind, Series, VariableId } from '../../data/types';
+import { addMeasureItem, removeMeasureItem, shareMeasure, type MeasureItem } from '../../data/items';
+import type { MeasureKind, Series, VariableId } from '../../data/types';
+import { OwnerSelect, OwnerTag, ShareSelect, useAccountError } from '../account/Owner';
 import { VARIABLES } from '../../data/variables';
 import { Button, DataTable, Select } from '../../ui/components';
 import { today } from './useSources';
@@ -23,13 +24,16 @@ export function beforeAfter(series: Series, date: string) {
 const EFFECT: VariableId[] = ['groundwater', 'soilMoisture', 'ammonia', 'observations'];
 const KINDS: MeasureKind[] = ['mowing', 'sodCutting', 'rewetting', 'grazing', 'thinning', 'other'];
 
-export default function ManagementTab({ areaRef, measures, series }: { areaRef: string; measures: Measure[]; series: Series[] }) {
+export default function ManagementTab({ areaRef, measures, series }: { areaRef: string; measures: MeasureItem[]; series: Series[] }) {
   const t = useMessages();
   const locale = useLocale();
   const [date, setDate] = useState('');
   const [kind, setKind] = useState<MeasureKind>('mowing');
   const [note, setNote] = useState('');
   const [chosen, setChosen] = useState('');
+  const [owner, setOwner] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const message = useAccountError();
   const newest = [...measures].reverse();
   const measure = newest.find((m) => m.id === chosen) ?? newest[0];
   const rows = measure ? series.filter((s) => EFFECT.includes(s.variable)).flatMap((s) => {
@@ -40,9 +44,11 @@ export default function ManagementTab({ areaRef, measures, series }: { areaRef: 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!date) return;
-    addMeasure(areaRef, date, kind, note);
-    setDate('');
-    setNote('');
+    setError(null);
+    addMeasureItem(areaRef, { date, kind, note }, owner || null).then(() => {
+      setDate('');
+      setNote('');
+    }, (err) => setError(message(err)));
   };
 
   return (
@@ -60,8 +66,10 @@ export default function ManagementTab({ areaRef, measures, series }: { areaRef: 
             <span>{t.dash.measureNote}</span>
             <input className="input" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} />
           </label>
+          <OwnerSelect value={owner} onChange={setOwner} />
           <Button type="submit">{t.dash.save}</Button>
         </form>
+        {error && <p className="error" role="alert">{error}</p>}
         {newest.length === 0 ? <p className="muted">{t.dash.noMeasures}</p> : (
           <ol className="timeline">
             {newest.map((m) => (
@@ -69,7 +77,9 @@ export default function ManagementTab({ areaRef, measures, series }: { areaRef: 
                 <time dateTime={m.date}>{formatDate(m.date, 'day', locale)}</time>
                 <strong>{t.measureKinds[m.kind]}</strong>
                 <span className="muted">{m.note}</span>
-                <Button variant="ghost" aria-label={t.dash.removeLabel(`${t.measureKinds[m.kind]} ${formatDate(m.date, 'day', locale)}`)} onClick={() => removeMeasure(areaRef, m.id)}>{t.dash.remove}</Button>
+                <OwnerTag item={m} />
+                <ShareSelect item={m} label={`${t.measureKinds[m.kind]} ${formatDate(m.date, 'day', locale)}`} onShare={(groupId) => shareMeasure(m, groupId)} />
+                <Button variant="ghost" aria-label={t.dash.removeLabel(`${t.measureKinds[m.kind]} ${formatDate(m.date, 'day', locale)}`)} onClick={() => { removeMeasureItem(m).catch((err) => setError(message(err))); }}>{t.dash.remove}</Button>
               </li>
             ))}
           </ol>
