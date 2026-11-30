@@ -29,7 +29,7 @@ export const speciesGroups: typeof nl.speciesGroups = {
 
 export const dash: typeof nl.dash = {
   tabsLabel: 'Dashboard sections',
-  tabs: { overview: 'Overview', biodiversity: 'Biodiversity', species: 'Species', water: 'Water', soil: 'Soil', climate: 'Climate and weather', air: 'Air', management: 'Management' },
+  tabs: { overview: 'Overview', biodiversity: 'Biodiversity', species: 'Species', water: 'Water', soil: 'Soil', climate: 'Climate and weather', air: 'Air', analysis: 'Analysis', management: 'Management' },
   period: 'Period',
   ranges: { week: 'Week', month: 'Month', year: 'Year', '5year': '5 years', all: 'All', custom: 'Custom' },
   from: 'From',

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { fileName, toCsv } from '../src/charts/export';
 import { aggregate, periodOf, previousPeriod, stepFor, usableStep } from '../shared/aggregate';
 import { addDays, daysBetween, dayOfYear } from '../shared/dates';
 import { INDICATORS, health, judge, trendOf, valueScore, yearlyValues } from '../shared/score';
@@ -154,5 +155,13 @@ describe('bronnen lezen', () => {
   it('rekent SoilGrids-waarden om', () => {
     expect(parseSoil({ properties: { layers: [{ name: 'phh2o', unit_measure: { d_factor: 10 }, depths: [{ values: { mean: 54 } }] }] } }))
       .toEqual({ ph: 5.4, cec: null, soc: null });
+  });
+});
+
+describe('export', () => {
+  it('schrijft CSV met decimale komma, aanhalingstekens en zonder formules', () => {
+    expect(toCsv([['a', 'b;c', null], [1.5, '=SOM(A1)', 'x "y"']], 'nl-NL')).toBe(['a;"b;c";', `1,5;'=SOM(A1);"x ""y"""`].join('\r\n'));
+    expect(toCsv([[1.5]], 'en-GB')).toBe('1.5');
+    expect(fileName('Voorspelling Groote Peel & Ré', 'csv')).toBe('symbios-voorspelling-groote-peel-re.csv');
   });
 });

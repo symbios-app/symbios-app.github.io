@@ -1,7 +1,10 @@
+import { analysis, compare } from './analysis.en';
 import { chart, dash, measureKinds, speciesGroups, variables } from './dashboard.en';
 import type { Messages } from './nl';
 
 export const en: Messages = {
+  analysis,
+  compare,
   chart,
   dash,
   variables,
@@ -97,7 +100,6 @@ export const en: Messages = {
   },
   building: {
     title: 'This part is being built',
-    compare: 'Here you will place areas or periods side by side.',
     mine: 'Here you will find your thresholds and the upload of your own measurements.',
     methodology: 'Here we will explain our sources, how scores and forecasts are calculated and what the limitations are.',
     back: 'To the home page',
@@ -151,6 +153,8 @@ export const en: Messages = {
     tier2: 'High (measurement or sighting)',
     tier3: 'Basic (model value)',
     showTable: 'Show as table',
+    export: 'Export',
+    exportData: 'figures',
     showChart: 'Show as chart',
     loading: 'Loading',
     loadingFrom: (name) => `Fetching from ${name}…`,

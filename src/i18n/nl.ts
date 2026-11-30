@@ -1,7 +1,10 @@
 // Nederlands is de brontaal: het type van dit object bepaalt wat elke andere taal moet bevatten.
+import { analysis, compare } from './analysis.nl';
 import { chart, dash, measureKinds, speciesGroups, variables } from './dashboard.nl';
 
 export const nl = {
+  analysis,
+  compare,
   chart,
   dash,
   variables,
@@ -103,7 +106,6 @@ export const nl = {
   },
   building: {
     title: 'Dit onderdeel wordt gebouwd',
-    compare: 'Hier zet je straks gebieden of periodes naast elkaar.',
     mine: 'Hier komen je drempelwaarden en het uploaden van eigen metingen.',
     methodology: 'Hier leggen we uit welke bronnen we gebruiken, hoe scores en voorspellingen berekend worden en wat de beperkingen zijn.',
     back: 'Naar de startpagina',
@@ -157,6 +159,8 @@ export const nl = {
     tier2: 'Hoog (meting of waarneming)',
     tier3: 'Basis (modelwaarde)',
     showTable: 'Toon als tabel',
+    export: 'Exporteren',
+    exportData: 'cijfers',
     showChart: 'Toon als grafiek',
     loading: 'Laden',
     loadingFrom: (name: string) => `Ophalen bij ${name}…`,

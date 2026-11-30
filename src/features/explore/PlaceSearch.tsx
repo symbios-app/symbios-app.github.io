@@ -20,7 +20,8 @@ export function matchAreas(query: string, limit = 6) {
     .slice(0, limit);
 }
 
-export default function PlaceSearch({ onPlace }: { onPlace: (place: Place) => void }) {
+/** Met `onArea` kiest een klik op een natuurgebied het uit, in plaats van er heen te gaan. */
+export default function PlaceSearch({ onPlace, onArea }: { onPlace: (place: Place) => void; onArea?: (ref: string) => void }) {
   const t = useMessages();
   const [query, setQuery] = useState('');
   const [result, setResult] = useState<{ query: string; places: Place[]; failed: boolean }>({ query: '', places: [], failed: false });
@@ -59,7 +60,11 @@ export default function PlaceSearch({ onPlace }: { onPlace: (place: Place) => vo
               <h3>{t.explore.areas}</h3>
               <ul>
                 {areas.map((a) => (
-                  <li key={a.ref}><Link to={areaPath(a.ref)}><span>{a.name}</span><small>{t.kinds[a.kind]}</small></Link></li>
+                  <li key={a.ref}>
+                    {onArea ? (
+                      <button type="button" onClick={() => { onArea(a.ref); setQuery(''); }}><span>{a.name}</span><small>{t.kinds[a.kind]}</small></button>
+                    ) : <Link to={areaPath(a.ref)}><span>{a.name}</span><small>{t.kinds[a.kind]}</small></Link>}
+                  </li>
                 ))}
               </ul>
             </>

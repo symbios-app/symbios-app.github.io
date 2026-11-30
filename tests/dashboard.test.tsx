@@ -60,3 +60,21 @@ describe('gebiedsdashboard', () => {
     await screen.findByRole('heading', { name: nl.area.unknown }, wait);
   });
 });
+
+describe('analyse en vergelijken', () => {
+  it('voorspelt met een methode uit de URL en zegt waarom het soms niet kan', { timeout: 60_000 }, async () => {
+    open(`${areaPath(pointRef(52.3, 5.11, 1000))}?tab=analyse&v=temperature&methode=holtWinters&horizon=6`);
+    await screen.findByText(new RegExp('Toets op de laatste'), {}, wait);
+    expect((screen.getByLabelText(nl.analysis.method) as HTMLSelectElement).value).toBe('holtWinters');
+    // Ammoniak is er hier pas sinds 2024: te kort voor Holt-Winters.
+    fireEvent.change(screen.getByLabelText(nl.analysis.variable), { target: { value: 'ammonia' } });
+    await screen.findByText(new RegExp('minstens 36 maanden'), {}, wait);
+  });
+
+  it('zet twee plekken uit de URL naast elkaar', { timeout: 60_000 }, async () => {
+    open('/vergelijken?v=precipitation&plek=punt~52.3,5.11,1000!Eerste&plek=n2000~Naardermeer');
+    const table = await screen.findByRole('region', { name: nl.compare.tableTitle }, wait);
+    expect(within(table).getByText('Eerste')).toBeTruthy();
+    expect(within(table).getByText('Naardermeer')).toBeTruthy();
+  });
+});

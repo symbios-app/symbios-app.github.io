@@ -1,0 +1,231 @@
+// Twee of drie plekken naast elkaar, of twee jaren van dezelfde plek. Alle keuzes staan in de URL.
+import { useMemo } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { monthStart, monthly, type Month } from '../../../shared/monthly';
+import TimeChart from '../../charts/TimeChart';
+import { formatDate, formatNumber } from '../../charts/format';
+import { useLocale, useMessages } from '../../app/preferences';
+import { useAsync } from '../../app/useAsync';
+import { useTitle } from '../../app/useTitle';
+import { areaPath, pointRef, resolveArea, type Place } from '../../data/areas';
+import { loadWells, loadWellSeries } from '../../data/live/bro';
+import { loadNature } from '../../data/live/gbif';
+import { HISTORY_START, loadAir, loadWeather, series as toSeries } from '../../data/live/weather';
+import { followed } from '../../data/local';
+import type { Area, Series, VariableId } from '../../data/types';
+import { SOURCES, VARIABLES } from '../../data/variables';
+import { Button, ChartFrame, DataTable, EmptyState, Loading, Segmented, Select, SourceInfo } from '../../ui/components';
+import { GROUP_OF, today } from '../dashboard/useSources';
+import PlaceSearch from '../explore/PlaceSearch';
+
+const CHOICES: VariableId[] = ['temperature', 'precipitation', 'droughtDeficit', 'soilMoisture', 'soilTemperature', 'groundwater', 'ammonia', 'nitrogenDioxide', 'pm25', 'observations'];
+const SLOTS = [1, 2, 3] as const;
+
+async function loadVariable(area: Area, id: VariableId): Promise<Series> {
+  const day = today();
+  const group = GROUP_OF[id];
+  if (group === 'water') {
+    const { wells } = await loadWells(area, day);
+    return toSeries('groundwater', wells[0] ? await loadWellSeries(wells[0], HISTORY_START) : [], wells[0]?.id);
+  }
+  const all = group === 'weather' ? await loadWeather(area, day) : group === 'air' ? await loadAir(area, day) : await loadNature(area, day);
+  return all.find((s) => s.variable === id)!;
+}
+
+type Item = { ref: string; name?: string };
+const encode = (items: Item[]) => items.map((i) => (i.name ? `${i.ref}!${i.name}` : i.ref));
+const decode = (values: string[]): Item[] => values.slice(0, 3).map((v) => {
+  const [ref, name] = v.split('!');
+  return { ref, name };
+});
+
+type Loaded = { ref: string; name: string; months: Month[]; series: Series };
+
+export default function Compare() {
+  const t = useMessages();
+  const c = t.compare;
+  const locale = useLocale();
+  useTitle(c.title);
+  const [params, setParams] = useSearchParams();
+  const list = followed.use();
+
+  const mode = params.get('modus') === 'jaren' ? 'periods' : 'areas';
+  const items = decode(params.getAll('plek'));
+  const variable = CHOICES.find((id) => id === params.get('v')) ?? 'temperature';
+  const thisYear = Number(today().slice(0, 4));
+  const years = Array.from({ length: thisYear - 2016 + 1 }, (_, i) => String(thisYear - i));
+  const yearA = years.includes(params.get('jaar') ?? '') ? params.get('jaar')! : String(thisYear - 1);
+  const yearB = years.includes(params.get('met') ?? '') ? params.get('met')! : String(thisYear - 2);
+
+  const update = (change: (p: URLSearchParams) => void) => setParams((previous) => {
+    const next = new URLSearchParams(previous);
+    change(next);
+    return next;
+  }, { replace: true, preventScrollReset: true });
+  const setItems = (next: Item[]) => update((p) => {
+    p.delete('plek');
+    for (const value of encode(next)) p.append('plek', value);
+  });
+  const add = (item: Item) => { if (items.length < 3 && !items.some((i) => i.ref === item.ref)) setItems([...items, item]); };
+
+  const used = mode === 'periods' ? items.slice(0, 1) : items;
+  const key = `${variable}|${used.map((i) => i.ref).join('|')}`;
+  const { data, loading } = useAsync(key, () => Promise.all(used.map(async (item): Promise<Loaded | { ref: string; name: string; failed: true }> => {
+    let name = item.name ?? item.ref.split('~')[1];
+    try {
+      const area = await resolveArea(item.ref, item.name);
+      name = area.name;
+      const series = await loadVariable(area, variable);
+      const info = VARIABLES[variable];
+      return { ref: item.ref, name, series, months: monthly(series.points, info.aggregate, today(), info.frequency === 'month' ? 'month' : 'day') };
+    } catch {
+      return { ref: item.ref, name, failed: true };
+    }
+  })));
+
+  const ok = (data ?? []).filter((d): d is Loaded => !('failed' in d));
+  const failed = (data ?? []).filter((d) => 'failed' in d);
+  const info = VARIABLES[variable];
+  const label = `${t.variables[variable].name}${info.unit ? ` (${info.unit})` : ''}`;
+  const number = (v: number | null) => (v === null ? '–' : formatNumber(v, info.digits, locale));
+
+  const lines = useMemo(() => {
+    if (mode === 'periods') {
+      const one = ok[0];
+      if (!one) return [];
+      // Beide jaren op dezelfde as: elk jaar op de maanden van het eerste gekozen jaar leggen.
+      return [yearA, yearB].map((year, i) => ({
+        id: year, label: year, slot: SLOTS[i],
+        points: one.months.flatMap((m) => (m.month.startsWith(year) && m.value !== null ? [{ date: monthStart(`${yearA}-${m.month.slice(5)}`), value: m.value }] : [])),
+      }));
+    }
+    return ok.map((d, i) => ({
+      id: d.ref, label: d.name, slot: SLOTS[i],
+      points: d.months.flatMap((m) => (m.value === null ? [] : [{ date: monthStart(m.month), value: m.value }])),
+    }));
+  }, [ok, mode, yearA, yearB]);
+
+  const summary = lines.map((line) => {
+    const values = line.points.map((p) => p.value);
+    return {
+      label: line.label,
+      slot: line.slot,
+      mean: values.length ? values.reduce((a, b) => a + b, 0) / values.length : null,
+      total: values.length ? values.reduce((a, b) => a + b, 0) : null,
+      min: values.length ? Math.min(...values) : null,
+      max: values.length ? Math.max(...values) : null,
+      n: values.length,
+    };
+  });
+  const dates = [...new Set(lines.flatMap((l) => l.points.map((p) => p.date)))].sort();
+
+  return (
+    <div className="page">
+      <div className="page-head">
+        <h1>{c.title}</h1>
+        <p className="muted">{c.lead}</p>
+      </div>
+
+      <div className="row controls">
+        <div className="field">
+          <span>{c.mode}</span>
+          <Segmented<'areas' | 'periods'> label={c.mode} value={mode} onChange={(v) => update((p) => (v === 'periods' ? p.set('modus', 'jaren') : p.delete('modus')))}
+            options={[{ value: 'areas', label: c.areas }, { value: 'periods', label: c.periods }]} />
+        </div>
+        <Select<VariableId> label={t.analysis.variable} value={variable} onChange={(v) => update((p) => p.set('v', v))}
+          options={CHOICES.map((id) => ({ value: id, label: t.variables[id].name }))} />
+        {mode === 'periods' && (
+          <>
+            <Select label={c.year} value={yearA} onChange={(v) => update((p) => p.set('jaar', v))} options={years.map((y) => ({ value: y, label: y }))} />
+            <Select label={c.otherYear} value={yearB} onChange={(v) => update((p) => p.set('met', v))} options={years.map((y) => ({ value: y, label: y }))} />
+          </>
+        )}
+      </div>
+
+      <section className="section" aria-labelledby="gekozen">
+        <h2 id="gekozen">{c.chosen}</h2>
+        {items.length > 0 && (
+          <ul className="chips">
+            {used.map((item, i) => {
+              const name = data?.find((d) => d.ref === item.ref)?.name ?? item.name ?? item.ref.split('~')[1];
+              return (
+                <li key={item.ref}>
+                  {mode === 'areas' && <i className="key" style={{ background: `var(--series-${i + 1})` }} />}
+                  <Link to={areaPath(item.ref, item.name)}>{name}</Link>
+                  <Button variant="ghost" aria-label={`${c.remove}: ${name}`} onClick={() => setItems(items.filter((x) => x.ref !== item.ref))}>×</Button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {items.length >= 3 && mode === 'areas' ? <p className="muted small">{c.max}</p> : (mode === 'areas' || !items.length) && (
+          <div className="compare-add">
+            <PlaceSearchAdd onAdd={add} />
+            {list.length > 0 && (
+              <div className="row">
+                {list.filter((a) => !items.some((i) => i.ref === a.ref)).map((a) => (
+                  <Button key={a.ref} variant="secondary" onClick={() => add({ ref: a.ref, name: a.ref.startsWith('punt') || a.ref.startsWith('vorm') ? a.name : undefined })}>+ {a.name}</Button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+
+      {!items.length && <EmptyState title={c.title}>{c.none}</EmptyState>}
+      {!!items.length && loading && <div className="loadingbox" role="status"><span className="muted small">{c.loading(t.variables[variable].name)}</span><Loading lines={6} /></div>}
+      {failed.map((f) => <p key={f.ref} className="notice" role="alert">{c.failed(f.name)}</p>)}
+
+      {ok.length > 0 && (
+        <>
+          <ChartFrame
+            title={label}
+            csv={{ name: `vergelijk-${variable}`, rows: [[t.analysis.month, ...lines.map((l) => l.label)], ...dates.map((d) => [d.slice(0, 7), ...lines.map((l) => {
+              const value = l.points.find((p) => p.date === d)?.value;
+              return value === undefined ? null : +value.toFixed(info.digits + 2);
+            })])] }}
+            footer={(
+              <>
+                <ul className="legend">
+                  {lines.map((l) => (
+                    <li key={l.id}><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke={`var(--series-${l.slot})`} strokeWidth="2" strokeDasharray={l.slot === 2 ? '9 3' : l.slot === 3 ? '2 3' : undefined} /></svg>{l.label}</li>
+                  ))}
+                </ul>
+                <SourceInfo source={SOURCES[info.source].name} url={SOURCES[info.source].url} tier={info.confidence_tier} />
+              </>
+            )}
+          >
+            <TimeChart title={label} series={lines} step="month" unit={info.unit} digits={info.digits} height={320} />
+          </ChartFrame>
+
+          <DataTable
+            stack
+            caption={c.tableTitle}
+            rows={summary}
+            rowKey={(r) => r.label}
+            columns={[
+              { key: 'name', label: mode === 'periods' ? c.year : c.pickArea, render: (r) => r.label },
+              { key: 'value', label: info.aggregate === 'sum' ? `${c.mean} ${c.perMonth.toLowerCase()}` : c.mean, align: 'right', render: (r) => number(r.mean) },
+              ...(info.aggregate === 'sum' && mode === 'periods' ? [{ key: 'total', label: c.total, align: 'right' as const, render: (r: (typeof summary)[number]) => number(r.total) }] : []),
+              { key: 'min', label: 'Min', align: 'right', render: (r) => number(r.min) },
+              { key: 'max', label: 'Max', align: 'right', render: (r) => number(r.max) },
+              { key: 'n', label: t.analysis.pairs, align: 'right', render: (r) => r.n },
+            ]}
+          />
+          <p className="muted small">{dates.length > 0 && `${formatDate(dates[0], 'month', locale)} – ${formatDate(dates.at(-1)!, 'month', locale)}`}</p>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Zoekveld dat een plek aan de vergelijking toevoegt in plaats van te navigeren. */
+function PlaceSearchAdd({ onAdd }: { onAdd: (item: Item) => void }) {
+  return (
+    <PlaceSearch
+      onArea={(ref) => onAdd({ ref })}
+      onPlace={(p: Place) => onAdd({ ref: pointRef(p.lat, p.lon, 1000), name: p.name })}
+    />
+  );
+}
+

@@ -2,7 +2,7 @@
 import { useSearchParams } from 'react-router';
 import type { RangeId, Step } from '../../../shared/aggregate';
 
-export const TAB_IDS = ['overview', 'biodiversity', 'species', 'water', 'soil', 'climate', 'air', 'management'] as const;
+export const TAB_IDS = ['overview', 'biodiversity', 'species', 'water', 'soil', 'climate', 'air', 'analysis', 'management'] as const;
 export type TabId = (typeof TAB_IDS)[number];
 const RANGES: RangeId[] = ['week', 'month', 'year', '5year', 'all', 'custom'];
 const STEPS = ['auto', 'day', 'week', 'month', 'year'] as const;
@@ -10,7 +10,7 @@ export type StepChoice = Step | 'auto';
 
 /** Nederlandse namen in de URL. */
 const TAB_PARAM: Record<TabId, string> = {
-  overview: '', biodiversity: 'biodiversiteit', species: 'soorten', water: 'water', soil: 'bodem', climate: 'klimaat', air: 'lucht', management: 'beheer',
+  overview: '', biodiversity: 'biodiversiteit', species: 'soorten', water: 'water', soil: 'bodem', climate: 'klimaat', air: 'lucht', analysis: 'analyse', management: 'beheer',
 };
 
 export type DashboardState = {

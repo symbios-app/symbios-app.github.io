@@ -16,6 +16,7 @@ import {
   Button, EmptyState, ErrorState, Loading, Segmented, Select, StaffGauge, StatusBadge, Tabs, TrendLabel, statusOfScore,
 } from '../../ui/components';
 import AreaShape from '../areas/AreaShape';
+import AnalysisTab from './AnalysisTab';
 import ManagementTab from './ManagementTab';
 import MapSection from './MapSection';
 import ScorePanel from './ScorePanel';
@@ -165,6 +166,7 @@ function Dashboard({ area }: { area: Area }) {
     soil: () => themeContent('soil'),
     climate: () => themeContent('climate'),
     air: () => themeContent('air'),
+    analysis: () => <AnalysisTab series={series} />,
     management: () => <ManagementTab areaRef={area.ref} measures={measures} series={Object.values(series)} />,
   }[state.tab]();
 

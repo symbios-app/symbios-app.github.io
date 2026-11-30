@@ -27,7 +27,7 @@ export const speciesGroups = {
 
 export const dash = {
   tabsLabel: 'Onderdelen van het dashboard',
-  tabs: { overview: 'Overzicht', biodiversity: 'Biodiversiteit', species: 'Soorten', water: 'Water', soil: 'Bodem', climate: 'Klimaat en weer', air: 'Lucht', management: 'Beheer' },
+  tabs: { overview: 'Overzicht', biodiversity: 'Biodiversiteit', species: 'Soorten', water: 'Water', soil: 'Bodem', climate: 'Klimaat en weer', air: 'Lucht', analysis: 'Analyse', management: 'Beheer' },
   period: 'Periode',
   ranges: { week: 'Week', month: 'Maand', year: 'Jaar', '5year': '5 jaar', all: 'Alles', custom: 'Eigen' },
   from: 'Van',

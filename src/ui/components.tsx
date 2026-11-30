@@ -2,6 +2,7 @@
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useLocale, useMessages } from '../app/preferences';
+import { downloadCsv, downloadPng, downloadSvg, type Cell } from '../charts/export';
 
 export type Status = 'good' | 'attention' | 'poor' | 'unknown';
 export type Trend = 'up' | 'down' | 'flat';
@@ -216,14 +217,17 @@ export function Segmented<V extends string>({ label, value, options, onChange }:
   );
 }
 
-/** Kader rond een grafiek, altijd met de mogelijkheid dezelfde cijfers als tabel te lezen. */
-export function ChartFrame({ title, controls, table, footer, children }: {
-  title: string; controls?: ReactNode; table?: ReactNode; footer?: ReactNode; children: ReactNode;
+/** Kader rond een grafiek: dezelfde cijfers als tabel, en export als CSV, SVG of PNG. */
+export function ChartFrame({ title, controls, table, footer, csv, children }: {
+  title: string; controls?: ReactNode; table?: ReactNode; footer?: ReactNode; csv?: { name: string; rows: Cell[][] }; children: ReactNode;
 }) {
   const t = useMessages();
+  const locale = useLocale();
   const [asTable, setAsTable] = useState(false);
+  const frame = useRef<HTMLElement>(null);
+  const svg = () => frame.current?.querySelector<SVGSVGElement>('.chart > svg');
   return (
-    <figure className="chartframe">
+    <figure className="chartframe" ref={frame}>
       <div className="chartframe-head">
         <figcaption><h3>{title}</h3></figcaption>
         <div className="row no-print">
@@ -232,6 +236,16 @@ export function ChartFrame({ title, controls, table, footer, children }: {
             <Button variant="ghost" aria-pressed={asTable} onClick={() => setAsTable(!asTable)}>
               {asTable ? t.data.showChart : t.data.showTable}
             </Button>
+          )}
+          {csv && (
+            <details className="export">
+              <summary className="button button-ghost">{t.data.export}</summary>
+              <div>
+                <Button variant="ghost" onClick={() => downloadCsv(csv.name, csv.rows, locale)}>CSV ({t.data.exportData})</Button>
+                <Button variant="ghost" disabled={asTable} onClick={() => { const s = svg(); if (s) downloadSvg(csv.name, s); }}>SVG</Button>
+                <Button variant="ghost" disabled={asTable} onClick={() => { const s = svg(); if (s) void downloadPng(csv.name, s); }}>PNG</Button>
+              </div>
+            </details>
           )}
         </div>
       </div>

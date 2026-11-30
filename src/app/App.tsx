@@ -1,6 +1,7 @@
 import { Route, Routes, useLocation } from 'react-router';
 import Dashboard from '../features/dashboard/Dashboard';
 import Explore from '../features/explore/Explore';
+import Compare from '../features/compare/Compare';
 import Components from '../features/developers/Components';
 import Developers from '../features/developers/Developers';
 import Home from '../features/home/Home';
@@ -17,7 +18,7 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/gebieden" element={<Explore />} />
           <Route path="/gebieden/:ref" element={<Dashboard />} />
-          <Route path="/vergelijken" element={<Building page="compare" />} />
+          <Route path="/vergelijken" element={<Compare />} />
           <Route path="/mijn" element={<Building page="mine" />} />
           <Route path="/methodologie" element={<Building page="methodology" />} />
           <Route path="/developers" element={<Developers />} />

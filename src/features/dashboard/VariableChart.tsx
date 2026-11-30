@@ -43,6 +43,13 @@ export default function VariableChart({ series, period, state, measures }: {
   return (
     <ChartFrame
       title={title}
+      csv={{
+        name: `${series.variable}-${period.from}-${period.to}`,
+        rows: [
+          [t.dash.date, variable.aggregate === 'sum' ? t.dash.total : t.dash.average, 'min', 'max', 'n', t.data.source],
+          ...buckets.map((b) => [b.date, +b.value.toFixed(3), +b.min.toFixed(3), +b.max.toFixed(3), b.n, source.name]),
+        ],
+      }}
       table={(
         <div className="tall">
           <DataTable
