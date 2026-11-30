@@ -1,10 +1,12 @@
 // Kaart van de omgeving van de plek: kies wat je wilt zien (weer, lucht, bodem) en wanneer (nu of een dag).
-import { lazy, useMemo } from 'react';
+import { lazy, useMemo, useRef, useState } from 'react';
 import { formatDate, formatNumber } from '../../charts/format';
 import { downloadCsv } from '../../charts/export';
 import { useLocale, useMessages } from '../../app/preferences';
 import { useAsync } from '../../app/useAsync';
-import { GRID_VARIABLES, gridAround, loadGrid, momentRange, type GridVariable, type Hue } from '../../data/live/grid';
+import {
+  GRID_VARIABLES, MIN_CELL_KM, gridAround, gridForView, loadGrid, momentRange, type Box, type Grid, type GridGroup, type GridValues, type GridVariable, type Hue,
+} from '../../data/live/grid';
 import type { Area } from '../../data/types';
 import { SOURCES } from '../../data/variables';
 import { Button, DataTable, ErrorState, Segmented, Select, SourceInfo } from '../../ui/components';
@@ -62,10 +64,22 @@ export default function EnvironmentMap({ area, layers, layer: wanted, moment: wa
   const spec = isWms(layer) ? null : GRID_VARIABLES[layer];
   const range = spec ? momentRange(spec.group, today()) : null;
   const moment = wantedMoment !== 'now' && range && wantedMoment >= range.min && wantedMoment <= range.max ? wantedMoment : 'now';
-  const grid = useMemo(() => gridAround(area), [area]);
+  const home = useMemo(() => gridAround(area), [area]);
+  // Na inzoomen of schuiven (en 2 seconden stilstaan) het raster over de zichtbare uitsnede, zo fijn als het model toelaat.
+  const [view, setView] = useState<Box | null>(null);
+  const minKm = spec ? MIN_CELL_KM[spec.group][moment === 'now' ? 'now' : 'day'] : 10;
+  const wantedGrid = useMemo(() => (view ? gridForView(view, minKm) : home), [view, minKm, home]);
+  const gridKey = `${wantedGrid.points.length}:${wantedGrid.points[0].lat.toFixed(3)}:${wantedGrid.points[0].lon.toFixed(3)}:${wantedGrid.step.lat.toFixed(4)}`;
 
-  const result = useAsync(spec ? `raster:${area.ref}:${spec.group}:${moment}` : '', async () => (spec ? loadGrid(area, spec.group, moment) : null));
-  const values = (!isWms(layer) && result.data?.values[layer]) || null;
+  const result = useAsync(spec ? `raster:${spec.group}:${moment}:${gridKey}` : '', async () => (spec ? loadGrid(wantedGrid, spec.group, moment) : null));
+  // Zolang een fijner raster laadt, blijft het vorige staan (als het dezelfde bron en hetzelfde moment is).
+  const kept = useRef<{ grid: Grid; data: GridValues; group: GridGroup; moment: string } | null>(null);
+  if (result.data && spec && kept.current?.data !== result.data) kept.current = { grid: wantedGrid, data: result.data, group: spec.group, moment };
+  const shown = result.data ? { grid: wantedGrid, data: result.data }
+    : kept.current && spec && kept.current.group === spec.group && kept.current.moment === moment ? kept.current : null;
+  const refining = !result.data && !result.error && !!shown;
+  const grid = shown?.grid ?? wantedGrid;
+  const values = (!isWms(layer) && shown?.data.values[layer]) || null;
 
   const unit = spec ? (spec.unit === 'km/u' ? d.kmh : spec.unit) : '';
   const number = (v: number | null) => (v === null ? '–' : `${formatNumber(v, spec?.digits ?? 1, locale)} ${unit}`.trim());
@@ -82,12 +96,12 @@ export default function EnvironmentMap({ area, layers, layer: wanted, moment: wa
   const point = (i: number) => `${formatNumber(grid.points[i].lat, 3, locale)}, ${formatNumber(grid.points[i].lon, 3, locale)}`;
   const labels = grid.points.map((_, i) => {
     const v = values?.[i] ?? null;
-    const dir = layer === 'wind' ? result.data?.directions[i] : null;
+    const dir = layer === 'wind' ? shown?.data.directions[i] : null;
     return `${number(v)}${dir != null ? ` ${d.windFrom(compass(dir))}` : ''}`;
   });
-  const rows = grid.points.map((p, i) => ({ i, ...p, value: values?.[i] ?? null, direction: result.data?.directions[i] ?? null }));
+  const rows = grid.points.map((p, i) => ({ i, ...p, value: values?.[i] ?? null, direction: shown?.data.directions[i] ?? null }));
   const when = moment === 'now'
-    ? (result.data?.time ? `${formatDate(result.data.time.slice(0, 10), 'day', locale)} ${result.data.time.slice(11, 16)}` : '')
+    ? (shown?.data.time ? `${formatDate(shown.data.time.slice(0, 10), 'day', locale)} ${shown.data.time.slice(11, 16)}` : '')
     : formatDate(moment, 'day', locale);
   const name = t.dash.envLayers[layer];
 
@@ -118,12 +132,14 @@ export default function EnvironmentMap({ area, layers, layer: wanted, moment: wa
         <Lazy className="map map-detail">
           <GridMapView
             area={area}
+            home={home}
             grid={grid}
+            onView={setView}
             colors={scale?.colors ?? []}
             labels={labels}
             wms={isWms(layer) ? WMS[layer] : undefined}
             label={`${d.envTitle}: ${name}`}
-            arrows={layer === 'wind' ? result.data?.directions : undefined}
+            arrows={layer === 'wind' ? shown?.data.directions : undefined}
           />
         </Lazy>
         <div className="layers envmap-side">
@@ -140,7 +156,7 @@ export default function EnvironmentMap({ area, layers, layer: wanted, moment: wa
             </>
           ) : result.error ? (
             <ErrorState message={t.data.sourceError(spec!.group === 'air' ? SOURCES.cams.name : SOURCES.openmeteo.name, null)} onRetry={result.retry} />
-          ) : !result.data ? (
+          ) : !shown ? (
             <p className="muted small" role="status">{t.data.loadingFrom(spec!.group === 'air' ? SOURCES.cams.name : SOURCES.openmeteo.name)}</p>
           ) : scale ? (
             <>
@@ -150,17 +166,23 @@ export default function EnvironmentMap({ area, layers, layer: wanted, moment: wa
               {d.envNotes[layer] && <p className="muted small">{moment === 'now' ? d.envNotes[layer]!.now : d.envNotes[layer]!.day}</p>}
             </>
           ) : <p className="muted small">{d.noData}</p>}
-          {!isWms(layer) && <p className="muted small">{d.envExplain(grid.points.length, formatNumber(grid.step.km, 0, locale))}</p>}
+          {!isWms(layer) && (
+            <>
+              <p className="muted small" role="status">{refining ? d.envRefining : ''}</p>
+              <p className="muted small">{d.envExplain(grid.points.length, formatNumber(grid.step.km, grid.step.km < 10 ? 1 : 0, locale))}</p>
+              <p className="muted small">{d.envZoomHint(formatNumber(minKm, 0, locale))}</p>
+            </>
+          )}
         </div>
       </div>
 
-      {!isWms(layer) && result.data && (
+      {!isWms(layer) && shown && (
         <details className="envmap-table">
           <summary>{d.envTable}</summary>
           <div className="row">
             <Button variant="ghost" onClick={() => downloadCsv(`${area.name}-${name}-${moment}`, [
               [d.envPoint, d.envValue, unit, ...(layer === 'wind' ? [d.envDirection] : [])],
-              ...rows.map((r) => [`${r.lat}, ${r.lon}`, r.value, unit, ...(layer === 'wind' ? [r.direction] : [])]),
+              ...rows.map((r) => [`${r.lat.toFixed(3)}, ${r.lon.toFixed(3)}`, r.value, unit, ...(layer === 'wind' ? [r.direction] : [])]),
             ], locale)}>CSV</Button>
           </div>
           <DataTable

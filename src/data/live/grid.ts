@@ -13,7 +13,7 @@ export type Hue = 'blue' | 'orange' | 'purple';
 
 type Spec = {
   group: GridGroup; unit: string; digits: number; hue: Hue;
-  /** Veld in \`current\` (nu) en in \`daily\`/\`hourly\` (een dag); factor zet de eenheid om. */
+  /** Veld in `current` (nu) en in `daily`/`hourly` (een dag); factor zet de eenheid om. */
   now: string; day: string; factor?: number;
   /** Windrichting (graden) bij wind. */
   direction?: { now: string; day: string };
@@ -50,25 +50,51 @@ export type Grid = {
   step: { lat: number; lon: number; km: number };
 };
 
-/** n × n punten over het gebied plus \`marginKm\` eromheen. */
+export type Box = [[number, number], [number, number]]; // [[zuid, west], [noord, oost]]
+
+/** n × n punten over het gebied plus `marginKm` eromheen. */
 export function gridAround(area: Pick<Area, 'bbox'>, n = 5, marginKm = 20): Grid {
   const [[s, w], [north, e]] = area.bbox;
   const mid = (s + north) / 2;
   const dLat = marginKm / 111;
   const dLon = marginKm / (111 * Math.cos((mid * Math.PI) / 180));
-  const [south, top, west, east] = [s - dLat, north + dLat, w - dLon, e + dLon];
+  return gridIn([[s - dLat, w - dLon], [north + dLat, e + dLon]], n);
+}
+
+/**
+ * Kleinste zinvolle celgrootte (km): fijner dan het model levert alleen dezelfde waarden op.
+ * Nu: verwachtingsmodellen tot ±2 km (KNMI Harmonie, ICON-D2); een dag: ERA5-Land ±9 km; lucht: CAMS ±10 km.
+ */
+export const MIN_CELL_KM: Record<GridGroup, { now: number; day: number }> = { weather: { now: 2, day: 9 }, air: { now: 10, day: 10 } };
+
+/**
+ * Raster over het zichtbare deel van de kaart: hoogstens 6 × 6 punten, cellen niet kleiner dan `minKm`.
+ * De randen worden op 0,01° afgerond, zodat bijna dezelfde uitsnede dezelfde (bewaarde) aanvraag geeft.
+ */
+export function gridForView([[s, w], [north, e]]: Box, minKm: number): Grid {
+  const r = (v: number) => Math.round(v * 100) / 100;
+  const box: Box = [[r(s), r(w)], [r(north), r(e)]];
+  const kmTall = (box[1][0] - box[0][0]) * 111;
+  const kmWide = (box[1][1] - box[0][1]) * 111 * Math.cos((((s + north) / 2) * Math.PI) / 180);
+  const n = Math.max(2, Math.min(6, Math.floor(Math.min(kmTall, kmWide) / minKm)));
+  return gridIn(box, n);
+}
+
+/** n × n middelpunten in een vak, rij voor rij van noord naar zuid. */
+export function gridIn([[south, west], [top, east]]: Box, n: number): Grid {
   const step = { lat: (top - south) / n, lon: (east - west) / n };
   const points: Grid['points'] = [];
   for (let row = 0; row < n; row++) {
     for (let col = 0; col < n; col++) {
-      points.push({ lat: +(top - (row + 0.5) * step.lat).toFixed(3), lon: +(west + (col + 0.5) * step.lon).toFixed(3) });
+      // Niet afronden: dan sluiten de getekende cellen naadloos aan (de aanvraag rondt zelf af).
+      points.push({ lat: top - (row + 0.5) * step.lat, lon: west + (col + 0.5) * step.lon });
     }
   }
-  return { points, step: { ...step, km: +((step.lat * 111)).toFixed(1) } };
+  return { points, step: { ...step, km: +(step.lat * 111).toFixed(1) } };
 }
 
 const coordinates = (points: Grid['points']) =>
-  `latitude=${points.map((p) => p.lat).join(',')}&longitude=${points.map((p) => p.lon).join(',')}`;
+  `latitude=${points.map((p) => p.lat.toFixed(3)).join(',')}&longitude=${points.map((p) => p.lon.toFixed(3)).join(',')}`;
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const asList = (json: any): any[] => (Array.isArray(json) ? json : [json]);
@@ -76,7 +102,7 @@ const scaled = (v: unknown, factor = 1) => (typeof v === 'number' && Number.isFi
 
 export type GridValues = { time: string; values: Partial<Record<GridVariable, (number | null)[]>>; directions: (number | null)[] };
 
-/** Antwoord van \`current=\` (nu). Neerslag: som van de uurwaarden van de afgelopen 24 uur tot nu. */
+/** Antwoord van `current=` (nu). Neerslag: som van de uurwaarden van de afgelopen 24 uur tot nu. */
 export function parseNow(list: any[], group: GridGroup): GridValues {
   const values: GridValues['values'] = {};
   for (const id of variablesOf(group)) {
@@ -113,9 +139,8 @@ export function parseDay(list: any[], group: GridGroup, date: string): GridValue
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
-/** \`moment\` is 'now' of een datum (JJJJ-MM-DD). */
-export function loadGrid(area: Pick<Area, 'bbox' | 'ref'>, group: GridGroup, moment: string): Promise<GridValues> {
-  const grid = gridAround(area);
+/** Waarden op de punten van `grid`; `moment` is 'now' of een datum (JJJJ-MM-DD). */
+export function loadGrid(grid: Grid, group: GridGroup, moment: string): Promise<GridValues> {
   const at = coordinates(grid.points);
   const fields = (key: 'now' | 'day') => [...new Set(variablesOf(group).flatMap((id) => {
     const spec = GRID_VARIABLES[id];

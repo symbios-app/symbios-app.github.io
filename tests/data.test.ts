@@ -12,7 +12,7 @@ import { dutchName, geometryQuery, groupOf, parseRecords, yearPoints } from '../
 import { parseSoil } from '../src/data/live/soil';
 import { averageSeries, dailyMean, droughtDeficit, fillRecent, parseArchive, placementOf, series as makeSeries } from '../src/data/live/weather';
 import { matchAreas } from '../src/features/explore/PlaceSearch';
-import { gridAround, parseDay, parseNow } from '../src/data/live/grid';
+import { gridAround, gridForView, parseDay, parseNow } from '../src/data/live/grid';
 import { rampColor } from '../src/features/dashboard/EnvironmentMap';
 
 /** Dagpunten over een aantal jaren, met per jaar (oudste eerst) een vaste waarde. */
@@ -349,6 +349,18 @@ describe('omgevingskaart', () => {
     expect(weather.values.soilMoisture![0]).toBeCloseTo(31.4);
     expect(weather.directions).toEqual([357]);
     expect(parseDay([{ daily: { time: [] } }], 'weather', '2026-11-20').values.temperature).toEqual([null]);
+  });
+
+  it('maakt bij inzoomen een fijner raster over de uitsnede, maar niet fijner dan het model', () => {
+    // ±11 × 11 km zichtbaar.
+    const view: [[number, number], [number, number]] = [[51.5, 5.2], [51.6, 5.36]];
+    const fine = gridForView(view, 2);
+    expect(fine.points).toHaveLength(25); // 5 × 5 cellen van ±2,2 km
+    expect(fine.step.km).toBeCloseTo(2.2, 1);
+    expect(gridForView(view, 10).points).toHaveLength(4); // CAMS: niet fijner dan nodig
+    // Bijna dezelfde uitsnede geeft hetzelfde raster (en dus dezelfde bewaarde aanvraag).
+    expect(gridForView([[51.5004, 5.2003], [51.5996, 5.3598]], 2)).toEqual(fine);
+    expect(gridForView([[50, 3], [54, 8]], 2).points).toHaveLength(36);
   });
 
   it('kleurt van licht naar donker binnen één tint', () => {
