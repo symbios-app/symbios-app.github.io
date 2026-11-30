@@ -23,7 +23,7 @@ import EnvironmentMap, { type MapLayer } from './EnvironmentMap';
 import ManagementTab from './ManagementTab';
 import Recalculate from './Recalculate';
 import YearCompare, { dailyVariables, type YearCompareState } from './YearCompare';
-import MapSection from './MapSection';
+import MapSection, { WellLegend } from './MapSection';
 import ScorePanel from './ScorePanel';
 import SoilCard from './SoilCard';
 import SourceState from './SourceState';
@@ -151,6 +151,7 @@ function Dashboard({ area }: { area: Area }) {
             <DetailMap area={area} wells={wells.data.wells} selected={well?.id} records={NO_RECORDS} onWell={choose} />
           </Lazy>
           {wells.data.nearby && <p className="muted small">{t.dash.wellsNearby}</p>}
+          <WellLegend />
         </section>
       )}
       {theme === 'soil' && <SoilCard area={area} />}

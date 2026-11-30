@@ -1,12 +1,15 @@
-import { aggregate, previousPeriod, stepFor, usableStep, within, type Period } from '../../../shared/aggregate';
+import { aggregate, previousPeriod, stepDays, stepFor, usableStep, within, type Period } from '../../../shared/aggregate';
+import { daysBetween } from '../../../shared/dates';
+import { freshness } from '../../../shared/fresh';
 import { mean, trendOf, valueScore } from '../../../shared/score';
 import Sparkline from '../../charts/Sparkline';
-import { formatNumber } from '../../charts/format';
+import { formatDate, formatNumber } from '../../charts/format';
 import { useLocale, useMessages } from '../../app/preferences';
 import type { Series } from '../../data/types';
 import { VARIABLES } from '../../data/variables';
 import { KpiTile, statusOfScore, type Trend } from '../../ui/components';
 import { guidelineOf } from './VariableChart';
+import { today } from './useSources';
 
 /** Samenvatting van een meetwaarde in de periode, vergeleken met de even lange periode ervoor. */
 export function summarise(series: Series, period: Period) {
@@ -34,12 +37,17 @@ export default function VariableTile({ series, period }: { series: Series; perio
   // Een jaarwaarde laat zich niet per week of maand samenvatten: dan het laatste jaar tonen.
   const yearly = variable.frequency === 'year';
   const latest = series.points.at(-1);
-  const summary = yearly
+  // Dagwaarden tellen alleen als de nieuwste meting actueel is (hoogstens een week oud); anders geen getal,
+  // maar rustig de datum van de laatste meting. Maand- en jaarwaarden (waarnemingen) lopen per definitie achter.
+  const current = variable.frequency !== 'day' || freshness(series.points, today()).fresh;
+  const summary = !current ? { value: null, change: null, trend: undefined } : yearly
     ? { value: latest?.value ?? null, change: null, trend: undefined }
     : summarise(series, variable.frequency === 'month' ? { from: `${period.from.slice(0, 7)}-01`, to: period.to } : period);
   const { value, change, trend } = summary;
   const step = variable.frequency === 'year' ? 'year' : usableStep(stepFor(period), period, variable.frequency);
-  const spark = aggregate(yearly ? series.points : within(series.points, period), step, variable.aggregate).map((b) => b.value);
+  // Het lijntje breekt bij gaten (meer dan 2,5 stappen zonder meting), net als de grote grafiek.
+  const buckets = current ? aggregate(yearly ? series.points : within(series.points, period), step, variable.aggregate) : [];
+  const spark = buckets.flatMap((b, i) => (i > 0 && daysBetween(buckets[i - 1].date, b.date) > stepDays(step) * 2.5 ? [null, b.value] : [b.value]));
   const guideline = guidelineOf(series.variable);
 
   return (
@@ -51,6 +59,7 @@ export default function VariableTile({ series, period }: { series: Series; perio
       trendDetail={trend && change !== null ? `${change > 0 ? '+' : ''}${formatNumber(change, variable.digits, locale)}` : undefined}
       status={guideline && value !== null ? statusOfScore(valueScore(value, guideline)) : undefined}
     >
+      {!current && latest && <span className="muted small">{t.dash.lastMeasured(formatDate(latest.observed_at, 'day', locale))}</span>}
       <Sparkline values={spark} />
     </KpiTile>
   );

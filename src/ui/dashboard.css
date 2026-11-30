@@ -197,3 +197,8 @@
 .map .map-arrow svg { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 1.5px rgb(0 0 0 / 0.7)); }
 .map .map-arrow { pointer-events: none; }
 .map path.map-point { stroke: var(--text); stroke-opacity: 0.55; }
+
+/* Geen actuele meting: duidelijk, niet schreeuwerig. */
+.quiet-note { margin: 0; padding: var(--s1) var(--s3); border-left: 3px solid var(--line-strong); color: var(--text-muted); }
+.map path.map-well.old, .legend-well.old { fill: var(--surface); stroke: var(--text-muted); stroke-dasharray: 3 2; }
+.well-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); }

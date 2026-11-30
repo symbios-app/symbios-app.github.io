@@ -30,7 +30,7 @@ export default function ScorePanel({ health, series }: { health: Health; series:
       {health.limited && health.average !== null && <p>{d.scoreLimited(String(Math.round(health.average)))}</p>}
       {health.window !== 'year' && <p className="muted">{d.windowNote[health.window]}</p>}
       {health.stale.length > 0 && (
-        <p>{d.staleNote(health.stale.map((f) => `${t.variables[f.variable as VariableId].name.toLowerCase()} (${formatDate(f.until, 'day', locale)})`).join(', '))}</p>
+        <p>{d.staleNote(health.window === 'day', health.stale.map((f) => `${t.variables[f.variable as VariableId].name.toLowerCase()} (${formatDate(f.until, 'day', locale)})`).join(', '))}</p>
       )}
       {health.short.length > 0 && (
         <p>{d.shortNote(health.short.map((v) => t.variables[v as VariableId].name.toLowerCase()).join(', '))}</p>

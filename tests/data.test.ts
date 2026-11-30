@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fileName, toCsv } from '../src/charts/export';
 import { parseDate, parseNumber, readMeasurements, splitCsv } from '../shared/csv';
 import { breached, recentValue } from '../shared/threshold';
+import { freshness } from '../shared/fresh';
 import { aggregate, periodOf, previousPeriod, samePeriodEarlier, stepFor, usableStep } from '../shared/aggregate';
 import { addDays, addYears, daysBetween, dayOfYear } from '../shared/dates';
 import { INDICATORS, closeEnough, health, isStale, judge, samePeriodValues, trendOf, valueScore, yearlyValues } from '../shared/score';
@@ -204,11 +205,13 @@ describe('CSV-upload en grenzen', () => {
     expect(result.skipped).toBe(3);
   });
 
-  it('toetst een grens op de laatste dertig dagen met metingen', () => {
-    const points = [{ observed_at: '2026-01-01', value: 100 }, { observed_at: '2026-03-01', value: 2 }, { observed_at: '2026-03-02', value: 4 }];
-    expect(recentValue(points, 'mean')).toEqual({ value: 3, until: '2026-03-02' });
-    expect(recentValue(points, 'sum')!.value).toBe(6);
-    expect(recentValue([], 'mean')).toBeNull();
+  it('toetst een grens op de afgelopen week met metingen, en alleen als die actueel is', () => {
+    const points = [{ observed_at: '2026-02-20', value: 100 }, { observed_at: '2026-03-01', value: 2 }, { observed_at: '2026-03-02', value: 4 }];
+    expect(recentValue(points, 'mean', '2026-03-05')).toEqual({ value: 3, until: '2026-03-02', fresh: true });
+    expect(recentValue(points, 'sum', '2026-03-05')!.value).toBe(6);
+    // Drie weken later: dezelfde waarde, maar niet meer actueel.
+    expect(recentValue(points, 'mean', '2026-03-23')!.fresh).toBe(false);
+    expect(recentValue([], 'mean', '2026-03-05')).toBeNull();
     expect([breached(3, 'above', 2), breached(3, 'below', 2)]).toEqual([true, false]);
   });
 });
@@ -310,14 +313,19 @@ describe('score per dag, week, maand of jaar', () => {
   it('laat een bron weg die te ver achterloopt voor de gekozen periode', () => {
     const old = years('2026-06-10', [1, 1, 1, 1, 1]);
     expect(isStale(old, '2026-06-30', 'week')).toBe(true);
-    expect(isStale(old, '2026-06-30', 'year')).toBe(false);
+    // Ook voor een jaar: de nieuwste meting moet hoogstens een week oud zijn.
+    expect(isStale(old, '2026-06-30', 'year')).toBe(true);
+    expect(isStale(years('2026-06-24', [1]), '2026-06-30', 'year')).toBe(false);
+    expect(isStale(years('2026-06-28', [1]), '2026-06-30', 'day')).toBe(true);
+    expect(isStale(years('2026-06-29', [1]), '2026-06-30', 'day')).toBe(false);
     const week = health({ groundwater: old }, '2026-06-30', { window: 'week' });
     expect(week.indicators).toEqual([]);
     expect(week.stale).toEqual([{ variable: 'groundwater', until: '2026-06-10' }]);
     expect(week.short).toEqual([]);
     // Recent gemeten, maar pas twee jaar lang: te weinig om te vergelijken, en dat wordt gemeld.
     expect(health({ groundwater: years('2026-06-30', [1, 1]) }, '2026-06-30', { window: 'week' }).short).toEqual(['groundwater']);
-    expect(health({ groundwater: old }, '2026-06-30', { window: 'year' }).indicators[0].until).toBe('2026-06-10');
+    expect(health({ groundwater: old }, '2026-06-30', { window: 'year' }).indicators).toEqual([]);
+    expect(health({ groundwater: years('2026-06-25', [1, 1, 1, 1, 1]) }, '2026-06-30', { window: 'year' }).indicators[0].until).toBe('2026-06-25');
   });
 });
 
@@ -452,5 +460,23 @@ describe('zoomgrenzen en kaartweergave', () => {
     setMapStyle({ points: false });
     expect(mapStyle.get()).toMatchObject({ cells: false, points: true });
     setMapStyle(DEFAULT_MAP_STYLE);
+  });
+});
+
+describe('alleen actuele metingen', () => {
+  it('noemt een meting actueel tot een week oud en slaat verdachte waarden over', () => {
+    const points = [{ observed_at: '2026-11-20', value: 1 }, { observed_at: '2026-11-29', value: 9, status: 'suspect' as const }];
+    expect(freshness(points, '2026-11-27')).toEqual({ latest: '2026-11-20', age: 7, fresh: true });
+    expect(freshness(points, '2026-11-28')).toEqual({ latest: '2026-11-20', age: 8, fresh: false });
+    expect(freshness([], '2026-11-28')).toEqual({ latest: null, age: null, fresh: false });
+  });
+
+  it('zet peilbuizen met een meting in de afgelopen week voorop', () => {
+    const base = { lat: 52, lon: 5, ground: 10, gld: 'G', km: 0 };
+    const wells = [
+      { ...base, id: 'lang-maar-oud', first: '1990-01-01', last: '2026-10-01' },
+      { ...base, id: 'actueel', first: '2015-01-01', last: '2026-11-28' },
+    ];
+    expect(rankWells(wells, '2026-11-30')[0].id).toBe('actueel');
   });
 });

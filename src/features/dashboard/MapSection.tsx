@@ -12,6 +12,18 @@ const DetailMap = lazy(() => import('./DetailMap'));
 const NONE: SpeciesRecord[] = [];
 const NO_WELLS: Well[] = [];
 
+/** Gevuld = meting in de afgelopen week; hol = alleen oudere metingen. */
+export function WellLegend() {
+  const t = useMessages();
+  return (
+    <p className="muted small well-legend">
+      <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><circle className="legend-well" cx="12" cy="12" r="8" /></svg> {t.dash.wellFresh}
+      {' '}
+      <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><circle className="legend-well old" cx="12" cy="12" r="8" /></svg> {t.dash.wellOld}
+    </p>
+  );
+}
+
 export default function MapSection({ area, period, wells, nearby, selected, onWell }: {
   area: Area; period: Period; wells?: Well[]; nearby?: boolean; selected?: string; onWell: (id: string) => void;
 }) {
@@ -57,6 +69,7 @@ export default function MapSection({ area, period, wells, nearby, selected, onWe
                 : t.dash.observationsShown(found.length, group ? found.length : records.data.total)}
           </p>
           {nearby && <p className="muted small">{t.dash.wellsNearby}</p>}
+          <WellLegend />
         </fieldset>
       </div>
       <SourceInfo source={`${SOURCES.gbif.name}; ${SOURCES.bro.name}; PDOK`} tier={2} />

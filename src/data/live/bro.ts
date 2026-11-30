@@ -43,11 +43,12 @@ export function joinWells(wells: any[], tubes: any[], seriesList: any[]): Well[]
   return [...best.values()];
 }
 
-/** Eerst de reeksen die nog bijgehouden worden (laatste 3 maanden, dan laatste jaar), daarbinnen de langste. */
+/** Eerst de reeksen met een meting in de afgelopen week, dan de laatste 3 maanden, dan het laatste jaar; daarbinnen de langste. */
 export function rankWells(wells: Well[], today: string) {
+  const week = addDays(today, -7);
   const month3 = addDays(today, -92);
   const year = addDays(today, -365);
-  const score = (w: Well) => (w.last >= month3 ? 2 : w.last >= year ? 1 : 0);
+  const score = (w: Well) => (w.last >= week ? 3 : w.last >= month3 ? 2 : w.last >= year ? 1 : 0);
   return [...wells].sort((a, b) => score(b) - score(a) || a.first.localeCompare(b.first) || b.last.localeCompare(a.last));
 }
 

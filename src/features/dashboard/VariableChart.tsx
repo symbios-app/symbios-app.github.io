@@ -1,6 +1,7 @@
 // Eén meetwaarde: grafiek, tabel, advieswaarde, maatregelen en herkomst.
 import { useMemo } from 'react';
 import { aggregate, usableStep, within, type Period } from '../../../shared/aggregate';
+import { freshness } from '../../../shared/fresh';
 import { INDICATORS } from '../../../shared/score';
 import TimeChart from '../../charts/TimeChart';
 import { formatDate, formatNumber } from '../../charts/format';
@@ -9,6 +10,7 @@ import type { Measure, Series, VariableId } from '../../data/types';
 import { SOURCES, VARIABLES } from '../../data/variables';
 import { ChartFrame, DataTable, SourceInfo } from '../../ui/components';
 import type { DashboardState } from './useDashboardState';
+import { today } from './useSources';
 
 /** De advies- of kritische waarde van een variabele, als die er is. */
 export function guidelineOf(variable: VariableId) {
@@ -39,6 +41,7 @@ export default function VariableChart({ series, period, state, measures }: {
   const guideline = guidelineOf(series.variable);
   const title = `${info.name}${series.unit ? ` (${series.unit})` : ''}`;
   const number = (v: number) => formatNumber(v, variable.digits, locale);
+  const fresh = variable.frequency === 'day' ? freshness(series.points, today()) : null;
 
   return (
     <ChartFrame
@@ -67,6 +70,7 @@ export default function VariableChart({ series, period, state, measures }: {
       )}
       footer={(
         <>
+          {fresh && !fresh.fresh && fresh.latest && <p className="quiet-note small">{t.dash.notCurrentChart(formatDate(fresh.latest, 'day', locale))}</p>}
           <p className="muted small">
             {info.about}
             {guideline?.max !== undefined && ` ${t.dash.guideline}: ${t.dash.atMost(`${guideline.max} ${series.unit}`)}.`}

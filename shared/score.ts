@@ -60,8 +60,11 @@ export function trendOf(now: number | null, before: number | null, margin = 2): 
 export type ScoreWindow = 'day' | 'week' | 'month' | 'year';
 export const SCORE_WINDOWS: ScoreWindow[] = ['day', 'week', 'month', 'year'];
 export const WINDOW_DAYS: Record<ScoreWindow, number> = { day: 1, week: 7, month: 30, year: 365 };
-/** Loopt een bron verder achter dan dit (dagen), dan zegt ze niets meer over deze periode. */
-export const MAX_LAG: Record<ScoreWindow, number> = { day: 7, week: 14, month: 45, year: 365 };
+/**
+ * Hoe ver (dagen) de nieuwste meting achter mag liggen op `until` (de laatste volle dag, gisteren).
+ * Altijd binnen een week; voor een dagscore de laatste dag (een dag speling voor bronnen die later binnenkomen).
+ */
+export const MAX_LAG: Record<ScoreWindow, number> = { day: 1, week: 6, month: 6, year: 6 };
 
 export type Summary = 'mean' | 'max' | 'last';
 

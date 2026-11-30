@@ -6,6 +6,9 @@ import { formatDate } from '../../charts/format';
 import { useLocale, useMessages } from '../../app/preferences';
 import type { Area, SpeciesRecord, Well } from '../../data/types';
 import { baseMap, escapeHtml } from '../map/baseMap';
+import { addDays } from '../../../shared/dates';
+import { FRESH_DAYS } from '../../../shared/fresh';
+import { today } from './useSources';
 
 export default function DetailMap({ area, wells, selected, records, onWell }: {
   area: Area; wells: Well[]; selected?: string; records: SpeciesRecord[]; onWell: (id: string) => void;
@@ -37,10 +40,12 @@ export default function DetailMap({ area, wells, selected, records, onWell }: {
         .bindTooltip(escapeHtml(`${record.name}, ${formatDate(record.date, 'day', locale)}`))
         .addTo(group);
     }
+    const recent = addDays(today(), -FRESH_DAYS);
     for (const well of wells) {
-      const label = `${t.dash.well} ${well.id}`;
+      const fresh = well.last >= recent;
+      const label = `${t.dash.well} ${well.id}, ${t.dash.lastMeasured(formatDate(well.last, 'day', locale))}${fresh ? '' : ` (${t.dash.notCurrent})`}`;
       const chosen = well.id === selected;
-      L.circleMarker([well.lat, well.lon], { radius: chosen ? 9 : 6, weight: 2, fillOpacity: 1, className: `map-well${chosen ? ' on' : ''}` })
+      L.circleMarker([well.lat, well.lon], { radius: chosen ? 9 : 6, weight: 2, fillOpacity: 1, className: `map-well${chosen ? ' on' : ''}${fresh ? '' : ' old'}` })
         .on('click', () => onWell(well.id)).bindTooltip(escapeHtml(label)).addTo(group);
     }
   }, [records, wells, selected, locale, t, area, onWell]);

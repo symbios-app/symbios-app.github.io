@@ -46,3 +46,4 @@
 .sparkline { width: 100%; height: 34px; }
 .sparkline polyline { fill: none; stroke: var(--primary); stroke-width: 1.75; }
 .sparkline-fill { fill: var(--primary); opacity: 0.08; }
+.sparkline-dot { fill: var(--primary); }

@@ -1,5 +1,6 @@
 // Waarschuwingsgrenzen van één plek: instellen en de huidige stand.
 import { useState, type FormEvent } from 'react';
+import { toDate } from '../../../shared/dates';
 import { breached, recentValue, type Operator } from '../../../shared/threshold';
 import { formatDate, formatNumber } from '../../charts/format';
 import { useLocale, useMessages } from '../../app/preferences';
@@ -16,10 +17,13 @@ export function useRuleText() {
   return (rule: Threshold) => `${t.variables[rule.variable].name} ${rule.operator === 'above' ? t.limits.above : t.limits.below} ${formatNumber(rule.limit, VARIABLES[rule.variable].digits, locale)} ${VARIABLES[rule.variable].unit}`.trim();
 }
 
-/** De huidige stand van een grens, of null zolang er geen metingen zijn. */
-export function standOf(rule: Threshold, series: Series | undefined) {
-  const recent = series ? recentValue(series.points, VARIABLES[rule.variable].aggregate) : null;
-  return recent ? { ...recent, breached: breached(recent.value, rule.operator, rule.limit) } : null;
+/**
+ * De huidige stand van een grens, of null zolang er geen metingen zijn. Een grens geldt alleen bij een actuele
+ * meting (hoogstens een week oud); anders is `fresh` false en wordt er niets overschreden.
+ */
+export function standOf(rule: Threshold, series: Series | undefined, today = toDate(Date.now())) {
+  const recent = series ? recentValue(series.points, VARIABLES[rule.variable].aggregate, today) : null;
+  return recent ? { ...recent, breached: recent.fresh && breached(recent.value, rule.operator, rule.limit) } : null;
 }
 
 export default function Limits({ area, series }: { area: Area; series: Partial<Record<VariableId, Series>> }) {
@@ -59,9 +63,10 @@ export default function Limits({ area, series }: { area: Area; series: Partial<R
             const stand = standOf(rule, series[rule.variable]);
             return (
               <li key={rule.id}>
-                <StatusBadge status={!stand ? 'unknown' : stand.breached ? 'poor' : 'good'} label={!stand ? t.mine.noValue : stand.breached ? t.mine.breached : t.mine.fine} />
+                <StatusBadge status={!stand || !stand.fresh ? 'unknown' : stand.breached ? 'poor' : 'good'} label={!stand ? t.mine.noValue : !stand.fresh ? t.mine.notCurrent : stand.breached ? t.mine.breached : t.mine.fine} />
                 <span>{text(rule)}</span>
-                {stand && (
+                {stand && !stand.fresh && <span className="muted small">{t.mine.lastMeasured(formatDate(stand.until, 'day', locale))}</span>}
+                {stand?.fresh && (
                   <span className="muted small num">
                     {l.now(`${formatNumber(stand.value, VARIABLES[rule.variable].digits, locale)} ${VARIABLES[rule.variable].unit}`.trim(), formatDate(stand.until, 'day', locale))}
                   </span>

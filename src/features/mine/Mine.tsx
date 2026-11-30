@@ -10,7 +10,7 @@ import { Button, DataTable, StatusBadge } from '../../ui/components';
 import { loadVariable } from '../compare/loadVariable';
 import { standOf, useRuleText } from './Limits';
 
-type Checked = 'busy' | 'failed' | { value: number; until: string; breached: boolean } | null;
+type Checked = 'busy' | 'failed' | { value: number; until: string; breached: boolean; fresh: boolean } | null;
 
 export default function Mine() {
   const t = useMessages();
@@ -44,6 +44,15 @@ export default function Mine() {
     if (value === 'busy') return m.checking;
     if (value === 'failed') return <StatusBadge status="unknown" label={m.failed} />;
     if (value === null) return <StatusBadge status="unknown" label={m.noValue} />;
+    if (!value.fresh) {
+      return (
+        <>
+          <StatusBadge status="unknown" label={m.notCurrent} />
+          <br />
+          <span className="muted small">{m.lastMeasured(formatDate(value.until, 'day', locale))}</span>
+        </>
+      );
+    }
     return (
       <>
         <StatusBadge status={value.breached ? 'poor' : 'good'} label={value.breached ? m.breached : m.fine} />

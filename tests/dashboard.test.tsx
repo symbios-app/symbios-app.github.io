@@ -179,3 +179,16 @@ describe('opnieuw berekenen', () => {
     expect(button.disabled).toBe(true);
   });
 });
+
+describe('alleen actuele metingen in de tegels', () => {
+  it('toont bij een oude reeks geen waarde maar de datum van de laatste meting', async () => {
+    const { default: VariableTile } = await import('../src/features/dashboard/VariableTile');
+    const { PreferencesProvider: Provider } = await import('../src/app/preferences');
+    const old = { variable: 'groundwater' as const, unit: 'm -mv', source: 'bro' as const, resolution_m: null, confidence_tier: 1 as const,
+      points: [{ observed_at: '2019-05-01', value: 1.2 }, { observed_at: '2019-06-01', value: 1.4 }] };
+    render(<Provider><VariableTile series={old} period={{ from: '2019-01-01', to: '2026-11-29' }} /></Provider>);
+    expect(screen.getByText(nl.dash.lastMeasured('1 jun 2019'))).toBeTruthy();
+    expect(screen.queryByText('1,4')).toBeNull();
+    expect(document.querySelector('.sparkline')).toBeNull();
+  });
+});

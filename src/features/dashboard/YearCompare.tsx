@@ -2,6 +2,7 @@
 // van elk jaar over hetzelfde venster.
 import { useMemo } from 'react';
 import { samePeriodEarlier } from '../../../shared/aggregate';
+import { freshness } from '../../../shared/fresh';
 import { health, SCORE_WINDOWS, WINDOW_DAYS, type ScoreWindow } from '../../../shared/score';
 import TimeChart from '../../charts/TimeChart';
 import { formatDate, formatNumber } from '../../charts/format';
@@ -10,6 +11,7 @@ import type { Series, VariableId } from '../../data/types';
 import { SOURCES, VARIABLES } from '../../data/variables';
 import { ChartFrame, DataTable, Segmented, Select, SourceInfo, StatusBadge, statusOfScore } from '../../ui/components';
 import { scoreInput } from './useHealth';
+import { today } from './useSources';
 
 export type YearCompareState = { variable: string; window: ScoreWindow; end: string };
 
@@ -56,7 +58,8 @@ export default function YearCompare({ series, options, state, onChange, withScor
   const number = (v: number | null) => (v === null ? '–' : `${formatNumber(v, info.digits, locale)} ${unit}`.trim());
   const signed = (v: number | null) => (v === null ? '–' : `${v > 0 ? '+' : ''}${formatNumber(v, info.digits, locale)} ${unit}`.trim());
   const span = (from: string, to: string) => (from === to ? formatDate(to, 'day', locale) : `${formatDate(from, 'day', locale)} – ${formatDate(to, 'day', locale)}`);
-  const label = (back: number) => (back === 0 ? d.yearNow : d.yearsAgo(back));
+  const current = freshness(chosen.points, today()).fresh && end === newest;
+  const label = (back: number) => (back === 0 ? (current ? d.yearNow : d.yearChosen) : d.yearsAgo(back));
   const title = d.yearTitleOf(name, d.windows[state.window].toLowerCase());
   const measured = rows.filter((r) => r.value !== null);
 
@@ -107,6 +110,7 @@ export default function YearCompare({ series, options, state, onChange, withScor
         )}
         footer={(
           <>
+            {!freshness(chosen.points, today()).fresh && <p className="quiet-note small">{d.yearNotCurrent(formatDate(newest, 'day', locale))}</p>}
             <p className="muted small">{measured.length > 1 ? d.yearSummary(measured.length - 1, span(rows[0].from, rows[0].to)) : d.yearTooFew}</p>
             <SourceInfo source={SOURCES[chosen.source].name} updated={newest} tier={chosen.confidence_tier} />
           </>
@@ -119,7 +123,7 @@ export default function YearCompare({ series, options, state, onChange, withScor
           unit={unit}
           digits={info.digits}
           series={[{ id: variable, label: name, slot: 1, points: measured.map((r) => ({ date: `${r.to.slice(0, 4)}-01-01`, value: r.value! })) }]}
-          marks={[{ date: `${end.slice(0, 4)}-01-01`, label: d.yearNow }]}
+          marks={[{ date: `${end.slice(0, 4)}-01-01`, label: label(0) }]}
         />
       </ChartFrame>
     </section>
