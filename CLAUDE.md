@@ -157,8 +157,7 @@ server-kant (Worker, Supabase, cron, auth).
   `analysis.ts` (afwijkingen, correlaties), `csv.ts` (upload), `threshold.ts`, `geo.ts`.
 - **Eigen gegevens** (volglijst, maatregelen, grenzen, uploads) alleen in `localStorage`; geen accounts.
 - Alle keuzes (tab, periode, analyse, vergelijking) staan in de URL.
-- Laatste stand: 138 tests groen. Niet gecommit bij het schrijven hiervan: het actieve tabblad in beeld
-  houden op smalle schermen (`src/ui/components.tsx`, `Tabs`) – nog door de browsercontrole halen en pushen.
+- Laatste stand: 138 tests groen, browsercontrole schoon.
 
 **Open:** e-mailmeldingen en accounts; bronnen via de Worker met gedeelde cache (wacht op migraties en
 secrets); Waterinfo/waterkwaliteit, KNMI-metingen, satelliet (Copernicus), branden (FIRMS); Vitest

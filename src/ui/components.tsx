@@ -1,5 +1,5 @@
 // Herbruikbare bouwstenen. Statussen en trends hebben altijd tekst en een vorm, nooit alleen kleur.
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useLocale, useMessages } from '../app/preferences';
 import { downloadCsv, downloadPng, downloadSvg, type Cell } from '../charts/export';
@@ -151,6 +151,14 @@ export function Tabs<Id extends string>({ label, tabs, value, onChange, children
 }) {
   const base = useId();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const list = useRef<HTMLDivElement>(null);
+  const selected = tabs.findIndex((tab) => tab.id === value);
+  // Op een smal scherm schuift de rij mee, zodat het gekozen tabblad zichtbaar is (zonder de pagina te verschuiven).
+  useEffect(() => {
+    const row = list.current;
+    const tab = refs.current[selected];
+    if (row && tab) row.scrollLeft = tab.offsetLeft - row.offsetLeft - (row.clientWidth - tab.clientWidth) / 2;
+  }, [selected]);
   const onKey = (e: KeyboardEvent, i: number) => {
     const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
     if (next === undefined) return;
@@ -161,7 +169,7 @@ export function Tabs<Id extends string>({ label, tabs, value, onChange, children
   };
   return (
     <div>
-      <div className="tablist" role="tablist" aria-label={label}>
+      <div className="tablist" role="tablist" aria-label={label} ref={list}>
         {tabs.map((tab, i) => (
           <button
             key={tab.id}
