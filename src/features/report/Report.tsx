@@ -1,9 +1,7 @@
 // Afdrukbaar rapport van één gebied; "opslaan als PDF" doet de browser.
-import { useMemo } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { aggregate, within } from '../../../shared/aggregate';
 import { addDays } from '../../../shared/dates';
-import { health as healthOf } from '../../../shared/score';
 import TimeChart from '../../charts/TimeChart';
 import { formatDate, formatNumber } from '../../charts/format';
 import { useLocale, useMessages, usePreferences } from '../../app/preferences';
@@ -17,6 +15,7 @@ import { SOURCES, VARIABLES } from '../../data/variables';
 import { Button, DataTable, ErrorState, Loading, StaffGauge, StatusBadge, statusOfScore } from '../../ui/components';
 import ScorePanel from '../dashboard/ScorePanel';
 import { today, useSources } from '../dashboard/useSources';
+import { useHealth } from '../dashboard/useHealth';
 
 const CHARTS: VariableId[] = ['temperature', 'precipitation', 'groundwater', 'soilMoisture', 'ammonia', 'observations'];
 
@@ -40,7 +39,7 @@ function Report({ area }: { area: Area }) {
   const measures = useMeasures(area.ref);
   const until = addDays(today(), -1);
   const species = useAsync(`rapport-soorten:${area.ref}`, () => loadSpecies(area, addDays(until, -364), until));
-  const health = useMemo(() => healthOf(Object.fromEntries(Object.entries(series).map(([id, s]) => [id, s.points])), until), [series, until]);
+  const health = useHealth(series, until);
   const score = health.score === null ? null : Math.round(health.score);
   const waiting = Object.values(groups).some((g) => g.loading && g.data === undefined && !g.error) || (!species.data && !species.error);
   const period = { from: addDays(until, -1826), to: until };
@@ -67,7 +66,7 @@ function Report({ area }: { area: Area }) {
         <p className="small">{r.disclaimer}</p>
       </section>
 
-      <ScorePanel health={health} />
+      <ScorePanel health={health} series={series} />
 
       <section className="section" aria-labelledby="r-verloop">
         <h2 id="r-verloop">{r.trends}</h2>

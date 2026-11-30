@@ -1,6 +1,7 @@
 // Grondwaterstanden uit de BRO. Alleen in Nederland. Per peilbuis is er één reeks; de diepte onder
 // maaiveld is de maaiveldhoogte min de stand ten opzichte van NAP.
-import { contains, type Bbox } from '../../../shared/geo';
+import { contains, distanceToArea, type Bbox } from '../../../shared/geo';
+import { STATION_MAX_KM } from '../../../shared/score';
 import { addDays, toDate } from '../../../shared/dates';
 import type { Area, Point, Well } from '../types';
 import { DAY, cached, getJson, request } from './http';
@@ -34,7 +35,7 @@ export function joinWells(wells: any[], tubes: any[], seriesList: any[]): Well[]
     const found: Well = {
       id: well.properties.bro_id, gld: p.bro_id, ground,
       lon: well.geometry.coordinates[0], lat: well.geometry.coordinates[1],
-      first: String(p.research_first_date).slice(0, 10), last: String(p.research_last_date).slice(0, 10),
+      first: String(p.research_first_date).slice(0, 10), last: String(p.research_last_date).slice(0, 10), km: 0,
     };
     const current = best.get(found.id);
     if (!current || found.last > current.last || (found.last === current.last && found.first < current.first)) best.set(found.id, found);
@@ -55,7 +56,7 @@ const grow = ([[s, w], [n, e]]: Bbox, by: number): Bbox => [[s - by, w - by], [n
 export type Wells = { wells: Well[]; /** true: er ligt geen put in het gebied; dit zijn putten er vlakbij. */ nearby: boolean };
 
 export function loadWells(area: Area, today: string): Promise<Wells> {
-  return cached(`putten:${area.ref}`, 7 * DAY, async () => {
+  return cached(`putten2:${area.ref}`, 7 * DAY, async () => {
     // Eerst binnen het gebied, anders tot ongeveer 3 km eromheen.
     for (const margin of [0, 0.03]) {
       const [[s, w], [n, e]] = grow(area.bbox, margin);
@@ -63,7 +64,11 @@ export function loadWells(area: Area, today: string): Promise<Wells> {
       const [wells, tubes, list] = await Promise.all(['gm_gmw', 'gm_gmw_monitoringtube', 'gm_gld'].map((c) => items(c, bbox)));
       const joined = joinWells(wells, tubes, list);
       const found = margin ? joined : joined.filter((x) => contains(area.polygons, x.lat, x.lon));
-      if (found.length) return { wells: rankWells(found, today).slice(0, 12), nearby: margin > 0 };
+      if (!found.length) continue;
+      const measured = found.map((w) => ({ ...w, km: +distanceToArea(area.polygons, w.lat, w.lon).toFixed(2) }));
+      // Putten die dichtbij genoeg zijn voor de score eerst; daarbinnen de volgorde van rankWells.
+      const ranked = rankWells(measured, today).sort((a, b) => Number(a.km > STATION_MAX_KM) - Number(b.km > STATION_MAX_KM));
+      return { wells: ranked.slice(0, 12), nearby: margin > 0 };
     }
     return { wells: [], nearby: false };
   });

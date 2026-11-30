@@ -53,7 +53,9 @@ export function useSources(area: Area, wellId: string) {
     loading: wells.loading || (!!well && wellSeries.loading),
     error: wells.error ?? wellSeries.error,
     retry: wells.error ? wells.retry : wellSeries.retry,
-    data: wells.data && (!well || wellSeries.data) ? [series('groundwater', well ? wellSeries.data! : [], well?.id)] : undefined,
+    data: wells.data && (!well || wellSeries.data)
+      ? [{ ...series('groundwater', well ? wellSeries.data! : [], well?.id), ...(well ? { where: { kind: 'station' as const, km: well.km ?? null } } : {}) }]
+      : undefined,
   }), [wells, well, wellSeries]);
 
   const groups: Record<Group, Loaded<Series[]>> = { weather, air, nature, water };

@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { periodOf } from '../../../shared/aggregate';
 import { addDays } from '../../../shared/dates';
-import { health as healthOf, type ScoreTheme } from '../../../shared/score';
-import { formatDate } from '../../charts/format';
+import { STATION_MAX_KM, type ScoreTheme } from '../../../shared/score';
+import { formatDate, formatNumber } from '../../charts/format';
 import { useLocale, useMessages } from '../../app/preferences';
 import { useAsync } from '../../app/useAsync';
 import { useTitle } from '../../app/useTitle';
@@ -29,6 +29,7 @@ import VariableChart from './VariableChart';
 import VariableTile from './VariableTile';
 import { TAB_IDS, useDashboardState, type StepChoice } from './useDashboardState';
 import { GROUP_OF, GROUP_SOURCE, today, useSources } from './useSources';
+import { useHealth } from './useHealth';
 
 export default function DashboardRoute() {
   const { ref = '' } = useParams();
@@ -86,9 +87,7 @@ function Dashboard({ area }: { area: Area }) {
 
   const last = addDays(today(), -1);
   const period = useMemo(() => periodOf(state.range, HISTORY_START, last, state.from, state.to), [state.range, state.from, state.to, last]);
-  const health = useMemo(() => healthOf(
-    Object.fromEntries(Object.entries(series).map(([id, s]) => [id, s.points])), last,
-  ), [series, last]);
+  const health = useHealth(series, last);
 
   // Biodiversiteit telt niet mee in de score en hoeft er dus niet op te wachten.
   const settled = [groups.weather, groups.air, groups.water].every((g) => g.data !== undefined || g.error);
@@ -114,7 +113,7 @@ function Dashboard({ area }: { area: Area }) {
             onChange={choose}
             options={wells.data.wells.map((w) => ({ value: w.id, label: t.dash.wellOption(w.id, w.first.slice(0, 4), formatDate(w.last, 'month', locale)) }))}
           />
-          <p className="muted small">{well && t.dash.wellNote(well.id, wells.data.nearby)}</p>
+          <p className="muted small">{well && t.dash.wellNote(well.id, well.km ? formatNumber(well.km, 1, locale) : null, (well.km ?? 0) > STATION_MAX_KM)}</p>
         </div>
       )}
       <div className="grid grid-4">
@@ -158,7 +157,7 @@ function Dashboard({ area }: { area: Area }) {
       </section>
 
       <MapSection area={area} period={period} wells={wells.data?.wells} nearby={wells.data?.nearby} selected={well?.id} onWell={choose} />
-      <ScorePanel health={health} />
+      <ScorePanel health={health} series={series} />
     </div>
   );
 

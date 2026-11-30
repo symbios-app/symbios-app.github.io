@@ -54,7 +54,9 @@ NO₂ 10, PM2,5 5 µg/m³ per jaar): schoon 100, op het advies 70, op 2× het ad
 daartussen), dus boven het advies nooit "goed". Grondwater, bodemvocht en neerslagtekort worden vergeleken met
 dezelfde plek in eerdere jaren (minstens drie): tot een halve standaardafwijking slechter telt als 100, bij drie
 als 0. Per thema het gemiddelde; gewichten lucht 35%, water 35%, bodem 15%, klimaat 15%. Scoort één thema onder
-45, dan is het totaal hoogstens 69.
+45, dan is het totaal hoogstens 69. Alleen bronnen die dichtbij genoeg zijn tellen mee (peilbuis hoogstens 500 m
+buiten het gebied, modelcel hoogstens één cel ervan af); grote gebieden krijgen tot vier modelpunten. De laatste
+dagen van het weerarchief komen uit de verwachting van Open-Meteo (voorlopig).
 
 ## Wat je kunt
 

@@ -96,6 +96,8 @@ export const about = {
     'Grondwater, bodemvocht en neerslagtekort: de laatste 12 maanden tegen dezelfde plek in eerdere jaren. Minstens drie eerdere jaren zijn nodig. Tot een halve standaardafwijking slechter telt als 100; bij drie standaardafwijkingen is de score 0.',
     'Per thema het gemiddelde van de onderdelen. Gewichten: lucht 35%, water 35%, bodem 15%, klimaat 15%. Ontbreekt een thema, dan tellen de andere samen voor 100% en staat erbij wat ontbreekt. Scoort één thema slecht (onder 45), dan is het totaal hoogstens 69 (“matig”), zodat een slecht onderdeel niet wegvalt in het gemiddelde.',
     'Biodiversiteit telt niet mee, omdat het aantal waarnemingen vooral van waarnemers afhangt.',
+    'Alleen wat dichtbij genoeg is telt mee: een peilbuis in het gebied of hoogstens 500 m erbuiten, en een modelcel die het gebied dekt of hoogstens één cel ervan af ligt. Grote gebieden krijgen tot vier modelpunten verspreid over het gebied, die per dag worden gemiddeld. Wat te ver weg ligt, staat wel in de grafieken, met de afstand erbij.',
+    'De nieuwste gegevens: het weerarchief (ERA5) loopt ongeveer vijf dagen achter; die dagen komen uit de verwachting van Open-Meteo en heten voorlopig. Bij elke maatstaf staat tot welke dag de gegevens lopen.',
   ],
   forecastTitle: 'Voorspellingen, afwijkingen en verbanden',
   forecast: [

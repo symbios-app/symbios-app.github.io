@@ -12,6 +12,7 @@ const wave = (date: string, base: number, amplitude: number) => base + amplitude
 const archive = () => {
   const time = days('2016-01-01');
   return {
+    latitude: 52.3, longitude: 5.11,
     daily: {
       time,
       temperature_2m_mean: time.map((d) => wave(d, 11, 7)),
@@ -25,7 +26,7 @@ const archive = () => {
 
 const air = () => {
   const time = days('2024-01-01').flatMap((d) => Array.from({ length: 24 }, (_, h) => `${d}T${String(h).padStart(2, '0')}:00`));
-  return { hourly: { time, ammonia: time.map(() => 2), nitrogen_dioxide: time.map(() => 12), pm2_5: time.map(() => 8) } };
+  return { latitude: 52.3, longitude: 5.11, hourly: { time, ammonia: time.map(() => 2), nitrogen_dioxide: time.map(() => 12), pm2_5: time.map(() => 8) } };
 };
 
 const ring = [[5.1, 52.29], [5.13, 52.29], [5.13, 52.31], [5.1, 52.31], [5.1, 52.29]];
@@ -34,6 +35,7 @@ export function fakeFetch(url: string): Response {
   const u = new URL(url);
   const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });
   if (u.host === 'archive-api.open-meteo.com') return json(archive());
+  if (u.host === 'api.open-meteo.com') return new Response('niet nagebootst', { status: 404 });
   if (u.host === 'air-quality-api.open-meteo.com') return json(air());
   if (u.host === 'rest.isric.org') return new Response('stuk', { status: 503 });
   if (u.pathname.startsWith('/v1/species/')) {

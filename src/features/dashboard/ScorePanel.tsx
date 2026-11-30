@@ -1,44 +1,66 @@
-import { THEME_WEIGHTS, type Health, type IndicatorResult } from '../../../shared/score';
-import { formatNumber } from '../../charts/format';
+import { THEME_WEIGHTS, closeEnough, type Health, type IndicatorResult, type Placement } from '../../../shared/score';
+import { formatDate, formatNumber } from '../../charts/format';
 import { useLocale, useMessages } from '../../app/preferences';
-import type { VariableId } from '../../data/types';
+import type { Series, VariableId } from '../../data/types';
 import { VARIABLES } from '../../data/variables';
 import { DataTable, StatusBadge, statusOfScore } from '../../ui/components';
 import { guidelineOf } from './VariableChart';
 
-/** Per maatstaf wat gemeten is, waarmee vergeleken wordt en wat dat oplevert. */
-export default function ScorePanel({ health }: { health: Health }) {
+/** Per maatstaf wat gemeten is, waar, waarmee vergeleken wordt en wat dat oplevert. */
+export default function ScorePanel({ health, series }: { health: Health; series: Partial<Record<VariableId, Series>> }) {
   const t = useMessages();
+  const d = t.dash;
   const locale = useLocale();
   const value = (i: IndicatorResult, v: number) => {
     const variable = VARIABLES[i.variable as VariableId];
     return `${formatNumber(v, variable.digits, locale)} ${variable.unit}`;
   };
+  const km = (n: number) => formatNumber(n, 1, locale);
+  const place = (s: Series | undefined) => {
+    const where: Placement | undefined = s?.where;
+    if (!where) return '–';
+    if (where.kind === 'station') return where.km ? d.placeOutside(km(where.km)) : d.placeInside;
+    // Een modelcel die het gebied dekt of eraan grenst: de afstand tot het celmidden zegt dan niets.
+    return closeEnough(where, s!.resolution_m) || !where.km ? d.placeGrid(where.points ?? 1) : d.placeGridFar(km(where.km));
+  };
   return (
     <section className="section" aria-labelledby="opbouw">
-      <h2 id="opbouw">{t.dash.scoreParts}</h2>
-      <p className="muted">{t.dash.scoreExplain}</p>
-      {health.limited && health.average !== null && <p>{t.dash.scoreLimited(String(Math.round(health.average)))}</p>}
-      {health.indicators.length === 0 ? <p className="muted">{t.dash.scorePending}</p> : (
+      <h2 id="opbouw">{d.scoreParts}</h2>
+      <p className="muted">{d.scoreExplain}</p>
+      {health.limited && health.average !== null && <p>{d.scoreLimited(String(Math.round(health.average)))}</p>}
+      {health.far.length > 0 && (
+        <p>{d.farNote(health.far.map((f) => `${t.variables[f.variable as VariableId].name.toLowerCase()} (${km(f.km)} km)`).join(', '))}</p>
+      )}
+      {health.indicators.length === 0 ? <p className="muted">{d.scorePending}</p> : (
         <DataTable
           stack
-          caption={t.dash.scoreParts}
+          caption={d.scoreParts}
           rows={health.indicators}
           rowKey={(i) => i.id}
           columns={[
-            { key: 'theme', label: t.dash.theme, render: (i) => `${t.themes[i.theme]} (${Math.round(THEME_WEIGHTS[i.theme] * 100)}%)` },
+            { key: 'theme', label: d.theme, render: (i) => `${t.themes[i.theme]} (${Math.round(THEME_WEIGHTS[i.theme] * 100)}%)` },
             {
-              key: 'name', label: t.dash.variable,
-              render: (i) => `${t.variables[i.variable as VariableId].name}${i.variable === 'droughtDeficit' ? ` (${t.dash.annualMax})` : ''}`,
+              key: 'name', label: d.variable,
+              render: (i) => `${t.variables[i.variable as VariableId].name}${i.variable === 'droughtDeficit' ? ` (${d.annualMax})` : ''}`,
             },
-            { key: 'value', label: t.dash.lastYear, align: 'right', render: (i) => value(i, i.value) },
             {
-              key: 'ref', label: t.dash.comparedWith,
+              key: 'value', label: d.lastYear, align: 'right',
+              render: (i) => (
+                <>
+                  {value(i, i.value)}
+                  <br />
+                  <span className="muted small">{d.untilDate(formatDate(i.until, 'day', locale))}</span>
+                </>
+              ),
+            },
+            { key: 'where', label: d.where, render: (i) => place(series[i.variable as VariableId]) },
+            {
+              key: 'ref', label: d.comparedWith,
               render: (i) => (i.method === 'norm'
-                ? t.dash.normOf(value(i, guidelineOf(i.variable as VariableId)!.max!))
-                : t.dash.baselineOf(value(i, i.normal!), i.years!)),
+                ? d.normOf(value(i, guidelineOf(i.variable as VariableId)!.max!))
+                : d.baselineOf(value(i, i.normal!), i.years!)),
             },
-            { key: 'score', label: t.dash.partScore, align: 'right', render: (i) => <StatusBadge status={statusOfScore(i.score)} label={String(Math.round(i.score))} /> },
+            { key: 'score', label: d.partScore, align: 'right', render: (i) => <StatusBadge status={statusOfScore(i.score)} label={String(Math.round(i.score))} /> },
           ]}
         />
       )}

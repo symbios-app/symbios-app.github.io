@@ -93,6 +93,49 @@ export function crossesItself(ring: Point[]) {
   return false;
 }
 
+/** Afstand in km van een punt tot een gebied: 0 als het erin ligt, anders tot de dichtstbijzijnde rand. */
+export function distanceToArea(polygons: Polygon[], lat: number, lon: number) {
+  if (contains(polygons, lat, lon)) return 0;
+  const kx = 111.32 * Math.cos((lat * Math.PI) / 180);
+  const ky = 110.57;
+  let best = Infinity;
+  for (const polygon of polygons) {
+    for (const ring of polygon) {
+      for (let i = 0; i < ring.length - 1; i++) {
+        // In km rond het punt, dan de afstand tot het lijnstuk.
+        const ax = (ring[i][0] - lon) * kx, ay = (ring[i][1] - lat) * ky;
+        const bx = (ring[i + 1][0] - lon) * kx, by = (ring[i + 1][1] - lat) * ky;
+        const dx = bx - ax, dy = by - ay;
+        const length = dx * dx + dy * dy;
+        const t = length ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / length)) : 0;
+        best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
+      }
+    }
+  }
+  return best;
+}
+
+/**
+ * Punten binnen een gebied voor modelbronnen: één per ±5000 ha, hoogstens `max`, op verschillende
+ * modelcellen (afgerond op `cell` graden). Het eerste punt is altijd `centre`.
+ */
+export function samplePoints(polygons: Polygon[], centre: { lat: number; lon: number }, ha: number, max = 4, cell = 0.1) {
+  const wanted = Math.max(1, Math.min(max, Math.ceil(ha / 5000)));
+  const out = [centre];
+  if (wanted === 1) return out;
+  const [[s, w], [n, e]] = bboxOf(polygons);
+  const key = (p: { lat: number; lon: number }) => `${Math.round(p.lat / cell)}:${Math.round(p.lon / cell)}`;
+  const seen = new Set([key(centre)]);
+  for (const [fy, fx] of [[0.25, 0.25], [0.75, 0.75], [0.25, 0.75], [0.75, 0.25], [0.5, 0.2], [0.5, 0.8], [0.2, 0.5], [0.8, 0.5]]) {
+    if (out.length >= wanted) break;
+    const p = { lat: +(s + (n - s) * fy).toFixed(4), lon: +(w + (e - w) * fx).toFixed(4) };
+    if (!contains(polygons, p.lat, p.lon) || seen.has(key(p))) continue;
+    seen.add(key(p));
+    out.push(p);
+  }
+  return out;
+}
+
 /** Een punt dat zeker in het grootste deel ligt (voor puntvragen zoals weer en bodem). */
 export function pointInside(polygons: Polygon[]): { lat: number; lon: number } {
   const [outer, ...holes] = [...polygons].sort((a, b) => Math.abs(signedArea(b[0])) - Math.abs(signedArea(a[0])))[0];

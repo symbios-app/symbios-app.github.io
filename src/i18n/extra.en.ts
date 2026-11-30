@@ -97,6 +97,8 @@ export const about: typeof nl.about = {
     'Air: the mean of the last 12 months against a guideline value. Ammonia 3 µg/m³ (critical level for plants), nitrogen dioxide 10 µg/m³ and PM2.5 5 µg/m³ (WHO, human health). Clean air scores 100, exactly at the guideline 70, twice the guideline 45 and four times the guideline 0, gradually in between. Above the guideline a substance is therefore never “good”. For nitrogen dioxide, 2× and 4× are also the WHO interim targets and the European limit values (20 and 40 µg/m³).',
     'Groundwater, soil moisture and precipitation deficit: the last 12 months against the same spot in earlier years. At least three earlier years are needed. Up to half a standard deviation worse counts as 100; at three standard deviations the score is 0.',
     'Each theme is the mean of its parts. Weights: air 35%, water 35%, soil 15%, climate 15%. If a theme is missing, the others make up 100% and it says what is missing. If one theme scores poor (below 45), the total is at most 69 (“moderate”), so a poor part does not disappear in the average.',
+    'Only what is close enough counts: a well inside the area or at most 500 m outside it, and a model cell that covers the area or lies at most one cell away. Large areas get up to four model points spread over the area, averaged per day. What is too far away is still shown in the charts, with the distance.',
+    'The newest data: the weather archive (ERA5) runs about five days behind; those days come from the Open-Meteo forecast and are marked provisional. Each indicator shows up to which day its data runs.',
     'Biodiversity does not count, because the number of sightings mainly depends on observers.',
   ],
   forecastTitle: 'Forecasts, anomalies and relationships',

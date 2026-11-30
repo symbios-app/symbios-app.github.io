@@ -1,5 +1,8 @@
 // Gegevensmodel. Alles komt van echte, open bronnen; er worden geen waarden verzonnen.
 import type { Bbox, Polygon } from '../../shared/geo';
+import type { Placement } from '../../shared/score';
+
+export type { Placement };
 
 export type AreaKind = 'natura2000' | 'park' | 'point' | 'drawn';
 
@@ -51,9 +54,13 @@ export type Series = {
   points: Point[];
   /** Extra uitleg over deze specifieke reeks, bv. welke peilbuis. */
   note?: string;
+  /** Waar gemeten of berekend is, ten opzichte van het gebied. */
+  where?: Placement;
+  /** Vanaf deze dag zijn de waarden voorlopig (uit de verwachting, nog niet uit het archief). */
+  provisionalFrom?: string;
 };
 
-export type Well = { id: string; lat: number; lon: number; ground: number; gld: string; first: string; last: string };
+export type Well = { id: string; lat: number; lon: number; ground: number; gld: string; first: string; last: string; /** km buiten het gebied, 0 = erin */ km: number };
 
 export type SpeciesGroup = 'birds' | 'mammals' | 'reptiles' | 'insects' | 'plants' | 'fungi' | 'other';
 

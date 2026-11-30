@@ -10,6 +10,24 @@ export type Trend = 'up' | 'down' | 'flat';
 export type ScoreTheme = 'water' | 'soil' | 'climate' | 'air';
 
 /**
+ * Waar een reeks vandaan komt ten opzichte van het gebied. km = afstand tot de rand (0 = erin);
+ * null als de bron het niet meldt. points = aantal modelpunten waarover gemiddeld is.
+ */
+export type Placement = { kind: 'grid' | 'station'; km: number | null; points?: number };
+
+/** Een meetpunt (peilbuis) telt tot 500 m buiten het gebied mee. */
+export const STATION_MAX_KM = 0.5;
+
+/**
+ * Dichtbij genoeg om iets over het gebied te zeggen? Een meetpunt hoogstens 500 m erbuiten; een modelcel
+ * hoogstens één cel ervan af (dan dekt de cel het gebied of grenst eraan). Onbekend telt mee.
+ */
+export function closeEnough(where: Placement | undefined, resolution_m: number | null) {
+  if (!where || where.km === null) return true;
+  return where.kind === 'station' ? where.km <= STATION_MAX_KM : where.km <= (resolution_m ?? 10_000) / 1000;
+}
+
+/**
  * Score tegen een advieswaarde, in veelvouden ervan: schone lucht 100, precies op het advies 70 (grens van
  * 'goed'), twee keer het advies 45 (grens van 'slecht'), vier keer het advies 0. Daartussen lineair.
  * Boven het advies is de score dus nooit meer 'goed'. Voor NO₂ vallen 2× en 4× samen met de WHO-tussendoelen
@@ -86,6 +104,8 @@ export type IndicatorResult = {
   value: number;
   score: number;
   previousScore: number | null;
+  /** De laatste dag van het venster (de nieuwste meting die meetelt). */
+  until: string;
   /** baseline: gemiddelde van de eerdere jaren, hoeveel jaren, en hoeveel standaardafwijkingen slechter. */
   normal?: number;
   years?: number;
@@ -112,7 +132,7 @@ export function judge(indicator: Indicator, points: Dated[], until: string): Ind
   const end = latest && latest < until && latest >= addDays(until, -365) ? latest : until;
   const years = yearlyValues(points, end, indicator.summary);
   if (!years.length) return null;
-  const base = { id: indicator.id, theme: indicator.theme, variable: indicator.variable, method: indicator.method, value: years[0] };
+  const base = { id: indicator.id, theme: indicator.theme, variable: indicator.variable, method: indicator.method, value: years[0], until: end };
   if (indicator.method === 'norm') {
     return {
       ...base,
@@ -144,12 +164,18 @@ export type Health = {
   /** Het gewogen gemiddelde, en of de score daaronder begrensd is omdat een thema slecht scoort. */
   average: number | null;
   limited: boolean;
+  /** Variabelen die er wel zijn maar te ver weg gemeten zijn, met de afstand in km. */
+  far: { variable: string; km: number }[];
 };
 
+export type HealthOptions = { far?: Partial<Record<string, number>> };
+
 /** `series` bevat per variabele de punten die er zijn; wat ontbreekt telt niet mee en wordt gemeld. */
-export function health(series: Record<string, Dated[] | undefined>, until: string): Health {
+export function health(series: Record<string, Dated[] | undefined>, until: string, options: HealthOptions = {}): Health {
+  const far = options.far ?? {};
   const indicators = INDICATORS.flatMap((indicator) => {
-    const result = series[indicator.variable] ? judge(indicator, series[indicator.variable]!, until) : null;
+    const usable = series[indicator.variable] && far[indicator.variable] === undefined;
+    const result = usable ? judge(indicator, series[indicator.variable]!, until) : null;
     return result ? [result] : [];
   });
   const themes = (Object.keys(THEME_WEIGHTS) as ScoreTheme[]).map((theme) => ({
@@ -171,5 +197,6 @@ export function health(series: Record<string, Dated[] | undefined>, until: strin
     average: weighted('score'),
     limited: score !== null && score !== weighted('score'),
     missing: themes.filter((t) => t.score === null).map((t) => t.theme),
+    far: INDICATORS.flatMap((i) => (far[i.variable] !== undefined && series[i.variable]?.length ? [{ variable: i.variable, km: far[i.variable]! }] : [])),
   };
 }

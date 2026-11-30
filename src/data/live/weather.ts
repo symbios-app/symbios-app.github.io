@@ -1,6 +1,7 @@
 // Weer en bodem (ERA5 via Open-Meteo) en lucht (CAMS via Open-Meteo) op het middelpunt van een gebied.
 import { addDays } from '../../../shared/dates';
-import type { Area, Point, Series, VariableId } from '../types';
+import { distanceToArea, samplePoints } from '../../../shared/geo';
+import type { Area, Placement, Point, Series, VariableId } from '../types';
 import { VARIABLES } from '../variables';
 import { DAY, HOUR, cached, getJson } from './http';
 
@@ -12,8 +13,38 @@ export function series(variable: VariableId, points: Point[], note?: string): Se
   return { variable, unit, source, resolution_m, confidence_tier, points, note };
 }
 
-/** Een punt op ±1 km afgerond: genoeg voor een model van 9 km, en zo delen buren de cache. */
-export const gridPoint = ({ lat, lon }: Area['centre']) => `latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}`;
+/** Punten op ±1 km afgerond: genoeg voor een model van 9 km, en zo delen buren de cache. */
+export const gridPoints = (points: Area['centre'][]) =>
+  `latitude=${points.map((p) => p.lat.toFixed(2)).join(',')}&longitude=${points.map((p) => p.lon.toFixed(2)).join(',')}`;
+
+/** Grote gebieden krijgen meer modelpunten (tot 4), in één aanvraag. */
+export const modelPoints = (area: Area) => samplePoints(area.polygons, area.centre, area.ha);
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/** Bij één punt geeft Open-Meteo een object, bij meer een lijst. */
+const asList = (json: any): any[] => (Array.isArray(json) ? json : [json]);
+
+/** Hoe ver de gebruikte modelcellen van het gebied liggen (de verste telt). */
+export function placementOf(area: Area, located: any[]): Placement {
+  const known = located.filter((l) => typeof l?.latitude === 'number' && typeof l?.longitude === 'number');
+  const km = known.length === located.length && known.length
+    ? Math.max(...known.map((l) => distanceToArea(area.polygons, l.latitude, l.longitude)))
+    : null;
+  return { kind: 'grid', km: km === null ? null : +km.toFixed(2), points: located.length };
+}
+
+/** Reeksen van meerdere punten per dag middelen (per variabele, in dezelfde volgorde). */
+export function averageSeries(lists: Series[][]): Series[] {
+  if (lists.length === 1) return lists[0];
+  return lists[0].map((first, i) => {
+    const days = new Map<string, number[]>();
+    for (const list of lists) for (const p of list[i].points) days.set(p.observed_at, [...(days.get(p.observed_at) ?? []), p.value]);
+    const points = [...days].sort(([a], [b]) => a.localeCompare(b))
+      .map(([observed_at, v]) => ({ observed_at, value: +(v.reduce((a, b) => a + b, 0) / v.length).toFixed(3) }));
+    return { ...first, points };
+  });
+}
+/* eslint-enable @typescript-eslint/no-explicit-any */
 
 const toPoints = (dates: string[], values: (number | null)[], convert = (v: number) => v): Point[] =>
   dates.flatMap((observed_at, i) => (values[i] == null ? [] : [{ observed_at, value: +convert(values[i]!).toFixed(3) }]));
@@ -45,13 +76,45 @@ export function parseArchive(json: any): Series[] { // eslint-disable-line @type
   ];
 }
 
+/** Wat de verwachting (api.open-meteo.com) ook levert, in dezelfde betekenis; bodemlagen verschillen en blijven weg. */
+const RECENT = ['temperature_2m_mean', 'precipitation_sum', 'et0_fao_evapotranspiration'] as const;
+
+/**
+ * Het ERA5-archief loopt ±5 dagen achter (die dagen zijn null). Vul ze aan uit de verwachting van
+ * Open-Meteo; geeft de eerste aangevulde dag terug, of null.
+ */
+export function fillRecent(daily: any, recent: any): string | null { // eslint-disable-line @typescript-eslint/no-explicit-any
+  if (!recent?.time) return null;
+  let last = daily.time.length - 1;
+  while (last >= 0 && daily.temperature_2m_mean[last] == null) last--;
+  const byDate = new Map<string, number>(recent.time.map((d: string, i: number) => [d, i]));
+  let first: string | null = null;
+  for (let i = last + 1; i < daily.time.length; i++) {
+    const j = byDate.get(daily.time[i]);
+    if (j === undefined || recent.temperature_2m_mean?.[j] == null) continue;
+    for (const key of RECENT) daily[key][i] = recent[key]?.[j] ?? null;
+    first ??= daily.time[i];
+  }
+  return first;
+}
+
 export function loadWeather(area: Area, today: string) {
   const until = addDays(today, -1);
-  const at = gridPoint(area.centre);
-  return cached(`weer:${at}:${until}`, 12 * HOUR, async () => parseArchive(await getJson('openmeteo',
-    `https://archive-api.open-meteo.com/v1/archive?${at}&start_date=${HISTORY_START}&end_date=${until}`
-    + '&daily=temperature_2m_mean,precipitation_sum,et0_fao_evapotranspiration,soil_temperature_0_to_7cm_mean,soil_moisture_0_to_7cm_mean'
-    + '&timezone=Europe%2FAmsterdam')));
+  const at = gridPoints(modelPoints(area));
+  return cached(`weer2:${at}:${until}`, 12 * HOUR, async () => {
+    const archive = asList(await getJson('openmeteo',
+      `https://archive-api.open-meteo.com/v1/archive?${at}&start_date=${HISTORY_START}&end_date=${until}`
+      + '&daily=temperature_2m_mean,precipitation_sum,et0_fao_evapotranspiration,soil_temperature_0_to_7cm_mean,soil_moisture_0_to_7cm_mean'
+      + '&timezone=Europe%2FAmsterdam'));
+    // De laatste dagen uit de verwachting; lukt dat niet, dan alleen het archief.
+    const recent = await getJson('openmeteo', `https://api.open-meteo.com/v1/forecast?${at}&past_days=10&forecast_days=1`
+      + `&daily=${RECENT.join(',')}&timezone=Europe%2FAmsterdam`, { retries: 1 }).then(asList, () => []);
+    const filled = archive.map((a, i) => fillRecent(a.daily, recent[i]?.daily)).filter(Boolean).sort();
+    const where = placementOf(area, archive);
+    return averageSeries(archive.map(parseArchive)).map((s) => ({
+      ...s, where, ...(filled[0] && s.variable !== 'soilMoisture' && s.variable !== 'soilTemperature' ? { provisionalFrom: filled[0]! } : {}),
+    }));
+  });
 }
 
 /** Uurwaarden naar daggemiddelden; een dag telt bij minstens 18 uren. */
@@ -70,16 +133,16 @@ export function dailyMean(times: string[], values: (number | null)[]): Point[] {
 
 export function loadAir(area: Area, today: string) {
   const until = addDays(today, -1);
-  const at = gridPoint(area.centre);
-  return cached(`lucht:${at}:${until}`, DAY, async () => {
-    const json: any = await getJson('air', // eslint-disable-line @typescript-eslint/no-explicit-any
+  const at = gridPoints(modelPoints(area));
+  return cached(`lucht2:${at}:${until}`, DAY, async () => {
+    const list = asList(await getJson('air',
       `https://air-quality-api.open-meteo.com/v1/air-quality?${at}&start_date=${AIR_START}&end_date=${until}`
-      + '&hourly=ammonia,nitrogen_dioxide,pm2_5&timezone=Europe%2FAmsterdam', { timeout: 90_000 });
-    const h = json.hourly;
-    return [
+      + '&hourly=ammonia,nitrogen_dioxide,pm2_5&timezone=Europe%2FAmsterdam', { timeout: 90_000 }));
+    const where = placementOf(area, list);
+    return averageSeries(list.map(({ hourly: h }) => [
       series('ammonia', dailyMean(h.time, h.ammonia)),
       series('nitrogenDioxide', dailyMean(h.time, h.nitrogen_dioxide)),
       series('pm25', dailyMean(h.time, h.pm2_5)),
-    ];
+    ])).map((s) => ({ ...s, where }));
   });
 }

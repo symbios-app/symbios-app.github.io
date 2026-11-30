@@ -4,12 +4,13 @@ import { parseDate, parseNumber, readMeasurements, splitCsv } from '../shared/cs
 import { breached, recentValue } from '../shared/threshold';
 import { aggregate, periodOf, previousPeriod, stepFor, usableStep } from '../shared/aggregate';
 import { addDays, daysBetween, dayOfYear } from '../shared/dates';
-import { INDICATORS, health, judge, trendOf, valueScore, yearlyValues } from '../shared/score';
+import { INDICATORS, closeEnough, health, judge, trendOf, valueScore, yearlyValues } from '../shared/score';
+import { distanceToArea, samplePoints, type Polygon } from '../shared/geo';
 import { areaPath, circle, drawnRef, parsePlaces, pointRef, resolveArea, toPolygons, UnknownArea } from '../src/data/areas';
 import { joinWells, parseSeriesCsv, rankWells } from '../src/data/live/bro';
 import { dutchName, geometryQuery, groupOf, parseRecords, yearPoints } from '../src/data/live/gbif';
 import { parseSoil } from '../src/data/live/soil';
-import { dailyMean, droughtDeficit, parseArchive } from '../src/data/live/weather';
+import { averageSeries, dailyMean, droughtDeficit, fillRecent, parseArchive, placementOf, series as makeSeries } from '../src/data/live/weather';
 import { matchAreas } from '../src/features/explore/PlaceSearch';
 
 /** Dagpunten over een aantal jaren, met per jaar (oudste eerst) een vaste waarde. */
@@ -162,7 +163,7 @@ describe('bronnen lezen', () => {
       [{ properties: { gm_gmw_monitoringtube_pk: 7, gmw_bro_id: 'GMW1' } }],
       [{ properties: { gm_gmw_monitoringtube_fk: 7, bro_id: 'GLD1', research_first_date: '2018-01-01', research_last_date: '2026-01-01' } }],
     );
-    expect(wells).toEqual([{ id: 'GMW1', gld: 'GLD1', ground: 10, lon: 5, lat: 52, first: '2018-01-01', last: '2026-01-01' }]);
+    expect(wells).toEqual([{ id: 'GMW1', gld: 'GLD1', ground: 10, lon: 5, lat: 52, first: '2018-01-01', last: '2026-01-01', km: 0 }]);
     const old = { ...wells[0], id: 'oud', first: '1990-01-01', last: '2000-01-01' };
     expect(rankWells([old, wells[0]], '2026-06-01')[0].id).toBe('GMW1');
     const csv = 'Tijdstip,Voorlopige Waarde [m],Beoordeelde Waarde [m]\n1767225600000,8.5,\n1767229200000,,8.7\n1767312000000,,';
@@ -203,5 +204,70 @@ describe('CSV-upload en grenzen', () => {
     expect(recentValue(points, 'sum')!.value).toBe(6);
     expect(recentValue([], 'mean')).toBeNull();
     expect([breached(3, 'above', 2), breached(3, 'below', 2)]).toEqual([true, false]);
+  });
+});
+
+describe('dichtbij genoeg', () => {
+  // Vierkant van ±2,2 × 2,2 km rond 52,0 / 5,0.
+  const square: Polygon[] = [[[[5, 52], [5.032, 52], [5.032, 52.02], [5, 52.02], [5, 52]]]];
+
+  it('meet de afstand tot de rand van een gebied', () => {
+    expect(distanceToArea(square, 52.01, 5.01)).toBe(0);
+    // 0,01° noordelijker dan de rand is ±1,1 km.
+    expect(distanceToArea(square, 52.03, 5.01)).toBeCloseTo(1.1, 1);
+    expect(distanceToArea(square, 52.01, 5.032 + 0.0147)).toBeCloseTo(1, 1);
+  });
+
+  it('neemt meer modelpunten in grote gebieden, op verschillende cellen', () => {
+    expect(samplePoints(square, { lat: 52.01, lon: 5.016 }, 480)).toHaveLength(1);
+    const big: Polygon[] = [[[[5, 52], [5.6, 52], [5.6, 52.4], [5, 52.4], [5, 52]]]];
+    const points = samplePoints(big, { lat: 52.2, lon: 5.3 }, 160_000);
+    expect(points).toHaveLength(4);
+    expect(points[0]).toEqual({ lat: 52.2, lon: 5.3 });
+    expect(new Set(points.map((p) => `${Math.round(p.lat * 10)}:${Math.round(p.lon * 10)}`)).size).toBe(4);
+  });
+
+  it('telt een peilbuis tot 500 m buiten het gebied en een modelcel tot één cel ervan af', () => {
+    expect(closeEnough({ kind: 'station', km: 0.4 }, null)).toBe(true);
+    expect(closeEnough({ kind: 'station', km: 2.1 }, null)).toBe(false);
+    expect(closeEnough({ kind: 'grid', km: 6 }, 9000)).toBe(true);
+    expect(closeEnough({ kind: 'grid', km: 12 }, 9000)).toBe(false);
+    expect(closeEnough({ kind: 'grid', km: null }, 9000)).toBe(true);
+    expect(closeEnough(undefined, null)).toBe(true);
+  });
+
+  it('laat een te verre bron buiten de score en meldt dat', () => {
+    const steady = years('2026-06-30', [1, 1, 1, 1, 1]);
+    const result = health({ groundwater: steady, soilMoisture: steady }, '2026-06-30', { far: { groundwater: 2.1 } });
+    expect(result.indicators.map((i) => i.id)).toEqual(['soilMoisture']);
+    expect(result.far).toEqual([{ variable: 'groundwater', km: 2.1 }]);
+    expect(result.missing).toContain('water');
+    expect(result.indicators[0].until).toBe('2026-06-30');
+  });
+
+  it('leest de gebruikte modelcellen en middelt meerdere punten', () => {
+    const area = { polygons: square } as Parameters<typeof placementOf>[0];
+    expect(placementOf(area, [{ latitude: 52.01, longitude: 5.01 }, { latitude: 52.03, longitude: 5.01 }])).toEqual({ kind: 'grid', km: 1.11, points: 2 });
+    expect(placementOf(area, [{}]).km).toBeNull();
+    const a = [makeSeries('temperature', [{ observed_at: '2026-01-01', value: 2 }, { observed_at: '2026-01-02', value: 4 }])];
+    const b = [makeSeries('temperature', [{ observed_at: '2026-01-01', value: 4 }])];
+    expect(averageSeries([a, b])[0].points).toEqual([{ observed_at: '2026-01-01', value: 3 }, { observed_at: '2026-01-02', value: 4 }]);
+  });
+
+  it('vult de laatste dagen van het archief aan uit de verwachting', () => {
+    const daily = {
+      time: ['2026-11-25', '2026-11-26', '2026-11-27'],
+      temperature_2m_mean: [5, null, null], precipitation_sum: [1, null, null], et0_fao_evapotranspiration: [0.5, null, null],
+      soil_temperature_0_to_7cm_mean: [6, null, null], soil_moisture_0_to_7cm_mean: [0.3, null, null],
+    };
+    const recent = {
+      time: ['2026-11-25', '2026-11-26', '2026-11-27'],
+      temperature_2m_mean: [9, 7, 8], precipitation_sum: [0, 2, 3], et0_fao_evapotranspiration: [0.4, 0.3, 0.2],
+    };
+    expect(fillRecent(daily, recent)).toBe('2026-11-26');
+    // Het archief blijft leidend; alleen de ontbrekende dagen komen uit de verwachting, bodem blijft leeg.
+    expect(daily.temperature_2m_mean).toEqual([5, 7, 8]);
+    expect(daily.soil_moisture_0_to_7cm_mean).toEqual([0.3, null, null]);
+    expect(fillRecent(daily, undefined)).toBeNull();
   });
 });

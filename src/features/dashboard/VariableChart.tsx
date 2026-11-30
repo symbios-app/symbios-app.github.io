@@ -71,6 +71,7 @@ export default function VariableChart({ series, period, state, measures }: {
             {info.about}
             {guideline?.max !== undefined && ` ${t.dash.guideline}: ${t.dash.atMost(`${guideline.max} ${series.unit}`)}.`}
             {series.variable === 'groundwater' && series.note && ` ${series.note}.`}
+            {series.provisionalFrom && ` ${t.dash.provisional(formatDate(series.provisionalFrom, 'day', locale))}.`}
           </p>
           <SourceInfo source={source.name} url={source.url} updated={series.points.at(-1)?.observed_at} tier={series.confidence_tier} />
         </>
