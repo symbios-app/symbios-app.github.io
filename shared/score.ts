@@ -4,16 +4,27 @@
 //   baseline  – de laatste 12 maanden tegen dezelfde plek in eerdere jaren.
 import { addDays } from './dates';
 
-export type Reference = { min?: number; max?: number; tolerance: number };
+export type Reference = { max: number };
 export type Dated = { observed_at: string; value: number; status?: 'ok' | 'suspect' };
 export type Trend = 'up' | 'down' | 'flat';
 export type ScoreTheme = 'water' | 'soil' | 'climate' | 'air';
 
-/** 100 binnen de referentie, daarbuiten lineair naar 0 over `tolerance`. */
+/**
+ * Score tegen een advieswaarde, in veelvouden ervan: schone lucht 100, precies op het advies 70 (grens van
+ * 'goed'), twee keer het advies 45 (grens van 'slecht'), vier keer het advies 0. Daartussen lineair.
+ * Boven het advies is de score dus nooit meer 'goed'. Voor NO₂ vallen 2× en 4× samen met de WHO-tussendoelen
+ * 20 en 40 µg/m³ (ook de EU-grenswaarden voor 2030 en nu); voor PM2,5 is 2× de EU-grenswaarde voor 2030.
+ */
+export const NORM_STEPS: [ratio: number, score: number][] = [[0, 100], [1, 70], [2, 45], [4, 0]];
+
 export function valueScore(value: number, ref: Reference) {
-  const below = ref.min === undefined ? 0 : Math.max(0, ref.min - value);
-  const above = ref.max === undefined ? 0 : Math.max(0, value - ref.max);
-  return Math.max(0, 100 * (1 - Math.max(below, above) / ref.tolerance));
+  const ratio = Math.max(0, value) / ref.max;
+  for (let i = 1; i < NORM_STEPS.length; i++) {
+    const [r0, s0] = NORM_STEPS[i - 1];
+    const [r1, s1] = NORM_STEPS[i];
+    if (ratio <= r1) return s0 + ((ratio - r0) / (r1 - r0)) * (s1 - s0);
+  }
+  return 0;
 }
 
 export const mean = (values: number[]) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : null);
@@ -37,10 +48,10 @@ export type Indicator = {
 
 export const INDICATORS: Indicator[] = [
   // Kritisch niveau voor ammoniak voor hogere planten: 3 µg/m³ jaargemiddeld (UNECE, 2007).
-  { id: 'ammonia', theme: 'air', variable: 'ammonia', summary: 'mean', method: 'norm', reference: { max: 3, tolerance: 3 } },
+  { id: 'ammonia', theme: 'air', variable: 'ammonia', summary: 'mean', method: 'norm', reference: { max: 3 } },
   // WHO-advieswaarden 2021 (jaargemiddeld, gezondheid van mensen).
-  { id: 'nitrogenDioxide', theme: 'air', variable: 'nitrogenDioxide', summary: 'mean', method: 'norm', reference: { max: 10, tolerance: 30 } },
-  { id: 'pm25', theme: 'air', variable: 'pm25', summary: 'mean', method: 'norm', reference: { max: 5, tolerance: 20 } },
+  { id: 'nitrogenDioxide', theme: 'air', variable: 'nitrogenDioxide', summary: 'mean', method: 'norm', reference: { max: 10 } },
+  { id: 'pm25', theme: 'air', variable: 'pm25', summary: 'mean', method: 'norm', reference: { max: 5 } },
   { id: 'groundwater', theme: 'water', variable: 'groundwater', summary: 'mean', method: 'baseline', worse: 'higher' },
   { id: 'soilMoisture', theme: 'soil', variable: 'soilMoisture', summary: 'mean', method: 'baseline', worse: 'lower' },
   { id: 'droughtDeficit', theme: 'climate', variable: 'droughtDeficit', summary: 'max', method: 'baseline', worse: 'higher' },
@@ -116,6 +127,12 @@ export function judge(indicator: Indicator, points: Dated[], until: string): Ind
   return { ...base, ...now, years: history.length, previousScore: before };
 }
 
+/** Eén slecht thema (onder 45) mag niet wegvallen in het gemiddelde: dan is het totaal hoogstens 'matig'. */
+export const POOR = 45;
+export const CAP_WHEN_POOR = 69;
+const capped = (total: number | null, parts: (number | null)[]) =>
+  total !== null && parts.some((p) => p !== null && p < POOR) ? Math.min(total, CAP_WHEN_POOR) : total;
+
 export type ThemeScore = { theme: ScoreTheme; score: number | null };
 export type Health = {
   score: number | null;
@@ -124,6 +141,9 @@ export type Health = {
   themes: ThemeScore[];
   indicators: IndicatorResult[];
   missing: ScoreTheme[];
+  /** Het gewogen gemiddelde, en of de score daaronder begrensd is omdat een thema slecht scoort. */
+  average: number | null;
+  limited: boolean;
 };
 
 /** `series` bevat per variabele de punten die er zijn; wat ontbreekt telt niet mee en wordt gemeld. */
@@ -142,12 +162,14 @@ export function health(series: Record<string, Dated[] | undefined>, until: strin
     const total = present.reduce((a, t) => a + THEME_WEIGHTS[t.theme], 0);
     return total ? present.reduce((a, t) => a + t[key]! * THEME_WEIGHTS[t.theme], 0) / total : null;
   };
-  const score = weighted('score');
-  const previous = weighted('previous');
+  const score = capped(weighted('score'), themes.map((t) => t.score));
+  const previous = capped(weighted('previous'), themes.map((t) => t.previous));
   return {
     score, previous, trend: trendOf(score, previous),
     themes: themes.map(({ theme, score }) => ({ theme, score })),
     indicators,
+    average: weighted('score'),
+    limited: score !== null && score !== weighted('score'),
     missing: themes.filter((t) => t.score === null).map((t) => t.theme),
   };
 }

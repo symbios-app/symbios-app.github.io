@@ -18,6 +18,7 @@ export default function ScorePanel({ health }: { health: Health }) {
     <section className="section" aria-labelledby="opbouw">
       <h2 id="opbouw">{t.dash.scoreParts}</h2>
       <p className="muted">{t.dash.scoreExplain}</p>
+      {health.limited && health.average !== null && <p>{t.dash.scoreLimited(String(Math.round(health.average)))}</p>}
       {health.indicators.length === 0 ? <p className="muted">{t.dash.scorePending}</p> : (
         <DataTable
           stack

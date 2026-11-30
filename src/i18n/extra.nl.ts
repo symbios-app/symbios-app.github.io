@@ -92,9 +92,9 @@ export const about = {
   scoreTitle: 'Toestandsscore',
   score: [
     'De score loopt van 0 tot 100 en is een samenvatting, geen oordeel van een ecoloog.',
-    'Lucht: het gemiddelde van de laatste 12 maanden tegen een advieswaarde. Ammoniak 3 µg/m³ (kritisch niveau voor planten), stikstofdioxide 10 µg/m³ en PM2,5 5 µg/m³ (WHO, gezondheid van mensen).',
+    'Lucht: het gemiddelde van de laatste 12 maanden tegen een advieswaarde. Ammoniak 3 µg/m³ (kritisch niveau voor planten), stikstofdioxide 10 µg/m³ en PM2,5 5 µg/m³ (WHO, gezondheid van mensen). Schone lucht scoort 100, precies op het advies 70, twee keer het advies 45 en vier keer het advies 0, daartussen geleidelijk. Boven het advies is een stof dus nooit meer “goed”. Voor stikstofdioxide zijn 2× en 4× ook de WHO-tussendoelen en de Europese grenswaarden (20 en 40 µg/m³).',
     'Grondwater, bodemvocht en neerslagtekort: de laatste 12 maanden tegen dezelfde plek in eerdere jaren. Minstens drie eerdere jaren zijn nodig. Tot een halve standaardafwijking slechter telt als 100; bij drie standaardafwijkingen is de score 0.',
-    'Gewichten: lucht 35%, water 35%, bodem 15%, klimaat 15%. Ontbreekt een thema, dan tellen de andere samen voor 100% en staat erbij wat ontbreekt.',
+    'Per thema het gemiddelde van de onderdelen. Gewichten: lucht 35%, water 35%, bodem 15%, klimaat 15%. Ontbreekt een thema, dan tellen de andere samen voor 100% en staat erbij wat ontbreekt. Scoort één thema slecht (onder 45), dan is het totaal hoogstens 69 (“matig”), zodat een slecht onderdeel niet wegvalt in het gemiddelde.',
     'Biodiversiteit telt niet mee, omdat het aantal waarnemingen vooral van waarnemers afhangt.',
   ],
   forecastTitle: 'Voorspellingen, afwijkingen en verbanden',

@@ -48,8 +48,9 @@ describe('datums en periodes', () => {
 
 describe('toestandsscore', () => {
   it('toetst tegen een advieswaarde', () => {
-    expect(valueScore(3, { max: 3, tolerance: 3 })).toBe(100);
-    expect(valueScore(4.5, { max: 3, tolerance: 3 })).toBe(50);
+    // Stikstofdioxide 13 µg/m³ bij een advies van 10 is niet meer 'goed'.
+    expect(valueScore(13, { max: 10 })).toBeCloseTo(62.5);
+    expect([0, 5, 10, 20, 30, 40, 60].map((v) => valueScore(v, { max: 10 }))).toEqual([100, 85, 70, 45, 22.5, 0, 0]);
     expect(trendOf(50, 51)).toBe('flat');
   });
 
@@ -71,11 +72,25 @@ describe('toestandsscore', () => {
 
   it('weegt de beschikbare thema’s en meldt wat ontbreekt', () => {
     const result = health({ ammonia: years('2026-06-30', [3, 4.5]) }, '2026-06-30');
-    expect(result.score).toBe(50);
-    expect(result.previous).toBe(100);
+    expect(result.score).toBeCloseTo(57.5);
+    expect(result.previous).toBe(70);
     expect(result.trend).toBe('down');
     expect(result.missing).toEqual(['water', 'soil', 'climate']);
     expect(health({}, '2026-06-30').score).toBeNull();
+  });
+
+  it('laat een slecht thema niet wegvallen in het gemiddelde', () => {
+    const steady = years('2026-06-30', [30, 31, 29, 30, 30]);
+    const rest = { soilMoisture: steady, groundwater: years('2026-06-30', [1, 1, 1, 1, 1]), droughtDeficit: years('2026-06-30', [100, 100, 100, 100, 100]) };
+    // Ammoniak 3× het advies → 22,5; gewogen (22,5·35 + 100·65) / 100 = 72,9 → begrensd tot 69.
+    const one = health({ ...rest, ammonia: years('2026-06-30', [9, 9]) }, '2026-06-30');
+    expect(one.themes.find((t) => t.theme === 'air')!.score).toBeCloseTo(22.5);
+    expect(one.score).toBe(69);
+    expect(one.limited).toBe(true);
+    // Lucht net boven het advies is matig, niet slecht: dan geen begrenzing.
+    const fine = health({ ...rest, ammonia: years('2026-06-30', [4, 4]) }, '2026-06-30');
+    expect(fine.limited).toBe(false);
+    expect(fine.score).toBeGreaterThan(69);
   });
 });
 

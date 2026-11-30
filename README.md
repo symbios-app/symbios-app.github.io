@@ -50,9 +50,11 @@ Alle cijfers komen live van open bronnen; er worden geen waarden verzonnen. Zie
 | Grenzen, zoeken, achtergrondkaart | PDOK | | |
 
 De **toestandsscore** (`shared/score.ts`) is indicatief. Lucht wordt getoetst aan advieswaarden (ammoniak 3,
-NO₂ 10, PM2,5 5 µg/m³ per jaar). Grondwater, bodemvocht en neerslagtekort worden vergeleken met dezelfde plek
-in eerdere jaren (minstens drie): tot een halve standaardafwijking slechter telt als 100, bij drie als 0.
-Gewichten: lucht 35%, water 35%, bodem 15%, klimaat 15%.
+NO₂ 10, PM2,5 5 µg/m³ per jaar): schoon 100, op het advies 70, op 2× het advies 45, op 4× 0 (lineair
+daartussen), dus boven het advies nooit "goed". Grondwater, bodemvocht en neerslagtekort worden vergeleken met
+dezelfde plek in eerdere jaren (minstens drie): tot een halve standaardafwijking slechter telt als 100, bij drie
+als 0. Per thema het gemiddelde; gewichten lucht 35%, water 35%, bodem 15%, klimaat 15%. Scoort één thema onder
+45, dan is het totaal hoogstens 69.
 
 ## Wat je kunt
 

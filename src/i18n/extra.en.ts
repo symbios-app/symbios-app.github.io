@@ -94,9 +94,9 @@ export const about: typeof nl.about = {
   scoreTitle: 'Condition score',
   score: [
     'The score runs from 0 to 100 and is a summary, not an ecologist’s judgement.',
-    'Air: the mean of the last 12 months against a guideline value. Ammonia 3 µg/m³ (critical level for plants), nitrogen dioxide 10 µg/m³ and PM2.5 5 µg/m³ (WHO, human health).',
+    'Air: the mean of the last 12 months against a guideline value. Ammonia 3 µg/m³ (critical level for plants), nitrogen dioxide 10 µg/m³ and PM2.5 5 µg/m³ (WHO, human health). Clean air scores 100, exactly at the guideline 70, twice the guideline 45 and four times the guideline 0, gradually in between. Above the guideline a substance is therefore never “good”. For nitrogen dioxide, 2× and 4× are also the WHO interim targets and the European limit values (20 and 40 µg/m³).',
     'Groundwater, soil moisture and precipitation deficit: the last 12 months against the same spot in earlier years. At least three earlier years are needed. Up to half a standard deviation worse counts as 100; at three standard deviations the score is 0.',
-    'Weights: air 35%, water 35%, soil 15%, climate 15%. If a theme is missing, the others make up 100% and it says what is missing.',
+    'Each theme is the mean of its parts. Weights: air 35%, water 35%, soil 15%, climate 15%. If a theme is missing, the others make up 100% and it says what is missing. If one theme scores poor (below 45), the total is at most 69 (“moderate”), so a poor part does not disappear in the average.',
     'Biodiversity does not count, because the number of sightings mainly depends on observers.',
   ],
   forecastTitle: 'Forecasts, anomalies and relationships',
