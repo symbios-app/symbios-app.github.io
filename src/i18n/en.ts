@@ -1,8 +1,14 @@
 import { analysis, compare } from './analysis.en';
+import { about, limits, mine, report, upload } from './extra.en';
 import { chart, dash, measureKinds, speciesGroups, variables } from './dashboard.en';
 import type { Messages } from './nl';
 
 export const en: Messages = {
+  about,
+  limits,
+  mine,
+  report,
+  upload,
   analysis,
   compare,
   chart,
@@ -98,12 +104,6 @@ export const en: Messages = {
     public: 'Everyone interested',
     publicText: 'Find out what lives near you and how the seasons run.',
   },
-  building: {
-    title: 'This part is being built',
-    mine: 'Here you will find your thresholds and the upload of your own measurements.',
-    methodology: 'Here we will explain our sources, how scores and forecasts are calculated and what the limitations are.',
-    back: 'To the home page',
-  },
   developers: {
     title: 'Developers',
     lead: 'The Symbios API and the test page for looking at the external sources.',
@@ -165,6 +165,6 @@ export const en: Messages = {
       : `${name} is not answering${status ? ` (HTTP ${status})` : ''}. The rest of the page still works.`),
     scoreLabel: (score) => `Score ${score} out of 100`,
   },
-  notFound: { title: 'This page does not exist', text: 'Check the address, or continue from the home page.' },
+  notFound: { home: 'To the home page', title: 'This page does not exist', text: 'Check the address, or continue from the home page.' },
   crash: { title: 'Something went wrong on this page', text: 'Reload the page. If it keeps happening, please report it.', reload: 'Reload the page' },
 };

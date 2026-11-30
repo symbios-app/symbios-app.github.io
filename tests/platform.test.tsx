@@ -23,15 +23,15 @@ afterEach(() => {
 
 describe('platform', () => {
   it.each(['/', '/gebieden', '/vergelijken', '/mijn', '/methodologie', '/developers', '/developers/componenten', '/bestaat-niet'])(
-    'toont %s met precies één hoofdkop', (path) => {
+    'toont %s met precies één hoofdkop', async (path) => {
       open(path);
-      expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+      expect(await screen.findAllByRole('heading', { level: 1 })).toHaveLength(1);
     },
   );
 
-  it('linkt vanaf developers naar de API-testpagina', () => {
+  it('linkt vanaf developers naar de API-testpagina', async () => {
     open('/developers');
-    expect(screen.getByRole('link', { name: nl.developers.testOpen }).getAttribute('href')).toBe('/developers/api-test');
+    expect((await screen.findByRole('link', { name: nl.developers.testOpen })).getAttribute('href')).toBe('/developers/api-test');
   });
 
   it('wisselt van taal en onthoudt dat', () => {
@@ -50,9 +50,9 @@ describe('platform', () => {
     expect(document.documentElement.dataset.theme).toBeUndefined();
   });
 
-  it('wisselt tabbladen met de pijltjes', () => {
+  it('wisselt tabbladen met de pijltjes', async () => {
     open('/developers/componenten');
-    const first = screen.getByRole('tab', { name: `${nl.components.example} A` });
+    const first = await screen.findByRole('tab', { name: `${nl.components.example} A` });
     fireEvent.keyDown(first, { key: 'ArrowRight' });
     expect(screen.getByRole('tab', { selected: true }).textContent).toBe(`${nl.components.example} B`);
   });

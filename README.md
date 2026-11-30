@@ -1,7 +1,7 @@
 # Symbios
 
 Platform dat per natuurgebied laat zien hoe het ervoor staat: biodiversiteit, water, bodem, klimaat en
-beheer. Alle gegevens zijn echt en komen rechtstreeks van open bronnen. **In opbouw.**
+beheer. Alle gegevens zijn echt en komen rechtstreeks van open bronnen. Er is geen mockdata.
 
 ## Installeren
 
@@ -27,6 +27,7 @@ Elke push naar `main` wordt door Cloudflare Workers Builds gebouwd en gedeployd.
 | `src/app/` | routes, layout, taal en weergave |
 | `src/ui/` | ontwerptokens en herbruikbare onderdelen (zie `/developers/componenten`) |
 | `src/features/` | de pagina's |
+| `src/charts/` | eigen SVG-grafieken en export |
 | `src/data/` | gegevensmodel, gebieden en de live bronnen (`live/`) |
 | `src/i18n/` | Nederlands (brontaal) en Engels; het type dwingt volledigheid af |
 | `src/apitest/`, `developers/api-test.html` | de API-testpagina, een aparte ingang |
@@ -52,6 +53,35 @@ De **toestandsscore** (`shared/score.ts`) is indicatief. Lucht wordt getoetst aa
 NO₂ 10, PM2,5 5 µg/m³ per jaar). Grondwater, bodemvocht en neerslagtekort worden vergeleken met dezelfde plek
 in eerdere jaren (minstens drie): tot een halve standaardafwijking slechter telt als 100, bij drie als 0.
 Gewichten: lucht 35%, water 35%, bodem 15%, klimaat 15%.
+
+## Wat je kunt
+
+| Pagina | Inhoud |
+|---|---|
+| `/gebieden` | elke plek kiezen: zoeken, klikken, tekenen, of een Natura 2000-gebied of nationaal park |
+| `/gebieden/:plek` | score, thema's, soorten, grafieken met periodefilter, kaart, analyse, beheer, rapport |
+| `/vergelijken` | tot drie plekken, of twee jaren van dezelfde plek |
+| `/mijn` | volglijst, waarschuwingsgrenzen en eigen uploads (alleen in deze browser) |
+| `/methodologie` | bronnen, score, voorspellingen en beperkingen |
+
+Filters, periode, tabblad en analysekeuzes staan in de URL, dus een link toont hetzelfde. Grafieken zijn als
+CSV, SVG of PNG te exporteren; het rapport druk je af of sla je op als PDF.
+
+## Voorspellingen
+
+Op maandwaarden van afgeronde maanden (`shared/monthly.ts`, `shared/forecast.ts`): trend en seizoen,
+Holt-Winters (additief), voortschrijdend gemiddelde of een rechte lijn, met een band van 80% of 95% uit de
+fouten in het verleden en een toets op de laatste maanden die bij het schatten zijn weggelaten. Te weinig of
+te gatenrijke data levert geen voorspelling maar een uitleg. Afwijkingen: robuuste z-score per
+kalendermaand. Verbanden: Pearson en Spearman, met vertraging en zonder seizoen.
+
+## Nog te doen
+
+- Bronnen via de Worker met gedeelde cache en `guarded()` (wacht op de migraties en secrets).
+- E-mailmeldingen en accounts, zodat eigen gegevens op meer apparaten staan.
+- Waterkwaliteit (Rijkswaterstaat Waterinfo, waterschappen), KNMI-metingen, satellietdata en branden.
+- NDFF is niet vrij toegankelijk; alleen met een abonnement te koppelen.
+- Vitest bijwerken (meldingen van `npm audit` betreffen alleen ontwikkelgereedschap).
 
 ## API-testpagina (`/developers/api-test`, tijdelijk)
 

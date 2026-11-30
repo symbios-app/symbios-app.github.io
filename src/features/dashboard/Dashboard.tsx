@@ -7,7 +7,7 @@ import { formatDate } from '../../charts/format';
 import { useLocale, useMessages } from '../../app/preferences';
 import { useAsync } from '../../app/useAsync';
 import { useTitle } from '../../app/useTitle';
-import { resolveArea } from '../../data/areas';
+import { areaPath, resolveArea } from '../../data/areas';
 import { HISTORY_START } from '../../data/live/weather';
 import { followed, toggleFollow, useMeasures } from '../../data/local';
 import type { Area, Series, ThemeId, VariableId } from '../../data/types';
@@ -17,6 +17,8 @@ import {
 } from '../../ui/components';
 import AreaShape from '../areas/AreaShape';
 import AnalysisTab from './AnalysisTab';
+import Limits, { Warnings } from '../mine/Limits';
+import Uploads from '../mine/Uploads';
 import ManagementTab from './ManagementTab';
 import MapSection from './MapSection';
 import ScorePanel from './ScorePanel';
@@ -65,6 +67,7 @@ function Actions({ area }: { area: Area }) {
         <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z" fill={isFollowed ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>
         {isFollowed ? t.area.following : t.area.follow}
       </Button>
+      <Button variant="secondary" to={`${areaPath(area.ref)}/rapport${area.kind === 'point' || area.kind === 'drawn' ? `?naam=${encodeURIComponent(area.name)}` : ''}`}>{t.report.open}</Button>
       <Button variant="secondary" onClick={() => navigator.clipboard?.writeText(window.location.href).then(() => setCopied(true), () => {})}>
         {copied ? t.area.copied : t.area.share}
       </Button>
@@ -126,6 +129,7 @@ function Dashboard({ area }: { area: Area }) {
 
   const overview = (
     <div className="page">
+      <Warnings areaRef={area.ref} series={series} />
       <section className="section" aria-labelledby="themas">
         <h2 id="themas">{t.dash.themesTitle}</h2>
         <div className="grid grid-5">
@@ -167,7 +171,13 @@ function Dashboard({ area }: { area: Area }) {
     climate: () => themeContent('climate'),
     air: () => themeContent('air'),
     analysis: () => <AnalysisTab series={series} />,
-    management: () => <ManagementTab areaRef={area.ref} measures={measures} series={Object.values(series)} />,
+    management: () => (
+      <div className="page">
+        <Limits area={area} series={series} />
+        <ManagementTab areaRef={area.ref} measures={measures} series={Object.values(series)} />
+        <Uploads area={area} period={period} step={state.step} />
+      </div>
+    ),
   }[state.tab]();
 
   return (

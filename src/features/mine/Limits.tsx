@@ -1,0 +1,90 @@
+// Waarschuwingsgrenzen van één plek: instellen en de huidige stand.
+import { useState, type FormEvent } from 'react';
+import { breached, recentValue, type Operator } from '../../../shared/threshold';
+import { formatDate, formatNumber } from '../../charts/format';
+import { useLocale, useMessages } from '../../app/preferences';
+import { addThreshold, removeThreshold, thresholds, type Threshold } from '../../data/local';
+import type { Area, Series, VariableId } from '../../data/types';
+import { VARIABLES, VARIABLE_IDS } from '../../data/variables';
+import { Button, Select, StatusBadge } from '../../ui/components';
+
+export const LIMITABLE = VARIABLE_IDS.filter((id) => VARIABLES[id].frequency !== 'year');
+
+export function useRuleText() {
+  const t = useMessages();
+  const locale = useLocale();
+  return (rule: Threshold) => `${t.variables[rule.variable].name} ${rule.operator === 'above' ? t.limits.above : t.limits.below} ${formatNumber(rule.limit, VARIABLES[rule.variable].digits, locale)} ${VARIABLES[rule.variable].unit}`.trim();
+}
+
+/** De huidige stand van een grens, of null zolang er geen metingen zijn. */
+export function standOf(rule: Threshold, series: Series | undefined) {
+  const recent = series ? recentValue(series.points, VARIABLES[rule.variable].aggregate) : null;
+  return recent ? { ...recent, breached: breached(recent.value, rule.operator, rule.limit) } : null;
+}
+
+export default function Limits({ area, series }: { area: Area; series: Partial<Record<VariableId, Series>> }) {
+  const t = useMessages();
+  const l = t.limits;
+  const locale = useLocale();
+  const text = useRuleText();
+  const rules = thresholds.use().filter((r) => r.ref === area.ref);
+  const [variable, setVariable] = useState<VariableId>('groundwater');
+  const [operator, setOperator] = useState<Operator>('above');
+  const [value, setValue] = useState('');
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const limit = Number(value.replace(',', '.'));
+    if (value.trim() === '' || !Number.isFinite(limit)) return;
+    addThreshold({ ref: area.ref, area: area.name, variable, operator, limit });
+    setValue('');
+  };
+
+  return (
+    <section className="section" aria-labelledby="drempels">
+      <h2 id="drempels">{l.title}</h2>
+      <p className="muted">{t.mine.thresholdsText}</p>
+      <form className="card inline-form" onSubmit={submit} aria-label={l.add}>
+        <Select<VariableId> label={l.variable} value={variable} onChange={setVariable} options={LIMITABLE.map((id) => ({ value: id, label: `${t.variables[id].name}${VARIABLES[id].unit ? ` (${VARIABLES[id].unit})` : ''}` }))} />
+        <Select<Operator> label={l.operator} value={operator} onChange={setOperator} options={[{ value: 'above', label: l.above }, { value: 'below', label: l.below }]} />
+        <label className="field">
+          <span>{l.value}</span>
+          <input className="input" inputMode="decimal" required pattern="-?[0-9]+([.,][0-9]+)?" value={value} onChange={(e) => setValue(e.target.value)} />
+        </label>
+        <Button type="submit">{l.add}</Button>
+      </form>
+      {rules.length === 0 ? <p className="muted">{l.none}</p> : (
+        <ul className="rules">
+          {rules.map((rule) => {
+            const stand = standOf(rule, series[rule.variable]);
+            return (
+              <li key={rule.id}>
+                <StatusBadge status={!stand ? 'unknown' : stand.breached ? 'poor' : 'good'} label={!stand ? t.mine.noValue : stand.breached ? t.mine.breached : t.mine.fine} />
+                <span>{text(rule)}</span>
+                {stand && (
+                  <span className="muted small num">
+                    {l.now(`${formatNumber(stand.value, VARIABLES[rule.variable].digits, locale)} ${VARIABLES[rule.variable].unit}`.trim(), formatDate(stand.until, 'day', locale))}
+                  </span>
+                )}
+                <Button variant="ghost" aria-label={`${t.mine.remove}: ${text(rule)}`} onClick={() => removeThreshold(rule.id)}>{t.mine.remove}</Button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** Op het overzicht alleen wat nu overschreden wordt. */
+export function Warnings({ areaRef, series }: { areaRef: string; series: Partial<Record<VariableId, Series>> }) {
+  const t = useMessages();
+  const text = useRuleText();
+  const hit = thresholds.use().filter((r) => r.ref === areaRef && standOf(r, series[r.variable])?.breached);
+  if (!hit.length) return null;
+  return (
+    <div role="status" className="grid">
+      {hit.map((rule) => <p key={rule.id} className="notice">{t.limits.warning(text(rule))}</p>)}
+    </div>
+  );
+}

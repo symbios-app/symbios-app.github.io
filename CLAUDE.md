@@ -125,9 +125,11 @@ oude testhomepage en de verzamel-Action zijn verwijderd; de tabel `api_snapshots
 **Alleen echte data** (30-11-2026, `docs/decisions/004-echte-data.md`): geen voorbeelddata meer. Elke plek is
 te bekijken (Natura 2000, nationaal park, punt met straal, eigen vlak). De browser roept de open bronnen
 rechtstreeks aan (`src/data/live/`: Open-Meteo, CAMS, GBIF, BRO, PDOK, SoilGrids), zuinig en met cache.
-Klaar: verkennen, gebiedsdashboard met toestandsscore (`shared/score.ts`), periodefilter, grafieken, soorten,
-kaartlagen, eigen maatregelen en volglijst. Volgende: voorspellingen, afwijkingen, vergelijken, export,
-drempels, CSV-upload, methodologie.
+Klaar (fases 2–7 van de platformombouw): verkennen, gebiedsdashboard met toestandsscore, periodefilter,
+grafieken, soorten, kaartlagen, analyse (voorspellingen, afwijkingen, verbanden: `shared/forecast.ts`,
+`shared/analysis.ts`), vergelijken, export (CSV, SVG, PNG, rapport), drempels, CSV-upload, maatregelen en
+volglijst (alles in de browser), methodologie, NL/EN en licht/donker. Open: e-mailmeldingen en accounts,
+bronnen via de Worker (wacht op migraties en secrets), Waterinfo, KNMI, satellieten, branden.
 
 De API-testpagina toont de bronnen zonder sleutel, inclusief BGT-bostype (`shared/bgt.ts`:
 `bgtNaarBostype()`), en kan gebieden volgen. De Worker (`worker/app.ts`) heeft `/api/health` en

@@ -6,7 +6,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import App from '../src/app/App';
 import { PreferencesProvider } from '../src/app/preferences';
 import { pointRef, areaPath, naturaRef } from '../src/data/areas';
-import { measures } from '../src/data/local';
+import { followed, measures, thresholds, uploads } from '../src/data/local';
 import { nl } from '../src/i18n/nl';
 import { fakeFetch } from './fakeSources';
 
@@ -21,7 +21,7 @@ const wait = { timeout: 25_000 };
 
 beforeAll(() => { vi.stubGlobal('fetch', vi.fn(async (url: string) => fakeFetch(String(url)))); });
 afterAll(() => vi.unstubAllGlobals());
-afterEach(() => { cleanup(); localStorage.clear(); measures.reset(); });
+afterEach(() => { cleanup(); localStorage.clear(); for (const store of [measures, followed, thresholds, uploads]) store.reset(); });
 
 describe('gebiedsdashboard', () => {
   it('toont voor elk punt een score uit de bronnen en meldt wat ontbreekt', { timeout: 60_000 }, async () => {
@@ -76,5 +76,49 @@ describe('analyse en vergelijken', () => {
     const table = await screen.findByRole('region', { name: nl.compare.tableTitle }, wait);
     expect(within(table).getByText('Eerste')).toBeTruthy();
     expect(within(table).getByText('Naardermeer')).toBeTruthy();
+  });
+});
+
+describe('eigen gegevens en rapport', () => {
+  const path = areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek');
+
+  it('waarschuwt als een ingestelde grens wordt overschreden en toont die onder Mijn Symbios', { timeout: 60_000 }, async () => {
+    open(`${path}&tab=beheer`);
+    await screen.findByRole('heading', { name: nl.limits.title }, wait);
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${nl.limits.variable}`)), { target: { value: 'ammonia' } });
+    fireEvent.change(screen.getByLabelText(nl.limits.value), { target: { value: '1,5' } });
+    fireEvent.click(screen.getByRole('button', { name: nl.limits.add }));
+    await screen.findByText(nl.mine.breached, {}, wait);
+    expect(thresholds.get()[0]).toMatchObject({ variable: 'ammonia', operator: 'above', limit: 1.5, area: 'Proefplek' });
+    cleanup();
+
+    open('/mijn');
+    fireEvent.click(await screen.findByRole('button', { name: nl.mine.check }, wait));
+    await screen.findByText(nl.mine.breached, {}, wait);
+  });
+
+  it('leest een upload en meldt foute regels', { timeout: 60_000 }, async () => {
+    open(`${path}&tab=beheer`);
+    const input = await screen.findByLabelText(nl.upload.file, {}, wait);
+    const file = new File(['datum;waarde\n2026-01-01;6,4\n2026-01-02;niets\n01-02-2026;6.1\n'], 'ph.csv', { type: 'text/csv' });
+    // jsdom kent File.text() niet in elke versie.
+    Object.defineProperty(file, 'text', { value: async () => 'datum;waarde\n2026-01-01;6,4\n2026-01-02;niets\n01-02-2026;6.1\n' });
+    fireEvent.change(input, { target: { files: [file] } });
+    await screen.findByText(new RegExp('2 dagen gevonden'), {}, wait);
+    expect(screen.getByText(`${nl.upload.line(3)}: ${nl.upload.reasons.value}`)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: nl.upload.save }));
+    expect(uploads.get()[0]).toMatchObject({ name: 'ph', points: [{ observed_at: '2026-01-01', value: 6.4 }, { observed_at: '2026-02-01', value: 6.1 }] });
+  });
+
+  it('maakt een rapport dat af te drukken is', { timeout: 60_000 }, async () => {
+    const print = vi.fn();
+    vi.stubGlobal('print', print);
+    open(`/gebieden/${encodeURIComponent(pointRef(52.3, 5.11, 1000))}/rapport?naam=Proefplek`);
+    await screen.findByRole('heading', { level: 1, name: nl.report.title('Proefplek') }, wait);
+    const button = screen.getByRole('button', { name: nl.report.print }) as HTMLButtonElement;
+    await vi.waitFor(() => expect(button.disabled).toBe(false), wait);
+    fireEvent.click(button);
+    expect(print).toHaveBeenCalled();
+    await screen.findByText('Roerdomp', {}, wait);
   });
 });

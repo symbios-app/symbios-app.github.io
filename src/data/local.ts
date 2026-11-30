@@ -1,6 +1,8 @@
-// Wat de gebruiker zelf vastlegt, bewaard in de eigen browser: volglijst en beheermaatregelen.
+// Wat de gebruiker zelf vastlegt, bewaard in de eigen browser: volglijst, beheermaatregelen,
+// waarschuwingsgrenzen en geüploade metingen.
 import { useSyncExternalStore } from 'react';
-import type { Measure, MeasureKind } from './types';
+import type { Operator } from '../../shared/threshold';
+import type { Measure, MeasureKind, VariableId } from './types';
 
 export type Followed = { ref: string; name: string };
 
@@ -56,3 +58,28 @@ export function removeMeasure(ref: string, id: string) {
   const all = measures.get();
   measures.set({ ...all, [ref]: (all[ref] ?? []).filter((m) => m.id !== id) });
 }
+
+export type Threshold = { id: string; ref: string; area: string; variable: VariableId; operator: Operator; limit: number };
+export const thresholds = createStore<Threshold[]>('symbios:drempels', []);
+const newId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
+export const addThreshold = (threshold: Omit<Threshold, 'id'>) => thresholds.set([...thresholds.get(), { ...threshold, id: newId() }]);
+export const removeThreshold = (id: string) => thresholds.set(thresholds.get().filter((t) => t.id !== id));
+
+export type Upload = {
+  id: string; ref: string; area: string; name: string; unit: string; uploaded: string;
+  points: { observed_at: string; value: number }[];
+};
+export const uploads = createStore<Upload[]>('symbios:uploads', []);
+
+/** Geeft false als de browser het niet kon bewaren (opslag vol), zodat de gebruiker dat hoort. */
+export function addUpload(upload: Omit<Upload, 'id'>) {
+  const next = [...uploads.get(), { ...upload, id: newId() }];
+  uploads.set(next);
+  try {
+    return (localStorage.getItem('symbios:uploads')?.length ?? 0) >= JSON.stringify(next).length;
+  } catch {
+    return false;
+  }
+}
+export const removeUpload = (id: string) => uploads.set(uploads.get().filter((u) => u.id !== id));

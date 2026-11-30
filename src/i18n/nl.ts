@@ -1,8 +1,14 @@
 // Nederlands is de brontaal: het type van dit object bepaalt wat elke andere taal moet bevatten.
 import { analysis, compare } from './analysis.nl';
+import { about, limits, mine, report, upload } from './extra.nl';
 import { chart, dash, measureKinds, speciesGroups, variables } from './dashboard.nl';
 
 export const nl = {
+  about,
+  limits,
+  mine,
+  report,
+  upload,
   analysis,
   compare,
   chart,
@@ -104,12 +110,6 @@ export const nl = {
     public: 'Geïnteresseerden',
     publicText: 'Ontdek wat er bij jou in de buurt leeft en hoe de seizoenen verlopen.',
   },
-  building: {
-    title: 'Dit onderdeel wordt gebouwd',
-    mine: 'Hier komen je drempelwaarden en het uploaden van eigen metingen.',
-    methodology: 'Hier leggen we uit welke bronnen we gebruiken, hoe scores en voorspellingen berekend worden en wat de beperkingen zijn.',
-    back: 'Naar de startpagina',
-  },
   developers: {
     title: 'Developers',
     lead: 'De API van Symbios en de testpagina waarmee je de externe bronnen kunt bekijken.',
@@ -171,7 +171,7 @@ export const nl = {
       : `${name} antwoordt niet${status ? ` (HTTP ${status})` : ''}. De rest van de pagina werkt gewoon.`),
     scoreLabel: (score: number) => `Score ${score} van 100`,
   },
-  notFound: { title: 'Deze pagina bestaat niet', text: 'Controleer het adres, of ga verder vanaf de startpagina.' },
+  notFound: { home: 'Naar de startpagina', title: 'Deze pagina bestaat niet', text: 'Controleer het adres, of ga verder vanaf de startpagina.' },
   crash: { title: 'Er ging iets mis op deze pagina', text: 'Laad de pagina opnieuw. Blijft het gebeuren, meld het dan.', reload: 'Pagina opnieuw laden' },
 };
 

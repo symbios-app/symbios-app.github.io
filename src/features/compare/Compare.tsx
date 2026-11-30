@@ -8,29 +8,16 @@ import { useLocale, useMessages } from '../../app/preferences';
 import { useAsync } from '../../app/useAsync';
 import { useTitle } from '../../app/useTitle';
 import { areaPath, pointRef, resolveArea, type Place } from '../../data/areas';
-import { loadWells, loadWellSeries } from '../../data/live/bro';
-import { loadNature } from '../../data/live/gbif';
-import { HISTORY_START, loadAir, loadWeather, series as toSeries } from '../../data/live/weather';
 import { followed } from '../../data/local';
-import type { Area, Series, VariableId } from '../../data/types';
+import type { Series, VariableId } from '../../data/types';
 import { SOURCES, VARIABLES } from '../../data/variables';
 import { Button, ChartFrame, DataTable, EmptyState, Loading, Segmented, Select, SourceInfo } from '../../ui/components';
-import { GROUP_OF, today } from '../dashboard/useSources';
+import { today } from '../dashboard/useSources';
+import { loadVariable } from './loadVariable';
 import PlaceSearch from '../explore/PlaceSearch';
 
 const CHOICES: VariableId[] = ['temperature', 'precipitation', 'droughtDeficit', 'soilMoisture', 'soilTemperature', 'groundwater', 'ammonia', 'nitrogenDioxide', 'pm25', 'observations'];
 const SLOTS = [1, 2, 3] as const;
-
-async function loadVariable(area: Area, id: VariableId): Promise<Series> {
-  const day = today();
-  const group = GROUP_OF[id];
-  if (group === 'water') {
-    const { wells } = await loadWells(area, day);
-    return toSeries('groundwater', wells[0] ? await loadWellSeries(wells[0], HISTORY_START) : [], wells[0]?.id);
-  }
-  const all = group === 'weather' ? await loadWeather(area, day) : group === 'air' ? await loadAir(area, day) : await loadNature(area, day);
-  return all.find((s) => s.variable === id)!;
-}
 
 type Item = { ref: string; name?: string };
 const encode = (items: Item[]) => items.map((i) => (i.name ? `${i.ref}!${i.name}` : i.ref));

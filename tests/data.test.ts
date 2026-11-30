@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fileName, toCsv } from '../src/charts/export';
+import { parseDate, parseNumber, readMeasurements, splitCsv } from '../shared/csv';
+import { breached, recentValue } from '../shared/threshold';
 import { aggregate, periodOf, previousPeriod, stepFor, usableStep } from '../shared/aggregate';
 import { addDays, daysBetween, dayOfYear } from '../shared/dates';
 import { INDICATORS, health, judge, trendOf, valueScore, yearlyValues } from '../shared/score';
@@ -163,5 +165,28 @@ describe('export', () => {
     expect(toCsv([['a', 'b;c', null], [1.5, '=SOM(A1)', 'x "y"']], 'nl-NL')).toBe(['a;"b;c";', `1,5;'=SOM(A1);"x ""y"""`].join('\r\n'));
     expect(toCsv([[1.5]], 'en-GB')).toBe('1.5');
     expect(fileName('Voorspelling Groote Peel & Ré', 'csv')).toBe('symbios-voorspelling-groote-peel-re.csv');
+  });
+});
+
+describe('CSV-upload en grenzen', () => {
+  it('leest datums en getallen in Nederlandse en internationale schrijfwijze', () => {
+    expect([parseDate('2026-02-28'), parseDate('28-2-2026'), parseDate('2026-02-30'), parseDate('gisteren')]).toEqual(['2026-02-28', '2026-02-28', null, null]);
+    expect([parseNumber('6,4'), parseNumber('-1.5'), parseNumber('1.000,5'), parseNumber('')]).toEqual([6.4, -1.5, null, null]);
+    expect(splitCsv('a,b\n"x,y","z ""q"""')).toEqual([['a', 'b'], ['x,y', 'z "q"']]);
+  });
+
+  it('controleert per regel en middelt meerdere metingen op een dag', () => {
+    const result = readMeasurements('\uFEFFdatum;waarde\n2026-01-01;4\n2026-01-01;6\n2099-01-01;1\nx;1\n2026-01-02\n', '2026-06-01');
+    expect(result.points).toEqual([{ observed_at: '2026-01-01', value: 5 }]);
+    expect(result.errors.map((e) => [e.line, e.reason])).toEqual([[4, 'future'], [5, 'date'], [6, 'columns']]);
+    expect(result.skipped).toBe(3);
+  });
+
+  it('toetst een grens op de laatste dertig dagen met metingen', () => {
+    const points = [{ observed_at: '2026-01-01', value: 100 }, { observed_at: '2026-03-01', value: 2 }, { observed_at: '2026-03-02', value: 4 }];
+    expect(recentValue(points, 'mean')).toEqual({ value: 3, until: '2026-03-02' });
+    expect(recentValue(points, 'sum')!.value).toBe(6);
+    expect(recentValue([], 'mean')).toBeNull();
+    expect([breached(3, 'above', 2), breached(3, 'below', 2)]).toEqual([true, false]);
   });
 });
