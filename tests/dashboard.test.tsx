@@ -164,3 +164,18 @@ describe('zelfde periode, eerdere jaren', () => {
     expect((await within(section).findAllByText('30 / 30', {}, wait)).length).toBeGreaterThan(5);
   });
 });
+
+describe('opnieuw berekenen', () => {
+  it('haalt de bronnen opnieuw op, toont de score ervoor en erna en remt daarna', { timeout: 60_000 }, async () => {
+    const calls = () => (fetch as unknown as { mock: { calls: unknown[][] } }).mock.calls.filter(([url]) => String(url).includes('archive-api')).length;
+    open(`${areaPath(pointRef(52.31, 5.12, 1000), 'Herbereken')}&tab=beheer`);
+    const button = await screen.findByRole('button', { name: nl.dash.recalcButton }, wait) as HTMLButtonElement;
+    // Eerst de eerste berekening laten afronden.
+    await screen.findByText(nl.dash.scoreMissing('water'), {}, wait);
+    const before = calls();
+    fireEvent.click(button);
+    await screen.findByText(new RegExp(nl.dash.recalcDone('.*', '\\d+', '\\d+').replace(/[()]/g, '')), {}, wait);
+    expect(calls()).toBeGreaterThan(before);
+    expect(button.disabled).toBe(true);
+  });
+});

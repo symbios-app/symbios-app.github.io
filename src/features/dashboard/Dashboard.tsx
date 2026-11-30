@@ -21,6 +21,7 @@ import Limits, { Warnings } from '../mine/Limits';
 import Uploads from '../mine/Uploads';
 import EnvironmentMap, { type MapLayer } from './EnvironmentMap';
 import ManagementTab from './ManagementTab';
+import Recalculate from './Recalculate';
 import YearCompare, { dailyVariables, type YearCompareState } from './YearCompare';
 import MapSection from './MapSection';
 import ScorePanel from './ScorePanel';
@@ -203,6 +204,7 @@ function Dashboard({ area }: { area: Area }) {
     analysis: () => <AnalysisTab series={series} />,
     management: () => (
       <div className="page">
+        <Recalculate area={area} sources={sources} score={score} settled={settled} />
         <Limits area={area} series={series} />
         <ManagementTab areaRef={area.ref} measures={measures} series={Object.values(series)} />
         <Uploads area={area} period={period} step={state.step} />

@@ -13,6 +13,8 @@ import { parseSoil } from '../src/data/live/soil';
 import { averageSeries, dailyMean, droughtDeficit, fillRecent, parseArchive, placementOf, series as makeSeries } from '../src/data/live/weather';
 import { matchAreas } from '../src/features/explore/PlaceSearch';
 import { gridAround, gridForView, parseDay, parseNow } from '../src/data/live/grid';
+import { cached, clearCacheFor } from '../src/data/live/http';
+import { recalculate, scorePrefixes, waitFor, RECALC_GAP_MS } from '../src/data/live/refresh';
 import { rampColor } from '../src/features/dashboard/EnvironmentMap';
 
 /** Dagpunten over een aantal jaren, met per jaar (oudste eerst) een vaste waarde. */
@@ -390,5 +392,30 @@ describe('zelfde periode in eerdere jaren', () => {
     expect(rows.map((r) => [r.from, r.to, r.value, r.days])).toEqual([['2025-02-27', '2025-02-28', 4, 1], ['2024-02-27', '2024-02-28', 2, 1]]);
     expect(samePeriodEarlier(rain, '2024-02-29', 1, 'sum', '2024-01-01')[0].value).toBe(3);
     expect(samePeriodEarlier([], '2026-01-01', 7, 'mean', '2026-01-01')[0].value).toBeNull();
+  });
+});
+
+describe('opnieuw berekenen', () => {
+  it('wist alleen de bewaarde antwoorden met de gekozen voorvoegsels', async () => {
+    let loads = 0;
+    const load = async () => ++loads;
+    await cached('test-a:1', 60_000, load);
+    await cached('test-b:1', 60_000, load);
+    expect(await cached('test-a:1', 60_000, load)).toBe(1); // uit het geheugen
+    await clearCacheFor(['test-a:']);
+    expect(await cached('test-a:1', 60_000, load)).toBe(3); // opnieuw geladen
+    expect(await cached('test-b:1', 60_000, load)).toBe(2); // ongemoeid
+  });
+
+  it('noemt de sleutels van de score-bronnen van een plek en remt tot 10 minuten', async () => {
+    const area = { ref: 'punt~52.1,5.2,1000', centre: { lat: 52.1, lon: 5.2 }, ha: 314, polygons: [], bbox: [[52, 5], [52.2, 5.4]] } as unknown as Parameters<typeof scorePrefixes>[0];
+    expect(scorePrefixes(area, [{ gld: 'GLD1' }])).toEqual([
+      'weer2:latitude=52.10&longitude=5.20:', 'lucht2:latitude=52.10&longitude=5.20:', 'putten2:punt~52.1,5.2,1000', 'reeks:GLD1',
+    ]);
+    const now = Date.parse('2026-11-30T12:00:00Z');
+    expect(await recalculate(area, [], now)).toBe(true);
+    expect(waitFor(area.ref, now + 60_000)).toBe(RECALC_GAP_MS - 60_000);
+    expect(await recalculate(area, [], now + 60_000)).toBe(false);
+    expect(waitFor(area.ref, now + RECALC_GAP_MS)).toBe(0);
   });
 });

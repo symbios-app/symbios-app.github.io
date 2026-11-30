@@ -65,7 +65,10 @@ export function useSources(area: Area, wellId: string) {
     return out;
   }, [weather.data, air.data, nature.data, water.data]);
 
-  return { groups, series: all, wells, well };
+  // Alles voor de score opnieuw laden (na het wissen van de bewaarde antwoorden). Waarnemingen tellen niet mee.
+  const reload = () => { weather.retry(); air.retry(); wells.retry(); wellSeries.retry(); };
+
+  return { groups, series: all, wells, well, reload };
 }
 
 export type Sources = ReturnType<typeof useSources>;

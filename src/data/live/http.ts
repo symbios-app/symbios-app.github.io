@@ -63,6 +63,31 @@ export async function clearCache() {
   db?.transaction('cache', 'readwrite').objectStore('cache').clear();
 }
 
+/** Alleen de bewaarde antwoorden waarvan de sleutel met een van deze voorvoegsels begint (geheugen en IndexedDB). */
+export async function clearCacheFor(prefixes: string[]) {
+  const matches = (key: string) => prefixes.some((p) => key.startsWith(p));
+  for (const key of [...memory.keys()]) if (matches(key)) memory.delete(key);
+  const db = await openDatabase();
+  if (!db) return;
+  await new Promise<void>((done) => {
+    try {
+      const transaction = db.transaction('cache', 'readwrite');
+      const request = transaction.objectStore('cache').openKeyCursor();
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (!cursor) return;
+        if (matches(String(cursor.key))) transaction.objectStore('cache').delete(cursor.key);
+        cursor.continue();
+      };
+      transaction.oncomplete = () => done();
+      transaction.onerror = () => done();
+      transaction.onabort = () => done();
+    } catch {
+      done();
+    }
+  });
+}
+
 /**
  * Het (verwerkte) resultaat `ttl` milliseconden bewaren. Bij een storing is een verouderd antwoord beter
  * dan niets, dus dat wordt dan gebruikt.
