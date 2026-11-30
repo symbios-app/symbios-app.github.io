@@ -1,84 +1,74 @@
-// Gegevensmodel van het platform. De voorbeelddata en latere echte bronnen leveren allebei deze vormen.
+// Gegevensmodel. Alles komt van echte, open bronnen; er worden geen waarden verzonnen.
+import type { Bbox, Polygon } from '../../shared/geo';
 
-export type ThemeId = 'biodiversity' | 'water' | 'soil' | 'climate';
-export type AreaType = 'heide' | 'bos' | 'stuifzand' | 'laagveen' | 'hoogveen' | 'rivier';
-export type Province =
-  | 'Drenthe' | 'Flevoland' | 'Friesland' | 'Gelderland' | 'Limburg' | 'Noord-Brabant' | 'Noord-Holland'
-  | 'Overijssel' | 'Utrecht' | 'Zuid-Holland';
+export type AreaKind = 'natura2000' | 'park' | 'point' | 'drawn';
 
-/** [lat, lon] */
-export type LatLon = [number, number];
-
-export type AreaInfo = {
-  slug: string;
+export type Area = {
+  /** Stabiele verwijzing, ook gebruikt in de URL (zie data/areas.ts). */
+  ref: string;
+  kind: AreaKind;
   name: string;
-  provinces: Province[];
-  type: AreaType;
-  /** Indicatief, met de hand ingevuld. */
-  managers: string[];
-  /** true: grens uit het Natura 2000-register; false: grens van een Nationaal Park. */
-  natura2000: boolean;
-  featured?: boolean;
+  polygons: Polygon[];
+  bbox: Bbox;
+  ha: number;
+  /** Punt waarop modelbronnen (weer, lucht, bodem) worden gevraagd. */
+  centre: { lat: number; lon: number };
 };
 
-export type Area = AreaInfo & { ha: number; bbox: [LatLon, LatLon]; polygons: LatLon[][][] };
+export type ThemeId = 'biodiversity' | 'water' | 'soil' | 'climate' | 'air';
 
 export type VariableId =
-  | 'speciesCount' | 'birdIndex' | 'observations'
-  | 'groundwater' | 'waterNitrate' | 'waterOxygen'
-  | 'soilPh' | 'soilMoisture' | 'soilTemperature' | 'nitrogen'
-  | 'temperature' | 'precipitation' | 'droughtDeficit';
+  | 'observations' | 'speciesCount'
+  | 'groundwater'
+  | 'soilMoisture' | 'soilTemperature'
+  | 'temperature' | 'precipitation' | 'droughtDeficit'
+  | 'ammonia' | 'nitrogenDioxide' | 'pm25';
 
-/** Binnen min–max telt als 100; daarbuiten loopt de score over `tolerance` lineair af naar 0. */
-export type Reference = { min?: number; max?: number; tolerance: number };
+export type SourceId = 'openmeteo' | 'cams' | 'bro' | 'gbif' | 'soilgrids' | 'pdok';
 
 export type Variable = {
   id: VariableId;
   theme: ThemeId;
   unit: string;
   digits: number;
-  /** Hoe dagen of maanden worden samengevoegd. */
   aggregate: 'mean' | 'sum';
-  frequency: 'day' | 'month';
-  source: string;
+  frequency: 'day' | 'month' | 'year';
+  source: SourceId;
   resolution_m: number | null;
   confidence_tier: 1 | 2 | 3;
 };
 
-export type PointStatus = 'ok' | 'suspect';
-export type Point = { observed_at: string; value: number; status: PointStatus };
+export type Point = { observed_at: string; value: number; status?: 'ok' | 'suspect' };
 
 /** Eenheid, bron, resolutie en betrouwbaarheid gelden voor alle punten in de reeks. */
 export type Series = {
-  area: string;
   variable: VariableId;
   unit: string;
-  source: string;
+  source: SourceId;
   resolution_m: number | null;
   confidence_tier: 1 | 2 | 3;
-  updated_at: string;
-  simulated: boolean;
-  /** Oplopend in tijd; ontbrekende dagen ontbreken gewoon. */
+  /** Oplopend in tijd; ontbrekende dagen ontbreken. */
   points: Point[];
-  reference: Reference | null;
+  /** Extra uitleg over deze specifieke reeks, bv. welke peilbuis. */
+  note?: string;
 };
 
-export type TaxonGroup = 'birds' | 'mammals' | 'reptiles' | 'insects' | 'plants' | 'fungi';
-export type Species = { id: string; nl: string; en: string; latin: string; group: TaxonGroup };
+export type Well = { id: string; lat: number; lon: number; ground: number; gld: string; first: string; last: string };
 
-export type SpeciesRecord = { species: string; date: string; count: number; position: LatLon };
+export type SpeciesGroup = 'birds' | 'mammals' | 'reptiles' | 'insects' | 'plants' | 'fungi' | 'other';
 
-export type MeasureKind = 'mowing' | 'sodCutting' | 'rewetting' | 'grazing' | 'thinning';
-export type Measure = { id: string; date: string; kind: MeasureKind; hectares: number };
-
-export type StationKind = 'groundwater' | 'water' | 'soil' | 'weather';
-export type Station = { id: string; kind: StationKind; position: LatLon };
-
-export type DataProvider = {
-  listAreas(): Promise<Area[]>;
-  getSeries(slug: string, variable: VariableId): Promise<Series>;
-  getSpecies(): Species[];
-  getRecords(slug: string): Promise<SpeciesRecord[]>;
-  getMeasures(slug: string): Promise<Measure[]>;
-  getStations(slug: string): Promise<Station[]>;
+export type SpeciesRow = {
+  key: number;
+  latin: string;
+  dutch: string | null;
+  group: SpeciesGroup;
+  records: number;
 };
+
+export type SpeciesRecord = { key: number; name: string; group: SpeciesGroup; date: string; lat: number; lon: number };
+
+/** Door de gebruiker zelf vastgelegd en in de eigen browser bewaard. */
+export type MeasureKind = 'mowing' | 'sodCutting' | 'rewetting' | 'grazing' | 'thinning' | 'other';
+export type Measure = { id: string; date: string; kind: MeasureKind; note: string };
+
+export type SoilProfile = { ph: number | null; cec: number | null; soc: number | null };

@@ -4,6 +4,8 @@ import { BrowserRouter } from 'react-router';
 import '@fontsource-variable/inter';
 import './ui/tokens.css';
 import './ui/ui.css';
+import './charts/charts.css';
+import './ui/dashboard.css';
 import App from './app/App';
 import { PreferencesProvider } from './app/preferences';
 

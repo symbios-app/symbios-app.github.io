@@ -1,7 +1,7 @@
 # Symbios
 
 Platform dat per natuurgebied laat zien hoe het ervoor staat: biodiversiteit, water, bodem, klimaat en
-beheer, met analyse en voorspellingen. **In opbouw**; cijfers over gebieden zijn voorlopig gesimuleerd.
+beheer. Alle gegevens zijn echt en komen rechtstreeks van open bronnen. **In opbouw.**
 
 ## Installeren
 
@@ -15,6 +15,7 @@ npm run build && npx wrangler dev   # site + API + doorverwijzingen, zoals onlin
 |---|---|
 | `npm run check` | lint, typecheck, tests en build; moet slagen vóór een push |
 | `npm test` | Vitest, zonder live aanroepen |
+| `node scripts/livecheck.mjs` | één gebiedspagina met de echte bronnen controleren (zuinig gebruiken) |
 | `node scripts/browsercheck.mjs` | controle in Chrome tegen een draaiende `wrangler dev`: toegankelijkheid, console, mobiel, oude adressen |
 
 Elke push naar `main` wordt door Cloudflare Workers Builds gebouwd en gedeployd.
@@ -26,7 +27,7 @@ Elke push naar `main` wordt door Cloudflare Workers Builds gebouwd en gedeployd.
 | `src/app/` | routes, layout, taal en weergave |
 | `src/ui/` | ontwerptokens en herbruikbare onderdelen (zie `/developers/componenten`) |
 | `src/features/` | de pagina's |
-| `src/data/` | gegevensmodel, voorbeeldbron en gebiedenlijst (grenzen: `node scripts/gebieden-grenzen.mjs`) |
+| `src/data/` | gegevensmodel, gebieden en de live bronnen (`live/`) |
 | `src/i18n/` | Nederlands (brontaal) en Engels; het type dwingt volledigheid af |
 | `src/apitest/`, `developers/api-test.html` | de API-testpagina, een aparte ingang |
 | `worker/` | Hono-API onder `/api/*` met budgetbewaking |
@@ -35,15 +36,22 @@ Elke push naar `main` wordt door Cloudflare Workers Builds gebouwd en gedeployd.
 
 ## Gegevens en score
 
-Alle cijfers over gebieden zijn nu **gesimuleerd** (`src/data/mock/`): met een vaste seed, vanaf 2016, met
-seizoen, trend, samenhang tussen neerslag, grondwater en bodemvocht, gaten, uitschieters en het effect van
-verzonnen beheermaatregelen. De gebiedsgrenzen zijn echt (PDOK / RVO). Provincie, type en beheerder zijn
-met de hand ingevuld en nog niet gecontroleerd. De app praat alleen met `DataProvider` (`src/data/`), zodat
-een echte bron de voorbeeldbron later kan vervangen.
+Alle cijfers komen live van open bronnen; er worden geen waarden verzonnen. Zie
+`docs/decisions/004-echte-data.md`.
 
-De gezondheidsscore (`shared/score.ts`) is indicatief: per meetwaarde 100 binnen een voorbeeldreferentie en
-daarbuiten lineair naar 0, gemiddeld per thema over het laatste jaar, gewogen (biodiversiteit 35%, water
-25%, bodem 25%, klimaat 15%). Verdachte metingen tellen niet mee.
+| Onderdeel | Bron | Bereik | Opmerking |
+|---|---|---|---|
+| Soortwaarnemingen | GBIF | vanaf 2016 | aantallen volgen de waarnemers |
+| Grondwaterstand | BRO-peilbuizen (Nederland) | vanaf 2016 | diepte onder maaiveld, per buis |
+| Weer, neerslagtekort, bodemvocht en -temperatuur | Open-Meteo (ERA5) | vanaf 2016 | model, 9 km, middelpunt; niet-commercieel |
+| Ammoniak, NO₂, PM2,5 | Copernicus CAMS via Open-Meteo | vanaf 2022 | model, 11 km |
+| pH, CEC, koolstof | ISRIC SoilGrids | momentopname | modelschatting, soms onbereikbaar |
+| Grenzen, zoeken, achtergrondkaart | PDOK | | |
+
+De **toestandsscore** (`shared/score.ts`) is indicatief. Lucht wordt getoetst aan advieswaarden (ammoniak 3,
+NO₂ 10, PM2,5 5 µg/m³ per jaar). Grondwater, bodemvocht en neerslagtekort worden vergeleken met dezelfde plek
+in eerdere jaren (minstens drie): tot een halve standaardafwijking slechter telt als 100, bij drie als 0.
+Gewichten: lucht 35%, water 35%, bodem 15%, klimaat 15%.
 
 ## API-testpagina (`/developers/api-test`, tijdelijk)
 

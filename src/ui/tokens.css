@@ -48,10 +48,16 @@
   --s7: 3rem;
   --s8: 4.5rem;
 
-  --radius-s: 4px;
-  --radius: 10px;
-  --shadow: 0 8px 28px rgb(16 40 28 / 0.12);
-  --page: 75rem;
+  --radius-s: 8px;
+  --radius: 16px;
+  --shadow: 0 12px 32px -12px rgb(16 40 28 / 0.18);
+  --shadow-card: 0 1px 2px rgb(16 40 28 / 0.04), 0 8px 24px -16px rgb(16 40 28 / 0.18);
+  /* Diep bos: de donkere banden waar de titel en de score op staan; in beide thema’s donker. */
+  --forest: #0f3d2c;
+  --forest-2: #17543d;
+  --on-forest: #f1f7f2;
+  --on-forest-muted: #c3d6ca;
+  --page: 80rem;
 }
 
 @media (prefers-color-scheme: dark) {

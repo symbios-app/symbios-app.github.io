@@ -103,25 +103,16 @@ export function StaffGauge({ score }: { score: number | null }) {
   );
 }
 
-/** Altijd zichtbaar bij gesimuleerde cijfers, ook in een afdruk. */
-export function SampleLabel() {
-  return <span className="sample">{useMessages().data.simulated}</span>;
-}
-
-export function SourceInfo({ source, updated, tier, simulated }: {
-  source: string; updated: string; tier: 1 | 2 | 3; simulated?: boolean;
-}) {
+/** Herkomst, versheid en betrouwbaarheid van een dataset. */
+export function SourceInfo({ source, url, updated, tier }: { source: string; url?: string; updated?: string; tier: 1 | 2 | 3 }) {
   const t = useMessages();
   const locale = useLocale();
   return (
-    <div className="row">
-      {simulated && <SampleLabel />}
-      <dl className="source">
-        <div><dt>{t.data.source}:</dt><dd>{source}</dd></div>
-        <div><dt>{t.data.updated}:</dt><dd><time dateTime={updated}>{new Date(updated).toLocaleDateString(locale, { dateStyle: 'medium' })}</time></dd></div>
-        <div><dt>{t.data.reliability}:</dt><dd>{t.data[`tier${tier}`]}</dd></div>
-      </dl>
-    </div>
+    <dl className="source">
+      <div><dt>{t.data.source}:</dt><dd>{url ? <a href={url} target="_blank" rel="noreferrer">{source}</a> : source}</dd></div>
+      {updated && <div><dt>{t.data.updated}:</dt><dd><time dateTime={updated}>{new Date(updated).toLocaleDateString(locale, { dateStyle: 'medium', timeZone: 'UTC' })}</time></dd></div>}
+      <div><dt>{t.data.reliability}:</dt><dd>{t.data[`tier${tier}`]}</dd></div>
+    </dl>
   );
 }
 

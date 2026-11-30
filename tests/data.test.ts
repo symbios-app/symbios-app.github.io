@@ -1,111 +1,158 @@
 import { describe, expect, it } from 'vitest';
+import { aggregate, periodOf, previousPeriod, stepFor, usableStep } from '../shared/aggregate';
 import { addDays, daysBetween, dayOfYear } from '../shared/dates';
-import { health, trendOf, valueScore } from '../shared/score';
-import { CATALOG } from '../src/data/catalog';
-import { inArea } from '../src/data/geometry';
-import { healthOf } from '../src/data';
-import { mockProvider } from '../src/data/mock/provider';
-import { monthWeight, SPECIES } from '../src/data/mock/species';
-import { VARIABLE_IDS } from '../src/data/variables';
+import { INDICATORS, health, judge, trendOf, valueScore, yearlyValues } from '../shared/score';
+import { areaPath, circle, drawnRef, parsePlaces, pointRef, resolveArea, toPolygons, UnknownArea } from '../src/data/areas';
+import { joinWells, parseSeriesCsv, rankWells } from '../src/data/live/bro';
+import { dutchName, geometryQuery, groupOf, parseRecords, yearPoints } from '../src/data/live/gbif';
+import { parseSoil } from '../src/data/live/soil';
+import { dailyMean, droughtDeficit, parseArchive } from '../src/data/live/weather';
+import { matchAreas } from '../src/features/explore/PlaceSearch';
 
-describe('datums', () => {
-  it('rekent in hele dagen, ook rond zomertijd en schrikkeljaren', () => {
+/** Dagpunten over een aantal jaren, met per jaar (oudste eerst) een vaste waarde. */
+const years = (until: string, values: number[]) => values.flatMap((value, i) => {
+  const end = addDays(until, -365 * (values.length - 1 - i));
+  return Array.from({ length: 365 }, (_, d) => ({ observed_at: addDays(end, d - 364), value }));
+});
+
+describe('datums en periodes', () => {
+  it('rekent in hele dagen', () => {
     expect(addDays('2026-03-28', 2)).toBe('2026-03-30');
     expect(daysBetween('2024-01-01', '2025-01-01')).toBe(366);
     expect(dayOfYear('2026-02-01')).toBe(31);
   });
-});
 
-describe('gezondheidsscore', () => {
-  it('geeft 100 binnen de referentie en loopt daarbuiten lineair af', () => {
-    const ref = { min: 4, max: 6, tolerance: 2 };
-    expect([valueScore(5, ref), valueScore(7, ref), valueScore(3, ref), valueScore(10, ref)]).toEqual([100, 50, 50, 0]);
-    expect(valueScore(100, { min: 10, tolerance: 5 })).toBe(100);
-  });
-
-  it('weegt de aanwezige thema’s opnieuw als er een ontbreekt', () => {
-    const points = [{ observed_at: '2026-06-01', value: 5 }];
-    const result = health([
-      { theme: 'water', variable: 'a', reference: { max: 5, tolerance: 1 }, points },
-      { theme: 'soil', variable: 'b', reference: { max: 4, tolerance: 2 }, points },
-    ], '2026-06-30');
-    expect(result.score).toBe(75);
-    expect(result.missing).toEqual(['biodiversity', 'climate']);
-    expect(result.trend).toBeNull();
-  });
-
-  it('telt verdachte metingen niet mee en ziet een trend', () => {
+  it('voegt samen en laat verdachte waarden buiten beschouwing', () => {
     const points = [
-      { observed_at: '2025-01-01', value: 8 },
-      { observed_at: '2026-01-01', value: 5 },
-      { observed_at: '2026-01-02', value: 100, status: 'suspect' as const },
+      { observed_at: '2026-01-01', value: 2 },
+      { observed_at: '2026-01-02', value: 4 },
+      { observed_at: '2026-01-03', value: 100, status: 'suspect' as const },
+      { observed_at: '2026-02-01', value: 5 },
     ];
-    const result = health([{ theme: 'water', variable: 'a', reference: { max: 5, tolerance: 6 }, points }], '2026-06-30');
-    expect([result.score, result.previous, result.trend]).toEqual([100, 50, 'up']);
-    expect(trendOf(50, 52)).toBe('flat');
+    expect(aggregate(points, 'month', 'mean').map((b) => [b.date, b.value, b.suspect])).toEqual([['2026-01-01', 3, 1], ['2026-02-01', 5, 0]]);
+    expect(aggregate(points, 'year', 'sum')[0].value).toBe(11);
+    expect(aggregate(points.slice(0, 2), 'week', 'sum')).toHaveLength(1);
+  });
+
+  it('begrenst de gekozen periode en kiest een leesbare stap', () => {
+    expect(periodOf('month', '2016-01-01', '2026-03-31')).toEqual({ from: '2026-03-02', to: '2026-03-31' });
+    expect(periodOf('custom', '2016-01-01', '2026-03-31', '2026-05-01', '2010-01-01')).toEqual({ from: '2016-01-01', to: '2026-03-31' });
+    expect(previousPeriod({ from: '2026-03-02', to: '2026-03-31' })).toEqual({ from: '2026-01-31', to: '2026-03-01' });
+    expect(stepFor({ from: '2016-01-01', to: '2026-01-01' })).toBe('month');
+    expect(usableStep('day', { from: '2026-01-01', to: '2026-03-01' }, 'month')).toBe('month');
   });
 });
 
-describe('voorbeelddata', () => {
-  const provider = mockProvider('2026-11-29');
+describe('toestandsscore', () => {
+  it('toetst tegen een advieswaarde', () => {
+    expect(valueScore(3, { max: 3, tolerance: 3 })).toBe(100);
+    expect(valueScore(4.5, { max: 3, tolerance: 3 })).toBe(50);
+    expect(trendOf(50, 51)).toBe('flat');
+  });
 
-  it('heeft voor elk gebied in de lijst een grens met een punt erin', async () => {
-    const areas = await provider.listAreas();
-    expect(areas.map((a) => a.slug)).toEqual(CATALOG.map((a) => a.slug));
-    for (const area of areas) {
-      expect(area.ha).toBeGreaterThan(500);
-      const stations = await provider.getStations(area.slug);
-      expect(stations.filter((s) => !inArea(area, s.position)).length).toBeLessThanOrEqual(1);
+  it('vergelijkt de laatste twaalf maanden met eerdere jaren van dezelfde plek', () => {
+    const drought = INDICATORS.find((i) => i.id === 'soilMoisture')!;
+    const same = judge(drought, years('2026-06-30', [30, 31, 29, 30, 30]), '2026-06-30')!;
+    expect(same.score).toBe(100);
+    const dry = judge(drought, years('2026-06-30', [30, 31, 29, 30, 24]), '2026-06-30')!;
+    expect(dry.score).toBe(0);
+    expect(dry.years).toBe(4);
+    // Met te weinig jaren wordt er geen oordeel gegeven.
+    expect(judge(drought, years('2026-06-30', [30, 24]), '2026-06-30')).toBeNull();
+  });
+
+  it('telt alleen volledige jaren', () => {
+    expect(yearlyValues(years('2026-06-30', [1, 2, 3]), '2026-06-30', 'mean')).toEqual([3, 2, 1]);
+    expect(yearlyValues([{ observed_at: '2026-06-01', value: 1 }], '2026-06-30', 'mean')).toEqual([]);
+  });
+
+  it('weegt de beschikbare thema’s en meldt wat ontbreekt', () => {
+    const result = health({ ammonia: years('2026-06-30', [3, 4.5]) }, '2026-06-30');
+    expect(result.score).toBe(50);
+    expect(result.previous).toBe(100);
+    expect(result.trend).toBe('down');
+    expect(result.missing).toEqual(['water', 'soil', 'climate']);
+    expect(health({}, '2026-06-30').score).toBeNull();
+  });
+});
+
+describe('gebieden', () => {
+  it('bouwt een plek met straal en een eigen vlak op uit de verwijzing', async () => {
+    const spot = await resolveArea(pointRef(52.1, 5.2, 1000), 'Hier');
+    expect(spot.name).toBe('Hier');
+    expect(spot.kind).toBe('point');
+    expect(spot.ha).toBeGreaterThan(300);
+    expect(spot.ha).toBeLessThan(320);
+    expect(spot.centre).toEqual({ lat: 52.1, lon: 5.2 });
+    const drawn = await resolveArea(drawnRef([[5, 52], [5.02, 52], [5.02, 52.02]]));
+    expect(drawn.kind).toBe('drawn');
+    expect(drawn.polygons[0][0]).toHaveLength(4);
+    expect(areaPath('n2000~De Wieden')).toBe('/gebieden/n2000~De%20Wieden');
+    expect(circle(52, 5, 500)[0]).toHaveLength(33);
+  });
+
+  it('weigert onzin in de verwijzing', async () => {
+    for (const ref of ['punt~999,5,100', 'punt~52,5,999999', 'vorm~52,5_52,6', 'n2000~Bestaat niet', 'iets']) {
+      await expect(resolveArea(ref)).rejects.toBeInstanceOf(UnknownArea);
     }
   });
 
-  it('is gemerkt als gesimuleerd, loopt tot gisteren en heeft meerdere jaren', async () => {
-    for (const id of VARIABLE_IDS) {
-      const series = await provider.getSeries('kampina', id);
-      expect(series.simulated).toBe(true);
-      expect(series.updated_at).toBe('2026-11-28');
-      expect(series.points[0].observed_at).toBe('2016-01-01');
-      expect(series.points.length).toBeGreaterThan(id === 'temperature' ? 3800 : 100);
-      expect(series.points.every((p) => Number.isFinite(p.value))).toBe(true);
-      expect(series.points.every((p, i) => !i || p.observed_at > series.points[i - 1].observed_at)).toBe(true);
-    }
+  it('vereenvoudigt grenzen en leest zoekresultaten', () => {
+    const square = [[5, 52], [5.01, 52], [5.01, 52.01], [5, 52.01], [5, 52]];
+    expect(toPolygons([{ type: 'MultiPolygon', coordinates: [[square], [[[1, 1], [1, 1], [1, 1], [1, 1]]]] }])).toHaveLength(1);
+    expect(parsePlaces({ response: { docs: [{ weergavenaam: 'Boxtel', type: 'woonplaats', centroide_ll: 'POINT(5.3 51.58)' }, {}] } }))
+      .toEqual([{ name: 'Boxtel', type: 'woonplaats', lon: 5.3, lat: 51.58 }]);
+    expect(matchAreas('veluwe')[0].name).toBe('Veluwe');
+    expect(matchAreas('v')).toEqual([]);
+  });
+});
+
+describe('bronnen lezen', () => {
+  it('leest weer en berekent het neerslagtekort', () => {
+    const series = parseArchive({ daily: {
+      time: ['2026-04-01', '2026-04-02'], temperature_2m_mean: [10, null], precipitation_sum: [0, 5], et0_fao_evapotranspiration: [3, 2],
+      soil_temperature_0_to_7cm_mean: [9, 9], soil_moisture_0_to_7cm_mean: [0.25, 0.3],
+    } });
+    expect(series.find((s) => s.variable === 'temperature')!.points).toHaveLength(1);
+    expect(series.find((s) => s.variable === 'soilMoisture')!.points[0].value).toBe(25);
+    expect(droughtDeficit(['2026-03-31', '2026-04-01', '2026-04-02'], [0, 0, 5], [3, 3, 2]).map((p) => p.value)).toEqual([0, 3, 0]);
   });
 
-  it('verandert het verleden niet als er dagen bij komen', { timeout: 30_000 }, async () => {
-    const later = mockProvider('2027-03-15');
-    for (const id of ['groundwater', 'speciesCount', 'temperature'] as const) {
-      const now = (await provider.getSeries('veluwe', id)).points;
-      const then = (await later.getSeries('veluwe', id)).points;
-      expect(then.slice(0, now.length)).toEqual(now);
-    }
-    const records = await provider.getRecords('veluwe');
-    expect((await later.getRecords('veluwe')).filter((r) => r.date <= '2026-11-20')).toEqual(records.filter((r) => r.date <= '2026-11-20'));
+  it('maakt van uren alleen dagen met genoeg metingen', () => {
+    const times = Array.from({ length: 30 }, (_, i) => `2026-01-0${i < 24 ? 1 : 2}T00:00`);
+    expect(dailyMean(times, times.map(() => 2))).toEqual([{ observed_at: '2026-01-01', value: 2 }]);
   });
 
-  it('heeft seizoenen, af en toe een verdachte waarde en plausibele grenzen', async () => {
-    const temperature = (await provider.getSeries('kampina', 'temperature')).points;
-    const avg = (month: string) => {
-      const v = temperature.filter((p) => p.observed_at.slice(5, 7) === month && p.status === 'ok').map((p) => p.value);
-      return v.reduce((a, b) => a + b, 0) / v.length;
-    };
-    expect(avg('07') - avg('01')).toBeGreaterThan(10);
-    expect(temperature.some((p) => p.status === 'suspect')).toBe(true);
-    const ground = (await provider.getSeries('weerribben', 'groundwater')).points.filter((p) => p.status === 'ok');
-    expect(ground.every((p) => p.value > 0 && p.value < 1.5)).toBe(true);
+  it('leest GBIF', () => {
+    const result = { count: 3, results: [], facets: [
+      { field: 'MONTH', counts: [{ name: '2', count: 3 }] }, { field: 'SPECIES_KEY', counts: [{ name: '1', count: 2 }, { name: '2', count: 1 }] },
+    ] };
+    const parsed = yearPoints(2026, result, '2026-03');
+    expect(parsed.months.map((p) => p.value)).toEqual([0, 3, 0]);
+    expect(parsed.species).toBe(2);
+    expect([groupOf({ class: 'Aves' }), groupOf({ kingdom: 'Fungi' }), groupOf({})]).toEqual(['birds', 'fungi', 'other']);
+    expect(dutchName([{ language: 'nld', vernacularName: 'ree' }, { language: 'eng', vernacularName: 'roe' }, { language: 'nld', vernacularName: 'Ree' }])).toBe('Ree');
+    expect(parseRecords([{ speciesKey: 1, species: 'X', eventDate: '2026-01-02T10:00', decimalLatitude: 1, decimalLongitude: 2 }, {}])).toHaveLength(1);
+    const query = geometryQuery({ polygons: [circle(52, 5, 1000), circle(52.1, 5, 1000)] });
+    expect(query.match(/geometry=/g)).toHaveLength(2);
+    expect(query.length).toBeLessThan(6000);
   });
 
-  it('geeft scores die per gebied verschillen', async () => {
-    const scores = await Promise.all(CATALOG.map(async (a) => (await healthOf(provider, a.slug)).score!));
-    expect(scores.every((s) => s >= 0 && s <= 100)).toBe(true);
-    expect(Math.max(...scores) - Math.min(...scores)).toBeGreaterThan(15);
-    // Niet alles groen en niet alles rood, anders valt er niets te zien.
-    expect(scores.filter((s) => s >= 70).length).toBeGreaterThan(2);
-    expect(scores.filter((s) => s < 70).length).toBeGreaterThan(2);
+  it('koppelt putten aan reeksen en leest de BRO-reeks als diepte onder maaiveld', () => {
+    const wells = joinWells(
+      [{ properties: { bro_id: 'GMW1', ground_level_position: 10 }, geometry: { coordinates: [5, 52] } }],
+      [{ properties: { gm_gmw_monitoringtube_pk: 7, gmw_bro_id: 'GMW1' } }],
+      [{ properties: { gm_gmw_monitoringtube_fk: 7, bro_id: 'GLD1', research_first_date: '2018-01-01', research_last_date: '2026-01-01' } }],
+    );
+    expect(wells).toEqual([{ id: 'GMW1', gld: 'GLD1', ground: 10, lon: 5, lat: 52, first: '2018-01-01', last: '2026-01-01' }]);
+    const old = { ...wells[0], id: 'oud', first: '1990-01-01', last: '2000-01-01' };
+    expect(rankWells([old, wells[0]], '2026-06-01')[0].id).toBe('GMW1');
+    const csv = 'Tijdstip,Voorlopige Waarde [m],Beoordeelde Waarde [m]\n1767225600000,8.5,\n1767229200000,,8.7\n1767312000000,,';
+    expect(parseSeriesCsv(csv, 10, '2016-01-01')).toEqual([{ observed_at: '2026-01-01', value: 1.4 }]);
   });
 
-  it('laat soorten pieken in hun maand', () => {
-    const nightjar = SPECIES.find((s) => s.id === 'nachtzwaluw')!;
-    expect(monthWeight(nightjar, 6)).toBeCloseTo(1);
-    expect(monthWeight(nightjar, 12)).toBeLessThan(0.05);
+  it('rekent SoilGrids-waarden om', () => {
+    expect(parseSoil({ properties: { layers: [{ name: 'phh2o', unit_measure: { d_factor: 10 }, depths: [{ values: { mean: 54 } }] }] } }))
+      .toEqual({ ph: 5.4, cec: null, soc: null });
   });
 });

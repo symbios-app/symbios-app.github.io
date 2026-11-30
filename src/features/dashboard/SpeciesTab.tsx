@@ -1,0 +1,127 @@
+import { useState } from 'react';
+import type { Period } from '../../../shared/aggregate';
+import { formatNumber } from '../../charts/format';
+import { useLocale, useMessages, usePreferences } from '../../app/preferences';
+import { useAsync } from '../../app/useAsync';
+import { GROUP_QUERY, gbifLink, loadSeason, loadSpecies, type SpeciesList } from '../../data/live/gbif';
+import type { Area, SpeciesRow } from '../../data/types';
+import { SOURCES } from '../../data/variables';
+import { DataTable, EmptyState, ErrorState, Loading, Select, SourceInfo } from '../../ui/components';
+import { monthName, peakMonth } from './species';
+
+const SEASON_ROWS = 12;
+
+function Season({ area, rows, name }: { area: Area; rows: SpeciesRow[]; name: (r: SpeciesRow) => string }) {
+  const t = useMessages();
+  const locale = useLocale();
+  const keys = rows.map((r) => r.key);
+  const { data, error, retry } = useAsync(`seizoen:${area.ref}:${keys.join(',')}`, () => Promise.all(keys.map((k) => loadSeason(area, k))));
+  if (error) return <ErrorState message={t.data.sourceError(SOURCES.gbif.name, null)} onRetry={retry} />;
+  if (!data) return <Loading lines={6} />;
+  const first = peakMonth(data[0] ?? []);
+  return (
+    <>
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
+      <div className="table-scroll" tabIndex={0} role="region" aria-label={t.dash.seasonTitle}>
+        <table className="season">
+          <thead>
+            <tr>
+              <th scope="col">{t.dash.species}</th>
+              {Array.from({ length: 12 }, (_, i) => (
+                <th key={i} scope="col"><abbr title={monthName(i + 1, locale)}>{monthName(i + 1, locale, 'narrow')}</abbr></th>
+              ))}
+              <th scope="col">{t.dash.peak}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, i) => {
+              const shares = data[i];
+              const top = Math.max(...shares);
+              const peak = peakMonth(shares);
+              return (
+                <tr key={row.key}>
+                  <th scope="row">{name(row)}</th>
+                  {shares.map((share, m) => (
+                    <td key={m} title={`${name(row)}, ${monthName(m + 1, locale)}: ${Math.round(share * 100)}%`}>
+                      <span style={{ opacity: top ? Math.max(0.05, share / top) : 0.05 }} />
+                      <b className="visually-hidden">{Math.round(share * 100)}%</b>
+                    </td>
+                  ))}
+                  <td className="season-peak">{peak ? monthName(peak, locale, 'short') : '–'}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {first && <p className="muted small">{t.dash.peaksIn(name(rows[0]), monthName(first, locale))}.</p>}
+    </>
+  );
+}
+
+export default function SpeciesTab({ area, period }: { area: Area; period: Period }) {
+  const t = useMessages();
+  const locale = useLocale();
+  const { lang } = usePreferences();
+  const [group, setGroup] = useState<keyof typeof GROUP_QUERY | ''>('');
+  const { data, error, retry } = useAsync<SpeciesList>(
+    `soorten:${area.ref}:${period.from}:${period.to}:${group}`, () => loadSpecies(area, period.from, period.to, group),
+  );
+
+  const name = (r: SpeciesRow) => (lang === 'nl' ? r.dutch ?? r.latin : r.latin);
+  const shown = data?.rows ?? [];
+  const groups = Object.keys(GROUP_QUERY) as (keyof typeof GROUP_QUERY)[];
+
+  return (
+    <div className="page">
+      <section className="section" aria-labelledby="soorten">
+        <div className="section-head">
+          <h2 id="soorten">{t.dash.speciesTitle}</h2>
+          <Select<keyof typeof GROUP_QUERY | ''>
+            label={t.dash.group}
+            value={group}
+            onChange={setGroup}
+            options={[{ value: '', label: t.dash.allGroups }, ...groups.map((g) => ({ value: g, label: t.speciesGroups[g] }))]}
+          />
+        </div>
+        {error && <ErrorState message={t.data.sourceError(SOURCES.gbif.name, null)} onRetry={retry} />}
+        {!data && !error && <div className="loadingbox" role="status"><span className="muted small">{t.data.loadingFrom(SOURCES.gbif.name)}</span><Loading lines={8} /></div>}
+        {data && !data.rows.length && <EmptyState title={t.dash.speciesTitle}>{t.dash.noSpecies}</EmptyState>}
+        {data && data.rows.length > 0 && (
+          <>
+        <p className="muted">{t.dash.speciesSummary(formatNumber(data.total, 0, locale), formatNumber(data.speciesTotal, 0, locale), data.rows.length)}</p>
+        <DataTable
+          stack
+          caption={t.dash.speciesTitle}
+          rows={shown}
+          rowKey={(r) => String(r.key)}
+          columns={[
+            {
+              key: 'name', label: t.dash.species,
+              render: (r) => (
+                <>
+                  <a href={`https://www.gbif.org/species/${r.key}`} target="_blank" rel="noreferrer">{name(r)}</a>
+                  {name(r) !== r.latin && <><br /><em className="muted small">{r.latin}</em></>}
+                </>
+              ),
+            },
+            { key: 'group', label: t.dash.group, render: (r) => t.speciesGroups[r.group] },
+            { key: 'records', label: t.dash.records, align: 'right', render: (r) => formatNumber(r.records, 0, locale) },
+          ]}
+        />
+          </>
+        )}
+        <p className="small"><a href={gbifLink(area)} target="_blank" rel="noreferrer">{t.dash.onGbif}</a></p>
+        <SourceInfo source={SOURCES.gbif.name} url={SOURCES.gbif.url} tier={2} />
+      </section>
+
+      {shown.length > 0 && (
+        <section className="section" aria-labelledby="seizoen">
+          <h2 id="seizoen">{t.dash.seasonTitle}</h2>
+          <p className="muted">{t.dash.seasonText}</p>
+          <Season area={area} rows={shown.slice(0, SEASON_ROWS)} name={name} />
+        </section>
+      )}
+    </div>
+  );
+}

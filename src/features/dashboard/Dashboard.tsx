@@ -1,0 +1,238 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router';
+import { periodOf } from '../../../shared/aggregate';
+import { addDays } from '../../../shared/dates';
+import { health as healthOf, type ScoreTheme } from '../../../shared/score';
+import { formatDate } from '../../charts/format';
+import { useLocale, useMessages } from '../../app/preferences';
+import { useAsync } from '../../app/useAsync';
+import { useTitle } from '../../app/useTitle';
+import { resolveArea } from '../../data/areas';
+import { HISTORY_START } from '../../data/live/weather';
+import { followed, toggleFollow, useMeasures } from '../../data/local';
+import type { Area, Series, ThemeId, VariableId } from '../../data/types';
+import { SOURCES, THEMES, variablesOfTheme } from '../../data/variables';
+import {
+  Button, EmptyState, ErrorState, Loading, Segmented, Select, StaffGauge, StatusBadge, Tabs, TrendLabel, statusOfScore,
+} from '../../ui/components';
+import AreaShape from '../areas/AreaShape';
+import ManagementTab from './ManagementTab';
+import MapSection from './MapSection';
+import ScorePanel from './ScorePanel';
+import SoilCard from './SoilCard';
+import SourceState from './SourceState';
+import SpeciesTab from './SpeciesTab';
+import VariableChart from './VariableChart';
+import VariableTile from './VariableTile';
+import { TAB_IDS, useDashboardState, type StepChoice } from './useDashboardState';
+import { GROUP_OF, GROUP_SOURCE, today, useSources } from './useSources';
+
+export default function DashboardRoute() {
+  const { ref = '' } = useParams();
+  const [params] = useSearchParams();
+  const name = params.get('naam');
+  const t = useMessages();
+  const { data: area, error, retry } = useAsync(`gebied:${ref}:${name ?? ''}`, () => resolveArea(ref, name));
+  useTitle(area?.name ?? t.explore.title);
+
+  if (error?.startsWith(ref)) {
+    return (
+      <div className="page">
+        <h1>{t.area.unknown}</h1>
+        <p>{t.area.unknownText}</p>
+        <p><Link to="/gebieden">{t.area.back}</Link></p>
+      </div>
+    );
+  }
+  if (error) return <ErrorState message={t.data.sourceError(SOURCES.pdok.name, null)} onRetry={retry} />;
+  if (!area) return <div className="loadingbox" role="status"><span className="muted">{t.area.loading}</span><Loading lines={8} /></div>;
+  return <Dashboard key={area.ref} area={area} />;
+}
+
+function Actions({ area }: { area: Area }) {
+  const t = useMessages();
+  const isFollowed = followed.use().some((a) => a.ref === area.ref);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2500);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  return (
+    <div className="row no-print">
+      <Button variant="secondary" aria-pressed={isFollowed} onClick={() => toggleFollow(area)}>
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z" fill={isFollowed ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>
+        {isFollowed ? t.area.following : t.area.follow}
+      </Button>
+      <Button variant="secondary" onClick={() => navigator.clipboard?.writeText(window.location.href).then(() => setCopied(true), () => {})}>
+        {copied ? t.area.copied : t.area.share}
+      </Button>
+      <span className="visually-hidden" role="status">{copied ? t.area.copied : ''}</span>
+    </div>
+  );
+}
+
+function Dashboard({ area }: { area: Area }) {
+  const t = useMessages();
+  const locale = useLocale();
+  const [state, change] = useDashboardState();
+  const measures = useMeasures(area.ref);
+  const sources = useSources(area, state.well);
+  const { groups, series, wells, well } = sources;
+
+  const last = addDays(today(), -1);
+  const period = useMemo(() => periodOf(state.range, HISTORY_START, last, state.from, state.to), [state.range, state.from, state.to, last]);
+  const health = useMemo(() => healthOf(
+    Object.fromEntries(Object.entries(series).map(([id, s]) => [id, s.points])), last,
+  ), [series, last]);
+
+  // Biodiversiteit telt niet mee in de score en hoeft er dus niet op te wachten.
+  const settled = [groups.weather, groups.air, groups.water].every((g) => g.data !== undefined || g.error);
+  const score = health.score === null || !settled ? null : Math.round(health.score);
+  const diff = health.score !== null && health.previous !== null ? Math.round(health.score) - Math.round(health.previous) : null;
+  const choose = useCallback((id: string) => change({ well: id }), [change]);
+
+  const variableBlock = (id: VariableId, render: (s: Series) => React.ReactNode, height: string) => (
+    <SourceState key={id} source={GROUP_SOURCE[GROUP_OF[id]]} state={groups[GROUP_OF[id]]} height={height}>
+      {() => (series[id]?.points.length ? render(series[id]!) : (
+        <EmptyState title={t.variables[id].name}>{id === 'groundwater' ? t.dash.noWells : t.dash.noData}</EmptyState>
+      ))}
+    </SourceState>
+  );
+
+  const themeContent = (theme: ThemeId) => (
+    <div className="page">
+      {theme === 'water' && wells.data && wells.data.wells.length > 0 && (
+        <div className="row">
+          <Select
+            label={t.dash.well}
+            value={well?.id ?? ''}
+            onChange={choose}
+            options={wells.data.wells.map((w) => ({ value: w.id, label: t.dash.wellOption(w.id, w.first.slice(0, 4), formatDate(w.last, 'month', locale)) }))}
+          />
+          <p className="muted small">{well && t.dash.wellNote(well.id, wells.data.nearby)}</p>
+        </div>
+      )}
+      <div className="grid grid-4">
+        {variablesOfTheme(theme).map((id) => variableBlock(id, (s) => <VariableTile series={s} period={period} />, '6rem'))}
+      </div>
+      <div className="grid chartgrid">
+        {variablesOfTheme(theme).map((id) => variableBlock(id, (s) => <VariableChart series={s} period={period} state={state} measures={measures} />, '18rem'))}
+      </div>
+      {theme === 'soil' && <SoilCard area={area} />}
+    </div>
+  );
+
+  const overview = (
+    <div className="page">
+      <section className="section" aria-labelledby="themas">
+        <h2 id="themas">{t.dash.themesTitle}</h2>
+        <div className="grid grid-5">
+          {THEMES.map((id) => {
+            const theme = health.themes.find((x) => x.theme === (id as ScoreTheme));
+            const value = theme?.score == null ? null : Math.round(theme.score);
+            const species = series.speciesCount?.points.at(-1);
+            return (
+              <button key={id} type="button" className="kpi kpi-button" onClick={() => change({ tab: id })}>
+                <span className="kpi-label">{t.themes[id]}</span>
+                {id === 'biodiversity' ? (
+                  <>
+                    <span className="kpi-value">{species ? species.value.toLocaleString(locale) : '–'}</span>
+                    <span className="muted small">{species ? `${t.variables.speciesCount.name} ${species.observed_at.slice(0, 4)}` : t.dash.noScore}</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="kpi-value">{value ?? '–'}<small>/ 100</small></span>
+                    {value === null && !settled ? <span className="muted small">{t.data.loading}…</span> : <StatusBadge status={statusOfScore(value)} />}
+                  </>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <MapSection area={area} period={period} wells={wells.data?.wells} nearby={wells.data?.nearby} selected={well?.id} onWell={choose} />
+      <ScorePanel health={health} />
+    </div>
+  );
+
+  const content = {
+    overview: () => overview,
+    biodiversity: () => themeContent('biodiversity'),
+    species: () => <SpeciesTab area={area} period={period} />,
+    water: () => themeContent('water'),
+    soil: () => themeContent('soil'),
+    climate: () => themeContent('climate'),
+    air: () => themeContent('air'),
+    management: () => <ManagementTab areaRef={area.ref} measures={measures} series={Object.values(series)} />,
+  }[state.tab]();
+
+  return (
+    <div className="page dashboard">
+      <header className="banner">
+        <div className="banner-text">
+          <p><Link to="/gebieden">{t.area.back}</Link></p>
+          <h1>{area.name}</h1>
+          <p>{t.kinds[area.kind]}, {area.ha.toLocaleString(locale)} {t.area.hectares}.</p>
+          <Actions area={area} />
+          <p className="small banner-note">{t.area.centreNote}</p>
+        </div>
+        <div className="banner-score">
+          <h2>{t.dash.scoreTitle}</h2>
+          <p className="banner-number num">{score ?? '–'}<small> / 100</small></p>
+          <div className="row">
+            <StatusBadge status={statusOfScore(score)} />
+            {score !== null && health.trend && <TrendLabel trend={health.trend} detail={diff === null ? undefined : `${diff > 0 ? '+' : ''}${diff}`} />}
+          </div>
+          <StaffGauge score={score} />
+          <p className="small">
+            {!settled ? t.data.loading : score === null ? t.dash.scorePending
+              : health.missing.length ? t.dash.scoreMissing(health.missing.map((m) => t.themes[m].toLowerCase()).join(', ')) : ''}
+          </p>
+        </div>
+        <div className="banner-shape" aria-hidden="true"><AreaShape area={area} size={320} /></div>
+      </header>
+
+      <div className="periodbar no-print">
+        <Segmented
+          label={t.dash.period}
+          value={state.range}
+          onChange={(range) => change({ range, from: range === 'custom' ? period.from : '', to: range === 'custom' ? period.to : '' })}
+          options={(['week', 'month', 'year', '5year', 'all', 'custom'] as const).map((value) => ({ value, label: t.dash.ranges[value] }))}
+        />
+        {state.range === 'custom' && (
+          <>
+            <label className="field">
+              <span>{t.dash.from}</span>
+              <input className="input" type="date" min={HISTORY_START} max={last} value={period.from} onChange={(e) => change({ from: e.target.value })} />
+            </label>
+            <label className="field">
+              <span>{t.dash.to}</span>
+              <input className="input" type="date" min={HISTORY_START} max={last} value={period.to} onChange={(e) => change({ to: e.target.value })} />
+            </label>
+          </>
+        )}
+        <Select<StepChoice>
+          label={t.dash.step}
+          value={state.step}
+          onChange={(step) => change({ step })}
+          options={(['auto', 'day', 'week', 'month', 'year'] as const).map((value) => ({ value, label: t.dash.steps[value] }))}
+        />
+        <label className="check">
+          <input type="checkbox" checked={state.reference} onChange={(e) => change({ reference: e.target.checked })} />
+          {t.dash.showReference}
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={state.measures} onChange={(e) => change({ measures: e.target.checked })} />
+          {t.dash.showMeasures}
+        </label>
+        <p className="muted small num periodbar-note">{formatDate(period.from, 'day', locale)} – {formatDate(period.to, 'day', locale)}</p>
+      </div>
+
+      <Tabs label={t.dash.tabsLabel} value={state.tab} onChange={(tab) => change({ tab })} tabs={TAB_IDS.map((id) => ({ id, label: t.dash.tabs[id] }))}>
+        {content}
+      </Tabs>
+    </div>
+  );
+}

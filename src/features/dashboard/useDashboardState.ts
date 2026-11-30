@@ -1,0 +1,55 @@
+// Tabblad, periode en weergavekeuzes staan in de URL: een gedeelde link toont hetzelfde.
+import { useSearchParams } from 'react-router';
+import type { RangeId, Step } from '../../../shared/aggregate';
+
+export const TAB_IDS = ['overview', 'biodiversity', 'species', 'water', 'soil', 'climate', 'air', 'management'] as const;
+export type TabId = (typeof TAB_IDS)[number];
+const RANGES: RangeId[] = ['week', 'month', 'year', '5year', 'all', 'custom'];
+const STEPS = ['auto', 'day', 'week', 'month', 'year'] as const;
+export type StepChoice = Step | 'auto';
+
+/** Nederlandse namen in de URL. */
+const TAB_PARAM: Record<TabId, string> = {
+  overview: '', biodiversity: 'biodiversiteit', species: 'soorten', water: 'water', soil: 'bodem', climate: 'klimaat', air: 'lucht', management: 'beheer',
+};
+
+export type DashboardState = {
+  tab: TabId; range: RangeId; step: StepChoice; from: string; to: string; measures: boolean; reference: boolean; well: string;
+};
+
+export function stateFrom(params: URLSearchParams): DashboardState {
+  const range = params.get('periode') as RangeId;
+  const step = params.get('per') as StepChoice;
+  return {
+    tab: TAB_IDS.find((id) => TAB_PARAM[id] === (params.get('tab') ?? '')) ?? 'overview',
+    range: RANGES.includes(range) ? range : 'year',
+    step: (STEPS as readonly string[]).includes(step) ? step : 'auto',
+    from: params.get('van') ?? '',
+    to: params.get('tot') ?? '',
+    measures: params.get('maatregelen') !== 'uit',
+    reference: params.get('advies') !== 'uit',
+    well: params.get('put') ?? '',
+  };
+}
+
+export function paramsFrom(state: DashboardState, base = new URLSearchParams()) {
+  const params = new URLSearchParams(base);
+  const set = (key: string, value: string) => (value ? params.set(key, value) : params.delete(key));
+  set('tab', TAB_PARAM[state.tab]);
+  set('periode', state.range === 'year' ? '' : state.range);
+  set('per', state.step === 'auto' ? '' : state.step);
+  set('van', state.range === 'custom' ? state.from : '');
+  set('tot', state.range === 'custom' ? state.to : '');
+  set('maatregelen', state.measures ? '' : 'uit');
+  set('advies', state.reference ? '' : 'uit');
+  set('put', state.well);
+  return params;
+}
+
+export function useDashboardState() {
+  const [params, setParams] = useSearchParams();
+  const state = stateFrom(params);
+  const change = (part: Partial<DashboardState>) =>
+    setParams(paramsFrom({ ...state, ...part }, params), { replace: true, preventScrollReset: true });
+  return [state, change] as const;
+}

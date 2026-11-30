@@ -1,0 +1,124 @@
+// Elk gebied is even bekijkbaar: een Natura 2000-gebied, een nationaal park, een plek met een straal of
+// een zelf getekend vlak. De verwijzing (ref) bevat alles om het opnieuw op te bouwen, dus links zijn deelbaar.
+import { bboxOf, hectares, pointInside, simplify, type Point, type Polygon } from '../../shared/geo';
+import type { Area, AreaKind } from './types';
+import { DAY, cached, getJson } from './live/http';
+import natura from './natura-namen.json';
+
+const N2000 = 'https://api.pdok.nl/rvo/natura2000/ogc/v1/collections/natura2000/items';
+const PARKS = 'https://api.pdok.nl/rvo/nationale-parken/ogc/v1/collections/nationaleparken/items';
+
+export const NATURA_NAMES: string[] = natura.items.map((i) => i.name);
+export const PARK_NAMES = [
+  'De Alde Feanen', 'De Biesbosch', 'De Groote Peel', 'De Hoge Veluwe', 'De Maasduinen', 'De Meinweg', 'Drentsche Aa',
+  'Drents-Friese Wold', 'Duinen van Texel', 'Dwingelderveld', 'Grenspark De Zoom - Kalmthoutse Heide', 'Hollandse Duinen',
+  'Lauwersmeer', 'Nieuw Land', 'Oosterschelde', 'Sallandse Heuvelrug', 'Schiermonnikoog', 'Utrechtse Heuvelrug', 'Van Gogh',
+  'Veluwezoom', 'Weerribben-Wieden', 'Zuid-Kennemerland',
+];
+
+export const RADII = [250, 500, 1000, 2000, 5000] as const;
+
+export const naturaRef = (name: string) => `n2000~${name}`;
+export const parkRef = (name: string) => `park~${name}`;
+export const pointRef = (lat: number, lon: number, radius: number) => `punt~${lat.toFixed(5)},${lon.toFixed(5)},${Math.round(radius)}`;
+export const drawnRef = (ring: Point[]) => `vorm~${ring.map(([lon, lat]) => `${lat.toFixed(5)},${lon.toFixed(5)}`).join('_')}`;
+
+/** Het adres van een gebiedspagina; de naam reist mee voor plekken en tekeningen. */
+export function areaPath(ref: string, name?: string) {
+  return `/gebieden/${encodeURIComponent(ref)}${name ? `?naam=${encodeURIComponent(name)}` : ''}`;
+}
+
+/** Een cirkel als veelhoek, in graden. */
+export function circle(lat: number, lon: number, radius: number, points = 32): Polygon {
+  const ring: Point[] = [];
+  for (let i = 0; i <= points; i++) {
+    const angle = ((i % points) / points) * 2 * Math.PI;
+    ring.push([
+      +(lon + (radius * Math.cos(angle)) / (111_320 * Math.cos((lat * Math.PI) / 180))).toFixed(6),
+      +(lat + (radius * Math.sin(angle)) / 110_574).toFixed(6),
+    ]);
+  }
+  return [ring];
+}
+
+function build(ref: string, kind: AreaKind, name: string, polygons: Polygon[], centre?: Area['centre']): Area {
+  if (!polygons.length) throw new Error('Geen grens gevonden voor dit gebied.');
+  return { ref, kind, name, polygons, bbox: bboxOf(polygons), ha: Math.round(hectares(polygons)), centre: centre ?? pointInside(polygons) };
+}
+
+type Geometry = { type: 'Polygon' | 'MultiPolygon'; coordinates: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+/** GeoJSON van PDOK naar vereenvoudigde veelhoeken (±30 m). */
+export function toPolygons(geometries: Geometry[]): Polygon[] {
+  return geometries
+    .flatMap((g) => (g.type === 'Polygon' ? [g.coordinates] : g.coordinates) as Polygon[])
+    .map((rings) => rings.map((r) => simplify(r, 0.0003)).filter((r) => r.length >= 4))
+    .filter((rings) => rings.length && hectares([rings]) > 0.5);
+}
+
+function boundaries(url: string, field: string, name: string) {
+  return cached(`grens:${name}:${field}`, 30 * DAY, async () => {
+    const json = await getJson<{ features: { properties: Record<string, string>; geometry: Geometry }[] }>(
+      'pdok', `${url}?f=json&limit=50&${field}=${encodeURIComponent(name)}`);
+    // Controleren dat het filter echt gewerkt heeft: anders krijg je ongemerkt een ander gebied.
+    return toPolygons(json.features.filter((f) => f.properties[field] === name).map((f) => f.geometry));
+  });
+}
+
+export class UnknownArea extends Error {}
+
+export async function resolveArea(ref: string, name?: string | null): Promise<Area> {
+  const split = ref.indexOf('~');
+  const type = ref.slice(0, split);
+  const value = ref.slice(split + 1);
+  if (type === 'n2000' && NATURA_NAMES.includes(value)) return build(ref, 'natura2000', value, await boundaries(N2000, 'naam_n2k', value));
+  if (type === 'park' && PARK_NAMES.includes(value)) return build(ref, 'park', value, await boundaries(PARKS, 'naam', value));
+  if (type === 'punt') {
+    const [lat, lon, radius] = value.split(',').map(Number);
+    if ([lat, lon, radius].every(Number.isFinite) && Math.abs(lat) <= 85 && Math.abs(lon) <= 180 && radius >= 50 && radius <= 25_000) {
+      return build(ref, 'point', name?.slice(0, 120) || `${lat.toFixed(4)}, ${lon.toFixed(4)}`, [circle(lat, lon, radius)], { lat, lon });
+    }
+  }
+  if (type === 'vorm') {
+    const ring = value.split('_').map((pair) => {
+      const [lat, lon] = pair.split(',').map(Number);
+      return [lon, lat] as Point;
+    });
+    if (ring.length >= 3 && ring.length <= 100 && ring.every(([lon, lat]) => Math.abs(lat) <= 85 && Math.abs(lon) <= 180)) {
+      const closed = [...ring, ring[0]];
+      return build(ref, 'drawn', name?.slice(0, 120) || 'Eigen gebied', [[closed]]);
+    }
+  }
+  throw new UnknownArea(ref);
+}
+
+/** Welke beschermde gebieden liggen op dit punt? */
+export async function areasAt(lat: number, lon: number): Promise<{ ref: string; name: string; kind: AreaKind }[]> {
+  const bbox = [lon - 0.0001, lat - 0.0001, lon + 0.0001, lat + 0.0001].map((v) => v.toFixed(5)).join(',');
+  type Features = { features: { properties: Record<string, string> }[] };
+  const [n2000, parks] = await Promise.all([
+    getJson<Features>('pdok', `${N2000}?f=json&limit=10&bbox=${bbox}`).catch(() => ({ features: [] })),
+    getJson<Features>('pdok', `${PARKS}?f=json&limit=10&bbox=${bbox}`).catch(() => ({ features: [] })),
+  ]);
+  const unique = (list: string[], known: string[]) => [...new Set(list)].filter((n) => known.includes(n));
+  return [
+    ...unique(n2000.features.map((f) => f.properties.naam_n2k), NATURA_NAMES).map((name) => ({ ref: naturaRef(name), name, kind: 'natura2000' as const })),
+    ...unique(parks.features.map((f) => f.properties.naam), PARK_NAMES).map((name) => ({ ref: parkRef(name), name, kind: 'park' as const })),
+  ];
+}
+
+export type Place = { name: string; lat: number; lon: number; type: string };
+
+export function parsePlaces(json: any): Place[] { // eslint-disable-line @typescript-eslint/no-explicit-any
+  return (json.response?.docs ?? []).flatMap((d: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+    const match = /POINT\(([-\d.]+) ([-\d.]+)\)/.exec(d.centroide_ll ?? '');
+    return match ? [{ name: d.weergavenaam, type: d.type, lon: Number(match[1]), lat: Number(match[2]) }] : [];
+  });
+}
+
+/** Plaatsen, straten en adressen in Nederland (PDOK Locatieserver). */
+export function searchPlaces(query: string): Promise<Place[]> {
+  const q = query.trim().toLowerCase();
+  return cached(`zoek:${q}`, 7 * DAY, async () => parsePlaces(await getJson('locatie',
+    `https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?q=${encodeURIComponent(q)}&rows=6`)));
+}

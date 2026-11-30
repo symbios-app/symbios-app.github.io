@@ -1,0 +1,60 @@
+// Nagebootste antwoorden in de vorm van de echte bronnen. ALLEEN voor tests: de site zelf verzint niets.
+import { addDays } from '../shared/dates';
+
+export const TODAY = new Date().toISOString().slice(0, 10);
+const days = (from: string) => {
+  const out: string[] = [];
+  for (let d = from; d < TODAY; d = addDays(d, 1)) out.push(d);
+  return out;
+};
+const wave = (date: string, base: number, amplitude: number) => base + amplitude * Math.sin(Date.parse(date) / 5.8e9);
+
+const archive = () => {
+  const time = days('2016-01-01');
+  return {
+    daily: {
+      time,
+      temperature_2m_mean: time.map((d) => wave(d, 11, 7)),
+      precipitation_sum: time.map((_, i) => (i % 3 ? 0 : 6)),
+      et0_fao_evapotranspiration: time.map(() => 2),
+      soil_temperature_0_to_7cm_mean: time.map((d) => wave(d, 11, 6)),
+      soil_moisture_0_to_7cm_mean: time.map((d) => wave(d, 0.3, 0.05)),
+    },
+  };
+};
+
+const air = () => {
+  const time = days('2024-01-01').flatMap((d) => Array.from({ length: 24 }, (_, h) => `${d}T${String(h).padStart(2, '0')}:00`));
+  return { hourly: { time, ammonia: time.map(() => 2), nitrogen_dioxide: time.map(() => 12), pm2_5: time.map(() => 8) } };
+};
+
+const ring = [[5.1, 52.29], [5.13, 52.29], [5.13, 52.31], [5.1, 52.31], [5.1, 52.29]];
+
+export function fakeFetch(url: string): Response {
+  const u = new URL(url);
+  const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });
+  if (u.host === 'archive-api.open-meteo.com') return json(archive());
+  if (u.host === 'air-quality-api.open-meteo.com') return json(air());
+  if (u.host === 'rest.isric.org') return new Response('stuk', { status: 503 });
+  if (u.pathname.startsWith('/v1/species/')) {
+    return json(u.pathname.endsWith('vernacularNames')
+      ? { results: [{ language: 'nld', vernacularName: 'roerdomp' }] }
+      : { canonicalName: 'Botaurus stellaris', class: 'Aves', kingdom: 'Animalia' });
+  }
+  if (u.pathname === '/v1/occurrence/search') {
+    return json({
+      count: 12,
+      results: [{ speciesKey: 1, species: 'Botaurus stellaris', class: 'Aves', eventDate: addDays(TODAY, -3), decimalLatitude: 52.3, decimalLongitude: 5.11 }],
+      facets: [
+        { field: 'MONTH', counts: [{ name: '4', count: 8 }, { name: '5', count: 4 }] },
+        { field: 'SPECIES_KEY', counts: [{ name: '1', count: 12 }] },
+      ],
+    });
+  }
+  if (u.pathname.includes('natura2000')) {
+    return json({ features: [{ properties: { naam_n2k: 'Naardermeer' }, geometry: { type: 'Polygon', coordinates: [ring] } }] });
+  }
+  if (u.pathname.includes('bro-grondwatermonitoring')) return json({ features: [], links: [] });
+  if (u.pathname.includes('nationale-parken')) return json({ features: [] });
+  return new Response('onbekend', { status: 404 });
+}

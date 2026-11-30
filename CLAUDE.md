@@ -48,8 +48,9 @@ docs/                SPEC.md, beslissingen (docs/decisions/*.md)
 
 - **Elke** externe API-call gaat via `guarded()` uit `worker/lib/guard.ts`. Een kale `fetch` naar
   een externe API is een bug. De browser roept geen externe API's aan (behalve WMS/WMTS-tegels).
-  Tijdelijke uitzondering: de API-verkenner (`developers/api-test.html`, `src/apitest/`), zie
-  `docs/decisions/002-api-verkenner.md`. Neem die code niet over in de echte app.
+  Tijdelijke uitzonderingen op verzoek van de gebruiker: de API-testpagina (`docs/decisions/002-api-verkenner.md`)
+  en de open bronnen zonder sleutel in `src/data/live/` (`docs/decisions/004-echte-data.md`). Bronnen met
+  sleutel blijven uitsluitend in de Worker.
 - Coördinaten in cache-sleutels altijd via `gridKey()` (eindig aantal sleutels).
 - Nieuwe bron → eerst een rij in `api_quota` (±50 % van de officiële limiet, limiet in
   `official_limit`). Zonder rij weigert de database elke call.
@@ -121,9 +122,12 @@ docs/                SPEC.md, beslissingen (docs/decisions/*.md)
 fase pushen als alle controles slagen. Fase 2 (fundament) is klaar: design system (`src/ui/`), layout met
 taal en weergave, routes, en de API-testpagina op `/developers/api-test` (`/apitest` verwijst door). De
 oude testhomepage en de verzamel-Action zijn verwijderd; de tabel `api_snapshots` staat nog in Supabase.
-Fase 3 is klaar: data-laag (`src/data/`, interface `DataProvider`, nu alleen gesimuleerde voorbeelddata),
-score (`shared/score.ts`), startpagina, gebiedenoverzicht met kaart en filters, en een voorlopige
-gebiedspagina. Volgende: fase 4 (gebiedsdashboard met grafieken en tijdsfilters).
+**Alleen echte data** (30-11-2026, `docs/decisions/004-echte-data.md`): geen voorbeelddata meer. Elke plek is
+te bekijken (Natura 2000, nationaal park, punt met straal, eigen vlak). De browser roept de open bronnen
+rechtstreeks aan (`src/data/live/`: Open-Meteo, CAMS, GBIF, BRO, PDOK, SoilGrids), zuinig en met cache.
+Klaar: verkennen, gebiedsdashboard met toestandsscore (`shared/score.ts`), periodefilter, grafieken, soorten,
+kaartlagen, eigen maatregelen en volglijst. Volgende: voorspellingen, afwijkingen, vergelijken, export,
+drempels, CSV-upload, methodologie.
 
 De API-testpagina toont de bronnen zonder sleutel, inclusief BGT-bostype (`shared/bgt.ts`:
 `bgtNaarBostype()`), en kan gebieden volgen. De Worker (`worker/app.ts`) heeft `/api/health` en

@@ -1,0 +1,65 @@
+import { lazy, useMemo, useState } from 'react';
+import type { Period } from '../../../shared/aggregate';
+import { useMessages } from '../../app/preferences';
+import { useAsync } from '../../app/useAsync';
+import { loadRecords } from '../../data/live/gbif';
+import type { Area, SpeciesGroup, SpeciesRecord, Well } from '../../data/types';
+import { SOURCES } from '../../data/variables';
+import { Select, SourceInfo } from '../../ui/components';
+import Lazy from '../map/Lazy';
+
+const DetailMap = lazy(() => import('./DetailMap'));
+const NONE: SpeciesRecord[] = [];
+const NO_WELLS: Well[] = [];
+
+export default function MapSection({ area, period, wells, nearby, selected, onWell }: {
+  area: Area; period: Period; wells?: Well[]; nearby?: boolean; selected?: string; onWell: (id: string) => void;
+}) {
+  const t = useMessages();
+  const [showWells, setShowWells] = useState(true);
+  const [showRecords, setShowRecords] = useState(true);
+  const [group, setGroup] = useState<SpeciesGroup | ''>('');
+  const records = useAsync(`punten:${area.ref}:${period.from}:${period.to}`, () => loadRecords(area, period.from, period.to));
+
+  const found = useMemo(() => (records.data?.records ?? NONE).filter((r) => !group || r.group === group), [records.data, group]);
+  const shownRecords = showRecords ? found : NONE;
+  const shownWells = showWells ? wells ?? NO_WELLS : NO_WELLS;
+  const groups = [...new Set((records.data?.records ?? NONE).map((r) => r.group))];
+
+  return (
+    <section className="section" aria-labelledby="gebiedskaart">
+      <h2 id="gebiedskaart">{t.dash.mapTitle}</h2>
+      <div className="mapgrid">
+        <Lazy className="map map-detail">
+          <DetailMap area={area} wells={shownWells} selected={selected} records={shownRecords} onWell={onWell} />
+        </Lazy>
+        <fieldset className="layers">
+          <legend>{t.dash.layers}</legend>
+          <label className="check">
+            <input type="checkbox" checked={showWells} onChange={(e) => setShowWells(e.target.checked)} />
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle className="legend-well" cx="12" cy="12" r="8" /></svg>
+            {t.dash.wellsLayer}{wells && ` (${wells.length})`}
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={showRecords} onChange={(e) => setShowRecords(e.target.checked)} />
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle className="map-observation" cx="12" cy="12" r="7" /></svg>
+            {t.dash.observationsLayer}
+          </label>
+          <Select<SpeciesGroup | ''>
+            label={t.dash.group}
+            value={group}
+            onChange={setGroup}
+            options={[{ value: '', label: t.dash.allGroups }, ...groups.map((g) => ({ value: g, label: t.speciesGroups[g] }))]}
+          />
+          <p className="muted small" role="status">
+            {records.error ? t.data.sourceError(SOURCES.gbif.name, null)
+              : !records.data ? t.data.loadingFrom(SOURCES.gbif.name)
+                : t.dash.observationsShown(found.length, group ? found.length : records.data.total)}
+          </p>
+          {nearby && <p className="muted small">{t.dash.wellsNearby}</p>}
+        </fieldset>
+      </div>
+      <SourceInfo source={`${SOURCES.gbif.name}; ${SOURCES.bro.name}; PDOK`} tier={2} />
+    </section>
+  );
+}

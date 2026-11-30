@@ -80,7 +80,10 @@ export default function Layout({ children }: { children: ReactNode }) {
         <div className="container">{children}</div>
       </main>
       <footer className="footer">
-        <div className="container">{t.app.footer}</div>
+        <div className="container">
+          <p>{t.app.footer}</p>
+          <p>{t.app.footerSources}</p>
+        </div>
       </footer>
     </>
   );

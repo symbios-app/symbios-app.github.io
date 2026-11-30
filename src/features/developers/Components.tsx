@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMessages } from '../../app/preferences';
 import { useTitle } from '../../app/useTitle';
 import {
-  Button, ChartFrame, DataTable, EmptyState, ErrorState, KpiTile, Loading, SampleLabel, Segmented, Select, SourceInfo,
+  Button, ChartFrame, DataTable, EmptyState, ErrorState, KpiTile, Loading, Segmented, Select, SourceInfo,
   StaffGauge, StatusBadge, Tabs,
 } from '../../ui/components';
 
@@ -30,7 +30,6 @@ export default function Components() {
       <div className="page-head">
         <h1>{c.title}</h1>
         <p className="muted">{c.lead}</p>
-        <SampleLabel />
       </div>
       <section className="section">
         <h2>{c.buttons}</h2>
@@ -79,7 +78,7 @@ export default function Components() {
       </section>
       <section className="section">
         <h2>{c.table}</h2>
-        <ChartFrame title={c.table} table={table} footer={<SourceInfo source={c.example} updated="2026-11-01" tier={3} simulated />}>
+        <ChartFrame title={c.table} table={table} footer={<SourceInfo source={c.example} updated="2026-11-01" tier={3} />}>
           {table}
         </ChartFrame>
       </section>

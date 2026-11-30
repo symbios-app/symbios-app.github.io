@@ -1,0 +1,84 @@
+// Eén meetwaarde: grafiek, tabel, advieswaarde, maatregelen en herkomst.
+import { useMemo } from 'react';
+import { aggregate, usableStep, within, type Period } from '../../../shared/aggregate';
+import { INDICATORS } from '../../../shared/score';
+import TimeChart from '../../charts/TimeChart';
+import { formatDate, formatNumber } from '../../charts/format';
+import { useLocale, useMessages } from '../../app/preferences';
+import type { Measure, Series, VariableId } from '../../data/types';
+import { SOURCES, VARIABLES } from '../../data/variables';
+import { ChartFrame, DataTable, SourceInfo } from '../../ui/components';
+import type { DashboardState } from './useDashboardState';
+
+/** De advies- of kritische waarde van een variabele, als die er is. */
+export function guidelineOf(variable: VariableId) {
+  const indicator = INDICATORS.find((i) => i.variable === variable);
+  return indicator?.method === 'norm' ? indicator.reference : null;
+}
+
+export default function VariableChart({ series, period, state, measures }: {
+  series: Series; period: Period; state: DashboardState; measures: Measure[];
+}) {
+  const t = useMessages();
+  const locale = useLocale();
+  const variable = VARIABLES[series.variable];
+  const info = t.variables[series.variable];
+  const source = SOURCES[series.source];
+  const step = variable.frequency === 'year' ? 'year' : usableStep(state.step, period, variable.frequency);
+
+  // Maand- en jaarwaarden dragen de eerste dag als datum: de periode ruim genoeg nemen om ze te vangen.
+  const wide = useMemo(() => ({
+    from: variable.frequency === 'year' ? `${period.from.slice(0, 4)}-01-01` : variable.frequency === 'month' ? `${period.from.slice(0, 7)}-01` : period.from,
+    to: period.to,
+  }), [period, variable]);
+  const inPeriod = useMemo(() => within(series.points, wide), [series, wide]);
+  const buckets = useMemo(() => aggregate(inPeriod, step, variable.aggregate), [inPeriod, step, variable]);
+  const marks = state.measures
+    ? measures.filter((m) => m.date >= period.from && m.date <= period.to).map((m) => ({ date: m.date, label: t.measureKinds[m.kind] }))
+    : [];
+  const guideline = guidelineOf(series.variable);
+  const title = `${info.name}${series.unit ? ` (${series.unit})` : ''}`;
+  const number = (v: number) => formatNumber(v, variable.digits, locale);
+
+  return (
+    <ChartFrame
+      title={title}
+      table={(
+        <div className="tall">
+          <DataTable
+            caption={title}
+            rows={[...buckets].reverse()}
+            rowKey={(b) => b.date}
+            columns={[
+              { key: 'date', label: t.dash.date, render: (b) => formatDate(b.date, step, locale) },
+              { key: 'value', label: variable.aggregate === 'sum' ? t.dash.total : t.dash.average, align: 'right', render: (b) => number(b.value) },
+              { key: 'min', label: 'Min', align: 'right', render: (b) => number(b.min) },
+              { key: 'max', label: 'Max', align: 'right', render: (b) => number(b.max) },
+            ]}
+          />
+        </div>
+      )}
+      footer={(
+        <>
+          <p className="muted small">
+            {info.about}
+            {guideline?.max !== undefined && ` ${t.dash.guideline}: ${t.dash.atMost(`${guideline.max} ${series.unit}`)}.`}
+            {series.variable === 'groundwater' && series.note && ` ${series.note}.`}
+          </p>
+          <SourceInfo source={source.name} url={source.url} updated={series.points.at(-1)?.observed_at} tier={series.confidence_tier} />
+        </>
+      )}
+    >
+      <TimeChart
+        title={title}
+        series={[{ id: series.variable, label: info.name, points: buckets.map((b) => ({ date: b.date, value: b.value })) }]}
+        step={step}
+        unit={series.unit}
+        digits={variable.digits}
+        type={variable.aggregate === 'sum' || variable.frequency === 'year' ? 'bar' : 'line'}
+        reference={state.reference ? guideline : null}
+        marks={marks}
+      />
+    </ChartFrame>
+  );
+}

@@ -10,7 +10,7 @@ export default function AreaShape({ area, size = 96 }: { area: Pick<Area, 'polyg
   const offsetX = (100 - width * scale) / 2;
   const offsetY = (100 - height * scale) / 2;
   const d = area.polygons.flatMap((polygon) => polygon.map((ring) => `M${ring
-    .map(([lat, lon]) => `${(offsetX + (lon - west) * k * scale).toFixed(1)} ${(offsetY + (north - lat) * scale).toFixed(1)}`)
+    .map(([lon, lat]) => `${(offsetX + (lon - west) * k * scale).toFixed(1)} ${(offsetY + (north - lat) * scale).toFixed(1)}`)
     .join('L')}Z`)).join('');
   return (
     <svg className="shape" width={size} height={size} viewBox="-3 -3 106 106" aria-hidden="true">

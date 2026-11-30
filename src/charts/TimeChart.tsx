@@ -1,0 +1,245 @@
+// Eigen SVG-tijdreeksgrafiek: lijn of staven, referentiegebied, voorspelling met band, gemarkeerde
+// afwijkingen en maatregelen. Aanwijzen of de pijltjestoetsen tonen de waarden op een datum.
+import { scaleLinear, scaleUtc } from 'd3-scale';
+import { area, line } from 'd3-shape';
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { stepDays, type Step } from '../../shared/aggregate';
+import { daysBetween, toTime } from '../../shared/dates';
+import { useLocale, useMessages } from '../app/preferences';
+import { formatDate, formatNumber } from './format';
+
+export type ChartPoint = { date: string; value: number; low?: number; high?: number };
+export type ChartSeries = {
+  id: string;
+  label: string;
+  points: ChartPoint[];
+  /** 1–3: vaste kleur én lijnstijl, zodat een reeks niet alleen aan kleur te herkennen is. */
+  slot?: 1 | 2 | 3;
+  kind?: 'measured' | 'forecast' | 'smooth';
+};
+export type Mark = { date: string; label: string };
+
+type Props = {
+  title: string;
+  series: ChartSeries[];
+  step: Step;
+  unit: string;
+  digits: number;
+  type?: 'line' | 'bar';
+  reference?: { min?: number; max?: number } | null;
+  marks?: Mark[];
+  anomalies?: ChartPoint[];
+  height?: number;
+};
+
+const MARGIN = { top: 14, right: 14, bottom: 26, left: 48 };
+
+function useWidth() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(720);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => setWidth(Math.max(240, Math.round(entry.contentRect.width))));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, width] as const;
+}
+
+export default function TimeChart({ title, series, step, unit, digits, type = 'line', reference, marks = [], anomalies = [], height = 260 }: Props) {
+  const t = useMessages();
+  const locale = useLocale();
+  const [ref, width] = useWidth();
+  const [active, setActive] = useState<number | null>(null);
+  const clip = useId();
+
+  const dates = useMemo(() => [...new Set(series.flatMap((s) => s.points.map((p) => p.date)))].sort(), [series]);
+  const lookup = useMemo(() => series.map((s) => new Map(s.points.map((p) => [p.date, p]))), [series]);
+
+  if (!dates.length) return <p className="muted chart-empty">{t.chart.empty}</p>;
+
+  const innerWidth = width - MARGIN.left - MARGIN.right;
+  const innerHeight = height - MARGIN.top - MARGIN.bottom;
+  const values = series.flatMap((s) => s.points.flatMap((p) => [p.value, p.low ?? p.value, p.high ?? p.value]));
+  let min = Math.min(...values);
+  let max = Math.max(...values);
+  if (type === 'bar') min = Math.min(0, min);
+  if (min === max) { min -= 1; max += 1; }
+  const pad = (max - min) * 0.08;
+
+  const first = toTime(dates[0]);
+  const last = toTime(dates.at(-1)!);
+  const half = (stepDays(step) * 86_400_000) / 2;
+  const x = scaleUtc()
+    .domain(first === last || type === 'bar' ? [first - half, last + half] : [first, last])
+    .range([0, innerWidth]);
+  const y = scaleLinear().domain([type === 'bar' ? min : min - pad, max + pad]).nice(5).range([innerHeight, 0]);
+  const at = (date: string) => x(toTime(date));
+
+  // Een gat in de reeks onderbreekt de lijn, in plaats van er een rechte streep overheen te trekken.
+  const gap = stepDays(step) * 2.5;
+  const segments = (points: ChartPoint[]) => points.reduce<ChartPoint[][]>((out, p) => {
+    const previous = out.at(-1)?.at(-1);
+    if (previous && daysBetween(previous.date, p.date) <= gap) out.at(-1)!.push(p);
+    else out.push([p]);
+    return out;
+  }, []);
+
+  const path = line<ChartPoint>().x((p) => at(p.date)).y((p) => y(p.value));
+  const band = area<ChartPoint>().x((p) => at(p.date)).y0((p) => y(p.low ?? p.value)).y1((p) => y(p.high ?? p.value));
+  const barWidth = Math.max(1, Math.min(28, (innerWidth / Math.max(1, (last - first) / (half * 2) + 1)) - 2));
+
+  const yTicks = y.ticks(5);
+  const xTicks = x.ticks(Math.max(2, Math.floor(innerWidth / 96)));
+  const span = daysBetween(dates[0], dates.at(-1)!);
+  const tickLabel = (d: Date) => d.toLocaleDateString(locale, {
+    timeZone: 'UTC',
+    ...(span > 1500 ? { year: 'numeric' } : span > 100 ? { month: 'short', year: '2-digit' } : { day: 'numeric', month: 'short' }),
+  });
+
+  const move = (e: PointerEvent<SVGRectElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    const time = x.invert(((e.clientX - box.left) / box.width) * innerWidth).getTime();
+    let best = 0;
+    for (let i = 1; i < dates.length; i++) if (Math.abs(toTime(dates[i]) - time) < Math.abs(toTime(dates[best]) - time)) best = i;
+    setActive(best);
+  };
+  const key = (e: KeyboardEvent) => {
+    const current = active ?? dates.length - 1;
+    const jump = Math.max(1, Math.round(dates.length / 20));
+    const next = { ArrowLeft: current - 1, ArrowRight: current + 1, PageUp: current - jump, PageDown: current + jump, Home: 0, End: dates.length - 1 }[e.key];
+    if (e.key === 'Escape') setActive(null);
+    if (next === undefined) return;
+    e.preventDefault();
+    setActive(Math.min(dates.length - 1, Math.max(0, next)));
+  };
+
+  const date = active === null ? null : dates[Math.min(active, dates.length - 1)];
+  const rows = date === null ? [] : series.flatMap((s, i) => {
+    const point = lookup[i].get(date);
+    return point ? [{ s, point }] : [];
+  });
+  const mark = date === null ? undefined : marks.find((m) => Math.abs(daysBetween(m.date, date)) <= stepDays(step) / 2);
+  const readout = date === null ? '' : [
+    formatDate(date, step, locale),
+    ...rows.map(({ s, point }) => `${s.label}: ${formatNumber(point.value, digits, locale)} ${unit}`),
+  ].join('. ');
+
+  return (
+    <div className="chart" ref={ref}>
+      <svg
+        width={width}
+        height={height}
+        role="application"
+        aria-label={`${title}. ${t.chart.keys}`}
+        tabIndex={0}
+        onKeyDown={key}
+        onFocus={() => setActive((a) => a ?? dates.length - 1)}
+        onBlur={() => setActive(null)}
+      >
+        <clipPath id={clip}><rect width={innerWidth} height={innerHeight} /></clipPath>
+        <g transform={`translate(${MARGIN.left},${MARGIN.top})`}>
+          {reference && (reference.min !== undefined || reference.max !== undefined) && (
+            <rect
+              className="chart-reference"
+              clipPath={`url(#${clip})`}
+              width={innerWidth}
+              y={y(reference.max ?? y.domain()[1])}
+              height={Math.max(0, y(reference.min ?? y.domain()[0]) - y(reference.max ?? y.domain()[1]))}
+            />
+          )}
+          {yTicks.map((tick) => (
+            <g key={tick} transform={`translate(0,${y(tick)})`}>
+              <line className="chart-grid" x2={innerWidth} />
+              <text className="chart-tick" x={-8} dy="0.32em" textAnchor="end">{tick.toLocaleString(locale)}</text>
+            </g>
+          ))}
+          {xTicks.map((tick) => (
+            <text key={tick.getTime()} className="chart-tick" x={x(tick)} y={innerHeight + 18} textAnchor="middle">{tickLabel(tick)}</text>
+          ))}
+
+          <g clipPath={`url(#${clip})`}>
+            {marks.filter((m) => toTime(m.date) >= x.domain()[0].getTime() && toTime(m.date) <= x.domain()[1].getTime()).map((m) => (
+              <g key={`${m.date}-${m.label}`} className="chart-mark" transform={`translate(${at(m.date)},0)`}>
+                <line y2={innerHeight} />
+                <path d="M-5 0h10l-5 8z" />
+                <title>{`${formatDate(m.date, 'day', locale)}: ${m.label}`}</title>
+              </g>
+            ))}
+
+            {series.map((s) => {
+              const cls = `chart-series chart-slot-${s.slot ?? 0} chart-${s.kind ?? 'measured'}`;
+              if (type === 'bar' && s.kind !== 'forecast') {
+                return (
+                  <g key={s.id} className={cls}>
+                    {s.points.map((p) => (
+                      <rect
+                        key={p.date}
+                        className="chart-bar"
+                        x={at(p.date) - barWidth / 2}
+                        width={barWidth}
+                        y={Math.min(y(p.value), y(0))}
+                        height={Math.abs(y(p.value) - y(0))}
+                        rx={Math.min(3, barWidth / 3)}
+                      />
+                    ))}
+                  </g>
+                );
+              }
+              return (
+                <g key={s.id} className={cls}>
+                  {s.points.some((p) => p.low !== undefined) && <path className="chart-band" d={band(s.points) ?? ''} />}
+                  {segments(s.points).map((part) => (part.length > 1
+                    ? <path key={part[0].date} className="chart-line" d={path(part) ?? ''} />
+                    : <circle key={part[0].date} className="chart-dot" cx={at(part[0].date)} cy={y(part[0].value)} r={2.5} />))}
+                </g>
+              );
+            })}
+
+            {anomalies.map((p) => (
+              <path key={p.date} className="chart-anomaly" d="M0 -6L6 0L0 6L-6 0Z" transform={`translate(${at(p.date)},${y(p.value)})`}>
+                <title>{`${t.chart.anomaly}: ${formatDate(p.date, step, locale)}, ${formatNumber(p.value, digits, locale)} ${unit}`}</title>
+              </path>
+            ))}
+          </g>
+
+          {date !== null && (
+            <g className="chart-cursor">
+              <line x1={at(date)} x2={at(date)} y2={innerHeight} />
+              {rows.map(({ s, point }) => (
+                <circle key={s.id} className={`chart-slot-${s.slot ?? 0}`} cx={at(date)} cy={y(point.value)} r={4.5} />
+              ))}
+            </g>
+          )}
+          <rect
+            className="chart-hit"
+            width={innerWidth}
+            height={innerHeight}
+            onPointerMove={move}
+            onPointerDown={move}
+            onPointerLeave={() => setActive(null)}
+          />
+        </g>
+      </svg>
+
+      {date !== null && (
+        <div className="chart-tooltip" style={{ left: `${Math.min(Math.max(MARGIN.left + at(date), 90), width - 90)}px` }}>
+          <strong>{formatDate(date, step, locale)}</strong>
+          {rows.map(({ s, point }) => (
+            <div key={s.id}>
+              <i className={`chart-key chart-slot-${s.slot ?? 0}`} />
+              <span>{s.label}</span>
+              <b className="num">{formatNumber(point.value, digits, locale)} {unit}</b>
+              {s.kind === 'forecast' && point.low !== undefined && (
+                <small className="num">{formatNumber(point.low, digits, locale)} – {formatNumber(point.high!, digits, locale)}</small>
+              )}
+            </div>
+          ))}
+          {mark && <div className="chart-tooltip-mark">{mark.label}</div>}
+        </div>
+      )}
+      <span className="visually-hidden" role="status">{readout}</span>
+    </div>
+  );
+}

@@ -5,8 +5,7 @@ De testsite wordt een publiek platform per natuurgebied. De API-testpagina moet 
 
 ## Besluit
 - Twee losse ingangen: het platform (SPA met React Router) en de API-testpagina. Zo delen ze geen CSS.
-- Eerst alleen **gesimuleerde** gegevens bij echte gebiedsnamen en grenzen, overal als zodanig gemerkt.
-- Echte bronnen later via de Worker en `guarded()`; dat kan pas na de budgetmigratie.
+- ~~Eerst gesimuleerde gegevens~~ — vervangen door [004](004-echte-data.md): alleen echte gegevens.
 - **Leaflet** in plaats van MapLibre: al in gebruik en getest, kleiner, geen WebGL nodig.
 - Geen accounts: voorkeuren, volglijst, drempels en uploads blijven in de browser.
 - Eigen ontwerponderdelen en SVG-grafieken, geen UI-framework.
