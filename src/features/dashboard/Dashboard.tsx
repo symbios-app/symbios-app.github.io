@@ -11,7 +11,7 @@ import { areaPath, resolveArea } from '../../data/areas';
 import { HISTORY_START } from '../../data/live/weather';
 import { followed, toggleFollow, useMeasures } from '../../data/local';
 import type { Area, Series, SpeciesRecord, ThemeId, VariableId } from '../../data/types';
-import { SOURCES, THEMES, variablesOfTheme } from '../../data/variables';
+import { SOURCES, THEMES, VARIABLES, variablesOfTheme } from '../../data/variables';
 import {
   Button, EmptyState, ErrorState, Loading, Segmented, Select, StaffGauge, StatusBadge, Tabs, TrendLabel, statusOfScore,
 } from '../../ui/components';
@@ -21,6 +21,7 @@ import Limits, { Warnings } from '../mine/Limits';
 import Uploads from '../mine/Uploads';
 import EnvironmentMap, { type MapLayer } from './EnvironmentMap';
 import ManagementTab from './ManagementTab';
+import YearCompare, { dailyVariables, type YearCompareState } from './YearCompare';
 import MapSection from './MapSection';
 import ScorePanel from './ScorePanel';
 import SoilCard from './SoilCard';
@@ -106,6 +107,10 @@ function Dashboard({ area }: { area: Area }) {
   const score = health.score === null || !settled ? null : Math.round(health.score);
   const diff = health.score !== null && health.previous !== null ? Math.round(health.score) - Math.round(health.previous) : null;
   const choose = useCallback((id: string) => change({ well: id }), [change]);
+  const compare = (options: VariableId[], withScore = false) => (
+    <YearCompare series={series} options={options} state={state.compare} withScore={withScore}
+      onChange={(part: Partial<YearCompareState>) => change({ compare: { ...state.compare, ...part } })} />
+  );
 
   const variableBlock = (id: VariableId, render: (s: Series) => React.ReactNode, height: string) => (
     <SourceState key={id} source={GROUP_SOURCE[GROUP_OF[id]]} state={groups[GROUP_OF[id]]} height={height}>
@@ -134,6 +139,7 @@ function Dashboard({ area }: { area: Area }) {
       <div className="grid chartgrid">
         {variablesOfTheme(theme).map((id) => variableBlock(id, (s) => <VariableChart series={s} period={period} state={state} measures={measures} />, '18rem'))}
       </div>
+      {theme !== 'biodiversity' && compare(dailyVariables(variablesOfTheme(theme)))}
       {MAP_LAYERS[theme] && (
         <EnvironmentMap area={area} layers={MAP_LAYERS[theme]!} layer={state.layer} moment={state.moment} onChange={(part) => change(part)} />
       )}
@@ -182,6 +188,7 @@ function Dashboard({ area }: { area: Area }) {
 
       <MapSection area={area} period={period} wells={wells.data?.wells} nearby={wells.data?.nearby} selected={well?.id} onWell={choose} />
       <ScorePanel health={health} series={series} />
+      {compare(dailyVariables(Object.keys(VARIABLES) as VariableId[]), true)}
     </div>
   );
 

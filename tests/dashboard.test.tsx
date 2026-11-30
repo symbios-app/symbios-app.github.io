@@ -147,3 +147,20 @@ describe('omgevingskaart', () => {
     expect(await within(section).findAllByText(nl.dash.compass[5], {}, wait)).toHaveLength(25); // 203° = ZW
   });
 });
+
+describe('zelfde periode, eerdere jaren', () => {
+  it('vergelijkt deze week met dezelfde week in eerdere jaren, met de score per jaar', { timeout: 60_000 }, async () => {
+    open(`${areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek')}&vgl=temperature`);
+    const section = (await screen.findByRole('heading', { name: nl.dash.yearTitle }, wait)).closest('section')!;
+    fireEvent.click(within(section).getByRole('button', { name: nl.data.showTable }));
+    const table = await within(section).findByRole('table', {}, wait);
+    expect(within(table).getByText(nl.dash.yearNow)).toBeTruthy();
+    expect(within(table).getByText(nl.dash.yearsAgo(1))).toBeTruthy();
+    // Weergegevens sinds 2016: tien eerdere jaren.
+    expect(within(table).getByText(nl.dash.yearsAgo(10))).toBeTruthy();
+    expect(within(table).getAllByText('7 / 7').length).toBeGreaterThan(5);
+    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toContain(nl.dash.scoreTitle);
+    fireEvent.click(within(section).getByRole('radio', { name: nl.dash.windows.month }));
+    expect((await within(section).findAllByText('30 / 30', {}, wait)).length).toBeGreaterThan(5);
+  });
+});

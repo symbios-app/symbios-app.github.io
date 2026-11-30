@@ -1,5 +1,5 @@
 // Dagwaarden samenvoegen tot weken, maanden of jaren, en de periodekeuze uitrekenen.
-import { addDays, daysBetween, toTime } from './dates';
+import { addDays, addYears, daysBetween, toTime } from './dates';
 
 export type Step = 'day' | 'week' | 'month' | 'year';
 export type Method = 'mean' | 'sum';
@@ -92,3 +92,39 @@ export function usableStep(wanted: Step | 'auto', period: Period, frequency: 'da
 }
 
 export const stepDays = (step: Step) => SIZE[step];
+
+export type SamePeriodRow = {
+  /** 0 = nu, 1 = een jaar eerder, enz. */
+  back: number;
+  from: string;
+  to: string;
+  /** Gemiddelde of som van de dagen in het venster; null zonder metingen. */
+  value: number | null;
+  /** Aantal dagen met een (betrouwbare) meting. */
+  days: number;
+  /** Nu min toen; null voor nu zelf of als een van beide ontbreekt. */
+  diff: number | null;
+};
+
+/**
+ * Hetzelfde venster van `days` dagen tot en met `to`, in dit jaar en elk eerder jaar terug tot `first`
+ * (zelfde kalenderdagen; 29 februari wordt 28 februari).
+ */
+export function samePeriodEarlier(points: RawPoint[], to: string, days: number, method: Method, first: string): SamePeriodRow[] {
+  const usable = points.filter((p) => p.status !== 'suspect');
+  const rows: SamePeriodRow[] = [];
+  for (let back = 0; back < 60; back++) {
+    const end = addYears(to, -back);
+    if (end < first) break;
+    const from = addDays(end, -(days - 1));
+    const inside = usable.filter((p) => p.observed_at >= from && p.observed_at <= end);
+    const total = inside.reduce((a, p) => a + p.value, 0);
+    rows.push({
+      back, from, to: end, diff: null,
+      value: inside.length ? (method === 'sum' ? total : total / inside.length) : null,
+      days: new Set(inside.map((p) => p.observed_at)).size,
+    });
+  }
+  const now = rows[0]?.value ?? null;
+  return rows.map((r) => ({ ...r, diff: r.back > 0 && r.value !== null && now !== null ? now - r.value : null }));
+}

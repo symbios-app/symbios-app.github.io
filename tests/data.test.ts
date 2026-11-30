@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fileName, toCsv } from '../src/charts/export';
 import { parseDate, parseNumber, readMeasurements, splitCsv } from '../shared/csv';
 import { breached, recentValue } from '../shared/threshold';
-import { aggregate, periodOf, previousPeriod, stepFor, usableStep } from '../shared/aggregate';
+import { aggregate, periodOf, previousPeriod, samePeriodEarlier, stepFor, usableStep } from '../shared/aggregate';
 import { addDays, addYears, daysBetween, dayOfYear } from '../shared/dates';
 import { INDICATORS, closeEnough, health, isStale, judge, samePeriodValues, trendOf, valueScore, yearlyValues } from '../shared/score';
 import { distanceToArea, samplePoints, type Polygon } from '../shared/geo';
@@ -355,5 +355,28 @@ describe('omgevingskaart', () => {
     expect(rampColor('blue', 0)).toBe('#e3eef9');
     expect(rampColor('blue', 1)).toBe('#0d4a8f');
     expect(rampColor('blue', 2)).toBe('#0d4a8f');
+  });
+});
+
+describe('zelfde periode in eerdere jaren', () => {
+  it('zet dezelfde week van elk jaar naast elkaar, met het verschil met nu', () => {
+    const points = years('2026-06-30', [30, 31, 29, 30, 24]);
+    const rows = samePeriodEarlier(points, '2026-06-30', 7, 'mean', points[0].observed_at);
+    expect(rows.map((r) => [r.back, r.from, r.to, r.value, r.days])).toEqual([
+      [0, '2026-06-24', '2026-06-30', 24, 7],
+      [1, '2025-06-24', '2025-06-30', 30, 7],
+      [2, '2024-06-24', '2024-06-30', 29, 7],
+      [3, '2023-06-24', '2023-06-30', 31, 7],
+      [4, '2022-06-24', '2022-06-30', 30, 7],
+    ]);
+    expect(rows.map((r) => r.diff)).toEqual([null, -6, -5, -7, -6]);
+  });
+
+  it('telt sommen op, meldt ontbrekende dagen en gaat netjes om met 29 februari', () => {
+    const rain = [{ observed_at: '2024-02-28', value: 2 }, { observed_at: '2024-02-29', value: 3 }, { observed_at: '2025-02-28', value: 4 }];
+    const rows = samePeriodEarlier(rain, '2025-02-28', 2, 'sum', '2024-01-01');
+    expect(rows.map((r) => [r.from, r.to, r.value, r.days])).toEqual([['2025-02-27', '2025-02-28', 4, 1], ['2024-02-27', '2024-02-28', 2, 1]]);
+    expect(samePeriodEarlier(rain, '2024-02-29', 1, 'sum', '2024-01-01')[0].value).toBe(3);
+    expect(samePeriodEarlier([], '2026-01-01', 7, 'mean', '2026-01-01')[0].value).toBeNull();
   });
 });
