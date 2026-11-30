@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { periodOf } from '../../../shared/aggregate';
 import { addDays } from '../../../shared/dates';
-import { STATION_MAX_KM, type ScoreTheme } from '../../../shared/score';
+import { SCORE_WINDOWS, STATION_MAX_KM, type ScoreTheme } from '../../../shared/score';
 import { formatDate, formatNumber } from '../../charts/format';
 import { useLocale, useMessages } from '../../app/preferences';
 import { useAsync } from '../../app/useAsync';
@@ -87,7 +87,7 @@ function Dashboard({ area }: { area: Area }) {
 
   const last = addDays(today(), -1);
   const period = useMemo(() => periodOf(state.range, HISTORY_START, last, state.from, state.to), [state.range, state.from, state.to, last]);
-  const health = useHealth(series, last);
+  const health = useHealth(series, last, state.window);
 
   // Biodiversiteit telt niet mee in de score en hoeft er dus niet op te wachten.
   const settled = [groups.weather, groups.air, groups.water].every((g) => g.data !== undefined || g.error);
@@ -191,6 +191,12 @@ function Dashboard({ area }: { area: Area }) {
         </div>
         <div className="banner-score">
           <h2>{t.dash.scoreTitle}</h2>
+          <Segmented
+            label={t.dash.scoreOver}
+            value={state.window}
+            onChange={(window) => change({ window })}
+            options={SCORE_WINDOWS.map((value) => ({ value, label: t.dash.windows[value] }))}
+          />
           <p className="banner-number num">{score ?? '–'}<small> / 100</small></p>
           <div className="row">
             <StatusBadge status={statusOfScore(score)} />

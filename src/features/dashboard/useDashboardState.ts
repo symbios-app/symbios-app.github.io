@@ -1,12 +1,15 @@
 // Tabblad, periode en weergavekeuzes staan in de URL: een gedeelde link toont hetzelfde.
 import { useSearchParams } from 'react-router';
 import type { RangeId, Step } from '../../../shared/aggregate';
+import type { ScoreWindow } from '../../../shared/score';
 
 export const TAB_IDS = ['overview', 'biodiversity', 'species', 'water', 'soil', 'climate', 'air', 'analysis', 'management'] as const;
 export type TabId = (typeof TAB_IDS)[number];
 const RANGES: RangeId[] = ['week', 'month', 'year', '5year', 'all', 'custom'];
 const STEPS = ['auto', 'day', 'week', 'month', 'year'] as const;
 export type StepChoice = Step | 'auto';
+
+const WINDOW_PARAM: Record<ScoreWindow, string> = { day: 'dag', week: 'week', month: 'maand', year: '' };
 
 /** Nederlandse namen in de URL. */
 const TAB_PARAM: Record<TabId, string> = {
@@ -15,6 +18,8 @@ const TAB_PARAM: Record<TabId, string> = {
 
 export type DashboardState = {
   tab: TabId; range: RangeId; step: StepChoice; from: string; to: string; measures: boolean; reference: boolean; well: string;
+  /** Over welke periode de toestandsscore gaat. */
+  window: ScoreWindow;
 };
 
 export function stateFrom(params: URLSearchParams): DashboardState {
@@ -29,6 +34,7 @@ export function stateFrom(params: URLSearchParams): DashboardState {
     measures: params.get('maatregelen') !== 'uit',
     reference: params.get('advies') !== 'uit',
     well: params.get('put') ?? '',
+    window: (Object.keys(WINDOW_PARAM) as ScoreWindow[]).find((w) => WINDOW_PARAM[w] === (params.get('score') ?? '')) ?? 'year',
   };
 }
 
@@ -43,6 +49,7 @@ export function paramsFrom(state: DashboardState, base = new URLSearchParams()) 
   set('maatregelen', state.measures ? '' : 'uit');
   set('advies', state.reference ? '' : 'uit');
   set('put', state.well);
+  set('score', WINDOW_PARAM[state.window]);
   return params;
 }
 

@@ -3,8 +3,8 @@ import { fileName, toCsv } from '../src/charts/export';
 import { parseDate, parseNumber, readMeasurements, splitCsv } from '../shared/csv';
 import { breached, recentValue } from '../shared/threshold';
 import { aggregate, periodOf, previousPeriod, stepFor, usableStep } from '../shared/aggregate';
-import { addDays, daysBetween, dayOfYear } from '../shared/dates';
-import { INDICATORS, closeEnough, health, judge, trendOf, valueScore, yearlyValues } from '../shared/score';
+import { addDays, addYears, daysBetween, dayOfYear } from '../shared/dates';
+import { INDICATORS, closeEnough, health, isStale, judge, samePeriodValues, trendOf, valueScore, yearlyValues } from '../shared/score';
 import { distanceToArea, samplePoints, type Polygon } from '../shared/geo';
 import { areaPath, circle, drawnRef, parsePlaces, pointRef, resolveArea, toPolygons, UnknownArea } from '../src/data/areas';
 import { joinWells, parseSeriesCsv, rankWells } from '../src/data/live/bro';
@@ -269,5 +269,48 @@ describe('dichtbij genoeg', () => {
     expect(daily.temperature_2m_mean).toEqual([5, 7, 8]);
     expect(daily.soil_moisture_0_to_7cm_mean).toEqual([0.3, null, null]);
     expect(fillRecent(daily, undefined)).toBeNull();
+  });
+});
+
+describe('score per dag, week, maand of jaar', () => {
+  const indicator = (id: string) => INDICATORS.find((i) => i.id === id)!;
+
+  it('gaat naar dezelfde kalenderdag in eerdere jaren', () => {
+    expect(addYears('2026-11-29', -3)).toBe('2023-11-29');
+    expect(addYears('2024-02-29', -1)).toBe('2023-02-28');
+  });
+
+  it('vergelijkt een week met dezelfde week in eerdere jaren', () => {
+    // Elke dag de waarde van het jaar: 2022 t/m 2026 = 30, 31, 29, 30, 24.
+    const points = years('2026-06-30', [30, 31, 29, 30, 24]);
+    expect(samePeriodValues(points, '2026-06-30', 'week', 'mean')).toEqual([24, 30, 29, 31, 30]);
+    const dry = judge(indicator('soilMoisture'), points, '2026-06-30', 'week')!;
+    expect(dry.score).toBe(0);
+    expect(dry.years).toBe(4);
+    // Een week met maar drie meetdagen telt niet.
+    expect(samePeriodValues(points.filter((p) => p.observed_at <= '2026-06-26' || p.observed_at > '2026-06-29'), '2026-06-30', 'week', 'mean')).toEqual([]);
+  });
+
+  it('toetst een dag lucht aan de WHO-daggrens, en ammoniak aan eerdere jaren', () => {
+    const no2 = judge(indicator('nitrogenDioxide'), years('2026-06-30', [30, 30]), '2026-06-30', 'day')!;
+    expect(no2.reference).toBe(25);
+    expect(no2.score).toBeCloseTo(65); // 30 / 25 = 1,2 × advies → 70 − 0,2 × 25
+    expect(judge(indicator('nitrogenDioxide'), years('2026-06-30', [30, 30]), '2026-06-30', 'year')!.reference).toBe(10);
+    const nh3 = judge(indicator('ammonia'), years('2026-06-30', [3, 3, 3, 3, 3]), '2026-06-30', 'day')!;
+    expect(nh3.method).toBe('baseline');
+    expect(nh3.score).toBe(100);
+  });
+
+  it('laat een bron weg die te ver achterloopt voor de gekozen periode', () => {
+    const old = years('2026-06-10', [1, 1, 1, 1, 1]);
+    expect(isStale(old, '2026-06-30', 'week')).toBe(true);
+    expect(isStale(old, '2026-06-30', 'year')).toBe(false);
+    const week = health({ groundwater: old }, '2026-06-30', { window: 'week' });
+    expect(week.indicators).toEqual([]);
+    expect(week.stale).toEqual([{ variable: 'groundwater', until: '2026-06-10' }]);
+    expect(week.short).toEqual([]);
+    // Recent gemeten, maar pas twee jaar lang: te weinig om te vergelijken, en dat wordt gemeld.
+    expect(health({ groundwater: years('2026-06-30', [1, 1]) }, '2026-06-30', { window: 'week' }).short).toEqual(['groundwater']);
+    expect(health({ groundwater: old }, '2026-06-30', { window: 'year' }).indicators[0].until).toBe('2026-06-10');
   });
 });

@@ -122,3 +122,14 @@ describe('eigen gegevens en rapport', () => {
     await screen.findByText('Roerdomp', {}, wait);
   });
 });
+
+describe('score per periode', () => {
+  it('rekent de score over een week', { timeout: 60_000 }, async () => {
+    open(areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek'));
+    await screen.findByText(nl.dash.scoreMissing('water'), {}, wait);
+    fireEvent.click(within(screen.getByRole('group', { name: nl.dash.scoreOver })).getByRole('radio', { name: nl.dash.windows.week }));
+    await screen.findByText(nl.dash.windowNote.week, {}, wait);
+    const table = screen.getAllByRole('region', { name: nl.dash.scoreParts }).at(-1)!;
+    expect(within(table).getAllByText(nl.dash.windowColumn.week).length).toBeGreaterThan(0);
+  });
+});

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { closeEnough, health, type Dated, type HealthOptions } from '../../../shared/score';
+import { closeEnough, health, type Dated, type HealthOptions, type ScoreWindow } from '../../../shared/score';
 import type { Series, VariableId } from '../../data/types';
 
 /** Reeksen naar de invoer van de score: de punten, en wat te ver van het gebied gemeten is. */
@@ -13,9 +13,9 @@ export function scoreInput(series: Partial<Record<VariableId, Series>>) {
   return { points, options: { far } satisfies HealthOptions };
 }
 
-export function useHealth(series: Partial<Record<VariableId, Series>>, until: string) {
+export function useHealth(series: Partial<Record<VariableId, Series>>, until: string, window: ScoreWindow = 'year') {
   return useMemo(() => {
     const { points, options } = scoreInput(series);
-    return health(points, until, options);
-  }, [series, until]);
+    return health(points, until, { ...options, window });
+  }, [series, until, window]);
 }

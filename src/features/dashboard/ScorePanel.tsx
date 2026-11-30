@@ -28,6 +28,13 @@ export default function ScorePanel({ health, series }: { health: Health; series:
       <h2 id="opbouw">{d.scoreParts}</h2>
       <p className="muted">{d.scoreExplain}</p>
       {health.limited && health.average !== null && <p>{d.scoreLimited(String(Math.round(health.average)))}</p>}
+      {health.window !== 'year' && <p className="muted">{d.windowNote[health.window]}</p>}
+      {health.stale.length > 0 && (
+        <p>{d.staleNote(health.stale.map((f) => `${t.variables[f.variable as VariableId].name.toLowerCase()} (${formatDate(f.until, 'day', locale)})`).join(', '))}</p>
+      )}
+      {health.short.length > 0 && (
+        <p>{d.shortNote(health.short.map((v) => t.variables[v as VariableId].name.toLowerCase()).join(', '))}</p>
+      )}
       {health.far.length > 0 && (
         <p>{d.farNote(health.far.map((f) => `${t.variables[f.variable as VariableId].name.toLowerCase()} (${km(f.km)} km)`).join(', '))}</p>
       )}
@@ -41,10 +48,10 @@ export default function ScorePanel({ health, series }: { health: Health; series:
             { key: 'theme', label: d.theme, render: (i) => `${t.themes[i.theme]} (${Math.round(THEME_WEIGHTS[i.theme] * 100)}%)` },
             {
               key: 'name', label: d.variable,
-              render: (i) => `${t.variables[i.variable as VariableId].name}${i.variable === 'droughtDeficit' ? ` (${d.annualMax})` : ''}`,
+              render: (i) => `${t.variables[i.variable as VariableId].name}${i.variable === 'droughtDeficit' ? ` (${health.window === 'year' ? d.annualMax : d.lastValue})` : ''}`,
             },
             {
-              key: 'value', label: d.lastYear, align: 'right',
+              key: 'value', label: d.windowColumn[health.window], align: 'right',
               render: (i) => (
                 <>
                   {value(i, i.value)}
@@ -57,7 +64,7 @@ export default function ScorePanel({ health, series }: { health: Health; series:
             {
               key: 'ref', label: d.comparedWith,
               render: (i) => (i.method === 'norm'
-                ? d.normOf(value(i, guidelineOf(i.variable as VariableId)!.max!))
+                ? d.normOf(value(i, i.reference ?? guidelineOf(i.variable as VariableId)!.max!))
                 : d.baselineOf(value(i, i.normal!), i.years!)),
             },
             { key: 'score', label: d.partScore, align: 'right', render: (i) => <StatusBadge status={statusOfScore(i.score)} label={String(Math.round(i.score))} /> },

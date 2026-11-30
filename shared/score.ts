@@ -2,7 +2,7 @@
 // Twee soorten maatstaven:
 //   norm      – het jaargemiddelde tegen een gepubliceerde advies- of kritische waarde;
 //   baseline  – de laatste 12 maanden tegen dezelfde plek in eerdere jaren.
-import { addDays } from './dates';
+import { addDays, addYears } from './dates';
 
 export type Reference = { max: number };
 export type Dated = { observed_at: string; value: number; status?: 'ok' | 'suspect' };
@@ -56,45 +56,75 @@ export function trendOf(now: number | null, before: number | null, margin = 2): 
   return now - before > margin ? 'up' : before - now > margin ? 'down' : 'flat';
 }
 
+/** Over welke periode de score gaat; het venster eindigt bij de nieuwste meting van elke bron. */
+export type ScoreWindow = 'day' | 'week' | 'month' | 'year';
+export const SCORE_WINDOWS: ScoreWindow[] = ['day', 'week', 'month', 'year'];
+export const WINDOW_DAYS: Record<ScoreWindow, number> = { day: 1, week: 7, month: 30, year: 365 };
+/** Loopt een bron verder achter dan dit (dagen), dan zegt ze niets meer over deze periode. */
+export const MAX_LAG: Record<ScoreWindow, number> = { day: 7, week: 14, month: 45, year: 365 };
+
+export type Summary = 'mean' | 'max' | 'last';
+
 export type Indicator = {
   id: string;
   theme: ScoreTheme;
   variable: string;
-  /** Hoe een jaar wordt samengevat. */
+  /** Hoe een jaar wordt samengevat; kortere vensters middelen (of nemen bij 'max' de laatste waarde). */
   summary: 'mean' | 'max';
+  /** Advieswaarde voor een daggemiddelde; zonder daggrens wordt een dag met eerdere jaren vergeleken. */
+  dayReference?: Reference;
+  /** Weinig metingen (bv. peilbuizen met de hand): één meting per kort venster is genoeg. */
+  sparse?: boolean;
 } & ({ method: 'norm'; reference: Reference } | { method: 'baseline'; worse: 'higher' | 'lower' });
 
 export const INDICATORS: Indicator[] = [
   // Kritisch niveau voor ammoniak voor hogere planten: 3 µg/m³ jaargemiddeld (UNECE, 2007).
   { id: 'ammonia', theme: 'air', variable: 'ammonia', summary: 'mean', method: 'norm', reference: { max: 3 } },
   // WHO-advieswaarden 2021 (jaargemiddeld, gezondheid van mensen).
-  { id: 'nitrogenDioxide', theme: 'air', variable: 'nitrogenDioxide', summary: 'mean', method: 'norm', reference: { max: 10 } },
-  { id: 'pm25', theme: 'air', variable: 'pm25', summary: 'mean', method: 'norm', reference: { max: 5 } },
-  { id: 'groundwater', theme: 'water', variable: 'groundwater', summary: 'mean', method: 'baseline', worse: 'higher' },
+  // Daggrenzen: WHO 2021, 24-uursgemiddelde (NO₂ 25, PM2,5 15 µg/m³). Voor ammoniak bestaat er geen.
+  { id: 'nitrogenDioxide', theme: 'air', variable: 'nitrogenDioxide', summary: 'mean', method: 'norm', reference: { max: 10 }, dayReference: { max: 25 } },
+  { id: 'pm25', theme: 'air', variable: 'pm25', summary: 'mean', method: 'norm', reference: { max: 5 }, dayReference: { max: 15 } },
+  { id: 'groundwater', theme: 'water', variable: 'groundwater', summary: 'mean', method: 'baseline', worse: 'higher', sparse: true },
   { id: 'soilMoisture', theme: 'soil', variable: 'soilMoisture', summary: 'mean', method: 'baseline', worse: 'lower' },
   { id: 'droughtDeficit', theme: 'climate', variable: 'droughtDeficit', summary: 'max', method: 'baseline', worse: 'higher' },
 ];
 
 export const THEME_WEIGHTS: Record<ScoreTheme, number> = { air: 0.35, water: 0.35, soil: 0.15, climate: 0.15 };
 
-/** Aaneengesloten jaarvensters terug vanaf `until`; alleen vensters die (bijna) volledig gemeten zijn. */
-export function yearlyValues(points: Dated[], until: string, summary: 'mean' | 'max') {
+/** Genoeg gemeten om het venster een waarde te geven? */
+export function covered(inside: Dated[], window: ScoreWindow, sparse = false) {
+  // Een jaar: metingen in minstens acht verschillende maanden.
+  if (window === 'year') return new Set(inside.map((p) => p.observed_at.slice(0, 7))).size >= 8;
+  const days = new Set(inside.map((p) => p.observed_at)).size;
+  return days >= (sparse ? 1 : { day: 1, week: 5, month: 20 }[window]);
+}
+
+export function summarise(values: number[], summary: Summary) {
+  return summary === 'max' ? Math.max(...values) : summary === 'last' ? values.at(-1)! : mean(values)!;
+}
+
+/**
+ * Hetzelfde venster in dit en eerdere jaren (zelfde kalenderdagen), nieuwste eerst. Jaren die niet genoeg
+ * gemeten zijn, vallen weg. [0] is het venster dat op `until` eindigt; ontbreekt dat, dan is de lijst leeg.
+ */
+export function samePeriodValues(points: Dated[], until: string, window: ScoreWindow, summary: Summary, sparse = false) {
   const usable = points.filter((p) => p.status !== 'suspect');
-  const out: number[] = []; // [0] = laatste 12 maanden
+  const out: number[] = [];
   if (!usable.length) return out;
   const first = usable[0].observed_at;
   for (let i = 0; i < 40; i++) {
-    const end = addDays(until, -365 * i);
-    const start = addDays(end, -365);
-    if (start < addDays(first, -45)) break;
-    const inside = usable.filter((p) => p.observed_at > start && p.observed_at <= end);
-    // Metingen in minder dan acht verschillende maanden is te weinig om een jaar te noemen.
-    if (new Set(inside.map((p) => p.observed_at.slice(0, 7))).size < 8) { if (i === 0) return out; continue; }
-    const values = inside.map((p) => p.value);
-    out.push(summary === 'max' ? Math.max(...values) : mean(values)!);
+    const last = addYears(until, -i);
+    const after = addDays(last, -WINDOW_DAYS[window]);
+    if (after < addDays(first, window === 'year' ? -45 : -1)) break;
+    const inside = usable.filter((p) => p.observed_at > after && p.observed_at <= last);
+    if (!covered(inside, window, sparse)) { if (i === 0) return out; continue; }
+    out.push(summarise(inside.map((p) => p.value), summary));
   }
   return out;
 }
+
+/** Jaarvensters terug vanaf `until`; alleen jaren die (bijna) volledig gemeten zijn. */
+export const yearlyValues = (points: Dated[], until: string, summary: 'mean' | 'max') => samePeriodValues(points, until, 'year', summary);
 
 export type IndicatorResult = {
   id: string;
@@ -106,6 +136,8 @@ export type IndicatorResult = {
   previousScore: number | null;
   /** De laatste dag van het venster (de nieuwste meting die meetelt). */
   until: string;
+  /** norm: de gebruikte advieswaarde (jaar- of daggrens). */
+  reference?: number;
   /** baseline: gemiddelde van de eerdere jaren, hoeveel jaren, en hoeveel standaardafwijkingen slechter. */
   normal?: number;
   years?: number;
@@ -126,24 +158,44 @@ function against(value: number, history: number[], worse: 'higher' | 'lower') {
   return { normal, deviation, score: deviationScore(deviation) };
 }
 
-export function judge(indicator: Indicator, points: Dated[], until: string): IndicatorResult | null {
-  const latest = points.at(-1)?.observed_at;
-  // Loopt de reeks minder dan een jaar achter, dan eindigt "de laatste 12 maanden" bij de laatste meting.
-  const end = latest && latest < until && latest >= addDays(until, -365) ? latest : until;
-  const years = yearlyValues(points, end, indicator.summary);
-  if (!years.length) return null;
-  const base = { id: indicator.id, theme: indicator.theme, variable: indicator.variable, method: indicator.method, value: years[0], until: end };
+/** Welke regel geldt in dit venster: een dag lucht gaat tegen de daggrens, of tegen eerdere jaren als die er niet is. */
+export function ruleFor(indicator: Indicator, window: ScoreWindow):
+  { method: 'norm'; reference: Reference } | { method: 'baseline'; worse: 'higher' | 'lower' } {
   if (indicator.method === 'norm') {
+    if (window !== 'day') return { method: 'norm', reference: indicator.reference };
+    return indicator.dayReference ? { method: 'norm', reference: indicator.dayReference } : { method: 'baseline', worse: 'higher' };
+  }
+  return { method: 'baseline', worse: indicator.worse };
+}
+
+/** Loopt de nieuwste meting te ver achter voor dit venster? */
+export function isStale(points: Dated[], until: string, window: ScoreWindow) {
+  const latest = points.at(-1)?.observed_at;
+  return latest !== undefined && latest < addDays(until, -MAX_LAG[window]);
+}
+
+export function judge(indicator: Indicator, points: Dated[], until: string, window: ScoreWindow = 'year'): IndicatorResult | null {
+  if (points.length === 0 || isStale(points, until, window)) return null;
+  const latest = points[points.length - 1].observed_at;
+  // Loopt de reeks wat achter, dan eindigt het venster bij de laatste meting.
+  const end = latest < until ? latest : until;
+  const summary: Summary = window === 'year' ? indicator.summary : indicator.summary === 'max' ? 'last' : 'mean';
+  const years = samePeriodValues(points, end, window, summary, indicator.sparse);
+  if (!years.length) return null;
+  const rule = ruleFor(indicator, window);
+  const base = { id: indicator.id, theme: indicator.theme, variable: indicator.variable, method: rule.method, value: years[0], until: end };
+  if (rule.method === 'norm') {
     return {
       ...base,
-      score: valueScore(years[0], indicator.reference),
-      previousScore: years.length > 1 ? valueScore(years[1], indicator.reference) : null,
+      reference: rule.reference.max,
+      score: valueScore(years[0], rule.reference),
+      previousScore: years.length > 1 ? valueScore(years[1], rule.reference) : null,
     };
   }
   const history = years.slice(1);
   if (history.length < MIN_BASELINE_YEARS) return null;
-  const now = against(years[0], history, indicator.worse);
-  const before = history.length > MIN_BASELINE_YEARS ? against(history[0], history.slice(1), indicator.worse).score : null;
+  const now = against(years[0], history, rule.worse);
+  const before = history.length > MIN_BASELINE_YEARS ? against(history[0], history.slice(1), rule.worse).score : null;
   return { ...base, ...now, years: history.length, previousScore: before };
 }
 
@@ -166,16 +218,22 @@ export type Health = {
   limited: boolean;
   /** Variabelen die er wel zijn maar te ver weg gemeten zijn, met de afstand in km. */
   far: { variable: string; km: number }[];
+  /** Variabelen waarvan de nieuwste meting te oud is voor dit venster. */
+  stale: { variable: string; until: string }[];
+  /** Variabelen met recente metingen, maar te weinig (eerdere) jaren in deze periode om te vergelijken. */
+  short: string[];
+  window: ScoreWindow;
 };
 
-export type HealthOptions = { far?: Partial<Record<string, number>> };
+export type HealthOptions = { far?: Partial<Record<string, number>>; window?: ScoreWindow };
 
 /** `series` bevat per variabele de punten die er zijn; wat ontbreekt telt niet mee en wordt gemeld. */
 export function health(series: Record<string, Dated[] | undefined>, until: string, options: HealthOptions = {}): Health {
   const far = options.far ?? {};
+  const window = options.window ?? 'year';
   const indicators = INDICATORS.flatMap((indicator) => {
     const usable = series[indicator.variable] && far[indicator.variable] === undefined;
-    const result = usable ? judge(indicator, series[indicator.variable]!, until) : null;
+    const result = usable ? judge(indicator, series[indicator.variable]!, until, window) : null;
     return result ? [result] : [];
   });
   const themes = (Object.keys(THEME_WEIGHTS) as ScoreTheme[]).map((theme) => ({
@@ -197,6 +255,17 @@ export function health(series: Record<string, Dated[] | undefined>, until: strin
     average: weighted('score'),
     limited: score !== null && score !== weighted('score'),
     missing: themes.filter((t) => t.score === null).map((t) => t.theme),
+    window,
+    stale: INDICATORS.flatMap((i) => {
+      const points = series[i.variable];
+      return points?.length && far[i.variable] === undefined && isStale(points, until, window)
+        ? [{ variable: i.variable, until: points[points.length - 1].observed_at }] : [];
+    }),
+    short: INDICATORS.flatMap((i) => {
+      const points = series[i.variable];
+      const judged = indicators.some((r) => r.id === i.id);
+      return points?.length && !judged && far[i.variable] === undefined && !isStale(points, until, window) ? [i.variable] : [];
+    }),
     far: INDICATORS.flatMap((i) => (far[i.variable] !== undefined && series[i.variable]?.length ? [{ variable: i.variable, km: far[i.variable]! }] : [])),
   };
 }
