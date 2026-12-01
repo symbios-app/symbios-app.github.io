@@ -1,5 +1,5 @@
 // Herbruikbare bouwstenen. Statussen en trends hebben altijd tekst en een vorm, nooit alleen kleur.
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useLocale, useMessages } from '../app/preferences';
 import { downloadCsv, downloadPng, downloadSvg, type Cell } from '../charts/export';
@@ -208,17 +208,54 @@ export function Select<V extends string>({ label, value, options, onChange }: {
   );
 }
 
+type Box = { x: number; y: number; w: number; h: number };
+const sameBox = (a: Box | null, b: Box) => !!a && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
+
+/** Segmentknop zoals op iOS: de witte duim schuift naar de nieuwe keuze. Zonder meting (verborgen, tests)
+ *  krijgt het gekozen label zelf het vlak. */
 export function Segmented<V extends string>({ label, value, options, onChange }: {
   label: string; value: V; options: { value: V; label: string; title?: string }[]; onChange: (v: V) => void;
 }) {
   const name = useId();
+  const box = useRef<HTMLFieldSetElement>(null);
+  const [thumb, setThumb] = useState<Box | null>(null);
+  const [moving, setMoving] = useState(false);
+  const labels = options.map((o) => o.label).join('|');
+
+  useLayoutEffect(() => {
+    const field = box.current;
+    if (!field) return;
+    const measure = () => {
+      const chosen = field.querySelector<HTMLInputElement>('input:checked')?.parentElement;
+      if (!chosen?.offsetWidth) { setThumb(null); return; }
+      const next = { x: chosen.offsetLeft, y: chosen.offsetTop, w: chosen.offsetWidth, h: chosen.offsetHeight };
+      setThumb((previous) => (sameBox(previous, next) ? previous : next));
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(field);
+    return () => observer.disconnect();
+  }, [value, labels]);
+
+  // Pas na de eerste plaatsing laten schuiven, anders vliegt de duim bij het laden van links binnen.
+  useEffect(() => {
+    if (!thumb || moving) return;
+    const frame = requestAnimationFrame(() => setMoving(true));
+    return () => cancelAnimationFrame(frame);
+  }, [thumb, moving]);
+
   return (
-    <fieldset className="segmented">
+    <fieldset className="segmented" ref={box} data-thumb={thumb ? '' : undefined} data-moving={moving && thumb ? '' : undefined}>
       <legend>{label}</legend>
+      {thumb && (
+        <div className="segmented-thumb" aria-hidden="true"
+          style={{ width: thumb.w, height: thumb.h, transform: `translate(${thumb.x}px, ${thumb.y}px)` }} />
+      )}
       {options.map((o) => (
         <label key={o.value} title={o.title}>
           <input type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} />
-          <span>{o.label}</span>
+          <span data-text={o.label}>{o.label}</span>
         </label>
       ))}
     </fieldset>

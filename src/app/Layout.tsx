@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
-import { Button, Segmented } from '../ui/components';
+import { Segmented } from '../ui/components';
 import { useMessages, usePreferences, type Theme } from './preferences';
 import { account, startAccount } from '../data/remote/account';
 
@@ -15,7 +15,7 @@ function Settings() {
         onChange={setLang}
         options={[{ value: 'nl', label: 'NL', title: 'Nederlands' }, { value: 'en', label: 'EN', title: 'English' }]}
       />
-      <label>
+      <label className="theme-pick">
         <span className="visually-hidden">{t.app.theme}</span>
         <select className="select" value={theme} onChange={(e) => setTheme(e.target.value as Theme)} title={t.app.theme}>
           <option value="system">{t.app.themeSystem}</option>
@@ -40,21 +40,50 @@ function AccountLink() {
     : <Link className="button button-ghost" to="/inloggen">{t.account.signIn}</Link>;
 }
 
+/** Pictogrammen voor de tabbalk op de telefoon (lijnen, gevuld als het tabblad gekozen is). */
+const ICONS: Record<string, ReactNode> = {
+  '/gebieden': <><path d="M9 4 3 6.5V20l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4Z" /><path d="M9 4v13.5M15 6.5V20" /></>,
+  '/vergelijken': <><rect x="3.5" y="11" width="4" height="9" rx="1.2" /><rect x="10" y="4" width="4" height="16" rx="1.2" /><rect x="16.5" y="8" width="4" height="12" rx="1.2" /></>,
+  '/mijn': <><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5Z" /></>,
+  '/methodologie': <><path d="M12 6.5C10 5 7 4.5 3.5 5v14c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5Z" /><path d="M12 6.5v14" /></>,
+  '/developers': <><path d="m8.5 7-5 5 5 5M15.5 7l5 5-5 5M13.5 4.5l-3 15" /></>,
+};
+
+function NavIcon({ to }: { to: string }) {
+  return (
+    <svg className="nav-icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" fillOpacity="0" stroke="currentColor"
+      strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      {ICONS[to]}
+    </svg>
+  );
+}
+
+/** Of de pagina onder de kop is geschoven: dan pas een haarlijn onder het doorschijnende materiaal. */
+function useScrolled() {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const check = () => setScrolled(window.scrollY > 2);
+    check();
+    window.addEventListener('scroll', check, { passive: true });
+    return () => window.removeEventListener('scroll', check);
+  }, []);
+  return scrolled;
+}
+
 export default function Layout({ children }: { children: ReactNode }) {
   const t = useMessages();
   const { pathname } = useLocation();
-  const [open, setOpen] = useState(false);
   const main = useRef<HTMLElement>(null);
   const previous = useRef(pathname);
+  const scrolled = useScrolled();
 
   // Een bestaande sessie oppakken; zonder sessie wordt er niets geladen.
   useEffect(() => { void startAccount(); }, []);
 
-  // Na navigeren: menu dicht, bovenaan beginnen en de focus op de inhoud (ook voor schermlezers).
+  // Na navigeren: bovenaan beginnen en de focus op de inhoud (ook voor schermlezers).
   useEffect(() => {
     if (previous.current === pathname) return;
     previous.current = pathname;
-    setOpen(false);
     window.scrollTo(0, 0);
     main.current?.focus({ preventScroll: true });
   }, [pathname]);
@@ -70,27 +99,19 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <>
       <a className="skip" href="#inhoud">{t.app.skip}</a>
-      <header className="header">
+      <header className="header" data-scrolled={scrolled ? '' : undefined}>
         <div className="container header-bar">
           <Link className="brand" to="/">
             <img src="/favicon.svg" alt="" />
             {t.app.name}
           </Link>
-          <Button
-            variant="secondary"
-            className="menu-toggle"
-            aria-expanded={open}
-            aria-controls="menu"
-            onClick={() => setOpen(!open)}
-          >
-            {t.app.menu}
-          </Button>
-          <div id="menu" className={`header-panel${open ? ' open' : ''}`}>
-            <nav className="nav" aria-label={t.app.mainNav}>
-              {links.map(([to, label]) => <NavLink key={to} to={to}>{label}</NavLink>)}
-            </nav>
-            <Settings />
-          </div>
+          {/* Op een smal scherm staat deze navigatie als tabbalk onderin (CSS). */}
+          <nav className="nav" aria-label={t.app.mainNav}>
+            {links.map(([to, label]) => (
+              <NavLink key={to} to={to} className={to === '/developers' ? 'nav-extra' : undefined}><NavIcon to={to} /><span>{label}</span></NavLink>
+            ))}
+          </nav>
+          <Settings />
         </div>
       </header>
       <main id="inhoud" className="main" ref={main} tabIndex={-1}>
@@ -100,6 +121,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <div className="container">
           <p>{t.app.footer}</p>
           <p>{t.app.footerSources}</p>
+          <p className="footer-links"><Link to="/developers">{t.nav.developers}</Link><Link to="/instellingen">{t.settings.title}</Link></p>
         </div>
       </footer>
     </>

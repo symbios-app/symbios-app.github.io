@@ -21,7 +21,6 @@ export const nl = {
   app: {
     name: 'Symbios',
     skip: 'Naar de inhoud',
-    menu: 'Menu',
     mainNav: 'Hoofdnavigatie',
     language: 'Taal',
     theme: 'Weergave',

@@ -21,7 +21,6 @@ export const en: Messages = {
   app: {
     name: 'Symbios',
     skip: 'Skip to content',
-    menu: 'Menu',
     mainNav: 'Main navigation',
     language: 'Language',
     theme: 'Appearance',

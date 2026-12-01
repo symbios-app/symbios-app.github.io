@@ -34,8 +34,11 @@ for (const [size, viewport] of Object.entries(SIZES)) {
       await page.goto(base + path, { waitUntil: 'networkidle', timeout: 60_000 });
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       if (wide > 0) problems.push(`${where}: ${wide}px horizontaal schuiven`);
-      const menu = await page.locator('.menu-toggle').isVisible();
-      if (menu !== (size === 'telefoon')) problems.push(`${where}: menuknop ${menu ? 'zichtbaar' : 'onzichtbaar'}`);
+      // Op de telefoon is de navigatie een tabbalk onderin; op een groot scherm staat hij in de kop.
+      const bar = await page.locator('.nav').evaluate((nav) => getComputedStyle(nav).position === 'fixed' && nav.getBoundingClientRect().bottom >= window.innerHeight - 1);
+      if (bar !== (size === 'telefoon')) problems.push(`${where}: tabbalk ${bar ? 'onderin' : 'niet onderin'}`);
+      const covered = await page.evaluate(() => getComputedStyle(document.body).paddingBottom);
+      if (size === 'telefoon' && parseFloat(covered) < 40) problems.push(`${where}: inhoud valt onder de tabbalk`);
       const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
       for (const v of violations) problems.push(`${where}: axe ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
       if (shots) await page.screenshot({ path: `${shots}/${path.replace(/\W+/g, '_') || 'home'}-${size}-${scheme}.png`, fullPage: true });
