@@ -36,6 +36,7 @@ import { TAB_IDS, useDashboardState, type StepChoice } from './useDashboardState
 import { GROUP_OF, GROUP_SOURCE, today, useSources } from './useSources';
 import { useHealth } from './useHealth';
 import Lazy from '../map/Lazy';
+import { TONE_OF_THEME, ToneChip, toneStyle } from '../../ui/tones';
 
 const DetailMap = lazy(() => import('./DetailMap'));
 const NO_RECORDS: SpeciesRecord[] = [];
@@ -202,8 +203,8 @@ function Dashboard({ area }: { area: Area }) {
             const value = theme?.score == null ? null : Math.round(theme.score);
             const species = series.speciesCount?.points.at(-1);
             return (
-              <button key={id} type="button" className="kpi kpi-button" onClick={() => change({ tab: id })}>
-                <span className="kpi-label">{t.themes[id]}</span>
+              <button key={id} type="button" className="kpi kpi-button kpi-toned" style={toneStyle(TONE_OF_THEME[id])} onClick={() => change({ tab: id })}>
+                <span className="kpi-head"><ToneChip tone={TONE_OF_THEME[id]} /><span className="kpi-label">{t.themes[id]}</span></span>
                 {id === 'biodiversity' ? (
                   <>
                     <span className="kpi-value">{species ? species.value.toLocaleString(locale) : '–'}</span>
@@ -256,7 +257,7 @@ function Dashboard({ area }: { area: Area }) {
           <Actions area={area} />
           <p className="small banner-note">{t.area.centreNote}</p>
         </div>
-        <div className="banner-score">
+        <div className="banner-score" data-status={settled ? statusOfScore(score) : 'unknown'}>
           <h2>{t.dash.scoreTitle}</h2>
           <Segmented
             label={t.dash.scoreOver}
@@ -278,7 +279,7 @@ function Dashboard({ area }: { area: Area }) {
         <div className="banner-shape" aria-hidden="true"><AreaShape area={area} size={320} /></div>
       </header>
 
-      <Tabs label={t.dash.tabsLabel} value={state.tab} onChange={(tab) => change({ tab })} tabs={TAB_IDS.map((id) => ({ id, label: t.dash.tabs[id] }))}>
+      <Tabs label={t.dash.tabsLabel} value={state.tab} onChange={(tab) => change({ tab })} tabs={TAB_IDS.map((id) => ({ id, label: t.dash.tabs[id], tone: id in TONE_OF_THEME ? TONE_OF_THEME[id as ThemeId] : undefined }))}>
         <div className="tabstack">
           <div className="periodbar no-print">
             <Segmented
@@ -315,7 +316,8 @@ function Dashboard({ area }: { area: Area }) {
             </label>
             <p className="muted small num periodbar-note">{formatDate(period.from, 'day', locale)} – {formatDate(period.to, 'day', locale)}</p>
           </div>
-          {content}
+          {/* Een nieuwe sleutel per tabblad: de inhoud komt dan zacht binnen. */}
+          <div key={state.tab} className="tab-content">{content}</div>
         </div>
       </Tabs>
     </div>

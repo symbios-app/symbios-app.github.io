@@ -35,3 +35,25 @@ maakte, maar professioneler". Merk, toegankelijkheid (WCAG AA) en alle functies 
   `link-in-text-block`).
 - De browsercontrole accepteert een zwevende tabbalk (tot 48 px boven de onderrand).
 - `006-ios-ontwerp.md` blijft gelden voor de bediening: segmentknop, schakelaars en reactie bij indrukken.
+
+## Aanvulling 02-12-2026: kleur en effecten
+De gebruiker vond dat er te veel kleur weg was en wilde het professioneler, met meer effecten.
+
+- **Kleur per onderwerp** (`src/ui/tones.tsx`, tokens `--tone-*` en `--chip-*`), zoals de categorieën in Apple
+  Gezondheid:
+  - natuur groen, water blauw, bodem bruin, warmte oranje, droogte oker, lucht indigo;
+  - de kleur volgt de meetwaarde: temperatuur is altijd oranje, neerslag altijd blauw;
+  - te zien in de tegels (stip, lijntje, zweem in de hoek), de grafieken (lijn met een verloop eronder, staven),
+    de pictogrammen van de thema's en de stip in de tabbladen;
+  - alle kleuren halen ≥ 3 : 1 op hun ondergrond, licht en donker;
+  - tekst blijft in de tekstkleuren.
+- **Toestand**: het scorepaneel krijgt een balk en een gloed in de kleur van de toestand (goed, aandacht, slecht).
+- **Effecten**:
+  - een zachte kleurgloed bovenaan elke pagina;
+  - een rijkere nachtband met een licht dat de muis volgt, en tekst die na elkaar binnenkomt;
+  - glanzende hoofdknoppen;
+  - een peilschaal die zich opbouwt;
+  - een tabblad dat zacht binnenkomt;
+  - tegels die in beeld komen bij scrollen. Dat werkt alleen met CSS-scrolltijdlijnen; zonder steun staat alles
+    er gewoon.
+  - Alles staat stil bij "minder beweging". Bij "meer contrast" is de kop van de nachtband effen wit.

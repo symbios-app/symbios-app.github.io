@@ -8,6 +8,7 @@ import { useLocale, useMessages } from '../../app/preferences';
 import type { Series } from '../../data/types';
 import { VARIABLES } from '../../data/variables';
 import { KpiTile, statusOfScore, type Trend } from '../../ui/components';
+import { TONE_OF_VARIABLE } from '../../ui/tones';
 import { guidelineOf } from './VariableChart';
 import { today } from './useSources';
 
@@ -58,6 +59,7 @@ export default function VariableTile({ series, period }: { series: Series; perio
       trend={trend}
       trendDetail={trend && change !== null ? `${change > 0 ? '+' : ''}${formatNumber(change, variable.digits, locale)}` : undefined}
       status={guideline && value !== null ? statusOfScore(valueScore(value, guideline)) : undefined}
+      tone={TONE_OF_VARIABLE[series.variable]}
     >
       {!current && latest && <span className="muted small">{t.dash.lastMeasured(formatDate(latest.observed_at, 'day', locale))}</span>}
       <Sparkline values={spark} />

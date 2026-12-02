@@ -88,6 +88,9 @@ export default function TimeChart({ title, series, step, unit, digits, type = 'l
 
   const path = line<ChartPoint>().x((p) => at(p.date)).y((p) => y(p.value));
   const band = area<ChartPoint>().x((p) => at(p.date)).y0((p) => y(p.low ?? p.value)).y1((p) => y(p.high ?? p.value));
+  // Eén gemeten reeks krijgt een zacht verloop eronder (zoals in Apple Gezondheid); bij meer reeksen niet.
+  const fill = area<ChartPoint>().x((p) => at(p.date)).y0(innerHeight).y1((p) => y(p.value));
+  const fillId = `${clip}-vlak`;
   const barWidth = Math.max(1, Math.min(28, (innerWidth / Math.max(1, (last - first) / (half * 2) + 1)) - 2));
 
   const yTicks = y.ticks(5);
@@ -187,8 +190,20 @@ export default function TimeChart({ title, series, step, unit, digits, type = 'l
                   </g>
                 );
               }
+              const filled = series.length === 1 && (s.kind ?? 'measured') === 'measured';
               return (
                 <g key={s.id} className={cls}>
+                  {filled && (
+                    <>
+                      <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
+                        <stop className="chart-fill-stop" offset="0" stopOpacity="0.24" />
+                        <stop className="chart-fill-stop" offset="1" stopOpacity="0" />
+                      </linearGradient>
+                      {segments(s.points).filter((part) => part.length > 1).map((part) => (
+                        <path key={`vlak-${part[0].date}`} className="chart-area" fill={`url(#${fillId})`} d={fill(part) ?? ''} />
+                      ))}
+                    </>
+                  )}
                   {s.points.some((p) => p.low !== undefined) && <path className="chart-band" d={band(s.points) ?? ''} />}
                   {segments(s.points).map((part) => (part.length > 1
                     ? <path key={part[0].date} className="chart-line" d={path(part) ?? ''} />

@@ -10,6 +10,7 @@ import type { Measure, Series, VariableId } from '../../data/types';
 import { SOURCES, VARIABLES } from '../../data/variables';
 import { ChartFrame, DataTable, SourceInfo } from '../../ui/components';
 import { PeriodPicker, resolvePeriod, usePeriodParam } from '../../ui/PeriodPicker';
+import { TONE_OF_VARIABLE } from '../../ui/tones';
 import { addDays } from '../../../shared/dates';
 import { HISTORY_START } from '../../data/live/weather';
 import type { DashboardState } from './useDashboardState';
@@ -53,6 +54,7 @@ export default function VariableChart({ series, period: bar, state, measures }: 
   return (
     <ChartFrame
       title={title}
+      tone={TONE_OF_VARIABLE[series.variable]}
       controls={<PeriodPicker inherit value={own} onChange={setOwn} period={period} first={HISTORY_START} last={last} about={title} />}
       csv={{
         name: `${series.variable}-${period.from}-${period.to}`,

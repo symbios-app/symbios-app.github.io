@@ -3,6 +3,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent
 import { Link } from 'react-router';
 import { useLocale, useMessages } from '../app/preferences';
 import { downloadCsv, downloadPng, downloadSvg, type Cell } from '../charts/export';
+import { toneStyle, type Tone } from './tones';
 
 export type Status = 'good' | 'attention' | 'poor' | 'unknown';
 export type Trend = 'up' | 'down' | 'flat';
@@ -64,11 +65,11 @@ export function TrendLabel({ trend, detail }: { trend: Trend; detail?: string })
   );
 }
 
-export function KpiTile({ label, value, unit, trend, trendDetail, status, children }: {
-  label: string; value: ReactNode; unit?: string; trend?: Trend; trendDetail?: string; status?: Status; children?: ReactNode;
+export function KpiTile({ label, value, unit, trend, trendDetail, status, tone, children }: {
+  label: string; value: ReactNode; unit?: string; trend?: Trend; trendDetail?: string; status?: Status; tone?: Tone; children?: ReactNode;
 }) {
   return (
-    <div className="kpi">
+    <div className={tone ? 'kpi kpi-toned' : 'kpi'} style={tone ? toneStyle(tone) : undefined}>
       <span className="kpi-label">{label}</span>
       <span className="kpi-value">{value}{unit && <small>{unit}</small>}</span>
       {trend && <TrendLabel trend={trend} detail={trendDetail} />}
@@ -147,7 +148,7 @@ export function DataTable<Row>({ caption, columns, rows, rowKey, stack }: {
 
 /** Tabbladen volgens het ARIA-patroon: pijltjes, Home en End wisselen. */
 export function Tabs<Id extends string>({ label, tabs, value, onChange, children }: {
-  label: string; tabs: { id: Id; label: string }[]; value: Id; onChange: (id: Id) => void; children: ReactNode;
+  label: string; tabs: { id: Id; label: string; tone?: Tone }[]; value: Id; onChange: (id: Id) => void; children: ReactNode;
 }) {
   const base = useId();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -184,6 +185,7 @@ export function Tabs<Id extends string>({ label, tabs, value, onChange, children
             onClick={() => onChange(tab.id)}
             onKeyDown={(e) => onKey(e, i)}
           >
+            {tab.tone && <span className="tab-dot" style={toneStyle(tab.tone)} aria-hidden="true" />}
             {tab.label}
           </button>
         ))}
@@ -263,8 +265,8 @@ export function Segmented<V extends string>({ label, value, options, onChange }:
 }
 
 /** Kader rond een grafiek: dezelfde cijfers als tabel, en export als CSV, SVG of PNG. */
-export function ChartFrame({ title, controls, table, footer, csv, children }: {
-  title: string; controls?: ReactNode; table?: ReactNode; footer?: ReactNode; csv?: { name: string; rows: Cell[][] }; children: ReactNode;
+export function ChartFrame({ title, controls, table, footer, csv, tone, children }: {
+  title: string; controls?: ReactNode; table?: ReactNode; footer?: ReactNode; csv?: { name: string; rows: Cell[][] }; tone?: Tone; children: ReactNode;
 }) {
   const t = useMessages();
   const locale = useLocale();
@@ -272,7 +274,7 @@ export function ChartFrame({ title, controls, table, footer, csv, children }: {
   const frame = useRef<HTMLElement>(null);
   const svg = () => frame.current?.querySelector<SVGSVGElement>('.chart > svg');
   return (
-    <figure className="chartframe" ref={frame}>
+    <figure className={tone ? 'chartframe chartframe-toned' : 'chartframe'} ref={frame} style={tone ? toneStyle(tone) : undefined}>
       <div className="chartframe-head">
         <figcaption><h3>{title}</h3></figcaption>
         <div className="row no-print">

@@ -3,7 +3,9 @@ import { useMessages } from '../../app/preferences';
 import { useTitle } from '../../app/useTitle';
 import { areaPath, naturaRef, pointRef, type Place } from '../../data/areas';
 import { useFollowedAreas } from '../../data/items';
+import { useRef } from 'react';
 import { Button } from '../../ui/components';
+import { ToneChip, type Tone } from '../../ui/tones';
 import PlaceSearch from '../explore/PlaceSearch';
 
 /** Bekende gebieden als startpunt; alle andere zijn net zo goed te bekijken. */
@@ -30,6 +32,26 @@ function contourPaths() {
 }
 const CONTOURS = contourPaths();
 
+/** Pictogram en kleur per functie op de startpagina, in dezelfde volgorde als de teksten. */
+const FEATURE_ICONS: [Tone, 'score' | 'life' | 'water' | 'manage'][] = [['air', 'score'], ['life', 'life'], ['water', 'water'], ['warm', 'manage']];
+
+/** Een zacht licht dat de muis volgt over de nachtband (alleen met een muis, en zonder "minder beweging"). */
+function useSpotlight() {
+  const ref = useRef<HTMLElement>(null);
+  const frame = useRef(0);
+  const move = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType !== 'mouse') return;
+    const box = e.currentTarget.getBoundingClientRect();
+    const [x, y] = [e.clientX - box.left, e.clientY - box.top];
+    cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(() => {
+      ref.current?.style.setProperty('--mx', `${x}px`);
+      ref.current?.style.setProperty('--my', `${y}px`);
+    });
+  };
+  return { ref, onPointerMove: move };
+}
+
 export default function Home() {
   const t = useMessages();
   const h = t.home;
@@ -37,10 +59,11 @@ export default function Home() {
   const list = useFollowedAreas();
   useTitle();
   const audiences = [[h.researchers, h.researchersText], [h.managers, h.managersText], [h.public, h.publicText]];
+  const spotlight = useSpotlight();
 
   return (
     <div className="page home">
-      <section className="hero" aria-labelledby="start-titel">
+      <section className="hero" aria-labelledby="start-titel" {...spotlight}>
         <svg className="hero-contours" viewBox="0 0 1200 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           {CONTOURS.map((c) => <path key={c.d.length + c.opacity} d={c.d} strokeOpacity={c.opacity} />)}
         </svg>
@@ -72,7 +95,7 @@ export default function Home() {
         </div>
         <ul className="arealinks">
           {FEATURED.map((name) => (
-            <li key={name}><Link to={areaPath(naturaRef(name))}><span>{name}</span><small>{t.kinds.natura2000}</small></Link></li>
+            <li key={name}><Link to={areaPath(naturaRef(name))}><ToneChip tone="life" /><span>{name}</span><small>{t.kinds.natura2000}</small></Link></li>
           ))}
         </ul>
       </section>
@@ -80,8 +103,9 @@ export default function Home() {
       <section className="section" aria-labelledby="functies">
         <h2 id="functies">{h.featuresTitle}</h2>
         <div className="features">
-          {Object.values(h.features).map(([title, text]) => (
+          {Object.values(h.features).map(([title, text], i) => (
             <div key={title}>
+              <ToneChip tone={FEATURE_ICONS[i][0]} glyph={FEATURE_ICONS[i][1]} size="l" />
               <h3>{title}</h3>
               <p className="muted">{text}</p>
             </div>
