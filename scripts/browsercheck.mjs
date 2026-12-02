@@ -34,8 +34,8 @@ for (const [size, viewport] of Object.entries(SIZES)) {
       await page.goto(base + path, { waitUntil: 'networkidle', timeout: 60_000 });
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       if (wide > 0) problems.push(`${where}: ${wide}px horizontaal schuiven`);
-      // Op de telefoon is de navigatie een tabbalk onderin; op een groot scherm staat hij in de kop.
-      const bar = await page.locator('.nav').evaluate((nav) => getComputedStyle(nav).position === 'fixed' && nav.getBoundingClientRect().bottom >= window.innerHeight - 1);
+      // Op de telefoon is de navigatie een zwevende tabbalk onderin; op een groot scherm staat hij in de kop.
+      const bar = await page.locator('.nav').evaluate((nav) => getComputedStyle(nav).position === 'fixed' && nav.getBoundingClientRect().bottom >= window.innerHeight - 48);
       if (bar !== (size === 'telefoon')) problems.push(`${where}: tabbalk ${bar ? 'onderin' : 'niet onderin'}`);
       const covered = await page.evaluate(() => getComputedStyle(document.body).paddingBottom);
       if (size === 'telefoon' && parseFloat(covered) < 40) problems.push(`${where}: inhoud valt onder de tabbalk`);

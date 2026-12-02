@@ -165,8 +165,8 @@ server-kant (Worker, Supabase, cron, auth).
   volgens de modelresolutie; weergave in `/instellingen`.
 - Alle keuzes (tab, periode, analyse, vergelijking) staan in de URL. Elke grafiek kan een eigen periode hebben
   (`src/ui/PeriodPicker.tsx`, URL `tijd-<variabele>`); zonder keuze volgt hij de periodebalk.
-- **Ontwerp** in de stijl van iOS (`docs/decisions/006-ios-ontwerp.md`): systeemgrijzen, doorschijnende kop en
-  tabbalk onderin op de telefoon, schuivende segmentknop, schakelaars, reactie bij indrukken.
+- **Ontwerp** zoals apple.com (`docs/decisions/007-apple-ontwerp.md`): neutrale vlakken, één groene tintkleur,
+  Inter met optische maten, nachtband op de start, zwevende glazen tabbladen; bediening zoals iOS (`006-ios-ontwerp.md`).
 - Laatste stand: 179 tests groen, browsercontrole schoon.
 
 **Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen). Nog handmatig door de

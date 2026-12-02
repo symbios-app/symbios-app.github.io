@@ -29,6 +29,10 @@ export const nl = {
     themeDark: 'Donker',
     footer: 'Symbios toont open data, rechtstreeks van de bron naar je browser. Scores zijn indicatief.',
     footerSources: 'Bronnen: PDOK, BRO, GBIF, Open-Meteo, Copernicus CAMS en ISRIC.',
+    footerPlatform: 'Platform',
+    footerAbout: 'Over Symbios',
+    footerDisplay: 'Weergave',
+    footerLegal: (year: number) => `© ${year} Symbios. Open data, met bronvermelding.`,
   },
   nav: {
     areas: 'Verkennen',
@@ -91,6 +95,7 @@ export const nl = {
     centreNote: 'Weer, bodem en lucht gelden voor het middelpunt van het gebied (model van 9 tot 11 km).',
   },
   home: {
+    eyebrow: 'Open data over de natuur',
     title: 'Hoe gaat het met de natuur op deze plek?',
     lead: 'Kies een natuurgebied of zomaar een punt op de kaart. Symbios haalt waarnemingen, grondwater, weer, bodem en lucht rechtstreeks bij de bron op en zet ze naast elkaar.',
     cta: 'Kies een plek',
@@ -110,6 +115,8 @@ export const nl = {
     managersText: 'Leg je maatregelen vast en zie wat er daarna gebeurde.',
     public: 'Geïnteresseerden',
     publicText: 'Ontdek wat er bij jou in de buurt leeft en hoe de seizoenen verlopen.',
+    closingTitle: 'Kies een plek en kijk zelf.',
+    closingText: 'Een natuurgebied, een punt op de kaart of een vlak dat je zelf tekent: elke plek in Nederland werkt even goed.',
   },
   developers: {
     title: 'Developers',

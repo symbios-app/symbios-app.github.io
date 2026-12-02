@@ -250,9 +250,9 @@ function Dashboard({ area }: { area: Area }) {
     <div className="page dashboard">
       <header className="banner">
         <div className="banner-text">
-          <p><Link to="/gebieden">{t.area.back}</Link></p>
+          <p><Link className="back-link" to="/gebieden">{t.area.back}</Link></p>
           <h1>{area.name}</h1>
-          <p>{t.kinds[area.kind]}, {area.ha.toLocaleString(locale)} {t.area.hectares}.</p>
+          <p className="banner-meta">{t.kinds[area.kind]}, {area.ha.toLocaleString(locale)} {t.area.hectares}.</p>
           <Actions area={area} />
           <p className="small banner-note">{t.area.centreNote}</p>
         </div>
@@ -278,44 +278,45 @@ function Dashboard({ area }: { area: Area }) {
         <div className="banner-shape" aria-hidden="true"><AreaShape area={area} size={320} /></div>
       </header>
 
-      <div className="periodbar no-print">
-        <Segmented
-          label={t.dash.period}
-          value={state.range}
-          onChange={(range) => change({ range, from: range === 'custom' ? period.from : '', to: range === 'custom' ? period.to : '' })}
-          options={(['week', 'month', 'year', '5year', 'all', 'custom'] as const).map((value) => ({ value, label: t.dash.ranges[value] }))}
-        />
-        {state.range === 'custom' && (
-          <>
-            <label className="field">
-              <span>{t.dash.from}</span>
-              <input className="input" type="date" min={HISTORY_START} max={last} value={period.from} onChange={(e) => change({ from: e.target.value })} />
-            </label>
-            <label className="field">
-              <span>{t.dash.to}</span>
-              <input className="input" type="date" min={HISTORY_START} max={last} value={period.to} onChange={(e) => change({ to: e.target.value })} />
-            </label>
-          </>
-        )}
-        <Select<StepChoice>
-          label={t.dash.step}
-          value={state.step}
-          onChange={(step) => change({ step })}
-          options={(['auto', 'day', 'week', 'month', 'year'] as const).map((value) => ({ value, label: t.dash.steps[value] }))}
-        />
-        <label className="check">
-          <input type="checkbox" checked={state.reference} onChange={(e) => change({ reference: e.target.checked })} />
-          {t.dash.showReference}
-        </label>
-        <label className="check">
-          <input type="checkbox" checked={state.measures} onChange={(e) => change({ measures: e.target.checked })} />
-          {t.dash.showMeasures}
-        </label>
-        <p className="muted small num periodbar-note">{formatDate(period.from, 'day', locale)} – {formatDate(period.to, 'day', locale)}</p>
-      </div>
-
       <Tabs label={t.dash.tabsLabel} value={state.tab} onChange={(tab) => change({ tab })} tabs={TAB_IDS.map((id) => ({ id, label: t.dash.tabs[id] }))}>
-        {content}
+        <div className="tabstack">
+          <div className="periodbar no-print">
+            <Segmented
+              label={t.dash.period}
+              value={state.range}
+              onChange={(range) => change({ range, from: range === 'custom' ? period.from : '', to: range === 'custom' ? period.to : '' })}
+              options={(['week', 'month', 'year', '5year', 'all', 'custom'] as const).map((value) => ({ value, label: t.dash.ranges[value] }))}
+            />
+            {state.range === 'custom' && (
+              <>
+                <label className="field">
+                  <span>{t.dash.from}</span>
+                  <input className="input" type="date" min={HISTORY_START} max={last} value={period.from} onChange={(e) => change({ from: e.target.value })} />
+                </label>
+                <label className="field">
+                  <span>{t.dash.to}</span>
+                  <input className="input" type="date" min={HISTORY_START} max={last} value={period.to} onChange={(e) => change({ to: e.target.value })} />
+                </label>
+              </>
+            )}
+            <Select<StepChoice>
+              label={t.dash.step}
+              value={state.step}
+              onChange={(step) => change({ step })}
+              options={(['auto', 'day', 'week', 'month', 'year'] as const).map((value) => ({ value, label: t.dash.steps[value] }))}
+            />
+            <label className="check">
+              <input type="checkbox" checked={state.reference} onChange={(e) => change({ reference: e.target.checked })} />
+              {t.dash.showReference}
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={state.measures} onChange={(e) => change({ measures: e.target.checked })} />
+              {t.dash.showMeasures}
+            </label>
+            <p className="muted small num periodbar-note">{formatDate(period.from, 'day', locale)} – {formatDate(period.to, 'day', locale)}</p>
+          </div>
+          {content}
+        </div>
       </Tabs>
     </div>
   );

@@ -1,84 +1,94 @@
-/* Kaarten, banden, verkennen en dashboard. */
-.card, .kpi, .chartframe, .table-scroll { box-shadow: var(--shadow-card); }
+/* Startpagina, gebied en dashboard. */
 
-/* ---------- Donkere band (startpagina en gebied) ---------- */
-.hero, .banner {
-  position: relative; overflow: hidden; isolation: isolate;
-  background: linear-gradient(140deg, var(--forest) 0%, var(--forest-2) 100%);
-  color: var(--on-forest); border-radius: calc(var(--radius) + 8px);
+/* ---------- Nachtband van de startpagina: groot, donker, gecentreerd, met hoogtelijnen ---------- */
+.hero {
+  position: relative; overflow: hidden; isolation: isolate; display: grid; justify-items: center; gap: var(--s5);
+  padding: clamp(3.5rem, 2rem + 6vw, 7.5rem) clamp(1.25rem, 0.5rem + 4vw, 4rem); border-radius: var(--radius-l); text-align: center;
+  background:
+    radial-gradient(60% 70% at 78% 8%, rgb(15 123 75 / 0.55), transparent 70%),
+    radial-gradient(50% 60% at 12% 100%, rgb(16 72 56 / 0.5), transparent 70%),
+    var(--night);
+  color: var(--on-night);
 }
-.hero a, .banner a { color: var(--on-forest); }
-.hero :focus-visible, .banner :focus-visible { outline-color: var(--accent); }
-.hero .button-ghost, .banner .button-ghost { color: var(--on-forest); }
-@media (hover: hover) { .hero .button-ghost:hover, .banner .button-ghost:hover { background: rgb(255 255 255 / 0.12); } }
-.hero .button-accent { background: var(--accent); color: var(--on-accent); }
-.banner .button-secondary { background: rgb(255 255 255 / 0.14); border-color: transparent; color: var(--on-forest); }
-@media (hover: hover) { .banner .button-secondary:hover:not(:disabled) { background: rgb(255 255 255 / 0.2); } }
-.banner .button-secondary[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.hero > * { position: relative; z-index: 1; }
+.hero-contours { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
+.hero-contours path { fill: none; stroke: var(--on-night-link); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.hero .eyebrow { color: var(--on-night-link); }
+.hero h1 { font-size: var(--text-hero); line-height: 1.04; letter-spacing: -0.038em; max-width: 14ch; }
+.hero .lead { color: var(--on-night-muted); max-width: 40ch; margin-inline: auto; }
+.hero a { color: var(--on-night-link); }
+.hero :focus-visible { outline-color: var(--on-night-link); }
+.hero-search { width: min(34rem, 100%); text-align: left; }
+.hero .field > span { color: var(--on-night-muted); }
+.hero .input { min-height: 3.25rem; border-radius: 99px; padding-inline: var(--s5); font-size: var(--text-m); border-color: transparent; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.15); }
+.hero .results, .hero .results a { color: var(--text); }
+.hero-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s3) var(--s5); }
+.hero .button-primary { background: var(--on-night); color: var(--night); }
+@media (hover: hover) { .hero .button-primary:hover { background: #ffffff; } }
+.hero .more { font-size: var(--text-m); }
 
-.hero { display: grid; gap: var(--s6); padding: var(--s6) var(--s5); grid-template-columns: minmax(0, 1fr); }
-.hero-text { display: grid; gap: var(--s5); align-content: center; grid-template-columns: minmax(0, 1fr); }
-.hero-text > p { font-size: var(--text-l); color: var(--on-forest-muted); max-width: 54ch; }
-.hero-search { max-width: 34rem; }
-.hero .field > span { color: var(--on-forest-muted); }
-.hero .input { min-height: 3.25rem; border-radius: 99px; padding-inline: var(--s5); font-size: var(--text-m); }
-.hero .results { color: var(--text); }
-.hero .results a { color: var(--text); }
-.hero-art { display: none; }
-@media (min-width: 62rem) {
-  .hero { grid-template-columns: 1.5fr 1fr; padding: var(--s8) var(--s7); }
-  .hero-art { display: grid; gap: var(--s5); align-content: center; font-size: var(--text-s); font-weight: 600; color: var(--on-forest-muted); }
+/* Secties van de startpagina: ruim, met een kop en een "alles"-link zoals op apple.com. */
+.home { gap: var(--s8); }
+.home .section > h2, .home .section-head h2 { font-size: var(--text-2xl); letter-spacing: -0.03em; }
+
+/* ---------- Gebied: een lichte kopkaart met de score ernaast ---------- */
+.banner {
+  position: relative; overflow: hidden; isolation: isolate; display: grid; gap: var(--s6); grid-template-columns: minmax(0, 1fr);
+  padding: clamp(1.5rem, 1rem + 2.5vw, 3.5rem); border-radius: var(--radius-l); background: var(--surface); border: 1px solid var(--edge);
 }
-.hero-art .gauge .tick { stroke: rgb(255 255 255 / 0.4); }
-.hero-art .gauge text { fill: var(--on-forest-muted); }
-.hero-art .gauge .marker { fill: var(--accent); }
-.hero-art .gauge .zone-poor { fill: #ff9d8c; }
-.hero-art .gauge .zone-good { fill: #7fd3a8; }
-
-.banner { display: grid; gap: var(--s5); padding: var(--s6) var(--s5); grid-template-columns: minmax(0, 1fr); }
 .banner > * { position: relative; z-index: 1; }
 .banner-text { display: grid; gap: var(--s3); align-content: start; grid-template-columns: minmax(0, 1fr); }
-.banner-text h1 { overflow-wrap: anywhere; }
-.banner-note { color: var(--on-forest-muted); }
-.banner-score { display: grid; gap: var(--s2); align-content: start; padding: var(--s4) var(--s5); border-radius: var(--radius); background: var(--surface); border: 1px solid var(--edge); color: var(--text); box-shadow: var(--shadow); grid-template-columns: minmax(0, 1fr); }
-.banner-score h2 { font-size: var(--text-s); color: var(--text-muted); font-weight: 600; }
-.banner-number { font-size: 3.5rem; font-weight: 740; letter-spacing: -0.045em; line-height: 1; }
-.banner-number small { font-size: var(--text-m); font-weight: 500; color: var(--text-muted); letter-spacing: 0; }
-.banner .banner-shape { position: absolute; z-index: 0; right: 18rem; top: 50%; translate: 0 -50%; opacity: 0.18; pointer-events: none; display: none; }
-.banner-shape .shape path { fill: var(--on-forest); stroke: var(--on-forest); }
+.banner-text h1 { overflow-wrap: anywhere; font-size: var(--text-2xl); }
+.back-link { font-size: 0.875rem; font-weight: 500; text-decoration: none; display: inline-flex; align-items: center; gap: 0.3em; }
+.back-link::before { content: ''; width: 0.42em; height: 0.42em; border: solid currentColor; border-width: 0 0 0.12em 0.12em; transform: rotate(45deg); }
+@media (hover: hover) { .back-link:hover { text-decoration: underline; } }
+.banner-meta { font-size: var(--text-l); color: var(--text-muted); letter-spacing: -0.016em; }
+.banner-note { color: var(--text-muted); }
+.banner .row { margin-top: var(--s2); }
+.banner .button-secondary[aria-pressed='true'] { background: var(--primary); color: var(--on-primary); }
+.banner-score { display: grid; gap: var(--s2); align-content: start; padding: var(--s5); border-radius: var(--radius); background: var(--bg); color: var(--text); grid-template-columns: minmax(0, 1fr); }
+.banner-score h2 { font-size: 0.875rem; color: var(--text-muted); font-weight: 600; letter-spacing: -0.01em; }
+.banner-number { font-size: clamp(3.5rem, 3rem + 2vw, 4.75rem); font-weight: 700; letter-spacing: -0.05em; line-height: 0.95; margin-top: var(--s2); }
+.banner-number small { font-size: var(--text-m); font-weight: 500; color: var(--text-muted); letter-spacing: -0.01em; }
+.banner .banner-shape { position: absolute; z-index: 0; right: 24rem; top: 50%; translate: 0 -50%; opacity: 0.75; pointer-events: none; display: none; }
+.banner-shape .shape path { fill: none; stroke: var(--line); stroke-width: 1.5; }
 @media (min-width: 62rem) {
-  .banner { grid-template-columns: minmax(0, 1fr) 21rem; padding: var(--s7); }
+  .banner { grid-template-columns: minmax(0, 1fr) 22rem; align-items: start; }
   .banner .banner-shape { display: block; }
 }
 
-/* ---------- Periodebalk, rasters en kaders ---------- */
-.periodbar { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s4); align-items: end; padding: var(--s4); background: var(--surface); border: 1px solid var(--edge); border-radius: var(--radius); box-shadow: var(--shadow-card); }
+/* ---------- Periodebalk, schakelaars, rasters en kaders ---------- */
+.dashboard { gap: var(--s5); }
+.tabstack { display: grid; gap: var(--s5); grid-template-columns: minmax(0, 1fr); }
+.periodbar { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s5); align-items: end; padding: var(--s4) var(--s5); background: var(--surface); border: 1px solid var(--edge); border-radius: var(--radius); }
 .periodbar-note { margin-left: auto; align-self: center; }
-.check { display: inline-flex; align-items: center; gap: var(--s2); min-height: 2.75rem; font-size: var(--text-s); cursor: pointer; }
+.check { display: inline-flex; align-items: center; gap: var(--s3); min-height: 2.75rem; font-size: var(--text-s); cursor: pointer; }
 .check input { width: 1.15rem; height: 1.15rem; accent-color: var(--primary); }
+/* Schakelaars in plaats van vinkjes (de rol blijft "checkbox"). */
 .check input[type='checkbox'] {
-  appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 2.875rem; height: 1.75rem; margin: 0; border-radius: 99px; cursor: pointer;
+  appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 3.1875rem; height: 1.9375rem; margin: 0; border-radius: 99px; cursor: pointer;
   background: var(--fill); box-shadow: inset 0 0 0 1px var(--line-strong); transition: background 0.22s var(--ease-out), box-shadow 0.22s var(--ease-out);
 }
 .check input[type='checkbox']::before {
-  content: ''; position: absolute; top: 2px; left: 2px; width: calc(1.75rem - 4px); height: calc(1.75rem - 4px); border-radius: 50%;
+  content: ''; position: absolute; top: 2px; left: 2px; width: calc(1.9375rem - 4px); height: calc(1.9375rem - 4px); border-radius: 50%;
   background: #fff; box-shadow: 0 3px 8px rgb(0 0 0 / 0.15), 0 1px 1px rgb(0 0 0 / 0.16);
-  transition: transform 0.26s var(--ease), width 0.18s var(--ease-out);
+  transition: transform 0.28s var(--ease), width 0.18s var(--ease-out);
 }
 .check input[type='checkbox']:checked { background: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
-.check input[type='checkbox']:checked::before { transform: translateX(1.125rem); }
-.check input[type='checkbox']:active:not(:disabled)::before { width: calc(1.75rem + 2px); }
-.check input[type='checkbox']:checked:active:not(:disabled)::before { transform: translateX(calc(1.125rem - 6px)); }
-.check input[type='checkbox']:disabled { opacity: 0.45; cursor: default; }
-.dashboard { gap: var(--s5); }
+.check input[type='checkbox']:checked::before { transform: translateX(1.25rem); }
+.check input[type='checkbox']:active:not(:disabled)::before { width: calc(1.9375rem + 3px); }
+.check input[type='checkbox']:checked:active:not(:disabled)::before { transform: translateX(calc(1.25rem - 7px)); }
+.check input[type='checkbox']:disabled { opacity: 0.4; cursor: default; }
 .grid-5 { grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); }
 .chartgrid { grid-template-columns: repeat(auto-fit, minmax(min(30rem, 100%), 1fr)); align-items: start; }
 .chartgrid > * { min-width: 0; }
-.section-head { display: flex; flex-wrap: wrap; gap: var(--s3); justify-content: space-between; align-items: end; }
-.kpi-button { text-align: left; font: inherit; color: inherit; cursor: pointer; user-select: none; -webkit-user-select: none;
-  transition: border-color 0.15s var(--ease-out), translate 0.2s var(--ease-out), transform 0.16s var(--ease-out), box-shadow 0.2s var(--ease-out); }
+/* Tegels die je aantikt: reageren bij indrukken, licht optillen alleen met een muis. */
+.kpi-button {
+  text-align: left; font: inherit; color: inherit; cursor: pointer; user-select: none; -webkit-user-select: none;
+  transition: translate 0.25s var(--ease), transform 0.16s var(--ease-out), box-shadow 0.25s var(--ease);
+}
 .kpi-button:active { transform: scale(0.98); }
-@media (hover: hover) { .kpi-button:hover { border-color: color-mix(in srgb, var(--primary) 45%, transparent); translate: 0 -2px; box-shadow: var(--shadow); } }
+@media (hover: hover) { .kpi-button:hover { translate: 0 -2px; box-shadow: var(--shadow-lift); } }
 .card-title { font-size: var(--text-m); }
 .tall { max-height: 20rem; overflow: auto; }
 .loadingbox { display: grid; gap: var(--s2); align-content: start; }
@@ -90,30 +100,51 @@
 /* ---------- Zoeken en lijsten ---------- */
 .placesearch { display: grid; gap: var(--s2); grid-template-columns: minmax(0, 1fr); }
 .placesearch .input { width: 100%; }
-.results { display: grid; gap: var(--s1); padding: var(--s3); background: var(--material-pop); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); border: 1px solid var(--edge); border-radius: var(--radius); box-shadow: var(--shadow); animation: pop-in 0.22s var(--ease); transform-origin: top center; grid-template-columns: minmax(0, 1fr); }
-.results h3 { font-size: var(--text-xs); color: var(--text-muted); font-weight: 650; padding: var(--s1) var(--s2); }
+.results {
+  display: grid; gap: 2px; padding: var(--s2); background: var(--material-pop); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  border: 1px solid var(--edge); border-radius: var(--radius); box-shadow: inset 0 0 0 0.5px var(--glass-edge), var(--shadow);
+  animation: pop-in 0.22s var(--ease); transform-origin: top center; grid-template-columns: minmax(0, 1fr);
+}
+.results h3 { font-size: 0.75rem; color: var(--text-muted); font-weight: 600; padding: var(--s2) var(--s3) var(--s1); }
 .results ul { list-style: none; margin: 0; padding: 0; }
-.results a, .results button { display: flex; justify-content: space-between; gap: var(--s3); width: 100%; min-height: 2.5rem; align-items: center; padding: var(--s1) var(--s2); border: 0; background: none; border-radius: var(--radius-s); color: var(--text); font: 500 var(--text-s) var(--font); text-align: left; text-decoration: none; cursor: pointer; }
+.results a, .results button { display: flex; justify-content: space-between; gap: var(--s3); width: 100%; min-height: 2.5rem; align-items: center; padding: var(--s1) var(--s3); border: 0; background: none; border-radius: 10px; color: var(--text); font: 500 var(--text-s) var(--font); letter-spacing: -0.012em; text-align: left; text-decoration: none; cursor: pointer; }
 .results a:active, .results button:active { background: var(--fill); }
 @media (hover: hover) { .results a:hover, .results button:hover { background: var(--fill); } }
 .results small, .arealinks small { color: var(--text-muted); font-size: var(--text-xs); font-weight: 500; flex: none; }
+/* Gebiedstegels met een pijltje, zoals een lijst op apple.com. */
 .arealinks { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); }
 .arealinks a {
-  display: grid; gap: 2px; height: 100%; align-content: center; padding: var(--s3) var(--s4); background: var(--surface); border: 1px solid var(--edge);
-  border-radius: var(--radius); box-shadow: var(--shadow-card); color: var(--text); text-decoration: none; font-weight: 600; overflow-wrap: anywhere;
-  user-select: none; -webkit-user-select: none;
-  transition: border-color 0.15s var(--ease-out), translate 0.2s var(--ease-out), transform 0.16s var(--ease-out), box-shadow 0.2s var(--ease-out);
+  position: relative; display: grid; gap: 2px; height: 100%; align-content: center; padding: var(--s4) 2.75rem var(--s4) var(--s5);
+  background: var(--surface); border: 1px solid var(--edge); border-radius: var(--radius); color: var(--text); text-decoration: none;
+  font-weight: 600; letter-spacing: -0.016em; overflow-wrap: anywhere; user-select: none; -webkit-user-select: none;
+  transition: translate 0.25s var(--ease), transform 0.16s var(--ease-out), box-shadow 0.25s var(--ease);
+}
+.arealinks a::after {
+  content: ''; position: absolute; right: 1.35rem; top: 50%; width: 0.5rem; height: 0.5rem; border: solid var(--line-strong);
+  border-width: 2px 2px 0 0; transform: translateY(-50%) rotate(45deg); transition: translate 0.25s var(--ease);
 }
 .arealinks a:active { transform: scale(0.98); }
-@media (hover: hover) { .arealinks a:hover { border-color: color-mix(in srgb, var(--primary) 45%, transparent); translate: 0 -2px; box-shadow: var(--shadow); } }
+@media (hover: hover) {
+  .arealinks a:hover { translate: 0 -2px; box-shadow: var(--shadow-lift); }
+  .arealinks a:hover::after { translate: 3px 0; border-color: var(--primary); }
+}
 .arealinks.compact { grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
-.arealinks.compact a { box-shadow: none; font-size: var(--text-s); }
+.arealinks.compact a { font-size: var(--text-s); padding-block: var(--s3); }
 
-.features { display: grid; gap: var(--s4); grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); }
-.features > div { display: grid; gap: var(--s2); align-content: start; padding-top: var(--s4); border-top: 3px solid var(--primary); }
-.audiences { display: grid; border-top: 1px solid var(--line); }
-.audiences > div { display: grid; gap: var(--s2); padding-block: var(--s4); border-bottom: 1px solid var(--line); }
-@media (min-width: 48rem) { .audiences > div { grid-template-columns: 14rem 1fr; align-items: baseline; } }
+/* Functies: grote tegels met een nummer, zoals de overzichten op apple.com. */
+.features { display: grid; gap: var(--s4); grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); counter-reset: feature; }
+.features > div {
+  display: grid; gap: var(--s3); align-content: start; padding: var(--s6) var(--s5); background: var(--surface); border-radius: var(--radius-l);
+  counter-increment: feature;
+}
+.features > div::before { content: counter(feature, decimal-leading-zero); font-size: var(--text-s); font-weight: 600; color: var(--primary); font-variant-numeric: tabular-nums; }
+.features h3 { font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem); letter-spacing: -0.022em; line-height: 1.15; }
+.audiences { display: grid; border-top: 0.5px solid var(--line); }
+.audiences > div { display: grid; gap: var(--s2); padding-block: var(--s5); border-bottom: 0.5px solid var(--line); }
+@media (min-width: 48rem) { .audiences > div { grid-template-columns: 16rem 1fr; align-items: baseline; } }
+.closing { display: grid; justify-items: center; gap: var(--s4); padding: var(--s7) var(--s5); text-align: center; background: var(--surface); border-radius: var(--radius-l); }
+.closing h2 { font-size: var(--text-2xl); letter-spacing: -0.03em; }
+.closing p { color: var(--text-muted); }
 
 .explore { display: grid; gap: var(--s4); grid-template-columns: minmax(0, 1fr); align-items: start; }
 .explore-side { display: grid; gap: var(--s4); align-content: start; grid-template-columns: minmax(0, 1fr); }

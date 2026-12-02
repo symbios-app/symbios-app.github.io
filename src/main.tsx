@@ -1,7 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
-import '@fontsource-variable/inter';
+// Inter met optische maten: grote koppen krijgen de strakkere Display-vorm (zoals SF Pro Display).
+import '@fontsource-variable/inter/opsz.css';
 import './ui/tokens.css';
 import './ui/ui.css';
 import './charts/charts.css';

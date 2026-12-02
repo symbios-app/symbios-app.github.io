@@ -29,6 +29,10 @@ export const en: Messages = {
     themeDark: 'Dark',
     footer: 'Symbios shows open data, straight from the source to your browser. Scores are indicative.',
     footerSources: 'Sources: PDOK, BRO, GBIF, Open-Meteo, Copernicus CAMS and ISRIC.',
+    footerPlatform: 'Platform',
+    footerAbout: 'About Symbios',
+    footerDisplay: 'Display',
+    footerLegal: (year: number) => `© ${year} Symbios. Open data, with attribution.`,
   },
   nav: { areas: 'Explore', compare: 'Compare', mine: 'My Symbios', methodology: 'Methodology', developers: 'Developers' },
   themes: { biodiversity: 'Biodiversity', water: 'Water', soil: 'Soil', climate: 'Climate and weather', air: 'Air and nitrogen' },
@@ -85,6 +89,7 @@ export const en: Messages = {
     centreNote: 'Weather, soil and air refer to the centre of the area (a 9 to 11 km model).',
   },
   home: {
+    eyebrow: 'Open data about nature',
     title: 'How is nature doing at this spot?',
     lead: 'Choose a nature area or just a point on the map. Symbios fetches sightings, groundwater, weather, soil and air straight from the source and puts them side by side.',
     cta: 'Choose a spot',
@@ -104,6 +109,8 @@ export const en: Messages = {
     managersText: 'Record your measures and see what happened afterwards.',
     public: 'Everyone interested',
     publicText: 'Find out what lives near you and how the seasons run.',
+    closingTitle: 'Pick a spot and see for yourself.',
+    closingText: 'A nature area, a point on the map or a shape you draw yourself: every place in the Netherlands works just as well.',
   },
   developers: {
     title: 'Developers',

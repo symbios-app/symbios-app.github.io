@@ -1,37 +1,41 @@
-/* Ontwerptokens. Het merk komt uit het onderwerp: diep bosgroen, bodembruin, brem als enige accent.
-   De neutrale kleuren, vlakken en materialen volgen iOS (systeemgrijzen, gegroepeerde achtergrond).
-   Alle tekstkleuren halen op hun ondergrond minimaal 4,5 : 1 (gecontroleerd met axe). */
+/* Ontwerptokens. Rustig en neutraal zoals apple.com: witte vlakken op lichtgrijs, bijna-zwarte tekst,
+   één tintkleur (bosgroen) voor wat je kunt aanklikken. Brem en bodembruin alleen in grafiek en peilschaal.
+   Alle tekstkleuren halen op hun ondergrond minimaal 4,5 : 1 (doorgerekend en gecontroleerd met axe). */
 :root {
   color-scheme: light;
 
-  --bg: #f2f2f7;
+  --bg: #f5f5f7;
   --surface: #ffffff;
-  --surface-2: #ececf1;
-  --line: #dcdce1;
+  --surface-2: #f0f0f3;
+  --line: #d2d2d7;
+  --line-soft: #e8e8ed;
   --line-strong: #86868b; /* randen van invoervelden: 3 : 1 */
-  /* Rand van vlakken: haarlijn, de schaduw doet de rest. */
-  --edge: rgb(0 0 0 / 0.05);
-  /* Vulling van segmentknoppen, schakelaars en tabbladen; de duim erop is wit. */
+  /* Vlakken zijn vlak: geen rand, geen schaduw. Alleen bij "meer contrast" een rand. */
+  --edge: transparent;
+  /* Vulling van segmentknoppen en schakelaars; de duim erop is wit. */
   --fill: #e8e8ed;
   --thumb: #ffffff;
   --thumb-shadow: 0 3px 8px rgb(0 0 0 / 0.12), 0 3px 1px rgb(0 0 0 / 0.04), 0 0 0 0.5px rgb(0 0 0 / 0.04);
-  /* Doorschijnend materiaal (balken, menu's). */
-  --material: color-mix(in srgb, var(--bg) 82%, transparent);
-  --material-bar: color-mix(in srgb, var(--surface) 90%, transparent);
-  --material-pop: color-mix(in srgb, var(--surface) 88%, transparent);
+  /* Doorschijnend materiaal (kop, tabbalk, menu's) en "glas" voor zwevende bediening. */
+  --material: rgb(250 250 252 / 0.8);
+  --material-bar: rgb(250 250 252 / 0.82);
+  --material-pop: rgb(255 255 255 / 0.86);
+  --glass-edge: rgb(255 255 255 / 0.7);
   --blur: saturate(180%) blur(20px);
 
-  --text: #1c1c1e;
-  --text-muted: #636366;
+  --text: #1d1d1f;
+  --text-muted: #6e6e73;
 
-  --primary: #14513a;
-  --primary-hover: #0e3d2c;
+  --primary: #0f7b4b;
+  --primary-hover: #0b6a40;
+  /* Tintkleur als tekst op een grijze vulling (haalt daar nog 4,5 : 1). */
+  --primary-ink: #0b6a40;
   --on-primary: #ffffff;
   --earth: #7a5c3e;
   --accent: #f0b429; /* alleen als vlak, nooit als tekst op een lichte ondergrond */
   --on-accent: #1f1a05;
-  --link: #14603f;
-  --focus: #9a6700;
+  --link: #0f7b4b;
+  --focus: #0f7b4b;
 
   --good: #17663f;
   --good-bg: #e3f1e8;
@@ -40,16 +44,17 @@
   --poor: #a02d1c;
   --poor-bg: #fbe6e2;
   --unknown: #636366;
-  --unknown-bg: #ececf1;
+  --unknown-bg: #efeff2;
 
-  /* San Francisco op Apple-apparaten, elders Inter (komt er het dichtst bij). */
+  /* San Francisco op Apple-apparaten, elders Inter met optische maten (Display bij grote koppen). */
   --font: -apple-system, BlinkMacSystemFont, 'Inter Variable', system-ui, 'Segoe UI', sans-serif;
   --text-xs: 0.8125rem;
   --text-s: 0.9375rem;
-  --text-m: 1rem;
+  --text-m: 1.0625rem;
   --text-l: 1.25rem;
-  --text-xl: 1.625rem;
-  --text-2xl: clamp(2rem, 1.4rem + 2.4vw, 3.25rem);
+  --text-xl: clamp(1.5rem, 1.25rem + 0.9vw, 2rem);
+  --text-2xl: clamp(2.25rem, 1.5rem + 2.6vw, 3.5rem);
+  --text-hero: clamp(2.75rem, 1.4rem + 4.6vw, 5rem);
 
   /* Vierpuntsschaal */
   --s1: 0.25rem;
@@ -60,11 +65,14 @@
   --s6: 2rem;
   --s7: 3rem;
   --s8: 4.5rem;
+  --s9: 6rem;
 
-  --radius-s: 10px;
-  --radius: 18px;
-  --shadow: 0 12px 40px -8px rgb(0 0 0 / 0.18), 0 2px 6px rgb(0 0 0 / 0.05);
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 16px -4px rgb(0 0 0 / 0.06);
+  --radius-s: 12px;
+  --radius: 20px;
+  --radius-l: 28px;
+  --shadow: 0 16px 48px -12px rgb(0 0 0 / 0.2), 0 2px 8px rgb(0 0 0 / 0.05);
+  --shadow-card: none;
+  --shadow-lift: 0 10px 30px -8px rgb(0 0 0 / 0.14);
   /* Bewegingen: snel en zonder doorschieten (iOS-veer met demping 1). */
   --ease: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -72,11 +80,12 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
-  /* Diep bos: de donkere banden waar de titel en de score op staan; in beide thema’s donker. */
-  --forest: #0f3d2c;
-  --forest-2: #17543d;
-  --on-forest: #f1f7f2;
-  --on-forest-muted: #c3d6ca;
+  --header-h: 3.25rem;
+  /* De nachtband van de startpagina: in beide thema's donker. */
+  --night: #0b0d0c;
+  --on-night: #f5f5f7;
+  --on-night-muted: #a1a1a6;
+  --on-night-link: #5fdc98;
   --page: 80rem;
 }
 
@@ -84,72 +93,78 @@
   :root:not([data-theme='light']) {
     color-scheme: dark;
     --bg: #000000;
-    --surface: #1c1c1e;
+    --surface: #1d1d1f;
     --surface-2: #2c2c2e;
-    --line: #38383a;
-    --line-strong: #7c7c80;
-    --edge: rgb(255 255 255 / 0.07);
-    --fill: #2c2c2f;
+    --line: #424245;
+    --line-soft: #2c2c2e;
+    --line-strong: #86868b;
+    --edge: transparent;
+    --fill: #2c2c2e;
     --thumb: #636366;
     --thumb-shadow: 0 3px 8px rgb(0 0 0 / 0.3), 0 0 0 0.5px rgb(255 255 255 / 0.06);
-    --material: color-mix(in srgb, var(--bg) 78%, transparent);
-    --material-bar: color-mix(in srgb, var(--surface) 88%, transparent);
-    --material-pop: color-mix(in srgb, #2c2c2e 90%, transparent);
+    --material: rgb(22 22 23 / 0.8);
+    --material-bar: rgb(29 29 31 / 0.82);
+    --material-pop: rgb(44 44 46 / 0.86);
+    --glass-edge: rgb(255 255 255 / 0.1);
     --text: #f5f5f7;
-    --text-muted: #98989f;
-    --primary: #7fd3a8;
-    --primary-hover: #9ce0bd;
-    --on-primary: #07210f;
+    --text-muted: #a1a1a6;
+    --primary: #3ccf7f;
+    --primary-hover: #5fdc98;
+    --primary-ink: #5fdc98;
+    --on-primary: #04210f;
     --earth: #c9a67f;
     --accent: #f0b429;
-    --link: #8edbb2;
-    --focus: #f0b429;
+    --link: #5fdc98;
+    --focus: #5fdc98;
     --good: #86dcab;
     --good-bg: #163326;
     --attention: #f3c966;
     --attention-bg: #352a10;
     --poor: #ffa596;
     --poor-bg: #3d1d18;
-    --unknown: #98989f;
+    --unknown: #a1a1a6;
     --unknown-bg: #2c2c2e;
-    --shadow: 0 12px 40px rgb(0 0 0 / 0.6);
-    --shadow-card: none;
+    --shadow: 0 16px 48px rgb(0 0 0 / 0.6);
+    --shadow-lift: 0 10px 30px -8px rgb(0 0 0 / 0.7);
   }
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
   --bg: #000000;
-  --surface: #1c1c1e;
+  --surface: #1d1d1f;
   --surface-2: #2c2c2e;
-  --line: #38383a;
-  --line-strong: #7c7c80;
-  --edge: rgb(255 255 255 / 0.07);
-  --fill: #2c2c2f;
+  --line: #424245;
+  --line-soft: #2c2c2e;
+  --line-strong: #86868b;
+  --edge: transparent;
+  --fill: #2c2c2e;
   --thumb: #636366;
   --thumb-shadow: 0 3px 8px rgb(0 0 0 / 0.3), 0 0 0 0.5px rgb(255 255 255 / 0.06);
-  --material: color-mix(in srgb, var(--bg) 78%, transparent);
-  --material-bar: color-mix(in srgb, var(--surface) 88%, transparent);
-  --material-pop: color-mix(in srgb, #2c2c2e 90%, transparent);
+  --material: rgb(22 22 23 / 0.8);
+  --material-bar: rgb(29 29 31 / 0.82);
+  --material-pop: rgb(44 44 46 / 0.86);
+  --glass-edge: rgb(255 255 255 / 0.1);
   --text: #f5f5f7;
-  --text-muted: #98989f;
-  --primary: #7fd3a8;
-  --primary-hover: #9ce0bd;
-  --on-primary: #07210f;
+  --text-muted: #a1a1a6;
+  --primary: #3ccf7f;
+  --primary-hover: #5fdc98;
+  --primary-ink: #5fdc98;
+  --on-primary: #04210f;
   --earth: #c9a67f;
   --accent: #f0b429;
-  --link: #8edbb2;
-  --focus: #f0b429;
+  --link: #5fdc98;
+  --focus: #5fdc98;
   --good: #86dcab;
   --good-bg: #163326;
   --attention: #f3c966;
   --attention-bg: #352a10;
   --poor: #ffa596;
   --poor-bg: #3d1d18;
-  --unknown: #98989f;
+  --unknown: #a1a1a6;
   --unknown-bg: #2c2c2e;
-  --shadow: 0 12px 40px rgb(0 0 0 / 0.6);
-  --shadow-card: none;
+  --shadow: 0 16px 48px rgb(0 0 0 / 0.6);
+  --shadow-lift: 0 10px 30px -8px rgb(0 0 0 / 0.7);
 }
 
 /* Minder doorzichtigheid of meer contrast gevraagd: dichte vlakken. */
