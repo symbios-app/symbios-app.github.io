@@ -112,7 +112,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       <header className="header" data-scrolled={scrolled ? '' : undefined}>
         <div className="container header-bar">
           <Link className="brand" to="/">
-            <img src="/favicon.svg" alt="" />
+            <img src="/logo-128.png" alt="" width="32" height="32" />
             {t.app.name}
           </Link>
           {/* Op een smal scherm staat deze navigatie als tabbalk onderin (CSS). */}
