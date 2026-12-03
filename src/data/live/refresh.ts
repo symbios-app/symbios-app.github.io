@@ -12,7 +12,7 @@ const session: Record<string, number> = {};
 /** De cachesleutels waar de score van deze plek op rust. */
 export function scorePrefixes(area: Area, wells: Pick<Well, 'gld'>[]) {
   const at = gridPoints(modelPoints(area));
-  return [`weer2:${at}:`, `lucht2:${at}:`, `putten2:${area.ref}`, ...wells.map((w) => `reeks:${w.gld}`)];
+  return [`weer3:${at}:`, `lucht2:${at}:`, `putten2:${area.ref}`, ...wells.map((w) => `reeks:${w.gld}`)];
 }
 
 function read(): Record<string, number> {

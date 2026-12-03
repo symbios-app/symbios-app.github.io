@@ -22,9 +22,9 @@ export type ThemeId = 'biodiversity' | 'water' | 'soil' | 'climate' | 'air';
 
 export type VariableId =
   | 'observations' | 'speciesCount'
-  | 'groundwater'
-  | 'soilMoisture' | 'soilTemperature'
-  | 'temperature' | 'precipitation' | 'droughtDeficit'
+  | 'groundwater' | 'waterBalance'
+  | 'soilMoisture' | 'deepSoilMoisture' | 'soilTemperature'
+  | 'temperature' | 'maxTemperature' | 'precipitation' | 'evaporation' | 'droughtDeficit' | 'humidity' | 'wind' | 'fireRisk'
   | 'ammonia' | 'nitrogenDioxide' | 'pm25';
 
 export type SourceId = 'openmeteo' | 'cams' | 'bro' | 'gbif' | 'soilgrids' | 'pdok';

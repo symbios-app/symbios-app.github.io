@@ -15,7 +15,8 @@ export type ChartSeries = {
   points: ChartPoint[];
   /** 1–3: vaste kleur én lijnstijl, zodat een reeks niet alleen aan kleur te herkennen is. */
   slot?: 1 | 2 | 3;
-  kind?: 'measured' | 'forecast' | 'smooth';
+  /** computed: berekend uit een verband (met band), forecast: voorspeld (met band). */
+  kind?: 'measured' | 'forecast' | 'smooth' | 'computed';
 };
 export type Mark = { date: string; label: string };
 
@@ -173,7 +174,7 @@ export default function TimeChart({ title, series, step, unit, digits, type = 'l
 
             {series.map((s) => {
               const cls = `chart-series chart-slot-${s.slot ?? 0} chart-${s.kind ?? 'measured'}`;
-              if (type === 'bar' && s.kind !== 'forecast') {
+              if (type === 'bar' && s.kind !== 'forecast' && s.kind !== 'computed') {
                 return (
                   <g key={s.id} className={cls}>
                     {s.points.map((p) => (
@@ -246,7 +247,7 @@ export default function TimeChart({ title, series, step, unit, digits, type = 'l
               <i className={`chart-key chart-slot-${s.slot ?? 0}`} />
               <span>{s.label}</span>
               <b className="num">{formatNumber(point.value, digits, locale)} {unit}</b>
-              {s.kind === 'forecast' && point.low !== undefined && (
+              {(s.kind === 'forecast' || s.kind === 'computed') && point.low !== undefined && (
                 <small className="num">{formatNumber(point.low, digits, locale)} – {formatNumber(point.high!, digits, locale)}</small>
               )}
             </div>

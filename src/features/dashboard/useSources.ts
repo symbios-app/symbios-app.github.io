@@ -14,6 +14,7 @@ export const today = () => toDate(Date.now());
 export type Group = 'weather' | 'air' | 'nature' | 'water';
 export const GROUP_OF: Record<VariableId, Group> = {
   temperature: 'weather', precipitation: 'weather', droughtDeficit: 'weather', soilTemperature: 'weather', soilMoisture: 'weather',
+  maxTemperature: 'weather', evaporation: 'weather', humidity: 'weather', wind: 'weather', fireRisk: 'weather', waterBalance: 'weather', deepSoilMoisture: 'weather',
   ammonia: 'air', nitrogenDioxide: 'air', pm25: 'air',
   observations: 'nature', speciesCount: 'nature',
   groundwater: 'water',

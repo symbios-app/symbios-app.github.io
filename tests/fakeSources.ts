@@ -20,6 +20,11 @@ const archive = () => {
       et0_fao_evapotranspiration: time.map(() => 2),
       soil_temperature_0_to_7cm_mean: time.map((d) => wave(d, 11, 6)),
       soil_moisture_0_to_7cm_mean: time.map((d) => wave(d, 0.3, 0.05)),
+      soil_moisture_28_to_100cm_mean: time.map((d) => wave(d, 0.32, 0.03)),
+      temperature_2m_max: time.map((d) => wave(d, 15, 8)),
+      relative_humidity_2m_min: time.map((d) => wave(d, 60, 15)),
+      relative_humidity_2m_mean: time.map((d) => wave(d, 80, 8)),
+      wind_speed_10m_max: time.map(() => 18),
     },
   };
 };

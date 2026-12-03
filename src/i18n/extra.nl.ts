@@ -86,7 +86,7 @@ export const about = {
   rows: {
     gbif: ['Soortwaarnemingen vanaf 2016, onder meer van Waarneming.nl.', 'Volgt de waarnemers: drukbezochte plekken lijken soortenrijker.'],
     bro: ['Grondwaterstanden per peilbuis, omgerekend naar diepte onder maaiveld.', 'Alleen in Nederland en alleen waar een buis staat; sommige reeksen lopen maanden achter.'],
-    openmeteo: ['Dagwaarden van weer, bodemtemperatuur en bodemvocht (ERA5).', 'Model van ongeveer 9 km op het middelpunt van het gebied.'],
+    openmeteo: ['Dagwaarden van weer (temperatuur, neerslag, verdamping, luchtvochtigheid, wind), bodemtemperatuur en bodemvocht tot 1 m diep (ERA5). Daaruit berekend: neerslagtekort, neerslagoverschot en brandrisico (FWI).', 'Model van ongeveer 9 km op het middelpunt van het gebied.'],
     cams: ['Ammoniak, stikstofdioxide en fijnstof vanaf 2022.', 'Model van ongeveer 11 km; lokale bronnen verdwijnen in het gemiddelde.'],
     soilgrids: ['Zuurgraad, buffercapaciteit en koolstof van de bovenste 5 cm.', 'Modelschatting van 250 m; geen meting. Regelmatig onbereikbaar.'],
     pdok: ['Grenzen van Natura 2000 en nationale parken, zoeken en de achtergrondkaart.', 'Grenzen zijn voor weergave vereenvoudigd.'],
@@ -114,6 +114,9 @@ export const about = {
     'De band volgt uit diezelfde toets: zo breed dat het gekozen deel (80% of 95%) van de metingen erbinnen viel. Neerslag en temperatuur zijn maanden vooruit niet beter te voorspellen dan het gemiddelde van de kalendermaand; de band is dan ook breed.',
     'Afwijkingen: een robuuste z-score (mediaan en mediane absolute afwijking) per kalendermaand van minstens 3,5.',
     'Verbanden: Pearson en Spearman, desgewenst met vertraging en zonder seizoen. Een verband is geen bewijs van een oorzaak.',
+    'Eigen metingen (uploads) zijn ook te voorspellen. Zijn er minder dan 24 maanden, dan zoekt Symbios het sterkste verband met weer, bodem en lucht (hoogstens twee reeksen, die maand of de maand ervoor) en berekent daarmee de maanden ervoor. Dat gebeurt alleen als het verband bij een eerlijke toets (elke maand weglaten, alles opnieuw kiezen en schatten) minstens de helft van de schommelingen verklaart. Berekende maanden staan apart in de grafiek en de voorspelling wordt alleen tegen echte metingen getoetst.',
+    'Bodem-pH is daarom niet zonder eigen metingen te voorspellen: SoilGrids geeft één schatting zonder verloop in de tijd, en er is geen open reeks van pH-metingen per plek. Meet je zelf de pH, upload die dan; dan berekent Symbios eerdere maanden uit het verband met neerslag, bodemvocht en de rest, als dat verband standhoudt.',
+    'Brandrisico: de Canadese Fire Weather Index, zoals EFFIS die gebruikt, dag na dag berekend. Omdat het weermodel dagwaarden geeft, staan de hoogste temperatuur, de laagste luchtvochtigheid en de hoogste wind voor de middag; de index ligt daardoor iets hoger dan de officiële waarde op 12 uur.',
   ],
   limitsTitle: 'Wat ontbreekt',
   missing: [

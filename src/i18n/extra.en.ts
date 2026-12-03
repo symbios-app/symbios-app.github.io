@@ -88,7 +88,7 @@ export const about: typeof nl.about = {
   rows: {
     gbif: ['Species sightings since 2016, among others from Waarneming.nl.', 'Follows the observers: busy places seem richer in species.'],
     bro: ['Groundwater levels per well, converted to depth below ground.', 'Netherlands only and only where there is a well; some series lag by months.'],
-    openmeteo: ['Daily weather, soil temperature and soil moisture (ERA5).', 'A model of about 9 km at the centre of the area.'],
+    openmeteo: ['Daily weather (temperature, precipitation, evaporation, humidity, wind), soil temperature and soil moisture down to 1 m (ERA5). Calculated from it: precipitation deficit, precipitation surplus and fire risk (FWI).', 'A model of about 9 km at the centre of the area.'],
     cams: ['Ammonia, nitrogen dioxide and fine particles since 2022.', 'A model of about 11 km; local sources vanish in the average.'],
     soilgrids: ['Acidity, buffer capacity and carbon of the top 5 cm.', 'A 250 m model estimate; not a measurement. Often unreachable.'],
     pdok: ['Boundaries of Natura 2000 and national parks, search and the background map.', 'Boundaries are simplified for display.'],
@@ -116,6 +116,9 @@ export const about: typeof nl.about = {
     'The band follows from the same test: wide enough that the chosen share (80% or 95%) of the measurements fell inside it. Precipitation and temperature cannot be predicted months ahead better than by the mean of the calendar month, so their band is wide.',
     'Anomalies: a robust z-score (median and median absolute deviation) per calendar month of at least 3.5.',
     'Relationships: Pearson and Spearman, optionally with a delay and without season. A relationship is not proof of a cause.',
+    'Own measurements (uploads) can be forecast too. With fewer than 24 months, Symbios looks for the strongest relationship with weather, soil and air (at most two series, the same month or the month before) and uses it to calculate the months before. Only if that relationship explains at least half of the variation in a fair test (leaving out each month and choosing and fitting everything again). Calculated months are shown separately in the chart and the forecast is only tested against real measurements.',
+    'That is why soil pH cannot be forecast without own measurements: SoilGrids gives a single estimate without a course over time, and there is no open series of pH measurements per place. If you measure pH yourself, upload it; Symbios then calculates earlier months from the relationship with precipitation, soil moisture and the rest, if that relationship holds up.',
+    'Fire risk: the Canadian Fire Weather Index, as used by EFFIS, calculated day by day. Because the weather model gives daily values, the highest temperature, the lowest humidity and the strongest wind stand in for noon; the index is therefore somewhat higher than the official value at 12:00.',
   ],
   limitsTitle: 'What is missing',
   missing: [

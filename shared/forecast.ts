@@ -261,12 +261,15 @@ function originsFor(series: Month[], need: number) {
 
 type Trial = { value: number; sd: number; truth: number | null }[];
 
-/** Op elk toetsmoment met alleen de metingen tot dan vooruit voorspellen. */
-function trials(series: Month[], model: Model, origins: number[], horizon: number, clamp: (v: number) => number): Trial[] {
+/**
+ * Op elk toetsmoment met alleen de gegevens tot dan vooruit voorspellen. Getoetst wordt alleen tegen echte
+ * metingen (`measured`), niet tegen berekende maanden.
+ */
+function trials(series: Month[], model: Model, origins: number[], horizon: number, clamp: (v: number) => number, measured?: boolean[]): Trial[] {
   return origins.map((o) => {
     const train = series.slice(0, o);
     return CORES[model](train, Math.min(horizon, series.length - o))
-      .map(({ value, sd }, h) => ({ value: clamp(value), sd, truth: series[o + h].value }));
+      .map(({ value, sd }, h) => ({ value: clamp(value), sd, truth: measured && !measured[o + h] ? null : series[o + h].value }));
   });
 }
 
@@ -314,7 +317,16 @@ function quantile(values: number[], q: number) {
   return sorted[low] + (sorted[Math.ceil(at)] - sorted[low]) * (at - low);
 }
 
-export function forecast(series: Month[], method: ForecastMethod, horizon: number, level: Level, floor?: number): Forecast | ForecastProblem {
+export type ForecastOptions = {
+  /** Welke maanden echt gemeten zijn (de rest is berekend, zie shared/reconstruct.ts); alleen daartegen wordt getoetst. */
+  measured?: boolean[];
+  /** Extra onzekerheid van berekende maanden (hun toetsfout), voor als de band niet op metingen te ijken is. */
+  extraSd?: number;
+};
+
+export function forecast(
+  series: Month[], method: ForecastMethod, horizon: number, level: Level, floor?: number, options: ForecastOptions = {},
+): Forecast | ForecastProblem {
   const problem = problemWith(series, method);
   if (problem) return problem;
   const clamp = (v: number) => (floor === undefined ? v : Math.max(floor, v));
@@ -324,7 +336,7 @@ export function forecast(series: Month[], method: ForecastMethod, horizon: numbe
   const fitting = CANDIDATES.filter((m) => known - MIN_MONTHS[m] >= WEIGH_FROM);
   const models: Model[] = method !== 'auto' ? [method] : fitting.length ? fitting : ['seasonalAnomaly'];
   const origins = originsFor(series, Math.max(...models.map((m) => MIN_MONTHS[m])));
-  const runs = models.map((m) => trials(series, m, origins, horizon, clamp));
+  const runs = models.map((m) => trials(series, m, origins, horizon, clamp, options.measured));
 
   // Gewichten en de voorspelling van elke methode met alle metingen.
   const weighed = models.length > 1 && origins.length >= WEIGH_FROM;
@@ -356,13 +368,16 @@ export function forecast(series: Month[], method: ForecastMethod, horizon: numbe
   } : null;
 
   // De band: zo breed dat bij de toets het gekozen deel van de metingen erbinnen viel.
-  const calibrate = scaled.length >= 30 ? Math.max(0.4, Math.min(5, quantile(scaled, level / 100) / Z[level])) : 1;
+  const calibrated = scaled.length >= 30;
+  const calibrate = calibrated ? Math.max(0.4, Math.min(5, quantile(scaled, level / 100) / Z[level])) : 1;
+  // Niet te ijken: dan telt de onzekerheid van de berekende maanden er los bij.
+  const width = (sd: number) => Z[level] * (calibrated || !options.extraSd ? sd * calibrate : Math.hypot(sd, options.extraSd));
 
   const points = combined.map(({ value, sd }, h) => ({
     month: monthAhead(series, h),
     value: clamp(value),
-    low: clamp(value - Z[level] * sd * calibrate),
-    high: clamp(value + Z[level] * sd * calibrate),
+    low: clamp(value - width(sd)),
+    high: clamp(value + width(sd)),
     error: evaluation?.mae[h] ?? null,
   }));
   const share = method === 'auto'

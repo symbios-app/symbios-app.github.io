@@ -258,7 +258,7 @@ function Dashboard({ area }: { area: Area }) {
     soil: () => themeContent('soil'),
     climate: () => themeContent('climate'),
     air: () => themeContent('air'),
-    analysis: () => <AnalysisTab series={series} />,
+    analysis: () => <AnalysisTab series={series} areaRef={area.ref} />,
     management: () => (
       <div className="page">
         <Recalculate area={area} sources={sources} score={score} settled={settled} />

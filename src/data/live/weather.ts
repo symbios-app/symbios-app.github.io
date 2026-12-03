@@ -1,5 +1,6 @@
 // Weer en bodem (ERA5 via Open-Meteo) en lucht (CAMS via Open-Meteo) op het middelpunt van een gebied.
 import { addDays } from '../../../shared/dates';
+import { fireIndex } from '../../../shared/fwi';
 import { distanceToArea, samplePoints } from '../../../shared/geo';
 import type { Area, Placement, Point, Series, VariableId } from '../types';
 import { VARIABLES } from '../variables';
@@ -46,8 +47,23 @@ export function averageSeries(lists: Series[][]): Series[] {
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
-const toPoints = (dates: string[], values: (number | null)[], convert = (v: number) => v): Point[] =>
-  dates.flatMap((observed_at, i) => (values[i] == null ? [] : [{ observed_at, value: +convert(values[i]!).toFixed(3) }]));
+const toPoints = (dates: string[], values: (number | null)[] | undefined, convert = (v: number) => v): Point[] =>
+  dates.flatMap((observed_at, i) => (values?.[i] == null ? [] : [{ observed_at, value: +convert(values[i]!).toFixed(3) }]));
+
+/** Neerslag min verdamping per dag. */
+export function waterBalance(dates: string[], rain: (number | null)[] | undefined, evaporation: (number | null)[] | undefined): Point[] {
+  return dates.flatMap((observed_at, i) => (rain?.[i] == null || evaporation?.[i] == null ? [] : [{ observed_at, value: +(rain[i]! - evaporation[i]!).toFixed(2) }]));
+}
+
+/** Brandrisico (FWI) per dag uit de dagwaarden van het weermodel (zie shared/fwi.ts). */
+export function fireRisk(d: any): Point[] { // eslint-disable-line @typescript-eslint/no-explicit-any
+  if (!d.temperature_2m_max || !d.relative_humidity_2m_min || !d.wind_speed_10m_max) return [];
+  const days = (d.time as string[]).map((date, i) => ({
+    date, temperature: d.temperature_2m_max[i] ?? Number.NaN, humidity: d.relative_humidity_2m_min[i] ?? Number.NaN,
+    wind: d.wind_speed_10m_max[i] ?? Number.NaN, rain: d.precipitation_sum?.[i] ?? Number.NaN,
+  }));
+  return fireIndex(days).map((f) => ({ observed_at: f.date, value: +f.fwi.toFixed(2) }));
+}
 
 /** Neerslagtekort: verdamping min neerslag, opgeteld van 1 april tot 1 oktober (nooit onder nul). */
 export function droughtDeficit(dates: string[], rain: (number | null)[], evaporation: (number | null)[]): Point[] {
@@ -73,11 +89,27 @@ export function parseArchive(json: any): Series[] { // eslint-disable-line @type
     series('soilTemperature', toPoints(d.time, d.soil_temperature_0_to_7cm_mean)),
     // m³ water per m³ grond → volumeprocent.
     series('soilMoisture', toPoints(d.time, d.soil_moisture_0_to_7cm_mean, (v) => v * 100)),
+    series('deepSoilMoisture', toPoints(d.time, d.soil_moisture_28_to_100cm_mean, (v) => v * 100)),
+    series('maxTemperature', toPoints(d.time, d.temperature_2m_max)),
+    series('evaporation', toPoints(d.time, d.et0_fao_evapotranspiration)),
+    series('waterBalance', waterBalance(d.time, d.precipitation_sum, d.et0_fao_evapotranspiration)),
+    series('humidity', toPoints(d.time, d.relative_humidity_2m_mean)),
+    series('wind', toPoints(d.time, d.wind_speed_10m_max)),
+    series('fireRisk', fireRisk(d)),
   ];
 }
 
 /** Wat de verwachting (api.open-meteo.com) ook levert, in dezelfde betekenis; bodemlagen verschillen en blijven weg. */
-const RECENT = ['temperature_2m_mean', 'precipitation_sum', 'et0_fao_evapotranspiration'] as const;
+const RECENT = [
+  'temperature_2m_mean', 'precipitation_sum', 'et0_fao_evapotranspiration',
+  'temperature_2m_max', 'relative_humidity_2m_min', 'relative_humidity_2m_mean', 'wind_speed_10m_max',
+] as const;
+/** Tien dagvelden: Open-Meteo telt tot tien velden als één aanvraag. */
+const DAILY = [
+  ...RECENT, 'soil_temperature_0_to_7cm_mean', 'soil_moisture_0_to_7cm_mean', 'soil_moisture_28_to_100cm_mean',
+] as const;
+/** Uit het archief alleen; de verwachting heeft andere bodemlagen. */
+const ARCHIVE_ONLY: VariableId[] = ['soilMoisture', 'soilTemperature', 'deepSoilMoisture'];
 
 /**
  * Het ERA5-archief loopt ±5 dagen achter (die dagen zijn null). Vul ze aan uit de verwachting van
@@ -92,7 +124,7 @@ export function fillRecent(daily: any, recent: any): string | null { // eslint-d
   for (let i = last + 1; i < daily.time.length; i++) {
     const j = byDate.get(daily.time[i]);
     if (j === undefined || recent.temperature_2m_mean?.[j] == null) continue;
-    for (const key of RECENT) daily[key][i] = recent[key]?.[j] ?? null;
+    for (const key of RECENT) if (daily[key]) daily[key][i] = recent[key]?.[j] ?? null;
     first ??= daily.time[i];
   }
   return first;
@@ -101,10 +133,10 @@ export function fillRecent(daily: any, recent: any): string | null { // eslint-d
 export function loadWeather(area: Area, today: string) {
   const until = addDays(today, -1);
   const at = gridPoints(modelPoints(area));
-  return cached(`weer2:${at}:${until}`, 12 * HOUR, async () => {
+  return cached(`weer3:${at}:${until}`, 12 * HOUR, async () => {
     const archive = asList(await getJson('openmeteo',
       `https://archive-api.open-meteo.com/v1/archive?${at}&start_date=${HISTORY_START}&end_date=${until}`
-      + '&daily=temperature_2m_mean,precipitation_sum,et0_fao_evapotranspiration,soil_temperature_0_to_7cm_mean,soil_moisture_0_to_7cm_mean'
+      + `&daily=${DAILY.join(',')}`
       + '&timezone=Europe%2FAmsterdam'));
     // De laatste dagen uit de verwachting; lukt dat niet, dan alleen het archief.
     const recent = await getJson('openmeteo', `https://api.open-meteo.com/v1/forecast?${at}&past_days=10&forecast_days=1`
@@ -112,7 +144,7 @@ export function loadWeather(area: Area, today: string) {
     const filled = archive.map((a, i) => fillRecent(a.daily, recent[i]?.daily)).filter(Boolean).sort();
     const where = placementOf(area, archive);
     return averageSeries(archive.map(parseArchive)).map((s) => ({
-      ...s, where, ...(filled[0] && s.variable !== 'soilMoisture' && s.variable !== 'soilTemperature' ? { provisionalFrom: filled[0]! } : {}),
+      ...s, where, ...(filled[0] && !ARCHIVE_ONLY.includes(s.variable) ? { provisionalFrom: filled[0]! } : {}),
     }));
   });
 }

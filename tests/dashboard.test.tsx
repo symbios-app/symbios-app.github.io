@@ -8,7 +8,7 @@ import { PreferencesProvider } from '../src/app/preferences';
 import { pointRef, areaPath, naturaRef } from '../src/data/areas';
 import { followed, measures, thresholds, uploads } from '../src/data/local';
 import { nl } from '../src/i18n/nl';
-import { fakeFetch } from './fakeSources';
+import { TODAY, fakeFetch } from './fakeSources';
 import { addDays } from '../shared/dates';
 import { today } from '../src/features/dashboard/useSources';
 
@@ -82,6 +82,26 @@ describe('analyse en vergelijken', () => {
     // Ammoniak is er hier pas sinds 2024: te kort voor Holt-Winters.
     fireEvent.change(screen.getByLabelText(nl.analysis.variable), { target: { value: 'ammonia' } });
     await screen.findByText(new RegExp('minstens 36 maanden'), {}, wait);
+  });
+
+  it('voorspelt ook eigen metingen en berekent eerdere maanden uit het verband met het weer', { timeout: 60_000 }, async () => {
+    // Eigen pH-metingen van ruim een jaar die met de (nagebootste) temperatuur meebewegen.
+    const ref = pointRef(52.3, 5.11, 1000);
+    const points: { observed_at: string; value: number }[] = [];
+    for (let d = addDays(TODAY, -460); d < addDays(TODAY, -35); d = addDays(d, 2)) {
+      points.push({ observed_at: d, value: +(4.2 + 0.05 * (11 + 7 * Math.sin(Date.parse(d) / 5.8e9))).toFixed(3) });
+    }
+    uploads.set([{ id: 'ph1', ref, area: 'Proefplek', name: 'pH', unit: '', uploaded: TODAY, points }]);
+    open(`${areaPath(ref)}?tab=analyse&v=eigen-ph1&horizon=6`);
+    await screen.findByText(/Daarom zijn eerdere maanden berekend uit het verband met/, {}, wait);
+    const select = screen.getByLabelText(nl.analysis.variable) as HTMLSelectElement;
+    expect(select.value).toBe('eigen-ph1');
+    expect(within(select).getByRole('group', { name: nl.analysis.ownData })).toBeTruthy();
+    // Nieuwe meetwaarden staan in de lijst, ook het berekende brandrisico.
+    expect(within(select).getByRole('option', { name: nl.variables.fireRisk.name })).toBeTruthy();
+    expect(within(select).getByRole('option', { name: nl.variables.deepSoilMoisture.name })).toBeTruthy();
+    await screen.findByText(/Getoetst op \d+ eerdere momenten/, {}, wait);
+    expect(screen.getByText(`${nl.analysis.computed} (80%)`, { selector: '.legend li' })).toBeTruthy();
   });
 
   it('zet twee plekken uit de URL naast elkaar', { timeout: 60_000 }, async () => {

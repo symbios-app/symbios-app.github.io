@@ -213,14 +213,19 @@ export function Tabs<Id extends string>({ label, tabs, value, onChange, children
   );
 }
 
-export function Select<V extends string>({ label, value, options, onChange }: {
-  label: string; value: V; options: { value: V; label: string }[]; onChange: (v: V) => void;
+type Option<V extends string> = { value: V; label: string };
+
+/** Keuzelijst; met `groups` in benoemde groepen (lege groepen vallen weg). */
+export function Select<V extends string>({ label, value, options = [], groups, onChange }: {
+  label: string; value: V; options?: Option<V>[]; groups?: { label: string; options: Option<V>[] }[]; onChange: (v: V) => void;
 }) {
+  const item = (o: Option<V>) => <option key={o.value} value={o.value}>{o.label}</option>;
   return (
     <label className="field">
       <span>{label}</span>
       <select className="select" value={value} onChange={(e) => onChange(e.target.value as V)}>
-        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        {options.map(item)}
+        {groups?.filter((g) => g.options.length).map((g) => <optgroup key={g.label} label={g.label}>{g.options.map(item)}</optgroup>)}
       </select>
     </label>
   );

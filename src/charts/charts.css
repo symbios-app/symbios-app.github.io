@@ -23,6 +23,8 @@
 .chart-forecast .chart-line { stroke-dasharray: 5 5; }
 .chart-forecast .chart-dot { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
 .chart-smooth .chart-line { stroke: var(--earth); stroke-width: 1.5; }
+.chart-computed .chart-line { stroke-dasharray: 1.5 4; stroke-width: 2.5; }
+.chart-computed .chart-band { opacity: 0.1; }
 .chart-band { fill: var(--ink); opacity: 0.16; }
 .chart-mark line { stroke: var(--earth); stroke-width: 1; stroke-dasharray: 3 3; }
 .chart-mark path { fill: var(--earth); }

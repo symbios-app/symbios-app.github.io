@@ -152,6 +152,29 @@ describe('bronnen lezen', () => {
     expect(droughtDeficit(['2026-03-31', '2026-04-01', '2026-04-02'], [0, 0, 5], [3, 3, 2]).map((p) => p.value)).toEqual([0, 3, 0]);
   });
 
+  it('leest de extra weerreeksen en berekent neerslagoverschot en brandrisico', () => {
+    const series = parseArchive({ daily: {
+      time: ['2026-07-01', '2026-07-02'], temperature_2m_mean: [20, 22], precipitation_sum: [0, 12], et0_fao_evapotranspiration: [4, 1],
+      soil_temperature_0_to_7cm_mean: [18, 19], soil_moisture_0_to_7cm_mean: [0.2, 0.3], soil_moisture_28_to_100cm_mean: [0.25, null],
+      temperature_2m_max: [27, 24], relative_humidity_2m_min: [35, 70], relative_humidity_2m_mean: [55, 85], wind_speed_10m_max: [20, 15],
+    } });
+    const get = (id: string) => series.find((s) => s.variable === id)!.points;
+    expect(get('waterBalance').map((p) => p.value)).toEqual([-4, 11]);
+    expect(get('deepSoilMoisture')).toEqual([{ observed_at: '2026-07-01', value: 25 }]);
+    expect(get('maxTemperature')[0].value).toBe(27);
+    expect(get('humidity')[1].value).toBe(85);
+    expect(get('wind')[0].value).toBe(20);
+    expect(get('evaporation')[0].value).toBe(4);
+    // Na een droge, warme dag hoger brandrisico dan na een natte dag.
+    const fire = get('fireRisk');
+    expect(fire).toHaveLength(2);
+    expect(fire[0].value).toBeGreaterThan(fire[1].value);
+    // Zonder de extra velden (oud antwoord) gaat er niets mis: die reeksen zijn dan leeg.
+    const old = parseArchive({ daily: { time: ['2026-07-01'], temperature_2m_mean: [20], precipitation_sum: [0], et0_fao_evapotranspiration: [4],
+      soil_temperature_0_to_7cm_mean: [18], soil_moisture_0_to_7cm_mean: [0.2] } });
+    expect(old.find((s) => s.variable === 'fireRisk')!.points).toEqual([]);
+  });
+
   it('maakt van uren alleen dagen met genoeg metingen', () => {
     const times = Array.from({ length: 30 }, (_, i) => `2026-01-0${i < 24 ? 1 : 2}T00:00`);
     expect(dailyMean(times, times.map(() => 2))).toEqual([{ observed_at: '2026-01-01', value: 2 }]);
@@ -478,7 +501,7 @@ describe('opnieuw berekenen', () => {
   it('noemt de sleutels van de score-bronnen van een plek en remt tot 10 minuten', async () => {
     const area = { ref: 'punt~52.1,5.2,1000', centre: { lat: 52.1, lon: 5.2 }, ha: 314, polygons: [], bbox: [[52, 5], [52.2, 5.4]] } as unknown as Parameters<typeof scorePrefixes>[0];
     expect(scorePrefixes(area, [{ gld: 'GLD1' }])).toEqual([
-      'weer2:latitude=52.10&longitude=5.20:', 'lucht2:latitude=52.10&longitude=5.20:', 'putten2:punt~52.1,5.2,1000', 'reeks:GLD1',
+      'weer3:latitude=52.10&longitude=5.20:', 'lucht2:latitude=52.10&longitude=5.20:', 'putten2:punt~52.1,5.2,1000', 'reeks:GLD1',
     ]);
     const now = Date.parse('2026-11-30T12:00:00Z');
     expect(await recalculate(area, [], now)).toBe(true);
