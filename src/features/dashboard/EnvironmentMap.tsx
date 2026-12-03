@@ -4,6 +4,7 @@ import { formatDate, formatNumber } from '../../charts/format';
 import { downloadCsv } from '../../charts/export';
 import { useLocale, useMessages } from '../../app/preferences';
 import { useAsync } from '../../app/useAsync';
+import { position, useFixedScale } from './fixedScale';
 import {
   GRID_VARIABLES, MIN_CELL_KM, gridAround, gridForView, loadGrid, momentRange, type Box, type Grid, type GridGroup, type GridValues, type GridVariable, type Hue,
 } from '../../data/live/grid';
@@ -90,13 +91,15 @@ export default function EnvironmentMap({ area, layers, layer: wanted, moment: wa
   const number = (v: number | null) => (v === null ? '–' : `${formatNumber(v, spec?.digits ?? 1, locale)} ${unit}`.trim());
   const compass = (deg: number | null | undefined) => (deg == null ? '' : d.compass[Math.round(deg / 45) % 8]);
 
+  // De kleurschaal staat vast per gebied, meetwaarde, moment en modeltijd: inzoomen en schuiven laden een
+  // fijner raster, maar dezelfde kleur betekent dan nog steeds dezelfde waarde.
+  const scaleKey = spec && values ? [area.ref, layer, moment, moment === 'now' ? shown?.data.time ?? '' : ''].join('|') : '';
+  const fixedScale = useFixedScale(scaleKey, values);
   const scale = useMemo(() => {
-    const known = (values ?? []).filter((v): v is number => v !== null);
-    if (!spec || !known.length) return null;
-    const min = Math.min(...known), max = Math.max(...known);
-    const colors = (values ?? []).map((v) => (v === null ? null : rampColor(spec.hue, max === min ? 0.5 : (v - min) / (max - min))));
-    return { min, max, colors };
-  }, [values, spec]);
+    if (!spec || !fixedScale || !values) return null;
+    const colors = values.map((v) => (v === null ? null : rampColor(spec.hue, position(v, fixedScale))));
+    return { ...fixedScale, colors };
+  }, [values, spec, fixedScale?.min, fixedScale?.max, fixedScale?.below, fixedScale?.above]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const point = (i: number) => `${formatNumber(grid.points[i].lat, 3, locale)}, ${formatNumber(grid.points[i].lon, 3, locale)}`;
   const directions = shown?.data.directions;
@@ -173,7 +176,11 @@ export default function EnvironmentMap({ area, layers, layer: wanted, moment: wa
           ) : scale ? (
             <>
               <div className="envmap-legend" aria-hidden="true" style={{ background: `linear-gradient(90deg, ${rampColor(spec!.hue, 0)}, ${rampColor(spec!.hue, 1)})` }} />
-              <p className="envmap-scale small num"><span>{number(scale.min)}</span><span>{number(scale.max)}</span></p>
+              <p className="envmap-scale small num">
+                <span>{scale.below ? `≤ ${number(scale.min)}` : number(scale.min)}</span>
+                <span>{scale.above ? `≥ ${number(scale.max)}` : number(scale.max)}</span>
+              </p>
+              <p className="muted small">{d.envScaleFixed}</p>
               <p className="small">{d.envWhen(when)}</p>
               {d.envNotes[layer] && <p className="muted small">{moment === 'now' ? d.envNotes[layer]!.now : d.envNotes[layer]!.day}</p>}
             </>

@@ -262,3 +262,28 @@ describe('score: laadcirkels en uitgevallen bronnen', () => {
     }
   });
 });
+
+describe('vaste kleurschaal op de omgevingskaart', () => {
+  it('houdt de schaal bij inzoomen en schuiven, en bepaalt hem opnieuw bij een andere meetwaarde of een ander moment', async () => {
+    const { renderHook } = await import('@testing-library/react');
+    const { useFixedScale, position } = await import('../src/features/dashboard/fixedScale');
+    const { result, rerender } = renderHook(({ key, values }) => useFixedScale(key, values), {
+      initialProps: { key: 'plek|temperature|now|12:00', values: [4, 6, 8, null] as (number | null)[] | null },
+    });
+    expect(result.current).toEqual({ min: 4, max: 8, below: false, above: false });
+    // Inzoomen: een fijner raster met andere uitersten. De schaal blijft, de uitersten krijgen de kleur van het eind.
+    rerender({ key: 'plek|temperature|now|12:00', values: [2, 5, 9] });
+    expect(result.current).toEqual({ min: 4, max: 8, below: true, above: true });
+    expect([2, 4, 6, 8, 9].map((v) => position(v, result.current!))).toEqual([0, 0, 0.5, 1, 1]);
+    // Tijdens het laden (nog geen waarden) blijft de schaal staan.
+    rerender({ key: 'plek|temperature|now|12:00', values: null });
+    expect(result.current).toMatchObject({ min: 4, max: 8 });
+    // Een andere meetwaarde, een ander moment of nieuwere gegevens: opnieuw bepalen.
+    rerender({ key: 'plek|precipitation|now|12:00', values: [0, 1.5] });
+    expect(result.current).toMatchObject({ min: 0, max: 1.5 });
+    rerender({ key: 'plek|precipitation|2026-11-01|', values: [3, 12] });
+    expect(result.current).toMatchObject({ min: 3, max: 12 });
+    rerender({ key: 'plek|precipitation|now|13:00', values: [0.2, 0.4] });
+    expect(result.current).toMatchObject({ min: 0.2, max: 0.4 });
+  });
+});

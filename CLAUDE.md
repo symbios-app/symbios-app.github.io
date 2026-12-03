@@ -165,13 +165,14 @@ server-kant (Worker, Supabase, cron, auth).
   persoonlijk of gedeeld met een groep, live bijgewerkt via Realtime (`src/data/items.ts`, `src/data/remote/`,
   `docs/decisions/005-groepen.md`). Uploads blijven in de browser.
 - **Omgevingskaarten** (klimaat, lucht, bodem): raster van modelpunten, fijner bij inzoomen, zoomgrenzen
-  volgens de modelresolutie; weergave in `/instellingen`.
+  volgens de modelresolutie; weergave in `/instellingen`. Vaste kleurschaal (`fixedScale.ts`): gelijk bij inzoomen en
+  schuiven, opnieuw bij een andere meetwaarde, een ander moment of nieuwere modeltijd.
 - Alle keuzes (tab, periode, analyse, vergelijking) staan in de URL. Elke grafiek kan een eigen periode hebben
   (`src/ui/PeriodPicker.tsx`, URL `tijd-<variabele>`); zonder keuze volgt hij de periodebalk.
 - **Ontwerp** zoals apple.com (`docs/decisions/007-apple-ontwerp.md`): neutrale vlakken, groene tintkleur, kleur per
   onderwerp (`src/ui/tones.tsx`: tegels, grafieken, pictogrammen), Inter met optische maten, nachtband op de start,
   zwevende glazen tabbladen, rustige effecten; bediening zoals iOS (`006-ios-ontwerp.md`).
-- Laatste stand: 185 tests groen, browsercontrole schoon.
+- Laatste stand: 186 tests groen, browsercontrole schoon.
 
 **Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen). Nog handmatig door de
 gebruiker: Auth-URL's, Google-provider en eigen SMTP (zie `docs/decisions/005-groepen.md`).
