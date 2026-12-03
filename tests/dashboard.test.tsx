@@ -238,3 +238,27 @@ describe('een eigen periode per grafiek', () => {
     for (const row of rows) expect(within(row).getAllByRole('cell').at(-1)!.textContent).toBe('6');
   });
 });
+
+describe('score: laadcirkels en uitgevallen bronnen', () => {
+  it('toont laadcirkels zolang de score rekent, en zegt welke bron niet antwoordt', { timeout: 60_000 }, async () => {
+    // Lucht (CAMS) valt uit op een plek die nog niet in de browseropslag staat.
+    vi.mocked(fetch).mockImplementation(async (url: RequestInfo | URL) => {
+      const u = String(url);
+      return u.includes('air-quality-api') && !u.includes('current=') ? new Response('stuk', { status: 404 }) : fakeFetch(u);
+    });
+    try {
+      open(areaPath(pointRef(51.5, 4.5, 1000), 'Elders'));
+      // Eerst rekent alles nog: een laadcirkel in de kopkaart en in de themategels.
+      // In de kopkaart én in "Zo is de score opgebouwd".
+      expect((await screen.findAllByText(`${nl.dash.scoreBusy}…`, {}, wait)).length).toBe(2);
+      expect(screen.getAllByText(`${nl.dash.scoreBusyShort}…`).length).toBeGreaterThan(0);
+      const failed = nl.dash.scoreFailed(nl.themes.air.toLowerCase());
+      await screen.findByText((_, element) => element?.tagName === 'P' && !!element.textContent?.includes(failed), {}, wait);
+      expect(screen.queryAllByText(`${nl.dash.scoreBusy}…`)).toEqual([]);
+      // Biodiversiteit laadt los van de score en mag iets later klaar zijn.
+      await vi.waitFor(() => expect(screen.queryAllByText(`${nl.dash.scoreBusyShort}…`)).toEqual([]), wait);
+    } finally {
+      vi.mocked(fetch).mockImplementation(async (url: RequestInfo | URL) => fakeFetch(String(url)));
+    }
+  });
+});

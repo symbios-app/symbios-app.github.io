@@ -12,7 +12,7 @@ import { loadSpecies } from '../../data/live/gbif';
 import { useMeasureItems } from '../../data/items';
 import type { Area, VariableId } from '../../data/types';
 import { SOURCES, VARIABLES } from '../../data/variables';
-import { Button, DataTable, ErrorState, Loading, StaffGauge, StatusBadge, statusOfScore } from '../../ui/components';
+import { Button, DataTable, ErrorState, Loading, Spinner, StaffGauge, StatusBadge, statusOfScore } from '../../ui/components';
 import { PeriodPicker, resolvePeriod, usePeriodParam } from '../../ui/PeriodPicker';
 import { HISTORY_START } from '../../data/live/weather';
 import ScorePanel from '../dashboard/ScorePanel';
@@ -42,8 +42,10 @@ function Report({ area }: { area: Area }) {
   const until = addDays(today(), -1);
   const species = useAsync(`rapport-soorten:${area.ref}`, () => loadSpecies(area, addDays(until, -364), until));
   const health = useHealth(series, until);
-  const score = health.score === null ? null : Math.round(health.score);
-  const waiting = Object.values(groups).some((g) => g.loading && g.data === undefined && !g.error) || (!species.data && !species.error);
+  // De score rekent zolang weer, lucht of water nog laadt.
+  const busy = [groups.weather, groups.air, groups.water].some((g) => g.loading || (g.data === undefined && !g.error));
+  const score = health.score === null || busy ? null : Math.round(health.score);
+  const waiting = busy || Object.values(groups).some((g) => g.loading && g.data === undefined && !g.error) || (!species.data && !species.error);
   // Standaard de laatste vijf jaar; de keuze staat in de URL en de data komen mee op papier.
   const [span, setSpan] = usePeriodParam('periode');
   const period = resolvePeriod(span, HISTORY_START, until, '5year');
@@ -63,14 +65,20 @@ function Report({ area }: { area: Area }) {
       <section className="section" aria-labelledby="r-score">
         <h2 id="r-score">{r.score}</h2>
         <div className="report-score">
-          <p className="banner-number num">{score ?? '–'}<small> / 100</small></p>
-          <StatusBadge status={statusOfScore(score)} />
+          {busy ? (
+            <div className="score-busy"><Spinner size="l" label={t.dash.scoreBusy} /><span aria-hidden="true">{t.dash.scoreBusy}…</span></div>
+          ) : (
+            <>
+              <p className="banner-number num">{score ?? '–'}<small> / 100</small></p>
+              <StatusBadge status={statusOfScore(score)} />
+            </>
+          )}
           <StaffGauge score={score} />
         </div>
         <p className="small">{r.disclaimer}</p>
       </section>
 
-      <ScorePanel health={health} series={series} />
+      <ScorePanel health={health} series={series} busy={busy} />
 
       <section className="section" aria-labelledby="r-verloop">
         <h2 id="r-verloop">{r.trends}</h2>

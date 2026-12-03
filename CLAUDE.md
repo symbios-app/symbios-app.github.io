@@ -158,6 +158,9 @@ server-kant (Worker, Supabase, cron, auth).
   `analysis.ts` (afwijkingen, correlaties), `csv.ts` (upload), `threshold.ts`, `geo.ts`.
 - **Score**: alleen bronnen dichtbij genoeg (peilbuis ≤ 500 m buiten het gebied, modelcel ≤ 1 cel) en alleen
   actuele metingen (`shared/fresh.ts`: hoogstens een week oud, dagscore de laatste dag); per dag/week/maand/jaar.
+  NO₂/PM2,5 tegen een grens geschaald naar de vensterlengte (`referenceFor`), ammoniak altijd 3 µg/m³; neerslagtekort
+  alleen in het groeiseizoen; ondergrens voor de spreiding; trend alleen over maatstaven die er een jaar eerder ook
+  waren. Zolang een bron laadt tonen alle scorevlakken een laadcirkel; een uitgevallen bron wordt apart gemeld.
 - **Eigen gegevens**: zonder account in `localStorage`; met account (Supabase Auth, optioneel) in Supabase,
   persoonlijk of gedeeld met een groep, live bijgewerkt via Realtime (`src/data/items.ts`, `src/data/remote/`,
   `docs/decisions/005-groepen.md`). Uploads blijven in de browser.
@@ -168,7 +171,7 @@ server-kant (Worker, Supabase, cron, auth).
 - **Ontwerp** zoals apple.com (`docs/decisions/007-apple-ontwerp.md`): neutrale vlakken, groene tintkleur, kleur per
   onderwerp (`src/ui/tones.tsx`: tegels, grafieken, pictogrammen), Inter met optische maten, nachtband op de start,
   zwevende glazen tabbladen, rustige effecten; bediening zoals iOS (`006-ios-ontwerp.md`).
-- Laatste stand: 179 tests groen, browsercontrole schoon.
+- Laatste stand: 185 tests groen, browsercontrole schoon.
 
 **Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen). Nog handmatig door de
 gebruiker: Auth-URL's, Google-provider en eigen SMTP (zie `docs/decisions/005-groepen.md`).

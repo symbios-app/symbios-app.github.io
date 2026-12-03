@@ -15,7 +15,7 @@ import { useAccountError } from '../account/Owner';
 import type { Area, Series, SpeciesRecord, ThemeId, VariableId } from '../../data/types';
 import { SOURCES, THEMES, VARIABLES, variablesOfTheme } from '../../data/variables';
 import {
-  Button, EmptyState, ErrorState, Loading, Segmented, Select, StaffGauge, StatusBadge, Tabs, TrendLabel, statusOfScore,
+  Button, EmptyState, ErrorState, Loading, Segmented, Select, Spinner, StaffGauge, StatusBadge, Tabs, TrendLabel, statusOfScore,
 } from '../../ui/components';
 import AreaShape from '../areas/AreaShape';
 import AnalysisTab from './AnalysisTab';
@@ -37,6 +37,11 @@ import { GROUP_OF, GROUP_SOURCE, today, useSources } from './useSources';
 import { useHealth } from './useHealth';
 import Lazy from '../map/Lazy';
 import { TONE_OF_THEME, ToneChip, toneStyle } from '../../ui/tones';
+import type { Group } from './useSources';
+
+/** De bron achter elk thema van de score. */
+const SCORE_GROUP: Record<ScoreTheme, Group> = { air: 'air', water: 'water', soil: 'weather', climate: 'weather' };
+const SCORE_THEMES = Object.keys(SCORE_GROUP) as ScoreTheme[];
 
 const DetailMap = lazy(() => import('./DetailMap'));
 const NO_RECORDS: SpeciesRecord[] = [];
@@ -138,9 +143,18 @@ function Dashboard({ area }: { area: Area }) {
   const health = useHealth(series, last, state.window);
 
   // Biodiversiteit telt niet mee in de score en hoeft er dus niet op te wachten.
-  const settled = [groups.weather, groups.air, groups.water].every((g) => g.data !== undefined || g.error);
+  // Welke bron hoort bij welk thema van de score; een thema rekent nog zolang zijn bron laadt.
+  const pending = (theme: ScoreTheme) => {
+    const group = groups[SCORE_GROUP[theme]];
+    return group.loading || (group.data === undefined && !group.error);
+  };
+  const failed = (theme: ScoreTheme) => !!groups[SCORE_GROUP[theme]].error && groups[SCORE_GROUP[theme]].data === undefined;
+  const settled = SCORE_THEMES.every((theme) => !pending(theme));
   const score = health.score === null || !settled ? null : Math.round(health.score);
-  const diff = health.score !== null && health.previous !== null ? Math.round(health.score) - Math.round(health.previous) : null;
+  // Het verschil met een jaar eerder, over dezelfde maatstaven (zie health().change).
+  const diff = health.change === null ? null : Math.round(health.change);
+  const noData = health.missing.filter((m) => !failed(m));
+  const noSource = health.missing.filter(failed);
   const choose = useCallback((id: string) => change({ well: id }), [change]);
   const compare = (options: VariableId[], withScore = false) => (
     <YearCompare series={series} options={options} state={state.compare} withScore={withScore}
@@ -205,15 +219,23 @@ function Dashboard({ area }: { area: Area }) {
             return (
               <button key={id} type="button" className="kpi kpi-button kpi-toned" style={toneStyle(TONE_OF_THEME[id])} onClick={() => change({ tab: id })}>
                 <span className="kpi-head"><ToneChip tone={TONE_OF_THEME[id]} /><span className="kpi-label">{t.themes[id]}</span></span>
-                {id === 'biodiversity' ? (
+                {id === 'biodiversity' && (groups.nature.loading || (groups.nature.data === undefined && !groups.nature.error)) ? (
+                  <span className="kpi-busy"><Spinner />{t.data.loading}…</span>
+                ) : id === 'biodiversity' ? (
                   <>
                     <span className="kpi-value">{species ? species.value.toLocaleString(locale) : '–'}</span>
                     <span className="muted small">{species ? `${t.variables.speciesCount.name} ${species.observed_at.slice(0, 4)}` : t.dash.noScore}</span>
                   </>
                 ) : (
                   <>
-                    <span className="kpi-value">{value ?? '–'}<small>/ 100</small></span>
-                    {value === null && !settled ? <span className="muted small">{t.data.loading}…</span> : <StatusBadge status={statusOfScore(value)} />}
+                    {pending(id as ScoreTheme) ? (
+                      <span className="kpi-busy"><Spinner />{t.dash.scoreBusyShort}…</span>
+                    ) : (
+                      <>
+                        <span className="kpi-value">{value ?? '–'}<small>/ 100</small></span>
+                        <StatusBadge status={statusOfScore(value)} />
+                      </>
+                    )}
                   </>
                 )}
               </button>
@@ -223,7 +245,7 @@ function Dashboard({ area }: { area: Area }) {
       </section>
 
       <MapSection area={area} period={period} wells={wells.data?.wells} nearby={wells.data?.nearby} selected={well?.id} onWell={choose} />
-      <ScorePanel health={health} series={series} />
+      <ScorePanel health={health} series={series} busy={!settled} />
       {compare(dailyVariables(Object.keys(VARIABLES) as VariableId[]), true)}
     </div>
   );
@@ -265,16 +287,24 @@ function Dashboard({ area }: { area: Area }) {
             onChange={(window) => change({ window })}
             options={SCORE_WINDOWS.map((value) => ({ value, label: t.dash.windows[value] }))}
           />
-          <p className="banner-number num">{score ?? '–'}<small> / 100</small></p>
-          <div className="row">
-            <StatusBadge status={statusOfScore(score)} />
-            {score !== null && health.trend && <TrendLabel trend={health.trend} detail={diff === null ? undefined : `${diff > 0 ? '+' : ''}${diff}`} />}
-          </div>
+          {!settled ? (
+            <div className="score-busy"><Spinner size="l" label={t.dash.scoreBusy} /><span aria-hidden="true">{t.dash.scoreBusy}…</span></div>
+          ) : (
+            <>
+              <p className="banner-number num">{score ?? '–'}<small> / 100</small></p>
+              <div className="row">
+                <StatusBadge status={statusOfScore(score)} />
+                {score !== null && health.trend && <TrendLabel trend={health.trend} detail={diff === null ? undefined : `${diff > 0 ? '+' : ''}${diff}`} />}
+              </div>
+            </>
+          )}
           <StaffGauge score={score} />
-          <p className="small">
-            {!settled ? t.data.loading : score === null ? t.dash.scorePending
-              : health.missing.length ? t.dash.scoreMissing(health.missing.map((m) => t.themes[m].toLowerCase()).join(', ')) : ''}
-          </p>
+          {settled && (
+            <p className="small">
+              {score === null ? t.dash.scorePending : noData.length ? t.dash.scoreMissing(noData.map((m) => t.themes[m].toLowerCase()).join(', ')) : ''}
+              {noSource.length > 0 && <> {t.dash.scoreFailed(noSource.map((m) => t.themes[m].toLowerCase()).join(', '))}</>}
+            </p>
+          )}
         </div>
         <div className="banner-shape" aria-hidden="true"><AreaShape area={area} size={320} /></div>
       </header>

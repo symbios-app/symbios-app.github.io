@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useLocale, useMessages } from '../../app/preferences';
 import { lastRecalc, recalculate, waitFor } from '../../data/live/refresh';
 import type { Area } from '../../data/types';
-import { Button } from '../../ui/components';
+import { Button, Spinner } from '../../ui/components';
 import type { Sources } from './useSources';
 
 type Phase = 'idle' | 'clearing' | 'started' | 'loading' | 'done';
@@ -54,7 +54,8 @@ export default function Recalculate({ area, sources, score, settled }: {
       <p className="muted small">{r.recalcText}</p>
       <div className="row">
         <Button onClick={() => void run()} disabled={busy || wait > 0}>{r.recalcButton}</Button>
-        <p className="small" role="status">
+        <p className="small row" role="status">
+          {busy && <Spinner size="s" />}
           {busy ? r.recalcBusy
             : phase === 'done' ? r.recalcDone(last ? time(last) : '', show(before), show(score))
               : wait > 0 ? r.recalcWait(Math.ceil(wait / 60_000), last ? time(last) : '')

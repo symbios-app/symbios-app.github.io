@@ -1,7 +1,8 @@
 // De toestandsscore: eenvoudig en na te rekenen. Indicatief, niet wetenschappelijk gevalideerd.
 // Twee soorten maatstaven:
-//   norm      – het jaargemiddelde tegen een gepubliceerde advies- of kritische waarde;
-//   baseline  – de laatste 12 maanden tegen dezelfde plek in eerdere jaren.
+//   norm      – het gemiddelde over het venster tegen een gepubliceerde advies- of kritische waarde, passend
+//               bij de lengte van het venster (zie referenceFor);
+//   baseline  – het venster tegen hetzelfde venster op dezelfde plek in eerdere jaren.
 import { addDays, addYears } from './dates';
 
 export type Reference = { max: number };
@@ -74,30 +75,62 @@ export type Indicator = {
   variable: string;
   /** Hoe een jaar wordt samengevat; kortere vensters middelen (of nemen bij 'max' de laatste waarde). */
   summary: 'mean' | 'max';
-  /** Advieswaarde voor een daggemiddelde; zonder daggrens wordt een dag met eerdere jaren vergeleken. */
-  dayReference?: Reference;
-  /** Weinig metingen (bv. peilbuizen met de hand): één meting per kort venster is genoeg. */
+  /** Weinig metingen (bv. peilbuizen met de hand): één meting per kort venster, vier maanden per jaar. */
   sparse?: boolean;
-} & ({ method: 'norm'; reference: Reference } | { method: 'baseline'; worse: 'higher' | 'lower' });
+  /** Alleen zinvol in deze maanden (bv. neerslagtekort: groeiseizoen); een jaarvenster telt altijd. */
+  season?: [from: number, to: number];
+} & (
+  | {
+    method: 'norm';
+    /** Jaargrens. */
+    reference: Reference;
+    /** Een grens voor een korter gemiddelde (WHO: 24 uur); daartussen wordt geschaald, zie referenceFor. */
+    short?: { days: number; max: number };
+  }
+  | {
+    method: 'baseline';
+    worse: 'higher' | 'lower';
+    /** Kleinste spreiding waarmee gerekend wordt, in de eenheid van de reeks (anders lijkt een klein verschil enorm). */
+    minSpread: number;
+  }
+);
 
 export const INDICATORS: Indicator[] = [
-  // Kritisch niveau voor ammoniak voor hogere planten: 3 µg/m³ jaargemiddeld (UNECE, 2007).
+  // Kritisch niveau voor ammoniak voor hogere planten: 3 µg/m³ jaargemiddeld (UNECE, 2007). Ammoniak schaadt
+  // natuur door ophoping (stikstofdepositie); daarom geldt dit niveau voor elk venster, als "zo hoog op jaarbasis".
   { id: 'ammonia', theme: 'air', variable: 'ammonia', summary: 'mean', method: 'norm', reference: { max: 3 } },
-  // WHO-advieswaarden 2021 (jaargemiddeld, gezondheid van mensen).
-  // Daggrenzen: WHO 2021, 24-uursgemiddelde (NO₂ 25, PM2,5 15 µg/m³). Voor ammoniak bestaat er geen.
-  { id: 'nitrogenDioxide', theme: 'air', variable: 'nitrogenDioxide', summary: 'mean', method: 'norm', reference: { max: 10 }, dayReference: { max: 25 } },
-  { id: 'pm25', theme: 'air', variable: 'pm25', summary: 'mean', method: 'norm', reference: { max: 5 }, dayReference: { max: 15 } },
-  { id: 'groundwater', theme: 'water', variable: 'groundwater', summary: 'mean', method: 'baseline', worse: 'higher', sparse: true },
-  { id: 'soilMoisture', theme: 'soil', variable: 'soilMoisture', summary: 'mean', method: 'baseline', worse: 'lower' },
-  { id: 'droughtDeficit', theme: 'climate', variable: 'droughtDeficit', summary: 'max', method: 'baseline', worse: 'higher' },
+  // WHO-advieswaarden 2021 (gezondheid van mensen): jaargemiddeld NO₂ 10 en PM2,5 5 µg/m³, 24-uursgemiddeld 25 en 15.
+  { id: 'nitrogenDioxide', theme: 'air', variable: 'nitrogenDioxide', summary: 'mean', method: 'norm', reference: { max: 10 }, short: { days: 1, max: 25 } },
+  { id: 'pm25', theme: 'air', variable: 'pm25', summary: 'mean', method: 'norm', reference: { max: 5 }, short: { days: 1, max: 15 } },
+  // Grondwater in m onder maaiveld (hoger = droger), bodemvocht in volumeprocent, neerslagtekort in mm.
+  { id: 'groundwater', theme: 'water', variable: 'groundwater', summary: 'mean', method: 'baseline', worse: 'higher', sparse: true, minSpread: 0.05 },
+  { id: 'soilMoisture', theme: 'soil', variable: 'soilMoisture', summary: 'mean', method: 'baseline', worse: 'lower', minSpread: 1 },
+  // Het neerslagtekort loopt alleen in het groeiseizoen op (april–september) en staat daarbuiten op 0.
+  { id: 'droughtDeficit', theme: 'climate', variable: 'droughtDeficit', summary: 'max', method: 'baseline', worse: 'higher', season: [4, 9], minSpread: 10 },
 ];
+
+/**
+ * De advieswaarde die past bij de lengte van het venster. Hoe korter het gemiddelde, hoe hoger de waarden
+ * mogen pieken; tussen de 24-uursgrens en de jaargrens wordt machtsmatig geschaald (het middelingstijdmodel
+ * van Larsen): grens(T) = jaar × (kort / jaar)^(ln(365/T) / ln(365/kort-dagen)). Zo zakt de score niet
+ * alleen omdat een kort venster in de winter valt. Zonder kortere grens geldt de jaargrens.
+ */
+export function referenceFor(indicator: Indicator, window: ScoreWindow): Reference {
+  if (indicator.method !== 'norm') throw new Error('Alleen voor normen');
+  const { reference, short } = indicator;
+  if (!short || window === 'year') return reference;
+  const days = WINDOW_DAYS[window];
+  if (days <= short.days) return { max: short.max };
+  const power = Math.log(365 / days) / Math.log(365 / short.days);
+  return { max: +(reference.max * (short.max / reference.max) ** power).toFixed(1) };
+}
 
 export const THEME_WEIGHTS: Record<ScoreTheme, number> = { air: 0.35, water: 0.35, soil: 0.15, climate: 0.15 };
 
 /** Genoeg gemeten om het venster een waarde te geven? */
 export function covered(inside: Dated[], window: ScoreWindow, sparse = false) {
-  // Een jaar: metingen in minstens acht verschillende maanden.
-  if (window === 'year') return new Set(inside.map((p) => p.observed_at.slice(0, 7))).size >= 8;
+  // Een jaar: metingen in minstens acht verschillende maanden (met de hand gemeten: vier).
+  if (window === 'year') return new Set(inside.map((p) => p.observed_at.slice(0, 7))).size >= (sparse ? 4 : 8);
   const days = new Set(inside.map((p) => p.observed_at)).size;
   return days >= (sparse ? 1 : { day: 1, week: 5, month: 20 }[window]);
 }
@@ -152,36 +185,60 @@ const MIN_BASELINE_YEARS = 3;
 /** Tot een halve standaardafwijking slechter is gewoon (100); bij 3 is de score 0. */
 export const deviationScore = (worse: number) => Math.max(0, Math.min(100, 100 - Math.max(0, worse - 0.5) * 40));
 
-function against(value: number, history: number[], worse: 'higher' | 'lower') {
+/** Spreiding van een steekproef (n − 1): met maar drie tot tien jaren is dat de eerlijke schatting. */
+function spreadOf(values: number[], normal: number) {
+  return values.length > 1 ? Math.sqrt(values.reduce((a, v) => a + (v - normal) ** 2, 0) / (values.length - 1)) : 0;
+}
+
+function against(value: number, history: number[], worse: 'higher' | 'lower', minSpread: number) {
   const normal = mean(history)!;
-  const spread = Math.sqrt(mean(history.map((v) => (v - normal) ** 2))!);
-  // Bij een heel stabiele historie zou elk verschil enorm lijken; reken minstens met 5% van het gemiddelde.
-  const sd = Math.max(spread, Math.abs(normal) * 0.05, 1e-6);
+  // Bij een heel stabiele historie zou elk verschil enorm lijken; reken minstens met 5% van het gemiddelde en
+  // met de kleinste zinvolle spreiding van de maatstaf (bv. 10 mm neerslagtekort).
+  const sd = Math.max(spreadOf(history, normal), Math.abs(normal) * 0.05, minSpread);
   const deviation = ((worse === 'higher' ? value - normal : normal - value) / sd);
   return { normal, deviation, score: deviationScore(deviation) };
 }
 
-/** Welke regel geldt in dit venster: een dag lucht gaat tegen de daggrens, of tegen eerdere jaren als die er niet is. */
+/** Welke regel geldt in dit venster: een norm met de passende grens, of eerdere jaren. */
 export function ruleFor(indicator: Indicator, window: ScoreWindow):
-  { method: 'norm'; reference: Reference } | { method: 'baseline'; worse: 'higher' | 'lower' } {
-  if (indicator.method === 'norm') {
-    if (window !== 'day') return { method: 'norm', reference: indicator.reference };
-    return indicator.dayReference ? { method: 'norm', reference: indicator.dayReference } : { method: 'baseline', worse: 'higher' };
+  { method: 'norm'; reference: Reference } | { method: 'baseline'; worse: 'higher' | 'lower'; minSpread: number } {
+  if (indicator.method === 'norm') return { method: 'norm', reference: referenceFor(indicator, window) };
+  return { method: 'baseline', worse: indicator.worse, minSpread: indicator.minSpread };
+}
+
+/** De punten op datum, zonder verdachte waarden (een verdachte meting maakt een reeks niet actueel). */
+function usable(points: Dated[]) {
+  const good = points.filter((p) => p.status !== 'suspect');
+  for (let i = 1; i < good.length; i++) {
+    if (good[i].observed_at < good[i - 1].observed_at) return [...good].sort((a, b) => a.observed_at.localeCompare(b.observed_at));
   }
-  return { method: 'baseline', worse: indicator.worse };
+  return good;
 }
 
 /** Loopt de nieuwste meting te ver achter voor dit venster? */
 export function isStale(points: Dated[], until: string, window: ScoreWindow) {
-  const latest = points.at(-1)?.observed_at;
+  const latest = usable(points).at(-1)?.observed_at;
   return latest !== undefined && latest < addDays(until, -MAX_LAG[window]);
 }
 
-export function judge(indicator: Indicator, points: Dated[], until: string, window: ScoreWindow = 'year'): IndicatorResult | null {
+/** Valt het venster buiten het seizoen waarin de maatstaf iets zegt? Een jaar bevat altijd een heel seizoen. */
+export function outOfSeason(indicator: Indicator, end: string, window: ScoreWindow) {
+  if (!indicator.season || window === 'year') return false;
+  const month = Number(end.slice(5, 7));
+  return month < indicator.season[0] || month > indicator.season[1];
+}
+
+/** Waar het venster eindigt: bij `until`, of eerder als de reeks wat achterloopt. */
+const windowEnd = (points: Dated[], until: string) => {
+  const latest = points.at(-1)!.observed_at;
+  return latest < until ? latest : until;
+};
+
+export function judge(indicator: Indicator, raw: Dated[], until: string, window: ScoreWindow = 'year'): IndicatorResult | null {
+  const points = usable(raw);
   if (points.length === 0 || isStale(points, until, window)) return null;
-  const latest = points[points.length - 1].observed_at;
-  // Loopt de reeks wat achter, dan eindigt het venster bij de laatste meting.
-  const end = latest < until ? latest : until;
+  const end = windowEnd(points, until);
+  if (outOfSeason(indicator, end, window)) return null;
   const summary: Summary = window === 'year' ? indicator.summary : indicator.summary === 'max' ? 'last' : 'mean';
   const years = samePeriodValues(points, end, window, summary, indicator.sparse);
   if (!years.length) return null;
@@ -197,8 +254,8 @@ export function judge(indicator: Indicator, points: Dated[], until: string, wind
   }
   const history = years.slice(1);
   if (history.length < MIN_BASELINE_YEARS) return null;
-  const now = against(years[0], history, rule.worse);
-  const before = history.length > MIN_BASELINE_YEARS ? against(history[0], history.slice(1), rule.worse).score : null;
+  const now = against(years[0], history, rule.worse, rule.minSpread);
+  const before = history.length > MIN_BASELINE_YEARS ? against(history[0], history.slice(1), rule.worse, rule.minSpread).score : null;
   return { ...base, ...now, years: history.length, previousScore: before };
 }
 
@@ -211,7 +268,12 @@ const capped = (total: number | null, parts: (number | null)[]) =>
 export type ThemeScore = { theme: ScoreTheme; score: number | null };
 export type Health = {
   score: number | null;
+  /** De score van een jaar eerder, over dezelfde maatstaven als `comparable` (alleen wat er toen ook was). */
   previous: number | null;
+  /** De score van nu over precies die maatstaven; het verschil met `previous` is de trend. */
+  comparable: number | null;
+  /** comparable − previous, of null. */
+  change: number | null;
   trend: Trend | null;
   themes: ThemeScore[];
   indicators: IndicatorResult[];
@@ -225,6 +287,8 @@ export type Health = {
   stale: { variable: string; until: string }[];
   /** Variabelen met recente metingen, maar te weinig (eerdere) jaren in deze periode om te vergelijken. */
   short: string[];
+  /** Variabelen die in dit venster niets zeggen omdat het buiten hun seizoen valt (neerslagtekort in de winter). */
+  offSeason: string[];
   window: ScoreWindow;
 };
 
@@ -239,36 +303,44 @@ export function health(series: Record<string, Dated[] | undefined>, until: strin
     const result = usable ? judge(indicator, series[indicator.variable]!, until, window) : null;
     return result ? [result] : [];
   });
-  const themes = (Object.keys(THEME_WEIGHTS) as ScoreTheme[]).map((theme) => ({
+  // Per thema het gemiddelde van de maatstaven; daarna gewogen over de thema's die er zijn.
+  const themeScores = (list: IndicatorResult[], key: 'score' | 'previousScore') => (Object.keys(THEME_WEIGHTS) as ScoreTheme[]).map((theme) => ({
     theme,
-    score: mean(indicators.filter((i) => i.theme === theme).map((i) => i.score)),
-    previous: mean(indicators.filter((i) => i.theme === theme && i.previousScore !== null).map((i) => i.previousScore!)),
+    score: mean(list.filter((i) => i.theme === theme).map((i) => i[key]!)),
   }));
-  const weighted = (key: 'score' | 'previous') => {
-    const present = themes.filter((t) => t[key] !== null);
+  const weighted = (parts: ThemeScore[]) => {
+    const present = parts.filter((t) => t.score !== null);
     const total = present.reduce((a, t) => a + THEME_WEIGHTS[t.theme], 0);
-    return total ? present.reduce((a, t) => a + t[key]! * THEME_WEIGHTS[t.theme], 0) / total : null;
+    return total ? present.reduce((a, t) => a + t.score! * THEME_WEIGHTS[t.theme], 0) / total : null;
   };
-  const score = capped(weighted('score'), themes.map((t) => t.score));
-  const previous = capped(weighted('previous'), themes.map((t) => t.previous));
+  const total = (parts: ThemeScore[]) => capped(weighted(parts), parts.map((t) => t.score));
+  const themes = themeScores(indicators, 'score');
+  const score = total(themes);
+  // De trend vergelijkt gelijk met gelijk: alleen maatstaven die nu én een jaar eerder een oordeel hebben.
+  const paired = indicators.filter((i) => i.previousScore !== null);
+  const comparable = total(themeScores(paired, 'score'));
+  const previous = total(themeScores(paired, 'previousScore'));
+  const status = INDICATORS.map((i) => {
+    const points = series[i.variable] ? usable(series[i.variable]!) : [];
+    const present = points.length > 0 && far[i.variable] === undefined;
+    const stale = present && isStale(points, until, window);
+    const judged = indicators.some((r) => r.id === i.id);
+    const season = present && !stale && !judged && outOfSeason(i, windowEnd(points, until), window);
+    return { i, points, present, stale, judged, season };
+  });
   return {
-    score, previous, trend: trendOf(score, previous),
-    themes: themes.map(({ theme, score }) => ({ theme, score })),
+    score, previous, comparable,
+    change: comparable !== null && previous !== null ? comparable - previous : null,
+    trend: trendOf(comparable, previous),
+    themes,
     indicators,
-    average: weighted('score'),
-    limited: score !== null && score !== weighted('score'),
+    average: weighted(themes),
+    limited: score !== null && score !== weighted(themes),
     missing: themes.filter((t) => t.score === null).map((t) => t.theme),
     window,
-    stale: INDICATORS.flatMap((i) => {
-      const points = series[i.variable];
-      return points?.length && far[i.variable] === undefined && isStale(points, until, window)
-        ? [{ variable: i.variable, until: points[points.length - 1].observed_at }] : [];
-    }),
-    short: INDICATORS.flatMap((i) => {
-      const points = series[i.variable];
-      const judged = indicators.some((r) => r.id === i.id);
-      return points?.length && !judged && far[i.variable] === undefined && !isStale(points, until, window) ? [i.variable] : [];
-    }),
+    stale: status.flatMap((x) => (x.stale ? [{ variable: x.i.variable, until: x.points.at(-1)!.observed_at }] : [])),
+    offSeason: status.flatMap((x) => (x.season ? [x.i.variable] : [])),
+    short: status.flatMap((x) => (x.present && !x.stale && !x.judged && !x.season ? [x.i.variable] : [])),
     far: INDICATORS.flatMap((i) => (far[i.variable] !== undefined && series[i.variable]?.length ? [{ variable: i.variable, km: far[i.variable]! }] : [])),
   };
 }

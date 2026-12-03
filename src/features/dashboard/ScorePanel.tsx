@@ -3,11 +3,11 @@ import { formatDate, formatNumber } from '../../charts/format';
 import { useLocale, useMessages } from '../../app/preferences';
 import type { Series, VariableId } from '../../data/types';
 import { VARIABLES } from '../../data/variables';
-import { DataTable, StatusBadge, statusOfScore } from '../../ui/components';
+import { DataTable, Spinner, StatusBadge, statusOfScore } from '../../ui/components';
 import { guidelineOf } from './VariableChart';
 
 /** Per maatstaf wat gemeten is, waar, waarmee vergeleken wordt en wat dat oplevert. */
-export default function ScorePanel({ health, series }: { health: Health; series: Partial<Record<VariableId, Series>> }) {
+export default function ScorePanel({ health, series, busy = false }: { health: Health; series: Partial<Record<VariableId, Series>>; busy?: boolean }) {
   const t = useMessages();
   const d = t.dash;
   const locale = useLocale();
@@ -27,18 +27,22 @@ export default function ScorePanel({ health, series }: { health: Health; series:
     <section className="section" aria-labelledby="opbouw">
       <h2 id="opbouw">{d.scoreParts}</h2>
       <p className="muted">{d.scoreExplain}</p>
-      {health.limited && health.average !== null && <p>{d.scoreLimited(String(Math.round(health.average)))}</p>}
+      {busy && <div className="panel-busy"><Spinner label={d.scoreBusy} /><span aria-hidden="true">{d.scoreBusy}…</span></div>}
+      {!busy && health.limited && health.average !== null && <p>{d.scoreLimited(String(Math.round(health.average)))}</p>}
       {health.window !== 'year' && <p className="muted">{d.windowNote[health.window]}</p>}
-      {health.stale.length > 0 && (
+      {!busy && health.offSeason.length > 0 && (
+        <p>{d.seasonNote(health.offSeason.map((v) => t.variables[v as VariableId].name.toLowerCase()).join(', '))}</p>
+      )}
+      {!busy && health.stale.length > 0 && (
         <p>{d.staleNote(health.window === 'day', health.stale.map((f) => `${t.variables[f.variable as VariableId].name.toLowerCase()} (${formatDate(f.until, 'day', locale)})`).join(', '))}</p>
       )}
-      {health.short.length > 0 && (
+      {!busy && health.short.length > 0 && (
         <p>{d.shortNote(health.short.map((v) => t.variables[v as VariableId].name.toLowerCase()).join(', '))}</p>
       )}
-      {health.far.length > 0 && (
+      {!busy && health.far.length > 0 && (
         <p>{d.farNote(health.far.map((f) => `${t.variables[f.variable as VariableId].name.toLowerCase()} (${km(f.km)} km)`).join(', '))}</p>
       )}
-      {health.indicators.length === 0 ? <p className="muted">{d.scorePending}</p> : (
+      {busy ? null : health.indicators.length === 0 ? <p className="muted">{d.scorePending}</p> : (
         <DataTable
           stack
           caption={d.scoreParts}

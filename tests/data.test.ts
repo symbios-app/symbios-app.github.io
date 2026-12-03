@@ -5,7 +5,7 @@ import { breached, recentValue } from '../shared/threshold';
 import { freshness } from '../shared/fresh';
 import { aggregate, choiceText, parseChoice, periodOf, previousPeriod, samePeriodEarlier, stepFor, usableStep } from '../shared/aggregate';
 import { addDays, addYears, daysBetween, dayOfYear } from '../shared/dates';
-import { INDICATORS, closeEnough, health, isStale, judge, samePeriodValues, trendOf, valueScore, yearlyValues } from '../shared/score';
+import { INDICATORS, closeEnough, covered, health, isStale, judge, referenceFor, samePeriodValues, trendOf, valueScore, yearlyValues } from '../shared/score';
 import { distanceToArea, samplePoints, type Polygon } from '../shared/geo';
 import { areaPath, circle, drawnRef, parsePlaces, pointRef, resolveArea, toPolygons, UnknownArea } from '../src/data/areas';
 import { joinWells, parseSeriesCsv, rankWells } from '../src/data/live/bro';
@@ -308,14 +308,64 @@ describe('score per dag, week, maand of jaar', () => {
     expect(samePeriodValues(points.filter((p) => p.observed_at <= '2026-06-26' || p.observed_at > '2026-06-29'), '2026-06-30', 'week', 'mean')).toEqual([]);
   });
 
-  it('toetst een dag lucht aan de WHO-daggrens, en ammoniak aan eerdere jaren', () => {
+  it('toetst een dag lucht aan de WHO-daggrens, en ammoniak altijd aan het kritische niveau op jaarbasis', () => {
     const no2 = judge(indicator('nitrogenDioxide'), years('2026-06-30', [30, 30]), '2026-06-30', 'day')!;
     expect(no2.reference).toBe(25);
     expect(no2.score).toBeCloseTo(65); // 30 / 25 = 1,2 × advies → 70 − 0,2 × 25
     expect(judge(indicator('nitrogenDioxide'), years('2026-06-30', [30, 30]), '2026-06-30', 'year')!.reference).toBe(10);
+    // Ammoniak schaadt door ophoping: ook voor een dag geldt 3 µg/m³.
     const nh3 = judge(indicator('ammonia'), years('2026-06-30', [3, 3, 3, 3, 3]), '2026-06-30', 'day')!;
-    expect(nh3.method).toBe('baseline');
-    expect(nh3.score).toBe(100);
+    expect(nh3.method).toBe('norm');
+    expect(nh3.reference).toBe(3);
+    expect(nh3.score).toBe(70);
+  });
+
+  it('schaalt de grens van NO₂ en fijnstof naar de lengte van het venster, zodat dag en jaar niet botsen', () => {
+    const at = (id: string) => (['day', 'week', 'month', 'year'] as const).map((w) => referenceFor(indicator(id), w).max);
+    expect(at('nitrogenDioxide')).toEqual([25, 18.5, 14.7, 10]);
+    expect(at('pm25')).toEqual([15, 10.4, 8, 5]);
+    expect(at('ammonia')).toEqual([3, 3, 3, 3]);
+    // Hetzelfde niveau scoort over een kort venster dus milder dan over een jaar, maar steeds in dezelfde volgorde.
+    const scores = (['day', 'week', 'month', 'year'] as const).map((w) => judge(indicator('nitrogenDioxide'), years('2026-06-30', [16, 16]), '2026-06-30', w)!.score);
+    expect([...scores].sort((a, b) => b - a)).toEqual(scores);
+  });
+
+  it('telt het neerslagtekort alleen in het groeiseizoen, behalve over een jaar', () => {
+    // In december staat het tekort op 0, net als in alle eerdere jaren: dat zegt niets.
+    const winter = years('2026-12-02', [0, 0, 0, 0, 0]);
+    expect(judge(indicator('droughtDeficit'), winter, '2026-12-02', 'week')).toBeNull();
+    const result = health({ droughtDeficit: winter }, '2026-12-02', { window: 'month' });
+    expect(result.offSeason).toEqual(['droughtDeficit']);
+    expect(result.short).toEqual([]);
+    expect(result.missing).toContain('climate');
+    expect(judge(indicator('droughtDeficit'), winter, '2026-12-02', 'year')).not.toBeNull();
+  });
+
+  it('rekent met een kleinste spreiding, zodat een paar millimeter tekort in april geen 0 geeft', () => {
+    // Begin april: eerdere jaren 2, 0, 3 en 1 mm, nu 8 mm. Zonder ondergrens zou dat vier standaardafwijkingen zijn.
+    const april = judge(indicator('droughtDeficit'), years('2026-04-10', [2, 0, 3, 1, 8]), '2026-04-10', 'day')!;
+    expect(april.score).toBeGreaterThan(90);
+    // Een echt grote afwijking blijft slecht: 80 mm tegen gewoonlijk 1,5.
+    expect(judge(indicator('droughtDeficit'), years('2026-04-10', [2, 0, 3, 1, 80]), '2026-04-10', 'day')!.score).toBe(0);
+  });
+
+  it('vergelijkt voor de trend alleen maatstaven die er een jaar eerder ook waren', () => {
+    // Lucht heeft een vorig jaar; bodemvocht heeft net genoeg jaren voor een oordeel, maar geen vorig oordeel.
+    const result = health({ ammonia: years('2026-06-30', [3, 4.5]), soilMoisture: years('2026-06-30', [30, 31, 29, 24]) }, '2026-06-30');
+    expect(result.indicators.map((i) => i.id).sort()).toEqual(['ammonia', 'soilMoisture']);
+    expect(result.comparable).toBeCloseTo(57.5);
+    expect(result.previous).toBe(70);
+    expect(result.change).toBeCloseTo(-12.5);
+    expect(result.trend).toBe('down');
+  });
+
+  it('telt een met de hand gemeten peilbuis met vier meetmaanden per jaar, en negeert verdachte metingen', () => {
+    const quarterly = ['2026-01-15', '2026-04-15', '2026-07-15', '2026-10-15'].map((observed_at) => ({ observed_at, value: 1 }));
+    expect(covered(quarterly, 'year', true)).toBe(true);
+    expect(covered(quarterly, 'year')).toBe(false);
+    // Een verdachte meting van gisteren maakt een oude reeks niet actueel.
+    const old = [...years('2026-06-10', [1]), { observed_at: '2026-06-29', value: 9, status: 'suspect' as const }];
+    expect(isStale(old, '2026-06-30', 'week')).toBe(true);
   });
 
   it('laat een bron weg die te ver achterloopt voor de gekozen periode', () => {

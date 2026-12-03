@@ -79,6 +79,22 @@ export function KpiTile({ label, value, unit, trend, trendDetail, status, tone, 
   );
 }
 
+/**
+ * Laadcirkel zoals op iOS: acht streepjes die rondgaan. Met `label` is het een statusmelding voor
+ * schermlezers; zonder label is hij alleen decoratie (de tekst ernaast zegt het dan).
+ */
+export function Spinner({ label, size = 'm' }: { label?: string; size?: 's' | 'm' | 'l' }) {
+  const bars = Array.from({ length: 8 }, (_, i) => (
+    <rect key={i} x="11" y="2.5" width="2" height="5.5" rx="1" transform={`rotate(${i * 45} 12 12)`} opacity={1 - i * 0.11} />
+  ));
+  return (
+    <span className={`spinner spinner-${size}`} role={label ? 'status' : undefined} aria-hidden={label ? undefined : true}>
+      <svg viewBox="0 0 24 24">{bars}</svg>
+      {label && <span className="visually-hidden">{label}</span>}
+    </span>
+  );
+}
+
 export const statusOfScore = (score: number | null): Status =>
   score === null ? 'unknown' : score >= 70 ? 'good' : score >= 45 ? 'attention' : 'poor';
 
