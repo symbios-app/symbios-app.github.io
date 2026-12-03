@@ -110,8 +110,10 @@ export const about: typeof nl.about = {
   forecastTitle: 'Forecasts, anomalies and relationships',
   forecast: [
     'Forecasts use monthly values of completed months. You choose the method, the base period, how far ahead and whether the band covers 80% or 95%.',
-    'Trend and season: a straight line plus a fixed effect per calendar month. Holt-Winters: level, trend and season that move along. Moving average and straight line have no season.',
-    'The band follows from past errors and widens further ahead. Every forecast states how far it was off on the last months, which were left out for that test.',
+    'Season and persistence: the mean of the calendar month, plus the deviation of the last month, fading out gradually; the series itself decides how long (months for groundwater, hardly at all for precipitation). Trend and season: the same with a straight trend. Holt-Winters: level, damped trend and season that move along. Moving average and straight line have no season.',
+    'Every method is tested on the series itself: forecasting ahead from up to 48 earlier moments with only the measurements available then, and comparing with what was measured afterwards. Every forecast states how far it was off on average, per month ahead, and how much more accurate that is than the mean of the calendar month.',
+    'Automatic (the default) starts from season and persistence; another method only counts, per month ahead, if it was clearly (at least 25%) better in the test. On 16 real series (weather, soil, air and groundwater) this made the error 18% smaller than with the former default method, 42 to 57% for groundwater, and nowhere noticeably larger than that of the monthly mean.',
+    'The band follows from the same test: wide enough that the chosen share (80% or 95%) of the measurements fell inside it. Precipitation and temperature cannot be predicted months ahead better than by the mean of the calendar month, so their band is wide.',
     'Anomalies: a robust z-score (median and median absolute deviation) per calendar month of at least 3.5.',
     'Relationships: Pearson and Spearman, optionally with a delay and without season. A relationship is not proof of a cause.',
   ],

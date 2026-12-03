@@ -2,7 +2,7 @@
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 import { anomalies, pairs, pearson, spearman, strength } from '../../../shared/analysis';
-import { MIN_MONTHS, forecast, type ForecastMethod, type Level } from '../../../shared/forecast';
+import { MIN_MONTHS, forecast, type Forecast, type ForecastMethod, type Level, type Model } from '../../../shared/forecast';
 import { monthStart, monthly, type Month } from '../../../shared/monthly';
 import Scatter from '../../charts/Scatter';
 import TimeChart from '../../charts/TimeChart';
@@ -16,7 +16,7 @@ import { addDays } from '../../../shared/dates';
 import { HISTORY_START } from '../../data/live/weather';
 import { today } from './useSources';
 
-const METHODS: ForecastMethod[] = ['seasonalTrend', 'holtWinters', 'movingAverage', 'linear'];
+const METHODS: ForecastMethod[] = ['auto', 'seasonalAnomaly', 'seasonalTrend', 'holtWinters', 'movingAverage', 'linear'];
 const HORIZONS = [3, 6, 12, 24];
 const BASES = ['3', '5', '0'] as const;
 
@@ -46,7 +46,7 @@ export default function AnalysisTab({ series }: { series: Partial<Record<Variabl
   const usable = VARIABLE_IDS.filter((id) => VARIABLES[id].frequency !== 'year' && (series[id]?.points.length ?? 0) > 0);
   const first = usable.includes('temperature') ? 'temperature' : usable[0] ?? 'temperature';
   const [variable, setVariable] = useParam<VariableId>('v', VARIABLE_IDS, first);
-  const [method, setMethod] = useParam<ForecastMethod>('methode', METHODS, 'seasonalTrend');
+  const [method, setMethod] = useParam<ForecastMethod>('methode', METHODS, 'auto');
   const [horizon, setHorizon] = useParam<string>('horizon', HORIZONS.map(String), '12');
   const [base, setBase] = useParam<(typeof BASES)[number]>('basis', BASES, '0');
   const [level, setLevel] = useParam<'80' | '95'>('zekerheid', ['80', '95'], '80');
@@ -94,7 +94,7 @@ export default function AnalysisTab({ series }: { series: Partial<Record<Variabl
   // Hoeveel van het verleden de grafiek toont; de voorspelling rekent altijd met de gekozen gegevens.
   const shownFrom = `${viewPeriod.from.slice(0, 7)}-01`;
   const measured = training.flatMap((m) => (m.value === null || monthStart(m.month) < shownFrom ? [] : [{ date: monthStart(m.month), value: m.value }]));
-  const predicted = typeof result === 'string' ? [] : result.points.map((p) => ({ date: monthStart(p.month), value: p.value, low: p.low, high: p.high }));
+  const predicted = typeof result === 'string' ? [] : result.points.map((p) => ({ date: monthStart(p.month), value: p.value, low: p.low, high: p.high, error: p.error }));
   const joint = measured.at(-1);
   const lines = [
     { id: 'gemeten', label: a.measured, points: measured },
@@ -118,7 +118,10 @@ export default function AnalysisTab({ series }: { series: Partial<Record<Variabl
             <Segmented<'80' | '95'> label={a.confidence} value={level} onChange={setLevel} options={[{ value: '80', label: '80%' }, { value: '95', label: '95%' }]} />
           </div>
         </div>
-        <p className="muted small">{a.methodAbout[method]}</p>
+        <p className="muted small">
+          {a.methodAbout[method]}
+          {typeof result !== 'string' && result.weights && <> {a.mix(mixOf(result.weights).map(([m, share]) => `${a.methods[m]} ${Math.round(share * 100)}%`).join(', '))}</>}
+        </p>
         {!chosen?.points.length ? <EmptyState title={t.variables[variable].name}>{a.noSeries}</EmptyState> : (
           <ChartFrame
             title={title}
@@ -126,9 +129,9 @@ export default function AnalysisTab({ series }: { series: Partial<Record<Variabl
             csv={{
               name: `voorspelling-${variable}`,
               rows: [
-                [a.month, a.measured, a.predicted, a.lower, a.upper],
-                ...measured.map((p) => [p.date.slice(0, 7), round(p.value), '', '', '']),
-                ...predicted.map((p) => [p.date.slice(0, 7), '', round(p.value), round(p.low), round(p.high)]),
+                [a.month, a.measured, a.predicted, a.lower, a.upper, a.expectedError],
+                ...measured.map((p) => [p.date.slice(0, 7), round(p.value), '', '', '', '']),
+                ...predicted.map((p) => [p.date.slice(0, 7), '', round(p.value), round(p.low), round(p.high), p.error === null ? '' : round(p.error)]),
               ],
             }}
             table={predicted.length ? (
@@ -141,6 +144,7 @@ export default function AnalysisTab({ series }: { series: Partial<Record<Variabl
                   { key: 'value', label: a.predicted, align: 'right', render: (p) => number(p.value) },
                   { key: 'low', label: a.lower, align: 'right', render: (p) => number(p.low) },
                   { key: 'high', label: a.upper, align: 'right', render: (p) => number(p.high) },
+                  { key: 'error', label: a.expectedError, align: 'right', render: (p) => (p.error === null ? '–' : `± ${number(p.error, info.digits + 1)}`) },
                 ]}
               />
             ) : undefined}
@@ -150,9 +154,7 @@ export default function AnalysisTab({ series }: { series: Partial<Record<Variabl
                   <li><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" className="legend-line" /></svg>{a.measured}</li>
                   <li><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" className="legend-line dashed" /></svg>{a.predicted} ({level}%)</li>
                 </ul>
-                {typeof result !== 'string' && (
-                  <p className="muted small">{result.backtest ? a.backtest(`${number(result.backtest.mae, info.digits + 1)} ${unit}`.trim(), result.backtest.months) : a.noBacktest}</p>
-                )}
+                {typeof result !== 'string' && <Accuracy result={result} format={(v) => `${number(v, info.digits + 1)} ${unit}`.trim()} />}
                 {chosen && <SourceInfo source={SOURCES[chosen.source].name} url={SOURCES[chosen.source].url} updated={chosen.points.at(-1)?.observed_at} tier={chosen.confidence_tier} />}
               </>
             )}
@@ -221,4 +223,18 @@ export default function AnalysisTab({ series }: { series: Partial<Record<Variabl
       </section>
     </div>
   );
+}
+
+/** De aandelen van de methoden bij 'automatisch', grootste eerst; wat geen rol speelt valt weg. */
+const mixOf = (weights: Partial<Record<Model, number>>) =>
+  (Object.entries(weights) as [Model, number][]).filter(([, share]) => share >= 0.005).sort(([, x], [, y]) => y - x);
+
+/** Hoe nauwkeurig de voorspelling bij de toets was, en of ze iets toevoegt aan het gemiddelde van de kalendermaand. */
+function Accuracy({ result, format }: { result: Forecast; format: (v: number) => string }) {
+  const a = useMessages().analysis;
+  const e = result.evaluation;
+  if (!e) return <p className="muted small">{a.noBacktest}</p>;
+  const pct = e.skill === null ? null : Math.round(Math.abs(e.skill) * 100);
+  const verdict = e.skill === null || pct === null ? null : e.skill >= 0.05 ? a.skillBetter(pct) : e.skill > -0.05 ? a.skillSame : `${a.skillWorse(pct)}${result.method === 'auto' ? '' : ` ${a.tryAuto}`}`;
+  return <p className="muted small">{a.evaluation(e.origins, format(e.overall))}{verdict && <> {verdict}</>}</p>;
 }

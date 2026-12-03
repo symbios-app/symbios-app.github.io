@@ -65,8 +65,19 @@ describe('gebiedsdashboard', () => {
 
 describe('analyse en vergelijken', () => {
   it('voorspelt met een methode uit de URL en zegt waarom het soms niet kan', { timeout: 60_000 }, async () => {
+    // Standaard: automatisch, met de toets, het aandeel van de methoden en de verwachte fout per maand.
+    open(`${areaPath(pointRef(52.3, 5.11, 1000))}?tab=analyse&v=temperature&horizon=6`);
+    await screen.findByText(/Getoetst op \d+ eerdere momenten/, {}, wait);
+    expect((screen.getByLabelText(nl.analysis.method) as HTMLSelectElement).value).toBe('auto');
+    expect(screen.getByText(/Nu: Seizoen en nawerking/)).toBeTruthy();
+    const frame = screen.getByRole('heading', { level: 3, name: /: Automatisch \(nauwkeurigst\)$/ }).closest('figure')!;
+    fireEvent.click(within(frame).getByRole('button', { name: nl.data.showTable }));
+    expect(within(frame).getByRole('columnheader', { name: nl.analysis.expectedError })).toBeTruthy();
+    expect(within(frame).getAllByText(/^± \d/).length).toBe(6);
+    cleanup();
+
     open(`${areaPath(pointRef(52.3, 5.11, 1000))}?tab=analyse&v=temperature&methode=holtWinters&horizon=6`);
-    await screen.findByText(new RegExp('Toets op de laatste'), {}, wait);
+    await screen.findByText(/Getoetst op \d+ eerdere momenten/, {}, wait);
     expect((screen.getByLabelText(nl.analysis.method) as HTMLSelectElement).value).toBe('holtWinters');
     // Ammoniak is er hier pas sinds 2024: te kort voor Holt-Winters.
     fireEvent.change(screen.getByLabelText(nl.analysis.variable), { target: { value: 'ammonia' } });

@@ -45,7 +45,8 @@ describe('voorspellen', () => {
       expect(p.low).toBeLessThan(p.value);
       expect(p.high).toBeGreaterThan(p.value);
     });
-    expect(result.backtest!.mae).toBeLessThan(0.8);
+    expect(result.evaluation!.overall).toBeLessThan(0.8);
+    expect(result.points.map((p) => p.error)).toEqual(result.evaluation!.mae.slice(0, 12));
   });
 
   it('maakt de band breder bij meer zekerheid en verder vooruit', () => {
@@ -64,6 +65,95 @@ describe('voorspellen', () => {
     expect(forecast(holes, 'linear', 6, 95)).toBe('tooManyGaps');
     const falling = make(24, -1, 0, 0);
     expect((forecast(falling, 'linear', 6, 95, 0) as Forecast).points.every((p) => p.value >= 0 && p.low >= 0)).toBe(true);
+  });
+});
+
+describe('nauwkeurig voorspellen', () => {
+  /** Vaste pseudo-toevalsgetallen (normaal verdeeld), zodat de toets elke keer hetzelfde doet. */
+  const noise = (seed: number) => {
+    let state = seed;
+    const uniform = () => ((state = (state * 1664525 + 1013904223) % 4294967296) + 0.5) / 4294967296;
+    return () => Math.sqrt(-2 * Math.log(uniform())) * Math.cos(2 * Math.PI * uniform());
+  };
+  /** Seizoen plus een afwijking met geheugen, zoals grondwater (phi hoog) of neerslag (phi 0). */
+  const memory = (n: number, phi: number, seed: number): Month[] => {
+    const next = noise(seed);
+    let anomaly = 0;
+    return Array.from({ length: n }, (_, i) => {
+      anomaly = phi * anomaly + Math.sqrt(1 - phi * phi) * next();
+      return { month: nextMonth('2016-01', i), value: 10 + 3 * Math.sin((2 * Math.PI * i) / 12) + anomaly };
+    });
+  };
+  const usual = (series: Month[], month: string) => {
+    const same = series.filter((m) => m.month.slice(5) === month.slice(5) && m.value !== null).map((m) => m.value!);
+    return same.reduce((a, b) => a + b, 0) / same.length;
+  };
+
+  it('laat een afwijking van de laatste maand doorwerken en uitdoven', () => {
+    const series = memory(96, 0.8, 1);
+    const last = series.at(-1)!;
+    series[series.length - 1] = { ...last, value: usual(series, last.month) + 3 };
+    const result = forecast(series, 'seasonalAnomaly', 12, 80) as Forecast;
+    const first = result.points[0].value - usual(series, result.points[0].month);
+    const later = result.points[11].value - usual(series, result.points[11].month);
+    expect(first).toBeGreaterThan(1);
+    expect(Math.abs(later)).toBeLessThan(first / 3);
+  });
+
+  it('automatisch is beter dan het maandgemiddelde bij geheugen, en zegt eerlijk dat ruis niet te voorspellen is', () => {
+    // Vier jaar toets is bij een traag geheugen grillig; daarom over acht reeksen.
+    const runs = [2, 3, 4, 5, 6, 7, 8, 9].map((seed) => forecast(memory(120, 0.95, seed), 'auto', 12, 80) as Forecast);
+    expect(runs.every((r) => r.evaluation!.origins === 48)).toBe(true);
+    expect(runs.every((r) => r.evaluation!.mae[0]! < 0.7 * r.evaluation!.mae[11]!)).toBe(true);
+    expect(runs.reduce((a, r) => a + r.evaluation!.skill!, 0) / runs.length).toBeGreaterThan(0.15);
+    const rain = forecast(memory(120, 0, 3), 'auto', 12, 80) as Forecast;
+    expect(Math.abs(rain.evaluation!.skill!)).toBeLessThan(0.1);
+    expect(rain.weights!.seasonalAnomaly).toBeGreaterThan(0.9);
+  });
+
+  it('de band en de gemelde fout kloppen bij nieuwe metingen', { timeout: 30_000 }, () => {
+    const inside = { 80: 0, 95: 0 };
+    let total = 0;
+    let claimed = 0;
+    let actual = 0;
+    for (let seed = 10; seed < 40; seed++) {
+      const series = memory(108, 0.6, seed);
+      const train = series.slice(0, 96);
+      for (const level of [80, 95] as const) {
+        const result = forecast(train, 'auto', 12, level) as Forecast;
+        result.points.forEach((p, i) => { inside[level] += Number(series[96 + i].value! >= p.low && series[96 + i].value! <= p.high); });
+        if (level === 80) {
+          claimed += result.evaluation!.overall;
+          actual += result.points.reduce((a, p, i) => a + Math.abs(p.value - series[96 + i].value!), 0) / 12;
+        }
+      }
+      total += 12;
+    }
+    expect(inside[80] / total).toBeGreaterThan(0.7);
+    expect(inside[80] / total).toBeLessThan(0.92);
+    expect(inside[95] / total).toBeGreaterThan(0.88);
+    expect(actual / claimed).toBeGreaterThan(0.6);
+    expect(actual / claimed).toBeLessThan(1.5);
+  });
+
+  it('een maand die elk jaar nul is (geen neerslagtekort in de winter) blijft nul, zonder band', () => {
+    const next = noise(5);
+    const deficit = Array.from({ length: 72 }, (_, i) => {
+      const month = nextMonth('2018-01', i);
+      const summer = Number(month.slice(5)) >= 4 && Number(month.slice(5)) <= 9;
+      return { month, value: summer ? Math.max(0, 60 + 30 * next()) : 0 };
+    });
+    const result = forecast(deficit, 'seasonalAnomaly', 12, 95, 0) as Forecast;
+    const winter = result.points.filter((p) => ['01', '02', '03', '10', '11', '12'].includes(p.month.slice(5)));
+    expect(winter.length).toBe(6);
+    expect(winter.every((p) => p.value === 0 && p.low === 0 && p.high === 0)).toBe(true);
+  });
+
+  it('automatisch heeft twee jaar nodig en gebruikt bij weinig data alleen seizoen en nawerking', () => {
+    expect(forecast(make(MIN_MONTHS.auto - 1), 'auto', 6, 80)).toBe('tooShort');
+    const short = forecast(make(30), 'auto', 6, 80) as Forecast;
+    expect(short.weights).toEqual({ seasonalAnomaly: 1 });
+    expect(short.evaluation!.origins).toBe(6);
   });
 });
 

@@ -108,8 +108,10 @@ export const about = {
   forecastTitle: 'Voorspellingen, afwijkingen en verbanden',
   forecast: [
     'Voorspellingen werken op maandwaarden van afgeronde maanden. Je kiest de methode, de basisperiode, hoe ver vooruit en of de band 80% of 95% dekt.',
-    'Trend en seizoen: een rechte lijn plus een vast effect per kalendermaand. Holt-Winters: niveau, trend en seizoen die meebewegen. Voortschrijdend gemiddelde en rechte lijn kennen geen seizoen.',
-    'De band volgt uit de fouten in het verleden en wordt breder naarmate je verder vooruit kijkt. Bij elke voorspelling staat hoeveel ze ernaast zat op de laatste maanden, die bij die toets zijn weggelaten.',
+    'Seizoen en nawerking: het gemiddelde van de kalendermaand, plus de afwijking van de laatste maand die geleidelijk uitdooft; de reeks bepaalt zelf hoe lang (bij grondwater maanden, bij neerslag vrijwel niet). Trend en seizoen: hetzelfde met een rechte trend. Holt-Winters: niveau, gedempte trend en seizoen die meebewegen. Voortschrijdend gemiddelde en rechte lijn kennen geen seizoen.',
+    'Elke methode wordt op de eigen meetreeks getoetst: op tot 48 eerdere momenten vooruit voorspellen met alleen de metingen van toen, en vergelijken met wat er daarna gemeten is. Bij elke voorspelling staat hoeveel ze er gemiddeld naast zat, per maand vooruit, en hoeveel nauwkeuriger dat is dan het gemiddelde van de kalendermaand.',
+    'Automatisch (standaard) gaat uit van seizoen en nawerking; een andere methode telt per maand vooruit alleen mee als ze bij de toets duidelijk (minstens 25%) beter was. Op 16 echte reeksen (weer, bodem, lucht en grondwater) was de fout zo 18% kleiner dan met de vroegere standaardmethode, bij grondwater 42 tot 57%, en nergens merkbaar groter dan die van het maandgemiddelde.',
+    'De band volgt uit diezelfde toets: zo breed dat het gekozen deel (80% of 95%) van de metingen erbinnen viel. Neerslag en temperatuur zijn maanden vooruit niet beter te voorspellen dan het gemiddelde van de kalendermaand; de band is dan ook breed.',
     'Afwijkingen: een robuuste z-score (mediaan en mediane absolute afwijking) per kalendermaand van minstens 3,5.',
     'Verbanden: Pearson en Spearman, desgewenst met vertraging en zonder seizoen. Een verband is geen bewijs van een oorzaak.',
   ],

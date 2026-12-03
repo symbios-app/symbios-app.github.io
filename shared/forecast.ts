@@ -1,24 +1,56 @@
-// Eenvoudige, uitlegbare voorspellingen op maandreeksen, altijd met een betrouwbaarheidsinterval en
-// met de fout op achtergehouden data. Geen AI.
+// Voorspellingen op maandreeksen, uitlegbaar en zonder AI. Elke methode wordt op de eigen meetreeks getoetst:
+// op tot 48 eerdere momenten vooruit voorspellen en vergelijken met wat er daarna gemeten is. Die toets bepaalt
+// hoe breed de band is en, bij 'automatisch', hoe zwaar elke methode meetelt. De vergelijking op echte reeksen
+// staat in docs/decisions/008-voorspellen.md.
 import { monthIndex, nextMonth, type Month } from './monthly';
 
-export type ForecastMethod = 'seasonalTrend' | 'holtWinters' | 'movingAverage' | 'linear';
+export type ForecastMethod = 'auto' | 'seasonalAnomaly' | 'seasonalTrend' | 'holtWinters' | 'movingAverage' | 'linear';
+export type Model = Exclude<ForecastMethod, 'auto'>;
 export type Level = 80 | 95;
-export type ForecastPoint = { month: string; value: number; low: number; high: number };
+export type ForecastPoint = {
+  month: string;
+  value: number;
+  low: number;
+  high: number;
+  /** Gemiddelde absolute fout bij de toets, even ver vooruit; null als dat niet te toetsen was. */
+  error: number | null;
+};
+export type Evaluation = {
+  /** Op zoveel eerdere momenten is vooruit voorspeld. */
+  origins: number;
+  /** Gemiddelde absolute fout per stap vooruit (0 = de volgende maand). */
+  mae: (number | null)[];
+  /** Gemiddelde absolute fout over alle getoetste stappen. */
+  overall: number;
+  /** Hoeveel kleiner de fout is dan die van het gemiddelde van de kalendermaand (0,2 = 20% kleiner; negatief = groter). */
+  skill: number | null;
+};
 export type Forecast = {
   method: ForecastMethod;
   points: ForecastPoint[];
-  /** Gemiddelde absolute fout op de laatste maanden, die bij het schatten zijn weggelaten. */
-  backtest: { months: number; mae: number } | null;
+  evaluation: Evaluation | null;
+  /** Bij 'auto': het gemiddelde aandeel van elke methode in de voorspelling. */
+  weights: Partial<Record<Model, number>> | null;
 };
 export type ForecastProblem = 'tooShort' | 'tooManyGaps';
 
 const Z: Record<Level, number> = { 80: 1.2816, 95: 1.96 };
 const SEASON = 12;
+/** Zoveel eerdere momenten worden hoogstens getoetst. */
+const ORIGINS = 48;
+/** Zoveel toetsmomenten zijn minstens nodig om methoden te wegen. */
+const WEIGH_FROM = 12;
+/** Een andere methode dan de basis telt pas mee bij zoveel van diens kwadratische fout (zie weigh). */
+const CLEARLY_BETTER = 0.75;
+/** De spreiding per kalendermaand krimpt naar de gezamenlijke spreiding, alsof die zoveel jaren extra telt. */
+const SHRINK = 4;
 
-export const MIN_MONTHS: Record<ForecastMethod, number> = { seasonalTrend: 24, holtWinters: 36, movingAverage: 12, linear: 12 };
+export const MIN_MONTHS: Record<ForecastMethod, number> = { auto: 24, seasonalAnomaly: 24, seasonalTrend: 24, holtWinters: 36, movingAverage: 12, linear: 12 };
+/** Wat 'automatisch' combineert, de basis eerst: op echte reeksen de nauwkeurigste methoden (zie 008-voorspellen.md). */
+export const CANDIDATES: Model[] = ['seasonalAnomaly', 'seasonalTrend', 'holtWinters'];
 
 const average = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
+const knownCount = (series: Month[]) => series.reduce((n, m) => n + (m.value === null ? 0 : 1), 0);
 
 /** Kleinste kwadraten: y = a + b·x. */
 export function regression(x: number[], y: number[]) {
@@ -39,7 +71,7 @@ export function decompose(series: Month[]) {
   const known = series.map((m, i) => ({ ...m, i })).filter((m): m is { month: string; value: number; i: number } => m.value !== null);
   let season = Array<number>(SEASON).fill(0);
   let fit = regression(known.map((m) => m.i), known.map((m) => m.value));
-  // Twee rondes: trend en seizoen beïnvloeden elkaar, vooral bij korte reeksen.
+  // Een paar rondes: trend en seizoen beïnvloeden elkaar, vooral bij korte reeksen.
   for (let round = 0; round < 3; round++) {
     const sums = Array.from({ length: SEASON }, () => [] as number[]);
     for (const m of known) sums[monthIndex(m.month)].push(m.value - (fit.intercept + fit.slope * m.i));
@@ -56,18 +88,70 @@ const spread = (residuals: number[], used: number) =>
   Math.sqrt(residuals.reduce((a, r) => a + r * r, 0) / Math.max(1, residuals.length - used));
 
 type Core = { value: number; sd: number }[];
+const monthAhead = (series: Month[], h: number) => nextMonth(series.at(-1)!.month, h + 1);
 
-function seasonalTrend(series: Month[], horizon: number): Core {
-  const model = decompose(series);
-  const sd = spread(model.residuals, 13);
+/**
+ * Seizoen (eventueel met trend) plus nawerking: een afwijking van het gewone niveau werkt nog een tijd door
+ * en dooft dan uit (AR(1) op de gestandaardiseerde afwijkingen). Grondwater en bodemvocht hebben een lang
+ * geheugen, neerslag vrijwel geen; de reeks bepaalt zelf hoe sterk de nawerking is.
+ */
+function persistent(series: Month[], horizon: number, trend: boolean): Core {
+  const known = series.flatMap((m, i) => (m.value === null ? [] : [{ i, k: monthIndex(m.month), v: m.value }]));
+  let fitted: (k: number, i: number) => number;
+  let trendVariance: (i: number) => number = () => 0;
+  if (trend) {
+    const model = decompose(series);
+    fitted = (k, i) => model.intercept + model.slope * i + model.season[k];
+    trendVariance = (i) => (model.sxx ? 1 / model.n + (i - model.meanX) ** 2 / model.sxx : 0);
+  } else {
+    const groups = Array.from({ length: SEASON }, () => [] as number[]);
+    for (const p of known) groups[p.k].push(p.v);
+    const overall = average(known.map((p) => p.v));
+    const mean = groups.map((g) => (g.length ? average(g) : overall));
+    fitted = (k) => mean[k];
+  }
+
+  // Spreiding per kalendermaand (in de winter is temperatuur grilliger, in de zomer bodemvocht).
+  const residual = known.map((p) => p.v - fitted(p.k, p.i));
+  const byMonth = Array.from({ length: SEASON }, () => [] as number[]);
+  known.forEach((p, j) => byMonth[p.k].push(residual[j]));
+  const pooled = spread(residual, trend ? SEASON + 1 : SEASON);
+  const sd = byMonth.map((r) => {
+    const ss = r.reduce((a, x) => a + x * x, 0);
+    // Elk jaar precies hetzelfde (geen neerslagtekort in de winter): dan is er niets onzeker.
+    if (r.length >= 3 && ss < 1e-12) return 0;
+    return Math.sqrt((ss + SHRINK * pooled ** 2) / (Math.max(0, r.length - 1) + SHRINK));
+  });
+  const z = new Map(known.map((p, j) => [p.i, sd[p.k] ? residual[j] / sd[p.k] : 0]));
+
+  // Nawerking: de correlatie tussen opeenvolgende maanden.
+  let xy = 0;
+  let xx = 0;
+  let yy = 0;
+  for (const [i, now] of z) {
+    const before = z.get(i - 1);
+    if (before === undefined) continue;
+    xy += now * before;
+    xx += before * before;
+    yy += now * now;
+  }
+  const phi = xx && yy ? Math.max(0, Math.min(0.97, xy / Math.sqrt(xx * yy))) : 0;
+  const last = known.at(-1)!;
+  const zLast = z.get(last.i)!;
+  const count = byMonth.map((r) => r.length);
   return Array.from({ length: horizon }, (_, h) => {
     const i = series.length + h;
-    const month = nextMonth(series.at(-1)!.month, h + 1);
-    // Hoe verder buiten de gemeten periode, hoe onzekerder de trend.
-    const widen = Math.sqrt(1 + 1 / model.n + (model.sxx ? (i - model.meanX) ** 2 / model.sxx : 0));
-    return { value: model.fitted(month, i), sd: sd * widen };
+    const k = monthIndex(monthAhead(series, h));
+    const carry = phi ** (i - last.i);
+    return {
+      value: fitted(k, i) + sd[k] * carry * zLast,
+      sd: sd[k] * Math.sqrt(1 - carry * carry + 1 / Math.max(1, count[k]) + trendVariance(i)),
+    };
   });
 }
+
+const seasonalAnomaly = (series: Month[], horizon: number) => persistent(series, horizon, false);
+const seasonalTrend = (series: Month[], horizon: number) => persistent(series, horizon, true);
 
 function linear(series: Month[], horizon: number): Core {
   const x: number[] = [];
@@ -97,75 +181,192 @@ function filled(series: Month[]) {
   return series.map((m, i) => m.value ?? model.fitted(m.month, i));
 }
 
-function smooth(values: number[], alpha: number, beta: number, gamma: number) {
+function smooth(values: number[], alpha: number, beta: number, gamma: number, damp: number) {
+  // Start uit de eerste twee jaar: rustiger dan één jaar.
   const first = average(values.slice(0, SEASON));
   const second = average(values.slice(SEASON, 2 * SEASON));
   let level = first;
   let trend = (second - first) / SEASON;
-  const season = values.slice(0, SEASON).map((v) => v - first);
-  const errors: number[] = [];
+  const season = Array.from({ length: SEASON }, (_, k) => (values[k] - first + values[k + SEASON] - second) / 2);
+  let sse = 0;
+  let n = 0;
   for (let i = SEASON; i < values.length; i++) {
     const s = season[i % SEASON];
-    const error = values[i] - (level + trend + s);
-    errors.push(error);
+    const error = values[i] - (level + damp * trend + s);
+    sse += error * error;
+    n++;
     const previous = level;
-    level = alpha * (values[i] - s) + (1 - alpha) * (level + trend);
-    trend = beta * (level - previous) + (1 - beta) * trend;
+    level = alpha * (values[i] - s) + (1 - alpha) * (level + damp * trend);
+    trend = beta * (level - previous) + (1 - beta) * damp * trend;
     season[i % SEASON] = gamma * (values[i] - level) + (1 - gamma) * s;
   }
-  return { level, trend, season, errors, sse: errors.reduce((a, e) => a + e * e, 0), n: values.length };
+  return { level, trend, season, sse, n, length: values.length };
 }
 
-/** Additief Holt-Winters; de gewichten worden gekozen op de kleinste fout in het verleden. */
+/** Additief Holt-Winters met gedempte trend; de gewichten worden gekozen op de kleinste fout in het verleden. */
 function holtWinters(series: Month[], horizon: number): Core {
   const values = filled(series);
-  let best = smooth(values, 0.2, 0, 0.2);
-  let weights = [0.2, 0, 0.2];
-  for (const a of [0.05, 0.1, 0.2, 0.3, 0.5, 0.7]) {
-    for (const b of [0, 0.01, 0.05, 0.1]) {
-      for (const g of [0.05, 0.1, 0.2, 0.4]) {
-        const run = smooth(values, a, b, g);
-        if (run.sse < best.sse) { best = run; weights = [a, b, g]; }
+  let best = smooth(values, 0.2, 0, 0.15, 0.9);
+  let weights = [0.2, 0, 0.15, 0.9];
+  for (const a of [0.05, 0.1, 0.2, 0.35, 0.5, 0.7]) {
+    for (const b of [0, 0.03, 0.1]) {
+      for (const g of [0.05, 0.15, 0.3]) {
+        for (const d of [0.8, 0.9, 0.98]) {
+          const run = smooth(values, a, b, g, d);
+          if (run.sse < best.sse) { best = run; weights = [a, b, g, d]; }
+        }
       }
     }
   }
-  const sd = spread(best.errors, 3);
-  const [alpha, beta] = weights;
+  const sd = Math.sqrt(best.sse / Math.max(1, best.n - 4));
+  const [alpha, beta, , damp] = weights;
   let variance = 1;
+  let reach = 0;
   return Array.from({ length: horizon }, (_, h) => {
-    if (h > 0) variance += (alpha * (1 + h * beta)) ** 2;
-    return { value: best.level + (h + 1) * best.trend + best.season[(best.n + h) % SEASON], sd: sd * Math.sqrt(variance) };
+    if (h > 0) variance += (alpha * (1 + beta * reach)) ** 2;
+    reach += damp ** (h + 1);
+    return { value: best.level + reach * best.trend + best.season[(best.length + h) % SEASON], sd: sd * Math.sqrt(variance) };
   });
 }
 
-const METHODS: Record<ForecastMethod, (series: Month[], horizon: number) => Core> = { seasonalTrend, holtWinters, movingAverage, linear };
+const CORES: Record<Model, (series: Month[], horizon: number) => Core> = { seasonalAnomaly, seasonalTrend, holtWinters, movingAverage, linear };
+
+/** Het gemiddelde van elke kalendermaand: de maatstaf waartegen een voorspelling iets moet toevoegen. */
+function climatology(series: Month[], horizon: number) {
+  const groups = Array.from({ length: SEASON }, () => [] as number[]);
+  for (const m of series) if (m.value !== null) groups[monthIndex(m.month)].push(m.value);
+  const overall = average(groups.flat());
+  return Array.from({ length: horizon }, (_, h) => {
+    const g = groups[monthIndex(monthAhead(series, h))];
+    return g.length ? average(g) : overall;
+  });
+}
 
 export function problemWith(series: Month[], method: ForecastMethod): ForecastProblem | null {
-  const known = series.filter((m) => m.value !== null).length;
+  const known = knownCount(series);
   if (known < MIN_MONTHS[method]) return 'tooShort';
   return known < series.length * 0.7 ? 'tooManyGaps' : null;
+}
+
+/** Toetsmomenten: de laatste (hoogstens 48) momenten waarop er al genoeg metingen waren voor alle methoden. */
+function originsFor(series: Month[], need: number) {
+  const out: number[] = [];
+  let known = 0;
+  for (let o = 1; o < series.length; o++) {
+    if (series[o - 1].value !== null) known++;
+    if (known >= need) out.push(o);
+  }
+  return out.slice(-ORIGINS);
+}
+
+type Trial = { value: number; sd: number; truth: number | null }[];
+
+/** Op elk toetsmoment met alleen de metingen tot dan vooruit voorspellen. */
+function trials(series: Month[], model: Model, origins: number[], horizon: number, clamp: (v: number) => number): Trial[] {
+  return origins.map((o) => {
+    const train = series.slice(0, o);
+    return CORES[model](train, Math.min(horizon, series.length - o))
+      .map(({ value, sd }, h) => ({ value: clamp(value), sd, truth: series[o + h].value }));
+  });
+}
+
+/**
+ * Gewichten per stap vooruit, omgekeerd evenredig met de gemiddelde kwadratische fout (over de stap en zijn
+ * buren, voor rust). Een andere methode dan de basis telt alleen mee als haar kwadratische fout minstens 25%
+ * kleiner was: op echte reeksen is een toets over een paar jaar te grillig om kleine verschillen te vertrouwen.
+ * `skip` laat één toetsmoment weg, zodat de toets van de combinatie eerlijk blijft.
+ */
+function weigh(runs: Trial[][], horizon: number, skip = -1): number[][] {
+  const out: number[][] = [];
+  let lastGood: number[] | null = null;
+  for (let h = 0; h < horizon; h++) {
+    const sums = runs.map(() => 0);
+    let n = 0;
+    runs[0].forEach((_, j) => {
+      if (j === skip) return;
+      for (let s = Math.max(0, h - 1); s <= h + 1; s++) {
+        if (runs.some((run) => run[j][s]?.truth == null)) continue;
+        runs.forEach((run, m) => { sums[m] += (run[j][s].truth! - run[j][s].value) ** 2; });
+        n++;
+      }
+    });
+    if (n >= 6) {
+      // De eerste methode is de basis; een andere telt alleen mee als ze bij de toets duidelijk beter was.
+      const inverse = sums.map((s, m) => (m === 0 || s <= CLEARLY_BETTER * sums[0] ? n / Math.max(s, 1e-12) : 0));
+      const total = inverse.reduce((a, b) => a + b, 0);
+      lastGood = inverse.map((w) => w / total);
+    }
+    out.push(lastGood ?? runs.map((_, m) => (m === 0 ? 1 : 0)));
+  }
+  return out;
+}
+
+const mix = (parts: { value: number; sd: number }[], w: number[]) => ({
+  value: parts.reduce((a, p, m) => a + w[m] * p.value, 0),
+  // Fouten van methoden lopen sterk gelijk op; het gewogen gemiddelde van de spreiding is dan de eerlijke maat.
+  sd: parts.reduce((a, p, m) => a + w[m] * p.sd, 0),
+});
+
+function quantile(values: number[], q: number) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const at = (sorted.length - 1) * q;
+  const low = Math.floor(at);
+  return sorted[low] + (sorted[Math.ceil(at)] - sorted[low]) * (at - low);
 }
 
 export function forecast(series: Month[], method: ForecastMethod, horizon: number, level: Level, floor?: number): Forecast | ForecastProblem {
   const problem = problemWith(series, method);
   if (problem) return problem;
   const clamp = (v: number) => (floor === undefined ? v : Math.max(floor, v));
-  const points = METHODS[method](series, horizon).map(({ value, sd }, h) => ({
-    month: nextMonth(series.at(-1)!.month, h + 1),
-    value: clamp(value),
-    low: clamp(value - Z[level] * sd),
-    high: clamp(value + Z[level] * sd),
-  }));
+  const known = knownCount(series);
 
-  // Achterwaartse toets: de laatste maanden weglaten, voorspellen en vergelijken.
-  let backtest: Forecast['backtest'] = null;
-  for (const months of [12, 6, 3]) {
-    const train = series.slice(0, -months);
-    if (!train.length || train.at(-1)!.value === null || problemWith(train, method)) continue;
-    const predicted = METHODS[method](train, months);
-    const errors = series.slice(-months).flatMap((m, i) => (m.value === null ? [] : [Math.abs(m.value - clamp(predicted[i].value))]));
-    if (errors.length) backtest = { months: errors.length, mae: average(errors) };
-    break;
-  }
-  return { method, points, backtest };
+  // Welke methoden: bij 'auto' alleen die met genoeg toetsmomenten.
+  const fitting = CANDIDATES.filter((m) => known - MIN_MONTHS[m] >= WEIGH_FROM);
+  const models: Model[] = method !== 'auto' ? [method] : fitting.length ? fitting : ['seasonalAnomaly'];
+  const origins = originsFor(series, Math.max(...models.map((m) => MIN_MONTHS[m])));
+  const runs = models.map((m) => trials(series, m, origins, horizon, clamp));
+
+  // Gewichten en de voorspelling van elke methode met alle metingen.
+  const weighed = models.length > 1 && origins.length >= WEIGH_FROM;
+  const weights = weighed ? weigh(runs, horizon) : Array.from({ length: horizon }, () => models.map((_, m) => (m === 0 ? 1 : 0)));
+  const cores = models.map((m) => CORES[m](series, horizon));
+  const combined = cores[0].map((_, h) => mix(cores.map((c) => c[h]), weights[h]));
+
+  // De toets van wat je te zien krijgt: de combinatie, met gewichten zonder het getoetste moment zelf.
+  const tested: Trial[] = origins.map((_, j) => {
+    const w = weighed ? weigh(runs, horizon, j) : weights;
+    return runs[0][j].map((first, h) => ({ ...mix(runs.map((run) => run[j][h]), w[h]), truth: first.truth }));
+  });
+  const reference = origins.map((o) => climatology(series.slice(0, o), Math.min(horizon, series.length - o)).map(clamp));
+  const abs = Array.from({ length: horizon }, () => [] as number[]);
+  const refAbs: number[] = [];
+  const scaled: number[] = [];
+  tested.forEach((trial, j) => trial.forEach(({ value, sd, truth }, h) => {
+    if (truth === null) return;
+    abs[h].push(Math.abs(truth - value));
+    refAbs.push(Math.abs(truth - reference[j][h]));
+    if (sd > 0) scaled.push(Math.abs(truth - value) / sd);
+  }));
+  const all = abs.flat();
+  const evaluation: Evaluation | null = origins.length >= 6 && all.length ? {
+    origins: origins.length,
+    mae: abs.map((e) => (e.length >= 3 ? average(e) : null)),
+    overall: average(all),
+    skill: average(refAbs) > 0 ? 1 - average(all) / average(refAbs) : null,
+  } : null;
+
+  // De band: zo breed dat bij de toets het gekozen deel van de metingen erbinnen viel.
+  const calibrate = scaled.length >= 30 ? Math.max(0.4, Math.min(5, quantile(scaled, level / 100) / Z[level])) : 1;
+
+  const points = combined.map(({ value, sd }, h) => ({
+    month: monthAhead(series, h),
+    value: clamp(value),
+    low: clamp(value - Z[level] * sd * calibrate),
+    high: clamp(value + Z[level] * sd * calibrate),
+    error: evaluation?.mae[h] ?? null,
+  }));
+  const share = method === 'auto'
+    ? Object.fromEntries(models.map((m, k) => [m, average(weights.map((w) => w[k]))])) as Partial<Record<Model, number>>
+    : null;
+  return { method, points, evaluation, weights: share };
 }
