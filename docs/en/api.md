@@ -34,7 +34,7 @@ parameters are in Dutch. Parameters with their default value can be left out.
 | `/instellingen` | Settings |
 | `/inloggen`, `/auth/terug` | Sign in and return after signing in |
 | `/groep/<code>` | Invitation to a group |
-| `/methodologie` | Methodology |
+| `/bronnen` | Sources (the old address `/methodologie` redirects here) |
 | `/documentatie`, `/documentatie/<page>` | This documentation |
 | `/developers`, `/developers/componenten`, `/developers/api-test` | For developers |
 

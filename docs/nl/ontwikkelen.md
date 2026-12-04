@@ -110,7 +110,8 @@ paar tegelijk, plus een cache met een vaste bewaartijd per soort gegeven (zie [G
 2. Geef de bron een rem in `http.ts` (`LIMITS`) of een rij in `api_quota`.
 3. Cache volgens de bewaartijden in `docs/SPEC.md` §4. Voor coördinaten gebruik je `gridKey()` of vaste
    modelpunten.
-4. Zet de bron in `SOURCES` en op de pagina Methodologie, met licentie en beperkingen.
+4. Zet de bron in `SOURCES` en op de pagina Bronnen (`about.rows` en `about.facts` in `src/i18n/extra.*.ts`), met
+   licentie en beperkingen.
 5. Schrijf tests met een nagebootst antwoord in `tests/fakeSources.ts`.
 6. Weet waar de bron geldt. Gebruik dan de kaders in `shared/region.ts`, zodat Symbios hem daarbuiten niet vraagt.
 

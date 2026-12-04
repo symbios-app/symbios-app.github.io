@@ -39,7 +39,7 @@ export const nl = {
     areas: 'Verkennen',
     compare: 'Vergelijken',
     mine: 'Mijn Symbios',
-    methodology: 'Methodologie',
+    sources: 'Bronnen',
     developers: 'Developers',
     docs: 'Documentatie',
   },

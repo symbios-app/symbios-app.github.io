@@ -155,7 +155,7 @@ server-kant (Worker, Supabase, cron, auth).
 - **Pagina's:** `/` start, `/gebieden` verkennen (zoeken, klikken, tekenen, 184 beschermde gebieden),
   `/gebieden/:ref` dashboard (score, thema's, soorten, grafieken, kaart, Analyse, Beheer),
   `/gebieden/:ref/rapport` (afdrukken/PDF), `/vergelijken`, `/mijn`, `/instellingen`, `/inloggen`,
-  `/auth/terug`, `/groep/:code` (uitnodiging), `/methodologie`, `/documentatie[/:pagina]` (docs/nl of docs/en), `/developers`,
+  `/auth/terug`, `/groep/:code` (uitnodiging), `/bronnen` (per bron wat, waar, periode, licentie, meetwaarden; `/methodologie` verwijst door), `/documentatie[/:pagina]` (docs/nl of docs/en), `/developers`,
   `/developers/componenten`, `/developers/api-test` (`/apitest` verwijst door via `public/_redirects`).
 - **Rekenwerk in `shared/`** (met tests): `score.ts` (lucht tegen advieswaarden, water/bodem/droogte
   tegen eerdere jaren), `aggregate.ts`, `monthly.ts`, `forecast.ts` (standaard "automatisch": seizoen en nawerking, aangevuld met trend/Holt-Winters waar die bij de toets duidelijk beter waren; toets op tot 48 eerdere momenten, band geijkt op die toets; zie `docs/decisions/008-voorspellen.md`), `fwi.ts` (brandrisico), `reconstruct.ts` (eerdere maanden berekenen uit een verband, zie `009-meer-reeksen-en-terugrekenen.md`),

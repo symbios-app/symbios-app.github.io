@@ -2,3 +2,6 @@
 /apitest /developers/api-test 301
 /apitest.html /developers/api-test 301
 /apitest/ /developers/api-test 301
+
+# De pagina Methodologie heet nu Bronnen
+/methodologie /bronnen 301

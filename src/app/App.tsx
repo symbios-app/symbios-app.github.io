@@ -1,5 +1,5 @@
 import { Suspense, lazy } from 'react';
-import { Route, Routes, useLocation } from 'react-router';
+import { Navigate, Route, Routes, useLocation } from 'react-router';
 import Home from '../features/home/Home';
 import { NotFound } from '../features/misc/NotFound';
 import { Loading } from '../ui/components';
@@ -15,7 +15,7 @@ const SettingsPage = lazy(() => import('../features/settings/Settings'));
 const SignIn = lazy(() => import('../features/account/SignIn'));
 const AuthReturn = lazy(() => import('../features/account/SignIn').then((mod) => ({ default: mod.AuthReturn })));
 const JoinGroup = lazy(() => import('../features/account/SignIn').then((mod) => ({ default: mod.JoinGroup })));
-const Methodology = lazy(() => import('../features/about/Methodology'));
+const Sources = lazy(() => import('../features/about/Sources'));
 const Developers = lazy(() => import('../features/developers/Developers'));
 const Components = lazy(() => import('../features/developers/Components'));
 const Docs = lazy(() => import('../features/docs/Docs'));
@@ -37,7 +37,9 @@ export default function App() {
             <Route path="/inloggen" element={<SignIn />} />
             <Route path="/auth/terug" element={<AuthReturn />} />
             <Route path="/groep/:code" element={<JoinGroup />} />
-            <Route path="/methodologie" element={<Methodology />} />
+            <Route path="/bronnen" element={<Sources />} />
+            {/* Oud adres: de pagina heette Methodologie. */}
+            <Route path="/methodologie" element={<Navigate to="/bronnen" replace />} />
             <Route path="/documentatie" element={<Docs />} />
             <Route path="/documentatie/:page" element={<Docs />} />
             <Route path="/developers" element={<Developers />} />

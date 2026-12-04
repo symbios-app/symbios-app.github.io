@@ -129,5 +129,5 @@ Buiten Nederland vraagt Symbios de Nederlandse bronnen (BRO, PDOK-grenzen) niet 
 ## Attributie
 
 Waar licenties dat vragen, staat de bron in de interface: onder elke grafiek, in de kaart (PDOK, OpenStreetMap) en
-op de pagina Methodologie. ERA5 en CAMS zijn Copernicus-gegevens. Open-Meteo is gratis voor niet-commercieel
+op de pagina Bronnen. ERA5 en CAMS zijn Copernicus-gegevens. Open-Meteo is gratis voor niet-commercieel
 gebruik.

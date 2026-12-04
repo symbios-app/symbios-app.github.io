@@ -47,12 +47,16 @@ const GLYPHS: Record<string, ReactNode> = {
   air: <><path d="M3 9h11.5a3 3 0 1 0-3-3" /><path d="M3 13h15.5a3 3 0 1 1-3 3" /><path d="M3 17h7" /></>,
   score: <><path d="M4.5 16.5a7.5 7.5 0 1 1 15 0" /><path d="m12 16.5 3.5-5" /><circle cx="12" cy="16.5" r="1.2" /></>,
   manage: <><rect x="4" y="5" width="16" height="15" rx="3" /><path d="M4 9.5h16M8.5 3v4M15.5 3v4" /><path d="m9 14.5 2 2 4-4" /></>,
+  map: <><path d="M9 4 3.5 6.2v13.6L9 17.6l6 2.2 5.5-2.2V4L15 6.2 9 4Z" /><path d="M9 4v13.6M15 6.2v13.6" /></>,
 };
 
-/** Een gekleurd vierkantje met een witte tekening, zoals de pictogrammen in Instellingen op iOS. */
-export function ToneChip({ tone, glyph = tone, size = 'm' }: { tone: Tone; glyph?: keyof typeof GLYPHS | Tone; size?: 's' | 'm' | 'l' }) {
+/**
+ * Een gekleurd vierkantje met een witte tekening, zoals de pictogrammen in Instellingen op iOS.
+ * `tone` null: neutraal grijs, voor iets zonder onderwerp (zoals een kaartbron); geef dan een `glyph` mee.
+ */
+export function ToneChip({ tone, glyph = tone ?? 'map', size = 'm' }: { tone: Tone | null; glyph?: keyof typeof GLYPHS | Tone; size?: 's' | 'm' | 'l' }) {
   return (
-    <span className={`chip chip-${size}`} style={toneStyle(tone)} aria-hidden="true">
+    <span className={`chip chip-${size}${tone ? '' : ' chip-neutral'}`} style={tone ? toneStyle(tone) : undefined} aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
         {GLYPHS[glyph]}
       </svg>

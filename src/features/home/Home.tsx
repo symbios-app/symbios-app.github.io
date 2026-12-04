@@ -59,7 +59,7 @@ export default function Home() {
             </svg>
           </Button>
         </div>
-        <Link className="more" to="/methodologie">{h.secondary}</Link>
+        <Link className="more" to="/documentatie">{h.secondary}</Link>
       </section>
 
       <div className="underground">

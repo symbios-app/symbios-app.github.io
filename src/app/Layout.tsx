@@ -55,7 +55,7 @@ const ICONS: Record<string, ReactNode> = {
   '/gebieden': <><path d="M9 4 3 6.5V20l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4Z" /><path d="M9 4v13.5M15 6.5V20" /></>,
   '/vergelijken': <><rect x="3.5" y="11" width="4" height="9" rx="1.2" /><rect x="10" y="4" width="4" height="16" rx="1.2" /><rect x="16.5" y="8" width="4" height="12" rx="1.2" /></>,
   '/mijn': <><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5Z" /></>,
-  '/methodologie': <><path d="M12 6.5C10 5 7 4.5 3.5 5v14c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5Z" /><path d="M12 6.5v14" /></>,
+  '/bronnen': <><ellipse cx="12" cy="6" rx="7.5" ry="2.75" /><path d="M4.5 6v6c0 1.5 3.4 2.75 7.5 2.75s7.5-1.25 7.5-2.75V6" /><path d="M4.5 12v6c0 1.5 3.4 2.75 7.5 2.75s7.5-1.25 7.5-2.75v-6" /></>,
   '/developers': <><path d="m8.5 7-5 5 5 5M15.5 7l5 5-5 5M13.5 4.5l-3 15" /></>,
 };
 
@@ -102,7 +102,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     ['/gebieden', t.nav.areas],
     ['/vergelijken', t.nav.compare],
     ['/mijn', t.nav.mine],
-    ['/methodologie', t.nav.methodology],
+    ['/bronnen', t.nav.sources],
     ['/developers', t.nav.developers],
   ] as const;
 

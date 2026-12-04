@@ -34,7 +34,7 @@ standaardwaarde mogen weg.
 | `/instellingen` | Instellingen |
 | `/inloggen`, `/auth/terug` | Inloggen en terugkomen na inloggen |
 | `/groep/<code>` | Uitnodiging voor een groep |
-| `/methodologie` | Methodologie |
+| `/bronnen` | Bronnen (het oude adres `/methodologie` verwijst hierheen) |
 | `/documentatie`, `/documentatie/<pagina>` | Deze documentatie |
 | `/developers`, `/developers/componenten`, `/developers/api-test` | Voor ontwikkelaars |
 

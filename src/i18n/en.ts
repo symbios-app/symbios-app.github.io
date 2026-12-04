@@ -35,7 +35,7 @@ export const en: Messages = {
     footerDisplay: 'Display',
     footerLegal: (year: number) => `© ${year} Symbios. Open data, with attribution.`,
   },
-  nav: { areas: 'Explore', compare: 'Compare', mine: 'My Symbios', methodology: 'Methodology', developers: 'Developers', docs: 'Documentation' },
+  nav: { areas: 'Explore', compare: 'Compare', mine: 'My Symbios', sources: 'Sources', developers: 'Developers', docs: 'Documentation' },
   themes: { biodiversity: 'Biodiversity', water: 'Water', soil: 'Soil', climate: 'Climate and weather', air: 'Air and nitrogen' },
   kinds: { natura2000: 'Natura 2000 site', park: 'National park', point: 'Spot', drawn: 'Own area' },
   explore: {

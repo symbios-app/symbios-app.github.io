@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 describe('platform', () => {
-  it.each(['/', '/gebieden', '/vergelijken', '/instellingen', '/mijn', '/methodologie', '/documentatie', '/documentatie/api', '/developers', '/developers/componenten', '/bestaat-niet', '/documentatie/bestaat-niet'])(
+  it.each(['/', '/gebieden', '/vergelijken', '/instellingen', '/mijn', '/bronnen', '/documentatie', '/documentatie/api', '/developers', '/developers/componenten', '/bestaat-niet', '/documentatie/bestaat-niet'])(
     'toont %s met precies één hoofdkop', async (path) => {
       open(path);
       expect(await screen.findAllByRole('heading', { level: 1 })).toHaveLength(1);
@@ -34,6 +34,21 @@ describe('platform', () => {
   it('linkt vanaf developers naar de API-testpagina', async () => {
     open('/developers');
     expect((await screen.findByRole('link', { name: nl.developers.testOpen })).getAttribute('href')).toBe('/developers/api-test');
+  });
+
+  it('stuurt het oude adres /methodologie door naar Bronnen', async () => {
+    open('/methodologie');
+    expect(await screen.findByRole('heading', { level: 1, name: nl.about.title })).toBeTruthy();
+  });
+
+  it('toont per bron welke meetwaarden eruit komen', async () => {
+    open('/bronnen');
+    const lists = await screen.findAllByRole('list', { name: nl.about.inSymbios });
+    const names = lists.map((list) => list.textContent ?? '');
+    expect(names.some((text) => text.includes(nl.variables.groundwater.name))).toBe(true);
+    expect(names.some((text) => text.includes(nl.variables.ammonia.name))).toBe(true);
+    // SoilGrids (één schatting) en de kaartbronnen leveren geen meetreeks: vier bronnen met meetwaarden.
+    expect(lists).toHaveLength(4);
   });
 
   it('wisselt van taal en onthoudt dat', () => {

@@ -13,7 +13,7 @@ const base = process.argv[2] ?? 'http://127.0.0.1:8787';
 const shots = process.argv[3];
 if (shots) mkdirSync(shots, { recursive: true });
 
-const PAGES = (process.env.PAGES ?? '/,/gebieden,/vergelijken,/mijn,/instellingen,/inloggen,/methodologie,/documentatie,/documentatie/berekeningen,/developers,/developers/componenten,/bestaat-niet').split(',');
+const PAGES = (process.env.PAGES ?? '/,/gebieden,/vergelijken,/mijn,/instellingen,/inloggen,/bronnen,/documentatie,/documentatie/berekeningen,/developers,/developers/componenten,/bestaat-niet').split(',');
 const SIZES = { telefoon: { width: 360, height: 780 }, desktop: { width: 1280, height: 900 } };
 
 const browser = await chromium.launch({
@@ -56,6 +56,12 @@ for (const old of ['/apitest', '/apitest.html', '/developers/api-test']) {
   console.log(`${old} → ${path} (${heading})`);
   if (path !== '/developers/api-test' || heading !== 'API-verkenner') problems.push(`${old}: komt niet op de testpagina uit`);
 }
+// De pagina Methodologie heet nu Bronnen.
+await page.goto(base + '/methodologie', { waitUntil: 'domcontentloaded', timeout: 60_000 });
+const sourcesPath = new URL(page.url()).pathname;
+const sourcesHeading = await page.locator('h1').textContent({ timeout: 15_000 }).catch(() => null);
+console.log(`/methodologie → ${sourcesPath} (${sourcesHeading})`);
+if (sourcesPath !== '/bronnen' || sourcesHeading !== 'Bronnen') problems.push('/methodologie: komt niet op Bronnen uit');
 await browser.close();
 
 console.log(problems.length ? `\n${problems.length} problemen:\n${[...new Set(problems)].join('\n')}` : '\nGeen problemen gevonden.');

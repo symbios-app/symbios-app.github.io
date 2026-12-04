@@ -130,5 +130,5 @@ there.
 ## Attribution
 
 Where licences require it, the source is shown in the interface: under every chart, on the map (PDOK,
-OpenStreetMap) and on the Methodology page. ERA5 and CAMS are Copernicus data. Open-Meteo is free for non-commercial
+OpenStreetMap) and on the Sources page. ERA5 and CAMS are Copernicus data. Open-Meteo is free for non-commercial
 use.

@@ -110,7 +110,8 @@ time, plus a cache with a fixed retention per kind of data (see [Data](data.md))
 2. Give the source a brake in `http.ts` (`LIMITS`) or a row in `api_quota`.
 3. Cache according to the retention times in `docs/SPEC.md` §4. For coordinates use `gridKey()` or fixed model
    points.
-4. Add the source to `SOURCES` and to the Methodology page, with licence and limitations.
+4. Add the source to `SOURCES` and to the Sources page (`about.rows` and `about.facts` in `src/i18n/extra.*.ts`),
+   with licence and limitations.
 5. Write tests with a simulated response in `tests/fakeSources.ts`.
 6. Know where the source applies. Then use the boxes in `shared/region.ts`, so Symbios does not query it elsewhere.
 

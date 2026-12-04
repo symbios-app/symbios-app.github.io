@@ -214,7 +214,9 @@ On `/instellingen`, stored in this browser:
 
 ## Other pages
 
-- **Methodology** (`/methodologie`): sources, licences, and how the score and forecasts work, in short.
+- **Sources** (`/bronnen`): for each source what Symbios does with it, where and how finely it applies, which period it
+  covers, its licence, which measures come from it and what to keep in mind; also the reliability levels, what is missing,
+  privacy and links to the calculations.
 - **Developers** (`/developers`): the API, the components (`/developers/componenten`) and the API test page
   (`/developers/api-test`).
 - **Documentation** (`/documentatie`): this documentation.

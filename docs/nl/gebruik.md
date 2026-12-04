@@ -216,7 +216,9 @@ Op `/instellingen`, bewaard in deze browser:
 
 ## Overige pagina's
 
-- **Methodologie** (`/methodologie`): bronnen, licenties, en hoe score en voorspellingen werken, in het kort.
+- **Bronnen** (`/bronnen`): per bron wat Symbios ermee doet, waar en hoe fijn ze geldt, over welke periode, de
+  licentie, welke meetwaarden eruit komen en waar je op moet letten; verder de betrouwbaarheidsniveaus, wat ontbreekt,
+  privacy en links naar de berekeningen.
 - **Developers** (`/developers`): de API, de componenten (`/developers/componenten`) en de API-testpagina
   (`/developers/api-test`).
 - **Documentatie** (`/documentatie`): deze documentatie.
