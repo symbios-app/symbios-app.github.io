@@ -1,7 +1,9 @@
 // Tekent de grond onder de vallei op de startpagina (docs/decisions/012-de-grond-in.md):
 //   public/home/sod.svg    de zode: plukken gras in de hoekige stijl en kleuren van de illustratie, die over de onderrand
-//                          van de vallei groeien, met daaronder een golvend bodemoppervlak (de doorsnede)
-//   public/home/roots.svg  wortels: fijne haarwortels in plukjes onder elke graspluk en een paar vertakte penwortels,
+//                          van de vallei groeien, met daaronder een golvend bodemoppervlak, een warme snederand en een
+//                          zachte schaduw (de doorsnede)
+//   public/home/roots.svg  de wortelzone: fijne haarwortels vlak onder het oppervlak (in plukjes onder het gras en los
+//                          ertussen) en vijf dunne, vertakte penwortels,
 //                          taps toelopend, vanaf het bodemoppervlak naar beneden
 //   public/home/grain.svg  onregelmatige steentjes en korrels
 // Alle tegels sluiten links en rechts op elkaar aan (repeat-x); zode en wortels zijn even breed, zodat de wortels precies
@@ -43,15 +45,24 @@ const SEAM = 130;
 const TAU = Math.PI * 2;
 {
   const rnd = random(20261204);
-  // Het bodemoppervlak: rustige golven (hele perioden over de tegel, dus naadloos) plus kleine kluiten.
   const phase = [rnd() * TAU, rnd() * TAU, rnd() * TAU, rnd() * TAU];
-  const edge = (x) => SEAM + 30
-    + 7 * Math.sin((2 * TAU * x) / W + phase[0]) + 5 * Math.sin((5 * TAU * x) / W + phase[1])
-    + 3.2 * Math.sin((13 * TAU * x) / W + phase[2]) + 1.6 * Math.sin((31 * TAU * x) / W + phase[3]);
 
-  // Plukken gras: hun plek bepaalt ook waar de haarwortels zitten.
+  // Plukken gras: hun plek bepaalt ook waar de haarwortels zitten en waar de zode iets opbolt.
+  // `roots`: hoeveel haarwortels eronder; sommige plukken laten er nauwelijks zien, zodat er geen kam ontstaat.
   const clumps = [];
-  for (let x = rnd() * 30; x < W; x += 34 + rnd() * 52) clumps.push({ x, scale: 0.5 + rnd() ** 0.8 * 0.7 });
+  for (let x = rnd() * 30; x < W; x += 34 + rnd() * 52) clumps.push({ x, scale: 0.5 + rnd() ** 0.8 * 0.7, roots: rnd() ** 1.6 });
+  // Afstand langs de tegel, rondom gemeten (de tegel herhaalt).
+  const around = (a, b) => ((((a - b) % W) + W * 1.5) % W) - W / 2;
+
+  // Het bodemoppervlak: lange, ongelijke golven (hele perioden over de tegel, dus naadloos), kleine kluiten, en onder elke
+  // graspluk bolt de zode iets op. De zodelaag is daardoor hier dun en daar een dikke kluit (4 tot ±50 px).
+  const edge = (x) => {
+    let y = SEAM + 28
+      + 10 * Math.sin((TAU * x) / W + phase[0]) + 6.5 * Math.sin((3 * TAU * x) / W + phase[1])
+      + 2.8 * Math.sin((8 * TAU * x) / W + phase[2]) + 1.3 * Math.sin((23 * TAU * x) / W + phase[3]);
+    for (const c of clumps) y -= 6 * c.scale * Math.exp(-((around(x, c.x) / 26) ** 2));
+    return Math.max(SEAM + 4, y);
+  };
 
   // ----- Zode -----
   const sod = [];
@@ -86,15 +97,19 @@ const TAU = Math.PI * 2;
   blades.sort((p, q) => p.depth - q.depth);
 
   // Achtergrond van de zode: een kort verloop vanaf de vallei naar de kleur van haar onderrand, dan de zode zelf tot het oppervlak.
+  // Het oppervlak loopt ruim over de randen van de tegel door, zodat de vervaagde schaduw ook daar vol is (geen naad).
   const body = [];
-  for (let x = W + 8; x >= -8; x -= 8) body.push([x, edge(x)]);
+  for (let x = W + 48; x >= -48; x -= 6) body.push([x, edge(x)]);
   sod.push(`<rect x="0" y="${SEAM - 54}" width="${W}" height="56" fill="url(#fade)"/>`);
-  // Schaduw van de snede: het oppervlak werpt een zachte rand op de grond eronder.
-  const cut = (dy) => `M-8 ${SEAM - 1}L${W + 8} ${SEAM - 1}L${path(body.map(([x, y]) => [x, y + dy])).slice(1)}Z`;
-  sod.push(`<path d="${cut(8)}" fill="#000" fill-opacity="0.3"/>`);
-  sod.push(`<path d="${cut(3)}" fill="#000" fill-opacity="0.3"/>`);
+  const cut = (dy) => `M-48 ${SEAM - 1}L${W + 48} ${SEAM - 1}L${path(body.map(([x, y]) => [x, y + dy])).slice(1)}Z`;
+  // Schaduw van de zode op de snede: zacht en vervaagd, zoals licht dat van boven komt.
+  sod.push(`<path d="${cut(7)}" fill="#000" fill-opacity="0.55" filter="url(#schaduw)"/>`);
   // De zode zelf: groen waar het gras staat, naar beneden donkere humus.
   sod.push(`<path d="${cut(0)}" fill="url(#zode)"/>`);
+  // De snederand: een smalle, warme lip waar het licht op de doorgesneden grond valt.
+  const lip = path(body.slice().reverse().map(([x, y]) => [x, y - 0.6]));
+  sod.push(`<path d="${lip}" fill="none" stroke="#7a5d42" stroke-opacity="0.5" stroke-width="2.4" stroke-linejoin="round"/>`);
+  sod.push(`<path d="${path(body.slice().reverse().map(([x, y]) => [x, y + 1.4]))}" fill="none" stroke="#a5835e" stroke-opacity="0.16" stroke-width="1.2"/>`);
   // Kluitjes en strooisel langs het oppervlak.
   for (let i = 0; i < 70; i++) {
     const x = rnd() * W;
@@ -155,9 +170,12 @@ const TAU = Math.PI * 2;
     + '<feComponentTransfer in="licht2" result="licht3"><feFuncA type="linear" slope="0.035"/></feComponentTransfer>'
     + '<feComponentTransfer in="donker2" result="donker3"><feFuncA type="linear" slope="0.14"/></feComponentTransfer>'
     + '<feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="licht3"/><feMergeNode in="donker3"/></feMerge></filter>';
-  const fade = '<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#192a25" stop-opacity="0"/>'
+  // Alleen verticaal vervagen (dus geen naad tussen tegels), en niet boven de onderrand van de vallei.
+  const shadow = `<filter id="schaduw" x="-48" y="${SEAM}" width="${W + 96}" height="${SH - SEAM}" filterUnits="userSpaceOnUse">`
+    + '<feGaussianBlur stdDeviation="0 5.5"/></filter>';
+  const fade = shadow + '<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#192a25" stop-opacity="0"/>'
     + '<stop offset="0.55" stop-color="#192a25" stop-opacity="0.45"/><stop offset="1" stop-color="#192a25"/></linearGradient>'
-    + `<linearGradient id="zode" x1="0" y1="${SEAM}" x2="0" y2="${SEAM + 34}" gradientUnits="userSpaceOnUse"><stop offset="0.25" stop-color="#192a25"/><stop offset="1" stop-color="#221b15"/></linearGradient>`;
+    + `<linearGradient id="zode" x1="0" y1="${SEAM}" x2="0" y2="${SEAM + 46}" gradientUnits="userSpaceOnUse"><stop offset="0.2" stop-color="#192a25"/><stop offset="0.55" stop-color="#1f231b"/><stop offset="1" stop-color="#271e17"/></linearGradient>`;
   writeFileSync('public/home/sod.svg',
     `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${SH}" viewBox="0 0 ${W} ${SH}"><defs>${fade}${grain}</defs><g filter="url(#korrel)">${sod.join('')}</g></svg>\n`);
 
@@ -190,39 +208,45 @@ const TAU = Math.PI * 2;
     }
   };
   const surface = (x) => edge(x) - SEAM;
-  // Haarwortels in plukjes, precies onder het gras; meer korte dan lange.
+  // De wortelzone: haarwortels in plukjes onder het gras, het dichtst vlak onder het oppervlak; meer korte dan lange.
+  // Per pluk verschilt hoeveel er zichtbaar zijn, en tussen de plukken staan losse haarwortels: geen kam.
   for (const clump of clumps) {
-    const n = 5 + Math.floor(rnd() * 8 * clump.scale);
+    const n = Math.round((4 + 12 * clump.roots) * (0.5 + clump.scale * 0.5));
     for (let i = 0; i < n; i++) {
-      const x = clump.x + (rnd() - 0.5) * 22;
-      const length = (16 + 70 * rnd() ** 1.8) * (0.6 + clump.scale * 0.6);
-      const points = walk(rnd, x, surface(x) - 6, Math.PI / 2 + (rnd() - 0.5) * 1.3, length, 6, 0.7, 0.06);
-      draw(points, 1.1 + rnd() * 0.8, 0.25, 0.28 + rnd() * 0.3);
+      const x = clump.x + (rnd() - 0.5) * 26;
+      const length = (12 + 74 * rnd() ** 2) * (0.55 + clump.scale * 0.55);
+      const points = walk(rnd, x, surface(x) - 3, Math.PI / 2 + (rnd() - 0.5) * 1.5, length, 5, 0.75, 0.05);
+      draw(points, 0.9 + rnd() * 0.7, 0.2, 0.2 + rnd() * 0.26);
     }
   }
-  // Penwortels van struiken en bomen: weinig, lang en taps, met zijwortels die ook taps toelopen.
-  const taps = 7;
+  for (let x = rnd() * 20; x < W; x += 9 + rnd() * 26) {
+    const points = walk(rnd, x, surface(x) - 2, Math.PI / 2 + (rnd() - 0.5) * 1.2, 8 + 30 * rnd() ** 2, 4, 0.8, 0.05);
+    draw(points, 0.7 + rnd() * 0.4, 0.2, 0.14 + rnd() * 0.16);
+  }
+  // Penwortels van struiken: weinig, dun en stil, met zijwortels die ook taps toelopen. Ze doven uit voor de tekst begint.
+  const taps = 5;
   for (let i = 0; i < taps; i++) {
     const x0 = (i + 0.15 + rnd() * 0.7) * (W / taps);
-    const length = 200 + rnd() * 200;
-    const main = walk(rnd, x0, surface(x0) - 8, Math.PI / 2 + (rnd() - 0.5) * 0.4, length, 10, 0.45);
-    const width = 4 + rnd() * 2.4;
-    draw(main, width, 0.6, 0.5);
+    const length = 150 + rnd() * 170;
+    const main = walk(rnd, x0, surface(x0) - 4, Math.PI / 2 + (rnd() - 0.5) * 0.5, length, 9, 0.5);
+    const width = 2.6 + rnd() * 1.2;
+    draw(main, width, 0.4, 0.36);
     let side = rnd() < 0.5 ? -1 : 1;
     for (let at = 3; at < main.length - 4; at += 3 + Math.floor(rnd() * 4)) {
       const [bx, by] = main[at];
       const depth = at / main.length;
-      const lateral = walk(rnd, bx, by, Math.PI / 2 + side * (0.75 + rnd() * 0.5), (120 - depth * 70) * (0.5 + rnd() * 0.6), 7, 0.6, 0.06);
-      draw(lateral, width * (1 - depth) * 0.5 + 0.6, 0.25, 0.42 - depth * 0.14);
+      const lateral = walk(rnd, bx, by, Math.PI / 2 + side * (0.75 + rnd() * 0.5), (100 - depth * 60) * (0.45 + rnd() * 0.55), 6, 0.6, 0.06);
+      draw(lateral, width * (1 - depth) * 0.5 + 0.5, 0.2, 0.3 - depth * 0.12);
       for (let k = 2; k < lateral.length - 1; k += 2 + Math.floor(rnd() * 3)) {
         const [hx, hy] = lateral[k];
-        draw(walk(rnd, hx, hy, Math.PI / 2 + (rnd() - 0.5) * 1.6, 8 + rnd() * 16, 6, 0.8, 0.04), 0.7, 0.2, 0.22 + rnd() * 0.12);
+        draw(walk(rnd, hx, hy, Math.PI / 2 + (rnd() - 0.5) * 1.6, 6 + rnd() * 14, 5, 0.8, 0.04), 0.6, 0.2, 0.16 + rnd() * 0.1);
       }
       side = -side;
     }
   }
+  // Een warme, gedempte tint: wortels horen bij de grond, ze moeten niet oplichten.
   writeFileSync('public/home/roots.svg',
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" fill="#ecd6b0">${out.join('')}</svg>\n`);
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" fill="#dcc29c">${out.join('')}</svg>\n`);
 }
 
 // ---------- Steentjes en korrels ----------

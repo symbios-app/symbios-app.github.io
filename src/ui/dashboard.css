@@ -73,12 +73,13 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 }
 .hero::after { z-index: -1; bottom: 0; height: calc(130px * var(--ground)); }
 .underground::before { z-index: 1; top: -2px; height: calc(130px * var(--ground) + 2px); background-position: 0 calc(2px - 130px * var(--ground)); }
-.stratum-roots { padding-top: var(--s9); background: url('/home/grain.svg') 0 0 / 900px 700px, linear-gradient(color-mix(in srgb, var(--soil-roots) 72%, #000) 2.5rem, var(--soil-roots) 14rem); }
+.stratum-roots { padding-top: var(--s9); background: url('/home/grain.svg') 0 0 / 900px 700px, linear-gradient(color-mix(in srgb, var(--soil-roots) 84%, #000), var(--soil-roots) 9rem); }
 /* De wortels komen onder het gras uit het oppervlak en doven naar beneden uit; de penwortels reiken tot in de bovengrond. */
 .stratum-roots::before {
   content: ''; position: absolute; left: 0; right: 0; top: 0; height: calc(440px * var(--ground)); pointer-events: none; opacity: var(--roots-ink);
   background: url('/home/roots.svg') 0 0 / calc(1600px * var(--ground)) 100% repeat-x;
-  -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent);
+  -webkit-mask-image: linear-gradient(#000 22%, rgb(0 0 0 / 0.45) 45%, transparent 85%);
+  mask-image: linear-gradient(#000 22%, rgb(0 0 0 / 0.45) 45%, transparent 85%);
 }
 .stratum > :not(.stratum-label) { position: relative; }
 .stratum-topsoil { background: url('/home/grain.svg') 310px 140px / 900px 700px, linear-gradient(var(--soil-roots), var(--soil-top) 9rem); }
@@ -105,7 +106,7 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
   }
 }
 
-/* Binnenkomen: de vallei vervaagt in, de tekst komt na elkaar omhoog; bij scrollen komt de vallei iets dichterbij vanaf de grond. */
+/* Binnenkomen: de vallei vervaagt in, de tekst komt na elkaar omhoog; bij scrollen zakt de vallei iets achter het gras weg en komt dichterbij, terwijl gras en grond op hun plek blijven. */
 .hero > .hero-art { transform-origin: 50% 100%; animation: fade-in 1.2s var(--ease-out) both; }
 .hero > :not(.hero-art) { animation: rise 0.8s var(--ease) both; }
 .hero > :nth-child(3) { animation-delay: 0.06s; }
@@ -118,7 +119,7 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
     .hero > .hero-art { animation: fade-in 1.2s var(--ease-out) both, valley-drift linear both; animation-timeline: auto, scroll(root); animation-range: normal, 0 100vh; }
   }
 }
-@keyframes valley-drift { to { transform: scale(1.07); } }
+@keyframes valley-drift { to { transform: translateY(5vh) scale(1.06); } }
 @media (forced-colors: active) { .hero-art, .hero::before, .hero::after, .underground::before, .stratum-roots::before, .underground::after { display: none; } }
 @media print {
   .hero { margin: 0; min-height: 0; padding: var(--s5) 0; }
