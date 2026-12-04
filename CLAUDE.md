@@ -176,7 +176,8 @@ server-kant (Worker, Supabase, cron, auth).
   (`src/ui/PeriodPicker.tsx`, URL `tijd-<variabele>`); zonder keuze volgt hij de periodebalk.
 - **Ontwerp** in de stijl van de vallei (`docs/decisions/011-vallei-ontwerp.md`): lila lucht en marineblauw (licht),
   nacht (donker), DIN-achtige koppen; startpagina = de vallei over het hele scherm en bij scrollen grondlagen.
-  De vallei loopt zonder rand over in de grond (`012-de-grond-in.md`); wortels en steentjes komen uit
+  De vallei gaat over in de grond als een doorsnede: gras in de stijl van de illustratie over de onderrand, een golvend
+  bodemoppervlak, wortels in plukjes eronder (`012-de-grond-in.md`); zode, wortels en steentjes komen uit
   `scripts/grond-svg.mjs`, niet met de hand bewerken. Verder zoals apple.com (`007-apple-ontwerp.md`): rustige vlakken, kleur per onderwerp (`src/ui/tones.tsx`),
   zwevende glazen tabbladen, rustige effecten; bediening zoals iOS (`006-ios-ontwerp.md`).
 - **Meetwaarden**: 17 reeksen (ERA5: tien dagvelden in één aanvraag; daaruit ook neerslagtekort, neerslagoverschot en

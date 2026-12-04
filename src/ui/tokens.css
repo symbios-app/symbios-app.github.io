@@ -93,7 +93,6 @@
   --hero-veil: linear-gradient(to bottom, rgb(235 228 234 / 0.95) 0, rgb(235 228 234 / 0.82) 34%, rgb(235 228 234 / 0.5) 48%, rgb(235 228 234 / 0) 64%);
   --hero-art-filter: none;
   --hero-ink: #14163a;
-  --soil-grass: #1d2e28;
   --soil-roots: #3b2e24;
   --soil-top: #5a4130;
   --soil-sub: #6f5238;
@@ -183,7 +182,6 @@
     --soil-sub: #47362a;
     --soil-rock: #2f2c36;
     --soil-water: #142d40;
-    --soil-grass: #121a1b;
     --soil-card: #2b221c;
     --soil-card-ink: #f4ece2;
     --soil-card-muted: #cdbba6;
@@ -246,7 +244,6 @@
   --soil-sub: #47362a;
   --soil-rock: #2f2c36;
   --soil-water: #142d40;
-  --soil-grass: #121a1b;
   --soil-card: #2b221c;
   --soil-card-ink: #f4ece2;
   --soil-card-muted: #cdbba6;
