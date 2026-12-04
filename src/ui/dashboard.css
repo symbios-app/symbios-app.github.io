@@ -382,7 +382,7 @@
 }
 @media (hover: hover) { .hero:hover::after { opacity: 1; } }
 .hero-contours { animation: fade-in 1.4s var(--ease-out) both; }
-.hero > :not(.hero-contours) { animation: rise 0.8s var(--ease) both; }
+.hero > :not(.hero-contours, .hero-landscape) { animation: rise 0.8s var(--ease) both; }
 .hero > :nth-child(3) { animation-delay: 0.06s; }
 .hero > :nth-child(4) { animation-delay: 0.12s; }
 .hero > :nth-child(5) { animation-delay: 0.18s; }
@@ -393,6 +393,30 @@
   background: linear-gradient(180deg, #ffffff 30%, #d7f2e3); -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 @media (prefers-contrast: more), (forced-colors: active) { .hero h1 { background: none; color: var(--on-night); } }
+
+/* Startpagina: getekend nachtlandschap onderin de nachtband (HeroLandscape.tsx), tekst en zoekveld erboven. */
+.hero { padding-bottom: calc(clamp(10rem, 4rem + 22vw, 21rem) + var(--s5)); }
+.hero > .hero-landscape {
+  position: absolute; z-index: 0; inset: auto 0 0 0; width: 100%; height: clamp(11rem, 4.5rem + 23vw, 22rem);
+  pointer-events: none; animation: fade-in 1.4s var(--ease-out) both;
+}
+.hero-landscape .hl-stars path { fill: #f0b429; opacity: 0.85; }
+.hero-landscape .hl-far { fill: #1b3d33; opacity: 0.6; }
+.hero-landscape .hl-mid { fill: #1a3340; opacity: 0.85; }
+.hero-landscape .hl-shade { fill: #0a1813; opacity: 0.55; }
+.hero-landscape .hl-ridges path { fill: none; stroke: #7cc36b; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.hero-landscape .hl-clouds path { fill: rgb(11 13 12 / 0.35); stroke: rgb(245 245 247 / 0.55); stroke-width: 2.5; stroke-linejoin: round; }
+.hero-landscape .hl-near { fill: #0e1c17; }
+.hero-landscape .hl-trees { fill: #08130f; }
+.hero-landscape .hl-reflection { fill: #7cc36b; opacity: 0.07; }
+.hero-landscape .hl-waves path { fill: none; stroke: #8fd3ff; stroke-width: 2.5; stroke-linecap: round; opacity: 0.55; }
+@media (prefers-reduced-motion: no-preference) {
+  .hero-landscape .hl-stars path { animation: twinkle 4s ease-in-out infinite alternate; }
+  .hero-landscape .hl-stars path:nth-child(2n) { animation-delay: -2s; }
+  .hero-landscape .hl-stars path:nth-child(3n) { animation-duration: 5.5s; }
+}
+@keyframes twinkle { to { opacity: 0.35; } }
+@media (forced-colors: active) { .hero-landscape { display: none; } }
 
 /* Gebiedstegels op de startpagina met een pictogram. */
 .arealinks a:has(.chip) { grid-template-columns: auto minmax(0, 1fr); column-gap: var(--s3); }

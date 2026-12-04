@@ -7,6 +7,7 @@ import { useRef } from 'react';
 import { Button } from '../../ui/components';
 import { ToneChip, type Tone } from '../../ui/tones';
 import PlaceSearch from '../explore/PlaceSearch';
+import HeroLandscape from './HeroLandscape';
 
 /** Bekende gebieden als startpunt; alle andere zijn net zo goed te bekijken. */
 const FEATURED = [
@@ -77,6 +78,7 @@ export default function Home() {
           <Button to="/gebieden">{h.cta}</Button>
           <Link className="more" to="/methodologie">{h.secondary}</Link>
         </div>
+        <HeroLandscape />
       </section>
 
       {list.length > 0 && (
