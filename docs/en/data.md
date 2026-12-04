@@ -1,0 +1,134 @@
+# Data
+
+Symbios only uses open sources and only shows real data. No values are invented or filled in; where a source has
+nothing, there is an empty state with an explanation. The browser fetches the data directly from the sources (see
+`docs/decisions/004-echte-data.md`) and stores the responses in the browser (IndexedDB), so the same question is not
+asked again and again.
+
+## Sources
+
+| Source | What Symbios takes from it | Where | Since | Resolution | Licence |
+| --- | --- | --- | --- | --- | --- |
+| Open-Meteo, ERA5(-Land) | Daily weather, soil temperature and soil moisture | World | 2016 | ±9 km | CC BY 4.0 |
+| Open-Meteo, CAMS Europe | Ammonia, nitrogen dioxide, fine particles (PM2.5) | Europe | 2022 | ±11 km | CC BY 4.0 |
+| Open-Meteo, CAMS global | Nitrogen dioxide, fine particles (PM2.5) | Outside Europe | mid-2022 | ±45 km | CC BY 4.0 |
+| BRO groundwater monitoring | Groundwater levels per well | Netherlands | per well | point | Public domain |
+| GBIF | Species observations (including Waarneming.nl) | World | 2016 | point | CC0, CC BY or CC BY-NC per dataset |
+| ISRIC SoilGrids | pH, CEC, organic carbon, texture (0–5 cm) | World | fixed | 250 m | CC BY 4.0 |
+| PDOK | Boundaries of Natura 2000 and national parks, search, base map | Netherlands | – | – | CC0 / CC BY |
+| OpenStreetMap and Photon | Base map and search outside the Netherlands | World | – | – | ODbL |
+
+Every chart and tile shows the source, up to which day the data runs and a confidence tier:
+
+- **1:** a measurement at the place;
+- **2:** a measurement nearby or a compiled source;
+- **3:** a model value.
+
+## Measures
+
+| Measure | Unit | Source | How |
+| --- | --- | --- | --- |
+| Groundwater level | m below ground | BRO | Ground level minus the level relative to NAP |
+| Precipitation surplus | mm | ERA5 | Precipitation minus evaporation (ET₀), per day |
+| Soil moisture | % | ERA5 | Volume percentage of water in 0–7 cm |
+| Deep soil moisture | % | ERA5 | Volume percentage of water in 28–100 cm (archive only) |
+| Soil temperature | °C | ERA5 | 0–7 cm, daily mean |
+| Air temperature | °C | ERA5 | 2 m, daily mean |
+| Highest temperature | °C | ERA5 | 2 m, daily maximum |
+| Precipitation | mm | ERA5 | Daily total |
+| Evaporation | mm | ERA5 | Reference evapotranspiration (FAO ET₀), daily total |
+| Precipitation deficit | mm | Calculated | Evaporation minus precipitation, summed over the growing season |
+| Humidity | % | ERA5 | 2 m, daily mean |
+| Wind | km/h | ERA5 | 10 m, highest hourly value of the day |
+| Fire risk (FWI) | index | Calculated | Canadian Fire Weather Index from the weather |
+| Ammonia | µg/m³ | CAMS | Daily mean of hourly values (at least 18 hours) |
+| Nitrogen dioxide | µg/m³ | CAMS | Same |
+| Fine particles (PM2.5) | µg/m³ | CAMS | Same |
+| Observations | count | GBIF | Per month in the area |
+| Species | count | GBIF | Per year in the area |
+
+How the precipitation deficit and the fire risk are calculated is explained in [Calculations](calculations.md).
+
+## Where the values come from
+
+- **Model values** (ERA5, CAMS):
+  - Taken at the centre of the area.
+  - Large areas get up to four model points spread over the area, averaged per day.
+  - Each series shows how far the model point is from the area.
+- **Wells:**
+  - First the wells in the area, otherwise those up to about 3 km around it.
+  - For the score only a well in the area or at most 500 m outside it counts.
+  - Wells with a recent measurement come first.
+- **Species:** observations within the boundary of the area (a simplified shape).
+
+## How current
+
+- **The weather archive (ERA5)** lags about five days.
+  - The last days come from Open-Meteo's forecast and are called *provisional*.
+  - Deep soil moisture only comes from the archive.
+- **Air quality** runs up to yesterday.
+- **Wells** are sometimes read by hand. Some series lag by months; they then do not count for the score, but they
+  are still shown in the chart.
+- **Current** means in Symbios: at most a week old. Older values are shown in charts but do not count for tiles,
+  score and warnings.
+
+Times: daily values apply in the time zone of the place itself (Europe/Amsterdam in the Netherlands,
+America/New_York in Manhattan).
+
+## How long responses are kept
+
+| Data | Kept |
+| --- | --- |
+| Weather and soil (ERA5) | 12 hours |
+| Air quality | 1 day |
+| Environment map now / a day in the past | 30 minutes / 30 days |
+| Wells in an area / series of a well | 7 days / 1 day |
+| Species (list, map) / species names | 6 to 12 hours / 90 days |
+| Soil map (SoilGrids) | 180 days |
+| Area boundaries | 30 days |
+| Search results | 7 days |
+
+Per source, the browser keeps a gap between requests and only makes a few at a time. On too many requests (429) or
+a failure (5xx) it waits a moment and tries again. A response that breaks off halfway is requested once more. If a
+source fails, the dashboard reports it separately and the rest keeps working.
+
+Open-Meteo counts a request over a long time as several calls: every two weeks per model point counts as one. The
+series since 2016 thus costs about 285 calls per point, and a large area with four points about 1,140. The free limit
+is 600 per minute, 5,000 per hour and 10,000 per day. That is why the browser keeps these responses for 12 hours.
+
+## The Netherlands and the rest of the world
+
+| | Netherlands | Europe | Rest of the world |
+| --- | --- | --- | --- |
+| Weather, soil, fire risk | yes | yes | yes |
+| Nitrogen dioxide, fine particles | yes (11 km) | yes (11 km) | yes (45 km, from mid-2022) |
+| Ammonia | yes | yes | no |
+| Groundwater | yes (BRO) | no | no |
+| Species (GBIF) | yes | yes | yes |
+| Soil map (SoilGrids) | yes | yes | yes |
+| Natura 2000 boundaries and national parks | yes | no | no |
+| Address search | PDOK | Photon | Photon |
+| Base map | PDOK | OpenStreetMap | OpenStreetMap |
+
+Outside the Netherlands Symbios does not query the Dutch sources (BRO, PDOK boundaries), because they have nothing
+there.
+
+## What is missing
+
+- Surface water quality, nitrogen deposition, breeding bird trends and managers per area: there is currently no
+  suitable open connection for these.
+- The NDFF (Dutch national species database) is not freely accessible.
+- Satellite imagery (canopy moisture, radar), active fires (FIRMS) and KNMI measurements will follow once the server
+  (Cloudflare Worker) is set up with its keys.
+- Groundwater outside the Netherlands: there is no open source with the same coverage.
+- **Soil pH as a series:**
+  - SoilGrids gives a single estimate without a course over time.
+  - A pH series can only come from own measurements.
+  - With own measurements Symbios can calculate earlier months (see
+    [Calculations](calculations.md#calculating-earlier-months)).
+
+## Attribution
+
+Where licences require it, the source is shown in the interface: under every chart, on the map (PDOK,
+OpenStreetMap) and on the Methodology page. ERA5 and CAMS are Copernicus data. Open-Meteo is free for non-commercial
+use.

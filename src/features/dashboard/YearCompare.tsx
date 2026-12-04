@@ -15,8 +15,10 @@ import { today } from './useSources';
 
 export type YearCompareState = { variable: string; window: ScoreWindow; end: string };
 
-export default function YearCompare({ series, options, state, onChange, withScore }: {
+export default function YearCompare({ series, options, state, onChange, withScore, latitude }: {
   series: Partial<Record<VariableId, Series>>;
+  /** Breedtegraad van het gebied: op het zuidelijk halfrond liggen de seizoenen anders. */
+  latitude?: number;
   /** Welke variabelen hier te kiezen zijn (alleen dagwaarden). */
   options: VariableId[];
   state: YearCompareState;
@@ -44,13 +46,13 @@ export default function YearCompare({ series, options, state, onChange, withScor
   // De toestandsscore van elk jaar over hetzelfde venster (met de gegevens die er toen waren).
   const scores = useMemo(() => {
     if (!withScore || !rows.length) return [];
-    const { points, options: scoreOptions } = scoreInput(series);
+    const { points, options: scoreOptions } = scoreInput(series, latitude);
     return rows.map((r) => {
       const until = r.to;
       const upTo = Object.fromEntries(Object.entries(points).map(([id, p]) => [id, p.filter((x) => x.observed_at <= until)]));
       return health(upTo, until, { ...scoreOptions, window: state.window }).score;
     });
-  }, [withScore, rows, series, state.window]);
+  }, [withScore, rows, series, state.window, latitude]);
 
   if (!variable || !chosen || !info) return null;
   const name = t.variables[variable].name;

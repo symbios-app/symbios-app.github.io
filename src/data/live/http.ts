@@ -2,7 +2,7 @@
 // per bron de aanvragen uit elkaar houden, en bij 429 of 5xx even wachten en opnieuw.
 // Tijdelijk rechtstreeks vanuit de browser (docs/decisions/004-echte-data.md); later via de Worker.
 
-export type Source = 'openmeteo' | 'air' | 'gbif' | 'bro' | 'pdok' | 'locatie' | 'soilgrids';
+export type Source = 'openmeteo' | 'air' | 'gbif' | 'bro' | 'pdok' | 'locatie' | 'photon' | 'soilgrids';
 
 /** Minimale tijd tussen twee aanvragen (ms) en het aantal tegelijk, ruim onder de grenzen van de bronnen. */
 const LIMITS: Record<Source, { gap: number; parallel: number }> = {
@@ -12,6 +12,8 @@ const LIMITS: Record<Source, { gap: number; parallel: number }> = {
   bro: { gap: 500, parallel: 2 },
   pdok: { gap: 100, parallel: 4 },
   locatie: { gap: 250, parallel: 1 },
+  // Photon (komoot) vraagt om redelijk gebruik: één tegelijk, en het zoekveld wacht al tot je klaar bent met typen.
+  photon: { gap: 1000, parallel: 1 },
   soilgrids: { gap: 12_000, parallel: 1 },
 };
 
@@ -151,8 +153,23 @@ export async function request(source: Source, url: string, { timeout = 60_000, r
   });
 }
 
-export const getJson = async <T = any>(source: Source, url: string, options?: { timeout?: number; retries?: number }) => // eslint-disable-line @typescript-eslint/no-explicit-any
-  (await request(source, url, options)).json() as Promise<T>;
+/**
+ * JSON van een bron. Een antwoord kan met status 200 beginnen en daarna afbreken (groot antwoord, drukke bron, of
+ * de tijd is om): dan één keer opnieuw, na een korte pauze.
+ */
+export async function getJson<T = any>(source: Source, url: string, options?: { timeout?: number; retries?: number }): Promise<T> { // eslint-disable-line @typescript-eslint/no-explicit-any
+  for (let attempt = 0; ; attempt++) {
+    const response = await request(source, url, options);
+    try {
+      return (await response.json()) as T;
+    } catch {
+      if (attempt >= Math.min(1, options?.retries ?? 3)) throw new SourceError(source, response.status, 'broken response');
+      await sleep(BROKEN_PAUSE);
+    }
+  }
+}
+/** Pauze voor een nieuwe poging na een afgebroken antwoord (ms). */
+export const BROKEN_PAUSE = 1500;
 
 export const HOUR = 3_600_000;
 export const DAY = 24 * HOUR;

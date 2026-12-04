@@ -78,6 +78,7 @@ export const report = {
 export const about = {
   title: 'Methodologie',
   lead: 'Waar de cijfers vandaan komen, hoe ze bewerkt worden en wat je er niet uit kunt aflezen.',
+  more: 'Alles in detail: de documentatie',
   sourcesTitle: 'Databronnen',
   source: 'Bron',
   gives: 'Wat het levert',
@@ -87,9 +88,10 @@ export const about = {
     gbif: ['Soortwaarnemingen vanaf 2016, onder meer van Waarneming.nl.', 'Volgt de waarnemers: drukbezochte plekken lijken soortenrijker.'],
     bro: ['Grondwaterstanden per peilbuis, omgerekend naar diepte onder maaiveld.', 'Alleen in Nederland en alleen waar een buis staat; sommige reeksen lopen maanden achter.'],
     openmeteo: ['Dagwaarden van weer (temperatuur, neerslag, verdamping, luchtvochtigheid, wind), bodemtemperatuur en bodemvocht tot 1 m diep (ERA5). Daaruit berekend: neerslagtekort, neerslagoverschot en brandrisico (FWI).', 'Model van ongeveer 9 km op het middelpunt van het gebied.'],
-    cams: ['Ammoniak, stikstofdioxide en fijnstof vanaf 2022.', 'Model van ongeveer 11 km; lokale bronnen verdwijnen in het gemiddelde.'],
+    cams: ['Ammoniak, stikstofdioxide en fijnstof vanaf 2022 (Europees model). Buiten Europa stikstofdioxide en fijnstof vanaf medio 2022 (wereldmodel).', 'Model van ongeveer 11 km in Europa en 45 km daarbuiten; lokale bronnen verdwijnen in het gemiddelde. Ammoniak alleen in Europa.'],
     soilgrids: ['Zuurgraad, buffercapaciteit en koolstof van de bovenste 5 cm.', 'Modelschatting van 250 m; geen meting. Regelmatig onbereikbaar.'],
-    pdok: ['Grenzen van Natura 2000 en nationale parken, zoeken en de achtergrondkaart.', 'Grenzen zijn voor weergave vereenvoudigd.'],
+    pdok: ['Grenzen van Natura 2000 en nationale parken, zoeken en de achtergrondkaart.', 'Alleen Nederland. Grenzen zijn voor weergave vereenvoudigd.'],
+    osm: ['Achtergrondkaart buiten Nederland, en zoeken naar plaatsen en adressen buiten Nederland (Photon van komoot).', 'Kaartgegevens © OpenStreetMap-bijdragers. Zoeken alleen bij redelijk gebruik.'],
   },
   scoreTitle: 'Toestandsscore',
   score: [
@@ -97,7 +99,7 @@ export const about = {
     'Lucht: het gemiddelde van de laatste 12 maanden tegen een advieswaarde. Ammoniak 3 µg/m³ (kritisch niveau voor planten), stikstofdioxide 10 µg/m³ en PM2,5 5 µg/m³ (WHO, gezondheid van mensen). Schone lucht scoort 100, precies op het advies 70, twee keer het advies 45 en vier keer het advies 0, daartussen geleidelijk. Boven het advies is een stof dus nooit meer “goed”. Voor stikstofdioxide zijn 2× en 4× ook de WHO-tussendoelen en de Europese grenswaarden (20 en 40 µg/m³).',
     'Kortere vensters (dag, week, maand): stikstofdioxide en fijnstof gaan tegen een grens die past bij de lengte van het gemiddelde, van de WHO-daggrens (25 en 15 µg/m³) voor een dag tot de jaargrens voor een jaar; daartussen machtsmatig geschaald (week 18,5 en 10,4, maand 14,7 en 8 µg/m³). Zo scoort een week in de winter niet slecht alleen omdat de winter vuiler is dan het jaargemiddelde. Ammoniak schaadt de natuur door ophoping en gaat daarom altijd tegen het kritische niveau op jaarbasis.',
     'Grondwater, bodemvocht en neerslagtekort: het venster tegen hetzelfde venster op dezelfde plek in eerdere jaren. Minstens drie eerdere jaren zijn nodig. Tot een halve standaardafwijking slechter telt als 100; bij drie standaardafwijkingen is de score 0. De spreiding is die van een steekproef en nooit kleiner dan een zinvolle ondergrens (grondwater 5 cm, bodemvocht 1 procentpunt, neerslagtekort 10 mm), zodat een klein verschil in een rustig jaar niet als ramp telt.',
-    'Het neerslagtekort loopt alleen op in het groeiseizoen (april tot en met september). Daarbuiten telt het voor een dag, week of maand niet mee; over een jaar wel, want dat bevat de hele zomer.',
+    'Het neerslagtekort loopt alleen op in het groeiseizoen (april tot en met september; op het zuidelijk halfrond oktober tot en met maart). Daarbuiten telt het voor een dag, week of maand niet mee; over een jaar wel, want dat bevat de hele zomer.',
     'De trend vergelijkt gelijk met gelijk: alleen maatstaven die nu en een jaar eerder een oordeel hebben.',
     'Per thema het gemiddelde van de onderdelen. Gewichten: lucht 35%, water 35%, bodem 15%, klimaat 15%. Ontbreekt een thema, dan tellen de andere samen voor 100% en staat erbij wat ontbreekt. Scoort één thema slecht (onder 45), dan is het totaal hoogstens 69 (“matig”), zodat een slecht onderdeel niet wegvalt in het gemiddelde.',
     'Biodiversiteit telt niet mee, omdat het aantal waarnemingen vooral van waarnemers afhangt.',
@@ -125,7 +127,7 @@ export const about = {
     'Satellietbeelden (kroonvocht, radar) en actuele branden volgen pas als de server is ingericht.',
   ],
   privacyTitle: 'Privacy',
-  privacy: 'Symbios heeft geen accounts en bewaart niets op een server. Je browser vraagt de gegevens rechtstreeks bij de bronnen op; die zien daarbij je IP-adres en de coördinaten die je bekijkt.',
+  privacy: 'Zonder account bewaart Symbios niets op een server: je volglijst, grenzen en eigen metingen staan in je browser. Met een (optioneel) account staan volglijst, waarschuwingen en maatregelen in Supabase; eigen metingen blijven altijd in je browser. Je browser vraagt de gegevens rechtstreeks bij de bronnen op; die zien daarbij je IP-adres en de coördinaten of zoektermen die je gebruikt.',
 };
 
 export const settings = {
@@ -208,4 +210,13 @@ export const account = {
     offline: 'De verbinding met het account lukt nu niet. Probeer het zo opnieuw.',
     other: (message: string) => `Er ging iets mis: ${message}`,
   },
+};
+
+export const docs = {
+  title: 'Documentatie',
+  lead: 'Alles over Symbios: hoe je het gebruikt, waar de gegevens vandaan komen, hoe er gerekend wordt en hoe je eraan bouwt.',
+  pages: "Pagina's van de documentatie",
+  onPage: 'Op deze pagina',
+  names: { overzicht: 'Overzicht', gebruik: 'Gebruik', gegevens: 'Gegevens', berekeningen: 'Berekeningen', ontwikkelen: 'Ontwikkelen', api: 'API en links' },
+  file: (path: string) => `Deze pagina staat ook in de repository: ${path}`,
 };

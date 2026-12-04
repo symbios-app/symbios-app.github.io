@@ -144,6 +144,7 @@ export default function Layout({ children }: { children: ReactNode }) {
               <h2 className="footer-title">{t.app.footerAbout}</h2>
               <ul>
                 {links.slice(3).map(([to, label]) => <li key={to}><Link to={to}>{label}</Link></li>)}
+                <li><Link to="/documentatie">{t.nav.docs}</Link></li>
                 <li><Link to="/instellingen">{t.settings.title}</Link></li>
               </ul>
             </div>

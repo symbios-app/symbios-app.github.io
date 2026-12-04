@@ -57,6 +57,19 @@ describe('gebiedsdashboard', () => {
     expect((await screen.findAllByText(new RegExp(nl.variables.soilMoisture.name), {}, wait)).length).toBeGreaterThan(0);
   });
 
+  it('zoekt ook buiten Nederland en zegt wat daar ontbreekt', { timeout: 60_000 }, async () => {
+    open('/gebieden');
+    fireEvent.change(await screen.findByLabelText(nl.explore.search, {}, wait), { target: { value: 'Manhattan' } });
+    const result = await screen.findByRole('button', { name: /Manhattan, New York/ }, wait);
+    expect(result.textContent).toContain('Verenigde Staten');
+    fireEvent.click(result);
+    // De straal past bij de omvang van de plaats (5 km).
+    fireEvent.click(await screen.findByRole('link', { name: nl.explore.here(nl.explore.meters(5000)) }, wait));
+    expect((await screen.findByRole('heading', { level: 1 }, wait)).textContent).toBe('Manhattan, New York');
+    fireEvent.click(screen.getByRole('tab', { name: nl.dash.tabs.water }));
+    expect((await screen.findAllByText(nl.dash.wellsAbroad, {}, wait)).length).toBeGreaterThan(0);
+  });
+
   it('zegt het als een gebied niet bestaat', async () => {
     open('/gebieden/n2000~Atlantis');
     await screen.findByRole('heading', { name: nl.area.unknown }, wait);
@@ -109,6 +122,9 @@ describe('analyse en vergelijken', () => {
     const table = await screen.findByRole('region', { name: nl.compare.tableTitle }, wait);
     expect(within(table).getByText('Eerste')).toBeTruthy();
     expect(within(table).getByText('Naardermeer')).toBeTruthy();
+    // Met uitleg, en de waarschuwing dat deze plekken in dezelfde modelcel liggen.
+    expect(await screen.findByRole('heading', { name: nl.compare.explain.title }, wait)).toBeTruthy();
+    expect(screen.getByText(nl.compare.explain.sameCell(9))).toBeTruthy();
   });
 });
 

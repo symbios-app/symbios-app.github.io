@@ -2,6 +2,7 @@ import { lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { periodOf } from '../../../shared/aggregate';
 import { addDays } from '../../../shared/dates';
+import { CAMS_EUROPE, NETHERLANDS, overlaps } from '../../../shared/region';
 import { SCORE_WINDOWS, STATION_MAX_KM, type ScoreTheme } from '../../../shared/score';
 import { formatDate, formatNumber } from '../../charts/format';
 import { useLocale, useMessages } from '../../app/preferences';
@@ -140,7 +141,7 @@ function Dashboard({ area }: { area: Area }) {
 
   const last = addDays(today(), -1);
   const period = useMemo(() => periodOf(state.range, HISTORY_START, last, state.from, state.to), [state.range, state.from, state.to, last]);
-  const health = useHealth(series, last, state.window);
+  const health = useHealth(series, last, state.window, area.centre.lat);
 
   // Biodiversiteit telt niet mee in de score en hoeft er dus niet op te wachten.
   // Welke bron hoort bij welk thema van de score; een thema rekent nog zolang zijn bron laadt.
@@ -157,14 +158,17 @@ function Dashboard({ area }: { area: Area }) {
   const noSource = health.missing.filter(failed);
   const choose = useCallback((id: string) => change({ well: id }), [change]);
   const compare = (options: VariableId[], withScore = false) => (
-    <YearCompare series={series} options={options} state={state.compare} withScore={withScore}
+    <YearCompare series={series} options={options} state={state.compare} withScore={withScore} latitude={area.centre.lat}
       onChange={(part: Partial<YearCompareState>) => change({ compare: { ...state.compare, ...part } })} />
   );
 
+  // Waarom een reeks leeg is: buiten Nederland geen peilbuizen, buiten Europa geen ammoniak.
+  const emptyText = (id: VariableId) => (id === 'groundwater' ? (overlaps(area.bbox, NETHERLANDS) ? t.dash.noWells : t.dash.wellsAbroad)
+    : id === 'ammonia' && !overlaps(area.bbox, CAMS_EUROPE) ? t.dash.ammoniaAbroad : t.dash.noData);
   const variableBlock = (id: VariableId, render: (s: Series) => React.ReactNode, height: string) => (
     <SourceState key={id} source={GROUP_SOURCE[GROUP_OF[id]]} state={groups[GROUP_OF[id]]} height={height}>
       {() => (series[id]?.points.length ? render(series[id]!) : (
-        <EmptyState title={t.variables[id].name}>{id === 'groundwater' ? t.dash.noWells : t.dash.noData}</EmptyState>
+        <EmptyState title={t.variables[id].name}>{emptyText(id)}</EmptyState>
       ))}
     </SourceState>
   );

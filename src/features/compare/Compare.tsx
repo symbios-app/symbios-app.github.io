@@ -1,7 +1,10 @@
-// Twee of drie plekken naast elkaar, of twee jaren van dezelfde plek. Alle keuzes staan in de URL.
+// Twee of drie plekken naast elkaar, of twee jaren van dezelfde plek, met een korte uitleg van het verschil.
+// Alle keuzes staan in de URL.
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { contrast } from '../../../shared/contrast';
 import { monthStart, monthly, type Month } from '../../../shared/monthly';
+import { CAMS_EUROPE, insideBox } from '../../../shared/region';
 import TimeChart from '../../charts/TimeChart';
 import { formatDate, formatNumber } from '../../charts/format';
 import { useLocale, useMessages } from '../../app/preferences';
@@ -10,7 +13,7 @@ import { useTitle } from '../../app/useTitle';
 import { areaPath, pointRef, resolveArea, type Place } from '../../data/areas';
 import { useFollowedAreas } from '../../data/items';
 import type { Series, VariableId } from '../../data/types';
-import { SOURCES, VARIABLES } from '../../data/variables';
+import { SOURCES, VARIABLE_IDS, VARIABLES } from '../../data/variables';
 import { Button, ChartFrame, DataTable, EmptyState, Loading, Segmented, Select, SourceInfo } from '../../ui/components';
 import { PeriodPicker, resolvePeriod, usePeriodParam } from '../../ui/PeriodPicker';
 import { addDays } from '../../../shared/dates';
@@ -18,8 +21,10 @@ import { HISTORY_START } from '../../data/live/weather';
 import { today } from '../dashboard/useSources';
 import { loadVariable } from './loadVariable';
 import PlaceSearch from '../explore/PlaceSearch';
+import { KIND_OF, distanceKm, explain, type Caveat, type Explanation } from './explain';
 
-const CHOICES: VariableId[] = ['temperature', 'precipitation', 'droughtDeficit', 'soilMoisture', 'soilTemperature', 'groundwater', 'ammonia', 'nitrogenDioxide', 'pm25', 'observations'];
+/** Alle meetwaarden met maandwaarden (de soortenlijst per jaar niet). */
+const CHOICES: VariableId[] = VARIABLE_IDS.filter((id) => VARIABLES[id].frequency !== 'year');
 const SLOTS = [1, 2, 3] as const;
 
 type Item = { ref: string; name?: string };
@@ -29,7 +34,7 @@ const decode = (values: string[]): Item[] => values.slice(0, 3).map((v) => {
   return { ref, name };
 });
 
-type Loaded = { ref: string; name: string; months: Month[]; series: Series };
+type Loaded = { ref: string; name: string; months: Month[]; series: Series; centre: { lat: number; lon: number } };
 const MONTHS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'];
 
 /** Maanden binnen een jaar uit de URL (`maanden=4-9`); standaard het hele jaar. */
@@ -86,7 +91,7 @@ export default function Compare() {
       name = area.name;
       const series = await loadVariable(area, variable);
       const info = VARIABLES[variable];
-      return { ref: item.ref, name, series, months: monthly(series.points, info.aggregate, today(), info.frequency === 'month' ? 'month' : 'day') };
+      return { ref: item.ref, name, series, centre: area.centre, months: monthly(series.points, info.aggregate, today(), info.frequency === 'month' ? 'month' : 'day') };
     } catch {
       return { ref: item.ref, name, failed: true };
     }
@@ -129,6 +134,31 @@ export default function Compare() {
     };
   });
   const dates = [...new Set(lines.flatMap((l) => l.points.map((p) => p.date)))].sort();
+
+  // De uitleg: bij plekken elke plek tegenover de eerste, bij twee jaren het gekozen jaar tegenover het andere.
+  const e = c.explain;
+  const toMonths = (line: (typeof lines)[number]) => line.points.map((p) => ({ month: p.date.slice(0, 7), value: p.value }));
+  const value = (v: number) => `${formatNumber(v, info.digits, locale)}${info.unit ? ` ${info.unit}` : ''}`;
+  const caveatsFor = (first: Loaded, other: Loaded): Caveat[] => {
+    if (variable === 'groundwater') return [{ id: 'wells' }];
+    if (!info.resolution_m || info.resolution_m < 1000) return [];
+    // Buiten Europa rekent CAMS met het wereldmodel van ongeveer 45 km.
+    const km = info.source === 'cams' && [first, other].some((d) => !insideBox(d.centre.lat, d.centre.lon, CAMS_EUROPE)) ? 45 : info.resolution_m / 1000;
+    return [{ id: distanceKm(first.centre, other.centre) < km ? 'sameCell' : 'model', km }];
+  };
+  const explanations: { key: string; title: string | null; text: Explanation | string }[] = [];
+  const input = { kind: KIND_OF[variable], value, number: (v: number, d: number) => formatNumber(v, d, locale), monthName: (m: number) => monthName(String(m).padStart(2, '0')) };
+  if (mode === 'periods' && lines.length === 2) {
+    explanations.push({ key: 'jaren', title: null, text: explain(contrast(toMonths(lines[1]), toMonths(lines[0]), 'years'), { ...input, a: yearB, b: yearA, mode: 'years', caveats: [] }, e) });
+  } else if (mode === 'areas' && lines.length >= 2) {
+    for (let i = 1; i < lines.length; i++) {
+      const [first, other] = [ok[0], ok[i]];
+      explanations.push({
+        key: other.ref, title: lines.length > 2 ? e.pair(other.name, first.name) : null,
+        text: explain(contrast(toMonths(lines[0]), toMonths(lines[i])), { ...input, a: first.name, b: other.name, mode: 'places', caveats: caveatsFor(first, other) }, e),
+      });
+    }
+  }
 
   return (
     <div className="page">
@@ -229,6 +259,25 @@ export default function Compare() {
             ]}
           />
           <p className="muted small">{dates.length > 0 && `${formatDate(dates[0], 'month', locale)} – ${formatDate(dates.at(-1)!, 'month', locale)}`}</p>
+
+          {explanations.length > 0 && (
+            <section className="section explain" aria-labelledby="uitleg">
+              <h2 id="uitleg">{e.title}</h2>
+              <p className="muted small">{e.lead}</p>
+              {explanations.map((x) => (
+                <div key={x.key} className="explain-part">
+                  {x.title && <h3>{x.title}</h3>}
+                  {typeof x.text === 'string' ? <p className="muted">{x.text}</p> : (
+                    <>
+                      <p><strong>{x.text.what}</strong> {x.text.meaning}</p>
+                      {(x.text.timing || x.text.together) && <p>{[x.text.timing, x.text.together].filter(Boolean).join(' ')}</p>}
+                      {x.text.caveats.map((caveat) => <p key={caveat} className="muted small">{caveat}</p>)}
+                    </>
+                  )}
+                </div>
+              ))}
+            </section>
+          )}
         </>
       )}
     </div>
@@ -240,7 +289,7 @@ function PlaceSearchAdd({ onAdd }: { onAdd: (item: Item) => void }) {
   return (
     <PlaceSearch
       onArea={(ref) => onAdd({ ref })}
-      onPlace={(p: Place) => onAdd({ ref: pointRef(p.lat, p.lon, 1000), name: p.name })}
+      onPlace={(p: Place) => onAdd({ ref: pointRef(p.lat, p.lon, p.radius ?? 1000), name: p.name })}
     />
   );
 }

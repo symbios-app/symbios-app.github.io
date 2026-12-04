@@ -1,10 +1,11 @@
 // Nederlands is de brontaal: het type van dit object bepaalt wat elke andere taal moet bevatten.
 import { analysis, compare } from './analysis.nl';
-import { about, account, limits, mine, report, settings, upload } from './extra.nl';
+import { about, account, docs, limits, mine, report, settings, upload } from './extra.nl';
 import { chart, dash, measureKinds, speciesGroups, variables } from './dashboard.nl';
 
 export const nl = {
   about,
+  docs,
   limits,
   mine,
   settings,
@@ -40,13 +41,14 @@ export const nl = {
     mine: 'Mijn Symbios',
     methodology: 'Methodologie',
     developers: 'Developers',
+    docs: 'Documentatie',
   },
   themes: { biodiversity: 'Biodiversiteit', water: 'Water', soil: 'Bodem', climate: 'Klimaat en weer', air: 'Lucht en stikstof' },
   kinds: { natura2000: 'Natura 2000-gebied', park: 'Nationaal park', point: 'Plek', drawn: 'Eigen gebied' },
   explore: {
     title: 'Verkennen',
-    lead: 'Kies een gebied, zoek een plaats, klik op de kaart of teken zelf een vlak. Elke plek in Nederland werkt even goed.',
-    search: 'Zoek een natuurgebied, plaats of adres',
+    lead: 'Kies een gebied, zoek een plaats, klik op de kaart of teken zelf een vlak. Elke plek werkt, ook buiten Nederland: daar met de bronnen die de hele wereld dekken.',
+    search: 'Zoek een natuurgebied, plaats of adres (wereldwijd)',
     searching: 'Zoeken…',
     nothing: 'Niets gevonden. Probeer een andere naam.',
     searchFailed: 'Plaatsen zoeken lukt nu niet. Natuurgebieden zoeken werkt wel.',
@@ -76,8 +78,9 @@ export const nl = {
     more: (n: number) => `Nog ${n} tonen`,
     followed: 'Je volglijst',
     layer: 'Natura 2000 op de kaart',
-    mapLabel: 'Kaart van Nederland om een plek te kiezen',
+    mapLabel: 'Kaart om een plek te kiezen',
     attribution: 'Kaart: PDOK / Kadaster. Natura 2000: PDOK / RVO',
+    worldAttribution: 'Buiten Nederland: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bijdragers',
     zoomIn: 'Inzoomen',
     zoomOut: 'Uitzoomen',
     close: 'Sluiten',
@@ -116,7 +119,7 @@ export const nl = {
     public: 'Geïnteresseerden',
     publicText: 'Ontdek wat er bij jou in de buurt leeft en hoe de seizoenen verlopen.',
     closingTitle: 'Kies een plek en kijk zelf.',
-    closingText: 'Een natuurgebied, een punt op de kaart of een vlak dat je zelf tekent: elke plek in Nederland werkt even goed.',
+    closingText: 'Een natuurgebied, een punt op de kaart of een vlak dat je zelf tekent: elke plek werkt even goed, in Nederland en daarbuiten.',
   },
   developers: {
     title: 'Developers',

@@ -27,7 +27,7 @@ export type VariableId =
   | 'temperature' | 'maxTemperature' | 'precipitation' | 'evaporation' | 'droughtDeficit' | 'humidity' | 'wind' | 'fireRisk'
   | 'ammonia' | 'nitrogenDioxide' | 'pm25';
 
-export type SourceId = 'openmeteo' | 'cams' | 'bro' | 'gbif' | 'soilgrids' | 'pdok';
+export type SourceId = 'openmeteo' | 'cams' | 'bro' | 'gbif' | 'soilgrids' | 'pdok' | 'osm';
 
 export type Variable = {
   id: VariableId;
@@ -68,6 +68,8 @@ export type SpeciesRow = {
   key: number;
   latin: string;
   dutch: string | null;
+  /** Engelse naam; ontbreekt in oudere bewaarde antwoorden. */
+  english?: string | null;
   group: SpeciesGroup;
   records: number;
 };

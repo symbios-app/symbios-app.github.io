@@ -4,6 +4,7 @@
 //               bij de lengte van het venster (zie referenceFor);
 //   baseline  – het venster tegen hetzelfde venster op dezelfde plek in eerdere jaren.
 import { addDays, addYears } from './dates';
+import { seasonMonth } from './region';
 
 export type Reference = { max: number };
 export type Dated = { observed_at: string; value: number; status?: 'ok' | 'suspect' };
@@ -221,10 +222,13 @@ export function isStale(points: Dated[], until: string, window: ScoreWindow) {
   return latest !== undefined && latest < addDays(until, -MAX_LAG[window]);
 }
 
-/** Valt het venster buiten het seizoen waarin de maatstaf iets zegt? Een jaar bevat altijd een heel seizoen. */
-export function outOfSeason(indicator: Indicator, end: string, window: ScoreWindow) {
+/**
+ * Valt het venster buiten het seizoen waarin de maatstaf iets zegt? Een jaar bevat altijd een heel seizoen. De
+ * maanden gelden voor het noordelijk halfrond; op het zuidelijk halfrond schuiven ze een half jaar op.
+ */
+export function outOfSeason(indicator: Indicator, end: string, window: ScoreWindow, latitude = 0) {
   if (!indicator.season || window === 'year') return false;
-  const month = Number(end.slice(5, 7));
+  const month = seasonMonth(Number(end.slice(5, 7)), latitude);
   return month < indicator.season[0] || month > indicator.season[1];
 }
 
@@ -234,11 +238,11 @@ const windowEnd = (points: Dated[], until: string) => {
   return latest < until ? latest : until;
 };
 
-export function judge(indicator: Indicator, raw: Dated[], until: string, window: ScoreWindow = 'year'): IndicatorResult | null {
+export function judge(indicator: Indicator, raw: Dated[], until: string, window: ScoreWindow = 'year', latitude = 0): IndicatorResult | null {
   const points = usable(raw);
   if (points.length === 0 || isStale(points, until, window)) return null;
   const end = windowEnd(points, until);
-  if (outOfSeason(indicator, end, window)) return null;
+  if (outOfSeason(indicator, end, window, latitude)) return null;
   const summary: Summary = window === 'year' ? indicator.summary : indicator.summary === 'max' ? 'last' : 'mean';
   const years = samePeriodValues(points, end, window, summary, indicator.sparse);
   if (!years.length) return null;
@@ -292,7 +296,7 @@ export type Health = {
   window: ScoreWindow;
 };
 
-export type HealthOptions = { far?: Partial<Record<string, number>>; window?: ScoreWindow };
+export type HealthOptions = { far?: Partial<Record<string, number>>; window?: ScoreWindow; /** Breedtegraad van het gebied (seizoenen). */ latitude?: number };
 
 /** `series` bevat per variabele de punten die er zijn; wat ontbreekt telt niet mee en wordt gemeld. */
 export function health(series: Record<string, Dated[] | undefined>, until: string, options: HealthOptions = {}): Health {
@@ -300,7 +304,7 @@ export function health(series: Record<string, Dated[] | undefined>, until: strin
   const window = options.window ?? 'year';
   const indicators = INDICATORS.flatMap((indicator) => {
     const usable = series[indicator.variable] && far[indicator.variable] === undefined;
-    const result = usable ? judge(indicator, series[indicator.variable]!, until, window) : null;
+    const result = usable ? judge(indicator, series[indicator.variable]!, until, window, options.latitude) : null;
     return result ? [result] : [];
   });
   // Per thema het gemiddelde van de maatstaven; daarna gewogen over de thema's die er zijn.
@@ -325,7 +329,7 @@ export function health(series: Record<string, Dated[] | undefined>, until: strin
     const present = points.length > 0 && far[i.variable] === undefined;
     const stale = present && isStale(points, until, window);
     const judged = indicators.some((r) => r.id === i.id);
-    const season = present && !stale && !judged && outOfSeason(i, windowEnd(points, until), window);
+    const season = present && !stale && !judged && outOfSeason(i, windowEnd(points, until), window, options.latitude);
     return { i, points, present, stale, judged, season };
   });
   return {

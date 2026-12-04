@@ -65,9 +65,19 @@ export function fakeFetch(url: string): Response {
   if (u.host === 'air-quality-api.open-meteo.com' && u.searchParams.has('current')) return json(perPoint(u, () => current(u)));
   if (u.host === 'air-quality-api.open-meteo.com') return json(perPoint(u, air));
   if (u.host === 'rest.isric.org') return new Response('stuk', { status: 503 });
+  const q = (u.searchParams.get('q') ?? '').toLowerCase();
+  if (u.pathname.includes('locatieserver')) {
+    return json({ response: { docs: q.includes('boxtel') ? [{ weergavenaam: 'Boxtel', type: 'woonplaats', centroide_ll: 'POINT(5.32 51.59)' }] : [] } });
+  }
+  if (u.host === 'photon.komoot.io') {
+    return json({ type: 'FeatureCollection', features: q.includes('manhattan') ? [{
+      type: 'Feature', geometry: { type: 'Point', coordinates: [-73.9855, 40.758] },
+      properties: { name: 'Manhattan', osm_key: 'place', osm_value: 'suburb', city: 'New York', countrycode: 'US', extent: [-74.047, 40.882, -73.907, 40.68] },
+    }] : [] });
+  }
   if (u.pathname.startsWith('/v1/species/')) {
     return json(u.pathname.endsWith('vernacularNames')
-      ? { results: [{ language: 'nld', vernacularName: 'roerdomp' }] }
+      ? { results: [{ language: 'nld', vernacularName: 'roerdomp' }, { language: 'eng', vernacularName: 'Eurasian bittern' }] }
       : { canonicalName: 'Botaurus stellaris', class: 'Aves', kingdom: 'Animalia' });
   }
   if (u.pathname === '/v1/occurrence/search') {

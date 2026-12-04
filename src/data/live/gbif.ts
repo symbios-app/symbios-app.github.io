@@ -53,23 +53,27 @@ export function groupOf(taxon: { kingdom?: string; class?: string; phylum?: stri
   return 'other';
 }
 
-/** De meest gebruikte Nederlandse naam, met een hoofdletter. */
-export function dutchName(results: { language?: string; vernacularName: string }[]) {
+/** De meest gebruikte naam in een taal (ISO 639-2: nld, eng), met een hoofdletter. */
+export function commonName(results: { language?: string; vernacularName: string }[], language: 'nld' | 'eng') {
   const counts = new Map<string, number>();
   for (const r of results) {
-    if (r.language !== 'nld') continue;
+    if (r.language !== language) continue;
     const name = r.vernacularName.charAt(0).toUpperCase() + r.vernacularName.slice(1);
     counts.set(name, (counts.get(name) ?? 0) + 1);
   }
   return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 }
+export const dutchName = (results: { language?: string; vernacularName: string }[]) => commonName(results, 'nld');
 
 const taxon = (key: number) => cached(`soort:${key}`, 90 * DAY, async () => {
   const [info, names] = await Promise.all([
     getJson<any>('gbif', `${API}/species/${key}`), // eslint-disable-line @typescript-eslint/no-explicit-any
     getJson<any>('gbif', `${API}/species/${key}/vernacularNames?limit=100`), // eslint-disable-line @typescript-eslint/no-explicit-any
   ]);
-  return { latin: String(info.canonicalName ?? info.scientificName ?? key), dutch: dutchName(names.results ?? []), group: groupOf(info) };
+  return {
+    latin: String(info.canonicalName ?? info.scientificName ?? key), dutch: dutchName(names.results ?? []),
+    english: commonName(names.results ?? [], 'eng'), group: groupOf(info),
+  };
 });
 
 const dates = (from: string, to: string) => `eventDate=${from},${to}`;

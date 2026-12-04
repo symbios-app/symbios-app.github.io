@@ -1,5 +1,6 @@
 import { useMessages } from '../../app/preferences';
 import { useTitle } from '../../app/useTitle';
+import { Link } from 'react-router';
 import type { SourceId } from '../../data/types';
 import { SOURCES } from '../../data/variables';
 import { DataTable } from '../../ui/components';
@@ -20,6 +21,7 @@ export default function Methodology() {
       <div className="page-head">
         <h1>{a.title}</h1>
         <p className="muted">{a.lead}</p>
+        <p><Link to="/documentatie/berekeningen">{a.more}</Link></p>
       </div>
       <section className="section" aria-labelledby="bronnen">
         <h2 id="bronnen">{a.sourcesTitle}</h2>

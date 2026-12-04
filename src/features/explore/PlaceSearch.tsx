@@ -1,7 +1,7 @@
 // Zoeken op naam van een natuurgebied of op plaats/adres.
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { useMessages } from '../../app/preferences';
+import { useLocale, useMessages } from '../../app/preferences';
 import { NATURA_NAMES, PARK_NAMES, areaPath, naturaRef, parkRef, searchPlaces, type Place } from '../../data/areas';
 
 /** Zoeken zonder op hoofdletters of accenten te letten. */
@@ -23,6 +23,14 @@ export function matchAreas(query: string, limit = 6) {
 /** Met `onArea` kiest een klik op een natuurgebied het uit, in plaats van er heen te gaan. */
 export default function PlaceSearch({ onPlace, onArea }: { onPlace: (place: Place) => void; onArea?: (ref: string) => void }) {
   const t = useMessages();
+  const locale = useLocale();
+  const countries = useMemo(() => {
+    try {
+      return new Intl.DisplayNames([locale], { type: 'region' });
+    } catch {
+      return null;
+    }
+  }, [locale]);
   const [query, setQuery] = useState('');
   const [result, setResult] = useState<{ query: string; places: Place[]; failed: boolean }>({ query: '', places: [], failed: false });
   const q = query.trim();
@@ -75,7 +83,7 @@ export default function PlaceSearch({ onPlace, onArea }: { onPlace: (place: Plac
               <ul>
                 {places.map((p) => (
                   <li key={`${p.name}-${p.lat}`}>
-                    <button type="button" onClick={() => { onPlace(p); setQuery(''); }}><span>{p.name}</span><small>{p.type}</small></button>
+                    <button type="button" onClick={() => { onPlace(p); setQuery(''); }}><span>{p.name}</span><small>{p.country ? countries?.of(p.country) ?? p.country : p.type}</small></button>
                   </li>
                 ))}
               </ul>

@@ -80,6 +80,7 @@ export const report: typeof nl.report = {
 export const about: typeof nl.about = {
   title: 'Methodology',
   lead: 'Where the figures come from, how they are processed and what you cannot read from them.',
+  more: 'Everything in detail: the documentation',
   sourcesTitle: 'Data sources',
   source: 'Source',
   gives: 'What it delivers',
@@ -89,9 +90,10 @@ export const about: typeof nl.about = {
     gbif: ['Species sightings since 2016, among others from Waarneming.nl.', 'Follows the observers: busy places seem richer in species.'],
     bro: ['Groundwater levels per well, converted to depth below ground.', 'Netherlands only and only where there is a well; some series lag by months.'],
     openmeteo: ['Daily weather (temperature, precipitation, evaporation, humidity, wind), soil temperature and soil moisture down to 1 m (ERA5). Calculated from it: precipitation deficit, precipitation surplus and fire risk (FWI).', 'A model of about 9 km at the centre of the area.'],
-    cams: ['Ammonia, nitrogen dioxide and fine particles since 2022.', 'A model of about 11 km; local sources vanish in the average.'],
+    cams: ['Ammonia, nitrogen dioxide and fine particles since 2022 (European model). Outside Europe nitrogen dioxide and fine particles since mid-2022 (global model).', 'A model of about 11 km in Europe and 45 km elsewhere; local sources vanish in the average. Ammonia only in Europe.'],
     soilgrids: ['Acidity, buffer capacity and carbon of the top 5 cm.', 'A 250 m model estimate; not a measurement. Often unreachable.'],
-    pdok: ['Boundaries of Natura 2000 and national parks, search and the background map.', 'Boundaries are simplified for display.'],
+    pdok: ['Boundaries of Natura 2000 and national parks, search and the background map.', 'Netherlands only. Boundaries are simplified for display.'],
+    osm: ['Background map outside the Netherlands, and searching places and addresses outside the Netherlands (Photon by komoot).', 'Map data © OpenStreetMap contributors. Search only with fair use.'],
   },
   scoreTitle: 'Condition score',
   score: [
@@ -99,7 +101,7 @@ export const about: typeof nl.about = {
     'Air: the mean of the last 12 months against a guideline value. Ammonia 3 µg/m³ (critical level for plants), nitrogen dioxide 10 µg/m³ and PM2.5 5 µg/m³ (WHO, human health). Clean air scores 100, exactly at the guideline 70, twice the guideline 45 and four times the guideline 0, gradually in between. Above the guideline a substance is therefore never “good”. For nitrogen dioxide, 2× and 4× are also the WHO interim targets and the European limit values (20 and 40 µg/m³).',
     'Shorter windows (day, week, month): nitrogen dioxide and PM2.5 go against a limit that fits the length of the average, from the WHO daily guideline (25 and 15 µg/m³) for a day to the annual guideline for a year, scaled by a power law in between (week 18.5 and 10.4, month 14.7 and 8 µg/m³). So a winter week does not score poorly just because winter air is dirtier than the annual mean. Ammonia harms nature by accumulating and therefore always goes against the annual critical level.',
     'Groundwater, soil moisture and precipitation deficit: the window against the same window at the same spot in earlier years. At least three earlier years are needed. Up to half a standard deviation worse counts as 100; at three standard deviations the score is 0. The spread is a sample spread and never smaller than a meaningful floor (groundwater 5 cm, soil moisture 1 percentage point, precipitation deficit 10 mm), so a small difference in a calm year does not count as a disaster.',
-    'The precipitation deficit only builds up in the growing season (April to September). Outside it, it does not count for a day, week or month; it does for a year, which contains the whole summer.',
+    'The precipitation deficit only builds up in the growing season (April to September; in the southern hemisphere October to March). Outside it, it does not count for a day, week or month; it does for a year, which contains the whole summer.',
     'The trend compares like with like: only measures that have a verdict both now and a year earlier.',
     'Each theme is the mean of its parts. Weights: air 35%, water 35%, soil 15%, climate 15%. If a theme is missing, the others make up 100% and it says what is missing. If one theme scores poor (below 45), the total is at most 69 (“moderate”), so a poor part does not disappear in the average.',
     'Only current measurements count: at most a week old, and for the day score from the past day. The same goes for the tiles and the warnings. A well that has reported nothing for months is still shown in the chart, but does not count.',
@@ -127,7 +129,7 @@ export const about: typeof nl.about = {
     'Satellite data (canopy moisture, radar) and active fires will follow once the server is set up.',
   ],
   privacyTitle: 'Privacy',
-  privacy: 'Symbios has no accounts and stores nothing on a server. Your browser asks the sources directly; they see your IP address and the coordinates you look at.',
+  privacy: 'Without an account Symbios stores nothing on a server: your follow list, limits and own measurements stay in your browser. With an (optional) account your follow list, warnings and measures are stored in Supabase; own measurements always stay in your browser. Your browser asks the sources directly; they see your IP address and the coordinates or search terms you use.',
 };
 
 export const settings: typeof nl.settings = {
@@ -210,4 +212,13 @@ export const account: typeof nl.account = {
     offline: 'The connection to the account does not work right now. Try again shortly.',
     other: (message) => `Something went wrong: ${message}`,
   },
+};
+
+export const docs = {
+  title: 'Documentation',
+  lead: 'Everything about Symbios: how to use it, where the data comes from, how it calculates and how to build on it.',
+  pages: 'Documentation pages',
+  onPage: 'On this page',
+  names: { overzicht: 'Overview', gebruik: 'Usage', gegevens: 'Data', berekeningen: 'Calculations', ontwikkelen: 'Development', api: 'API and links' },
+  file: (path: string) => `This page is also in the repository: ${path}`,
 };

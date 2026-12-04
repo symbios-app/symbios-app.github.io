@@ -9,9 +9,37 @@ export type FireDay = FireCodes & { date: string; isi: number; bui: number; fwi:
 
 /** Startwaarden volgens de standaard (na de winter). */
 export const START: FireCodes = { ffmc: 85, dmc: 6, dc: 15 };
-/** Effectieve daglengte (DMC) en daglengtefactor (DC) per maand, voor het noordelijk halfrond. */
-const DAY_LENGTH = [6.5, 7.5, 9, 12.8, 13.9, 13.9, 12.4, 10.9, 9.4, 8, 7, 6];
-const DAY_FACTOR = [-1.6, -1.6, -1.6, 0.9, 3.8, 5.8, 6.4, 5, 2.4, 0.4, -1.6, -1.6];
+/**
+ * Effectieve daglengte (DMC) en daglengtefactor (DC) per maand, afhankelijk van de breedtegraad (zoals in het
+ * R-pakket cffdrs van de Canadese bosdienst). De standaardtabel geldt boven 30° noorderbreedte; rond de evenaar
+ * zijn de dagen het hele jaar even lang en op het zuidelijk halfrond is de tabel gespiegeld.
+ */
+const DAY_LENGTHS = {
+  north: [6.5, 7.5, 9, 12.8, 13.9, 13.9, 12.4, 10.9, 9.4, 8, 7, 6],
+  subtropicNorth: [7.9, 8.4, 8.9, 9.5, 9.9, 10.2, 10.1, 9.7, 9.1, 8.6, 8.1, 7.8],
+  subtropicSouth: [10.1, 9.6, 9.1, 8.5, 8.1, 7.8, 7.9, 8.3, 8.9, 9.4, 9.9, 10.2],
+  south: [11.5, 10.5, 9.2, 7.9, 6.8, 6.2, 6.5, 7.4, 8.7, 10, 11.2, 11.8],
+};
+const DAY_FACTORS = {
+  north: [-1.6, -1.6, -1.6, 0.9, 3.8, 5.8, 6.4, 5, 2.4, 0.4, -1.6, -1.6],
+  south: [6.4, 5, 2.4, 0.4, -1.6, -1.6, -1.6, -1.6, -1.6, 0.9, 3.8, 5.8],
+};
+/** Standaard: de breedte waarvoor de index is opgesteld (Canada, ±46° noord). */
+export const STANDARD_LATITUDE = 46;
+
+export function dayLength(month: number, latitude = STANDARD_LATITUDE) {
+  if (latitude > 30) return DAY_LENGTHS.north[month - 1];
+  if (latitude > 10) return DAY_LENGTHS.subtropicNorth[month - 1];
+  if (latitude > -10) return 9;
+  if (latitude > -30) return DAY_LENGTHS.subtropicSouth[month - 1];
+  return DAY_LENGTHS.south[month - 1];
+}
+
+export function dayFactor(month: number, latitude = STANDARD_LATITUDE) {
+  if (latitude > 20) return DAY_FACTORS.north[month - 1];
+  if (latitude <= -20) return DAY_FACTORS.south[month - 1];
+  return 1.4;
+}
 
 /** Fijne brandstof (strooisel): reageert binnen een dag. */
 export function ffmc(previous: number, t: number, h: number, w: number, rain: number) {
@@ -38,7 +66,7 @@ export function ffmc(previous: number, t: number, h: number, w: number, rain: nu
 }
 
 /** Humuslaag (enkele centimeters): reageert in weken. */
-export function dmc(previous: number, t: number, h: number, rain: number, month: number) {
+export function dmc(previous: number, t: number, h: number, rain: number, month: number, latitude = STANDARD_LATITUDE) {
   let po = previous;
   if (rain > 1.5) {
     const re = 0.92 * rain - 1.27;
@@ -47,19 +75,19 @@ export function dmc(previous: number, t: number, h: number, rain: number, month:
     const mr = mo + (1000 * re) / (48.77 + b * re);
     po = Math.max(0, 244.72 - 43.43 * Math.log(mr - 20));
   }
-  const drying = t > -1.1 ? 1.894 * (t + 1.1) * (100 - h) * DAY_LENGTH[month - 1] * 1e-4 : 0;
+  const drying = t > -1.1 ? 1.894 * (t + 1.1) * (100 - h) * dayLength(month, latitude) * 1e-4 : 0;
   return Math.max(0, po + drying);
 }
 
 /** Diepe, compacte laag: reageert in maanden (droogte). */
-export function dc(previous: number, t: number, rain: number, month: number) {
+export function dc(previous: number, t: number, rain: number, month: number, latitude = STANDARD_LATITUDE) {
   let d = previous;
   if (rain > 2.8) {
     const rd = 0.83 * rain - 1.27;
     const qr = 800 * Math.exp(-d / 400) + 3.937 * rd;
     d = Math.max(0, 400 * Math.log(800 / qr));
   }
-  const pe = Math.max(0, (0.36 * (Math.max(t, -2.8) + 2.8) + DAY_FACTOR[month - 1]) / 2);
+  const pe = Math.max(0, (0.36 * (Math.max(t, -2.8) + 2.8) + dayFactor(month, latitude)) / 2);
   return d + pe;
 }
 
@@ -83,14 +111,14 @@ export function fwi(r: number, u: number) {
 }
 
 /** De index dag na dag. Een dag zonder volledige gegevens slaat de reeks over; de codes lopen dan door. */
-export function fireIndex(days: FireWeather[], start: FireCodes = START): FireDay[] {
+export function fireIndex(days: FireWeather[], start: FireCodes = START, latitude = STANDARD_LATITUDE): FireDay[] {
   let codes = start;
   return days.flatMap((day) => {
     const { temperature: t, wind: w, rain } = day;
     const h = Math.max(0, Math.min(100, day.humidity));
     if (![t, h, w, rain].every(Number.isFinite)) return [];
     const month = Number(day.date.slice(5, 7));
-    codes = { ffmc: ffmc(codes.ffmc, t, h, w, rain), dmc: dmc(codes.dmc, t, h, rain, month), dc: dc(codes.dc, t, rain, month) };
+    codes = { ffmc: ffmc(codes.ffmc, t, h, w, rain), dmc: dmc(codes.dmc, t, h, rain, month, latitude), dc: dc(codes.dc, t, rain, month, latitude) };
     const spread = isi(codes.ffmc, w);
     const fuel = bui(codes.dmc, codes.dc);
     return [{ date: day.date, ...codes, isi: spread, bui: fuel, fwi: fwi(spread, fuel) }];

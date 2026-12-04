@@ -1,0 +1,224 @@
+# Calculations
+
+All calculations live in `shared/` as pure functions with tests (Vitest). The same input always gives the same
+result; there is no AI in the numbers. This document explains per part what happens and why.
+
+## Daily, weekly, monthly and yearly values
+
+- Daily values come straight from the source (ERA5) or from hourly values (CAMS). A day from hourly values only
+  counts with at least 18 hours.
+- Weekly, monthly and yearly values (`shared/aggregate.ts`, `shared/monthly.ts`) are the mean or the sum:
+  - a **sum** for precipitation, evaporation, precipitation surplus and observations;
+  - a **mean** for the rest.
+- A month only counts once it is complete and has at least 20 days with a value.
+- Units:
+  - soil moisture arrives as m³/m³ and becomes volume percent (×100);
+  - groundwater becomes depth below ground (ground level minus the level relative to NAP).
+
+## Condition score
+
+`shared/score.ts`. The score runs from 0 to 100. It is a summary, not an ecologist's judgement.
+
+### Air: against a guideline
+
+- **Guidelines:**
+  - ammonia 3 µg/m³: critical level for plants (UNECE), applies to every window;
+  - nitrogen dioxide 10 µg/m³ and PM2.5 5 µg/m³ per year: WHO 2021, human health.
+- **Score:** clean air 100, exactly at the guideline 70, twice the guideline 45, four times the guideline 0, gradual
+  in between.
+- **Shorter windows** (day, week, month) use a limit that suits the length of the average for nitrogen dioxide and
+  fine particles.
+  - The limit runs from the WHO daily limit (25 and 15 µg/m³) to the annual limit, scaled as a power law:
+    `limit(T) = year × (day / year)^(ln(365/T) / ln(365))`.
+  - A week comes to 18.5 and 10.4 µg/m³, a month to 14.7 and 8 µg/m³.
+
+### Water, soil and climate: against earlier years at the same place
+
+- **Groundwater, soil moisture and precipitation deficit:** the window is compared with the same window in earlier
+  years. At least three earlier years are needed.
+- **Score:** up to half a standard deviation worse counts as 100; at three standard deviations the score is 0.
+- **Spread:** that of a sample, never smaller than a meaningful minimum (groundwater 5 cm, soil moisture 1
+  percentage point, precipitation deficit 10 mm).
+- **Season:** the precipitation deficit only counts for a day, week or month in the growing season: April to
+  September, in the southern hemisphere October to March.
+
+### Together
+
+- **Per theme** the mean of its parts.
+- **Weights:** air 35%, water 35%, soil 15%, climate 15%.
+  - If a theme is missing, the others together count for 100%, and the missing part is shown.
+  - Outside the Netherlands, for example, groundwater is missing.
+- **Cap:** if one theme scores below 45, the total is at most 69 ("fair").
+- **Biodiversity does not count:** the number of observations mainly depends on observers.
+- **Trend:** compares like with like, so only measures that have a judgement now and a year earlier.
+- **Freshness** (`shared/fresh.ts`): only measurements at most a week old count. For the daily score the last day
+  counts.
+- **Distance:** only sources close enough count.
+  - A well may be at most 500 m outside the area.
+  - A model cell must cover the area or lie at most one cell away.
+
+## Precipitation deficit and surplus
+
+- **Precipitation surplus** per day: precipitation minus evaporation (ET₀). This can be negative.
+- **Precipitation deficit** (`droughtDeficit`):
+  - Evaporation minus precipitation, summed from the start of the growing season, and never below zero.
+  - Outside the growing season it is 0.
+  - The growing season follows the hemisphere: northern 1 April – 30 September, southern 1 October – 31 March.
+
+## Fire risk (FWI)
+
+`shared/fwi.ts`: the Canadian Fire Weather Index (Van Wagner 1987), as used by EFFIS.
+
+- **A running system:** three moisture codes from yesterday determine today's.
+  - FFMC: litter, responds within a day.
+  - DMC: duff, responds in weeks.
+  - DC: deep layer, responds in months.
+- **Derived values:** from these follow the rate of spread (ISI), the fuel (BUI) and the index (FWI).
+- **Input:** the day's highest temperature, lowest humidity and strongest wind stand in for noon; precipitation is
+  the daily total.
+  - The index is therefore somewhat higher than the official value at 12:00.
+  - The course and the classes are still usable.
+- **Day length per latitude** (as in the R package cffdrs):
+  - the standard table above 30° north;
+  - separate tables for 10–30° north, 10–30° south and south of 30° south;
+  - a fixed value around the equator.
+- **Start:** the standard values (FFMC 85, DMC 6, DC 15). A day without complete data is skipped.
+- **Classes** (EFFIS): very low < 5.2, low < 11.2, moderate < 21.3, high < 38, very high < 50, extreme above that.
+
+## Forecasting
+
+`shared/forecast.ts`, with the background in `docs/decisions/008-voorspellen.md`. Forecasts work on complete months.
+
+### Methods
+
+- **Season and persistence:**
+  - the mean of the calendar month, plus the deviation of the last month, fading out gradually;
+  - the series itself determines how long (AR(1) on standardised deviations);
+  - for groundwater that takes months, for precipitation hardly any time.
+- **Trend and season:** the same, with a straight trend.
+- **Holt-Winters:** level, damped trend and season that move along. The settings are chosen from 162 combinations.
+- **Moving average** and **straight line:** without a season, for short series.
+- **Automatic** (default):
+  - starts from season and persistence;
+  - another method only counts per month ahead where it was clearly (at least 25%) better in the test.
+
+### The test
+
+- **Set-up:** each method forecasts from up to 48 earlier moments, using only the data of that time, and is compared
+  with what was measured afterwards.
+- **Result:**
+  - the mean error per month ahead ("expected error");
+  - how much better or worse that is than the calendar-month mean.
+- **On 16 real series:** the error was 18% smaller than with the earlier default, and 42 to 57% smaller for
+  groundwater.
+
+### The band
+
+- **Width:** follows from the same test, wide enough that the chosen share (80% or 95%) of the measurements fell
+  inside it.
+- **Few test pairs** (fewer than 30): the theoretical band applies.
+- **Minimum length:**
+  - automatic, season and persistence, trend and season: 24 months;
+  - Holt-Winters: 36 months;
+  - moving average and straight line: 12 months.
+
+## Calculating earlier months
+
+`shared/reconstruct.ts`, with the background in `docs/decisions/009-meer-reeksen-en-terugrekenen.md`. This is for a
+series that is too short to forecast (fewer than 24 months), such as own pH measurements.
+
+1. **At least 12 months with measurements** are needed.
+2. **Search for the strongest relationship** with the other weather, soil and air measures (not with observations or
+   own measurements).
+   - Ordinary least squares, with at most two explanatory series, each from the same month or the month before.
+   - Chosen step by step on the leave-one-out error.
+   - An extra series must make that error at least 5% smaller.
+3. **The fair test:** each month is left out, the whole choosing and fitting is redone, and that month is predicted.
+   This gives the explained variance (R²), the mean error and the spread.
+4. **Back-calculation** only happens with an R² of at least 0.5 in that test.
+   - The earlier months are calculated, from the moment all explanatory series exist.
+   - Measured months stay as they are.
+5. **Forecasting with the filled series:**
+   - The test of the forecast only counts real measurements.
+   - If the band cannot be calibrated on measurements, the error of the relationship is added.
+
+Without a strong relationship Symbios calculates nothing. That would be invented. A relationship is also not a
+cause, and only holds for the conditions in the measuring period.
+
+## Anomalies
+
+`shared/analysis.ts`. A month is an anomaly when its robust z-score against the same calendar month is at least 3.5.
+
+- **The yardstick:** the median and the median absolute deviation. That way the outliers do not stretch the
+  yardstick themselves.
+- **Length:** at least 24 months are needed.
+
+## Relationships
+
+- Pearson (linear) and Spearman (rank) between two monthly series.
+- Optionally with a delay: the second series 1 to 6 months later.
+- Optionally without the season: each month minus the mean of that calendar month, so the shared season does not
+  produce a false relationship.
+
+## The explanation when comparing
+
+`shared/contrast.ts` and `src/features/compare/explain.ts`. Two monthly series are compared on the months in which
+both have a value: at least 12 for places, at least 3 for two years.
+
+### Features
+
+- **Level:** the mean.
+- **Lows:** for places the 10th percentile (the lowest months without the outliers), for two years the lowest month.
+- **Peaks:** the 90th percentile, or the highest month.
+- **Yardstick:** each difference is measured against the usual swing, the mean distance between lows and peaks of
+  both.
+  - Below 15% of the swing the difference counts as "about the same".
+  - Up to 40% it is "slightly".
+  - Above that it is "much".
+- **Timing:**
+  - the calendar month with the highest mean;
+  - only with at least two years, and when the season is clear (at least half the swing).
+- **Coherence:**
+  - the correlation of the months;
+  - with at least two years also without the season, the deviation from the monthly mean;
+  - strong from 0.7, partly from 0.4.
+
+### Patterns
+
+The lows and peaks give one pattern (b against a):
+
+| Lows | Peaks | Pattern |
+| --- | --- | --- |
+| same | same | same (or higher/lower if only the level differs) |
+| same | higher | higher peaks |
+| same | lower | lower peaks |
+| higher | same | higher lows |
+| lower | same | lower lows |
+| higher | higher | higher across the board |
+| lower | lower | lower across the board |
+| lower | higher | swings more |
+| higher | lower | swings less |
+
+### Explanation and warnings
+
+- **Explanation per kind of measure.** Each pattern has its own explanation for:
+  - soil water;
+  - groundwater (a depth: higher is drier);
+  - precipitation;
+  - drought and fire risk;
+  - temperature;
+  - air;
+  - humidity;
+  - wind;
+  - observations.
+- **Two years of the same place:** the cause is that year's weather.
+- **The same model cell:** if the centres are closer together than a model cell is wide (ERA5 9 km, CAMS 11 km,
+  45 km outside Europe), a note says that differences mean little.
+
+## Environment map
+
+- **Grid:** model points around the place. The grid gets finer when zooming in, but never finer than the model.
+- **Colour scale** (`fixedScale.ts`):
+  - is set from the first data for a combination of area, measure, moment and model time;
+  - then stays the same when zooming and panning, and values outside it get the colour of the end;
+  - another measure, another moment or newer data set the scale again.

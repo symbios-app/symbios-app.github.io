@@ -1,6 +1,7 @@
 // Grondwaterstanden uit de BRO. Alleen in Nederland. Per peilbuis is er één reeks; de diepte onder
 // maaiveld is de maaiveldhoogte min de stand ten opzichte van NAP.
 import { contains, distanceToArea, type Bbox } from '../../../shared/geo';
+import { NETHERLANDS, overlaps } from '../../../shared/region';
 import { STATION_MAX_KM } from '../../../shared/score';
 import { addDays, toDate } from '../../../shared/dates';
 import type { Area, Point, Well } from '../types';
@@ -54,9 +55,17 @@ export function rankWells(wells: Well[], today: string) {
 
 const grow = ([[s, w], [n, e]]: Bbox, by: number): Bbox => [[s - by, w - by], [n + by, e + by]];
 
-export type Wells = { wells: Well[]; /** true: er ligt geen put in het gebied; dit zijn putten er vlakbij. */ nearby: boolean };
+export type Wells = {
+  wells: Well[];
+  /** true: er ligt geen put in het gebied; dit zijn putten er vlakbij. */
+  nearby: boolean;
+  /** true: het gebied ligt buiten Nederland, waar de BRO geen putten heeft. */
+  abroad?: boolean;
+};
 
 export function loadWells(area: Area, today: string): Promise<Wells> {
+  // Buiten Nederland heeft de BRO niets: dan ook niets vragen.
+  if (!overlaps(area.bbox, NETHERLANDS)) return Promise.resolve({ wells: [], nearby: false, abroad: true });
   return cached(`putten2:${area.ref}`, 7 * DAY, async () => {
     // Eerst binnen het gebied, anders tot ongeveer 3 km eromheen.
     for (const margin of [0, 0.03]) {

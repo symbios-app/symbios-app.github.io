@@ -1,0 +1,133 @@
+# Gegevens
+
+Symbios gebruikt alleen open bronnen en toont alleen echte gegevens. Er worden geen waarden verzonnen of aangevuld;
+waar een bron niets heeft, staat er een lege plek met uitleg. De browser haalt de gegevens rechtstreeks bij de
+bronnen op (zie `docs/decisions/004-echte-data.md`) en bewaart de antwoorden in de browser (IndexedDB), zodat
+dezelfde vraag niet steeds opnieuw gesteld wordt.
+
+## Bronnen
+
+| Bron | Wat Symbios eruit haalt | Waar | Vanaf | Resolutie | Licentie |
+| --- | --- | --- | --- | --- | --- |
+| Open-Meteo, ERA5(-Land) | Dagwaarden van weer, bodemtemperatuur en bodemvocht | Wereld | 2016 | ±9 km | CC BY 4.0 |
+| Open-Meteo, CAMS Europa | Ammoniak, stikstofdioxide, fijnstof (PM2,5) | Europa | 2022 | ±11 km | CC BY 4.0 |
+| Open-Meteo, CAMS wereld | Stikstofdioxide, fijnstof (PM2,5) | Buiten Europa | medio 2022 | ±45 km | CC BY 4.0 |
+| BRO grondwatermonitoring | Grondwaterstanden per peilbuis | Nederland | per buis | punt | Publiek domein |
+| GBIF | Soortwaarnemingen (onder meer Waarneming.nl) | Wereld | 2016 | punt | CC0, CC BY of CC BY-NC per dataset |
+| ISRIC SoilGrids | pH, CEC, organische koolstof, textuur (0–5 cm) | Wereld | vast | 250 m | CC BY 4.0 |
+| PDOK | Grenzen van Natura 2000 en nationale parken, zoeken, achtergrondkaart | Nederland | – | – | CC0 / CC BY |
+| OpenStreetMap en Photon | Achtergrondkaart en zoeken buiten Nederland | Wereld | – | – | ODbL |
+
+Bij elke grafiek en tegel staan de bron, tot welke dag de gegevens lopen en een betrouwbaarheidsniveau:
+
+- **1:** meting op de plek;
+- **2:** meting dichtbij of een samengestelde bron;
+- **3:** modelwaarde.
+
+## Meetwaarden
+
+| Meetwaarde | Eenheid | Bron | Hoe |
+| --- | --- | --- | --- |
+| Grondwaterstand | m onder maaiveld | BRO | Maaiveldhoogte min de stand ten opzichte van NAP |
+| Neerslagoverschot | mm | ERA5 | Neerslag min verdamping (ET₀), per dag |
+| Bodemvocht | % | ERA5 | Volumeprocent water in 0–7 cm |
+| Bodemvocht diep | % | ERA5 | Volumeprocent water in 28–100 cm (alleen archief) |
+| Bodemtemperatuur | °C | ERA5 | 0–7 cm, daggemiddelde |
+| Luchttemperatuur | °C | ERA5 | 2 m, daggemiddelde |
+| Hoogste temperatuur | °C | ERA5 | 2 m, dagmaximum |
+| Neerslag | mm | ERA5 | Dagsom |
+| Verdamping | mm | ERA5 | Referentie-gewasverdamping (FAO ET₀), dagsom |
+| Neerslagtekort | mm | Berekend | Verdamping min neerslag, opgeteld over het groeiseizoen |
+| Luchtvochtigheid | % | ERA5 | 2 m, daggemiddelde |
+| Wind | km/u | ERA5 | 10 m, hoogste uurwaarde van de dag |
+| Brandrisico (FWI) | index | Berekend | Canadese Fire Weather Index uit het weer |
+| Ammoniak | µg/m³ | CAMS | Daggemiddelde van uurwaarden (minstens 18 uur) |
+| Stikstofdioxide | µg/m³ | CAMS | Idem |
+| Fijnstof (PM2,5) | µg/m³ | CAMS | Idem |
+| Waarnemingen | aantal | GBIF | Per maand in het gebied |
+| Soorten | aantal | GBIF | Per jaar in het gebied |
+
+Hoe het neerslagtekort en het brandrisico berekend worden, staat in [Berekeningen](berekeningen.md).
+
+## Waar de waarden vandaan komen
+
+- **Modelwaarden** (ERA5, CAMS):
+  - Gemeten op het middelpunt van het gebied.
+  - Grote gebieden krijgen tot vier modelpunten, verspreid over het gebied, die per dag gemiddeld worden.
+  - Bij elke reeks staat hoe ver het modelpunt van het gebied ligt.
+- **Peilbuizen:**
+  - Eerst de buizen in het gebied, anders die tot ongeveer 3 km eromheen.
+  - Voor de score telt alleen een buis in het gebied of hoogstens 500 m erbuiten.
+  - Buizen met een recente meting gaan voor.
+- **Soorten:** waarnemingen binnen de grens van het gebied (een vereenvoudigde vorm).
+
+## Hoe actueel
+
+- **Het weerarchief (ERA5)** loopt ongeveer vijf dagen achter.
+  - De laatste dagen komen uit de verwachting van Open-Meteo en heten *voorlopig*.
+  - Bodemvocht diep komt alleen uit het archief.
+- **Luchtkwaliteit** loopt tot gisteren.
+- **Peilbuizen** worden soms met de hand gemeten. Sommige reeksen lopen maanden achter en tellen dan niet mee voor de
+  score, maar staan wel in de grafiek.
+- **Actueel** betekent in Symbios: hoogstens een week oud. Oudere waarden staan in grafieken, maar tellen niet
+  voor tegels, score en waarschuwingen.
+
+Tijden: dagwaarden gelden in de tijdzone van de plek zelf (in Nederland Europe/Amsterdam, in Manhattan
+America/New_York).
+
+## Hoe lang antwoorden bewaard blijven
+
+| Gegevens | Bewaard |
+| --- | --- |
+| Weer en bodem (ERA5) | 12 uur |
+| Luchtkwaliteit | 1 dag |
+| Omgevingskaart nu / een dag in het verleden | 30 minuten / 30 dagen |
+| Peilbuizen in een gebied / reeks van een buis | 7 dagen / 1 dag |
+| Soorten (lijst, kaart) / soortnamen | 6 tot 12 uur / 90 dagen |
+| Bodemkaart (SoilGrids) | 180 dagen |
+| Grenzen van gebieden | 30 dagen |
+| Zoekresultaten | 7 dagen |
+
+Per bron houdt de browser afstand tussen aanvragen en doet hij er maar een paar tegelijk. Bij te veel aanvragen
+(429) of een storing (5xx) wacht hij even en probeert hij het opnieuw. Een antwoord dat halverwege afbreekt, vraagt hij
+één keer opnieuw. Valt een bron uit, dan meldt het dashboard dat apart, en werkt de rest gewoon.
+
+Open-Meteo telt een aanvraag over lange tijd als meerdere aanroepen: elke twee weken per modelpunt telt als één. De
+reeks sinds 2016 kost zo ongeveer 285 aanroepen per punt, en een groot gebied met vier punten ongeveer 1.140. De
+gratis grens is 600 per minuut, 5.000 per uur en 10.000 per dag. Daarom bewaart de browser deze antwoorden 12 uur.
+
+## Nederland en de rest van de wereld
+
+| | Nederland | Europa | Rest van de wereld |
+| --- | --- | --- | --- |
+| Weer, bodem, brandrisico | ja | ja | ja |
+| Stikstofdioxide, fijnstof | ja (11 km) | ja (11 km) | ja (45 km, vanaf medio 2022) |
+| Ammoniak | ja | ja | nee |
+| Grondwater | ja (BRO) | nee | nee |
+| Soorten (GBIF) | ja | ja | ja |
+| Bodemkaart (SoilGrids) | ja | ja | ja |
+| Natura 2000-grenzen en nationale parken | ja | nee | nee |
+| Zoeken op adres | PDOK | Photon | Photon |
+| Achtergrondkaart | PDOK | OpenStreetMap | OpenStreetMap |
+
+Buiten Nederland vraagt Symbios de Nederlandse bronnen (BRO, PDOK-grenzen) niet op, omdat ze daar niets hebben.
+
+## Wat ontbreekt
+
+- Waterkwaliteit van oppervlaktewater, stikstofdepositie, broedvogeltrends en beheerders per gebied: daar is nu geen
+  geschikte open koppeling voor.
+- De NDFF is niet vrij toegankelijk.
+- Satellietbeelden (kroonvocht, radar), actuele branden (FIRMS) en KNMI-metingen volgen pas als de server
+  (Cloudflare Worker) met de sleutels is ingericht.
+- Grondwater buiten Nederland: er is geen open bron met dezelfde dekking.
+- **Bodem-pH als reeks:**
+  - SoilGrids geeft één schatting zonder verloop in de tijd.
+  - Een pH-reeks kan alleen uit eigen metingen komen.
+  - Met eigen metingen kan Symbios eerdere maanden terugrekenen (zie
+    [Berekeningen](berekeningen.md#eerdere-maanden-terugrekenen)).
+
+## Attributie
+
+Waar licenties dat vragen, staat de bron in de interface: onder elke grafiek, in de kaart (PDOK, OpenStreetMap) en
+op de pagina Methodologie. ERA5 en CAMS zijn Copernicus-gegevens. Open-Meteo is gratis voor niet-commercieel
+gebruik.

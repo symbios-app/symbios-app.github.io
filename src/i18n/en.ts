@@ -1,10 +1,11 @@
 import { analysis, compare } from './analysis.en';
-import { about, account, limits, mine, report, settings, upload } from './extra.en';
+import { about, account, docs, limits, mine, report, settings, upload } from './extra.en';
 import { chart, dash, measureKinds, speciesGroups, variables } from './dashboard.en';
 import type { Messages } from './nl';
 
 export const en: Messages = {
   about,
+  docs,
   limits,
   mine,
   settings,
@@ -34,13 +35,13 @@ export const en: Messages = {
     footerDisplay: 'Display',
     footerLegal: (year: number) => `© ${year} Symbios. Open data, with attribution.`,
   },
-  nav: { areas: 'Explore', compare: 'Compare', mine: 'My Symbios', methodology: 'Methodology', developers: 'Developers' },
+  nav: { areas: 'Explore', compare: 'Compare', mine: 'My Symbios', methodology: 'Methodology', developers: 'Developers', docs: 'Documentation' },
   themes: { biodiversity: 'Biodiversity', water: 'Water', soil: 'Soil', climate: 'Climate and weather', air: 'Air and nitrogen' },
   kinds: { natura2000: 'Natura 2000 site', park: 'National park', point: 'Spot', drawn: 'Own area' },
   explore: {
     title: 'Explore',
-    lead: 'Choose a site, search for a place, click on the map or draw your own area. Every spot in the Netherlands works equally well.',
-    search: 'Search a nature area, place or address',
+    lead: 'Choose a site, search for a place, click on the map or draw your own area. Every spot works, also outside the Netherlands: there with the sources that cover the whole world.',
+    search: 'Search a nature area, place or address (worldwide)',
     searching: 'Searching…',
     nothing: 'Nothing found. Try another name.',
     searchFailed: 'Searching places is not working right now. Searching nature areas still works.',
@@ -70,8 +71,9 @@ export const en: Messages = {
     more: (n) => `Show ${n} more`,
     followed: 'Your watch list',
     layer: 'Natura 2000 on the map',
-    mapLabel: 'Map of the Netherlands to choose a spot',
+    mapLabel: 'Map to choose a spot',
     attribution: 'Map: PDOK / Kadaster. Natura 2000: PDOK / RVO',
+    worldAttribution: 'Outside the Netherlands: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',
     close: 'Close',
@@ -110,7 +112,7 @@ export const en: Messages = {
     public: 'Everyone interested',
     publicText: 'Find out what lives near you and how the seasons run.',
     closingTitle: 'Pick a spot and see for yourself.',
-    closingText: 'A nature area, a point on the map or a shape you draw yourself: every place in the Netherlands works just as well.',
+    closingText: 'A nature area, a point on the map or a shape you draw yourself: every place works just as well, in the Netherlands and beyond.',
   },
   developers: {
     title: 'Developers',

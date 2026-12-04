@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 describe('platform', () => {
-  it.each(['/', '/gebieden', '/vergelijken', '/instellingen', '/mijn', '/methodologie', '/developers', '/developers/componenten', '/bestaat-niet'])(
+  it.each(['/', '/gebieden', '/vergelijken', '/instellingen', '/mijn', '/methodologie', '/documentatie', '/documentatie/api', '/developers', '/developers/componenten', '/bestaat-niet', '/documentatie/bestaat-niet'])(
     'toont %s met precies één hoofdkop', async (path) => {
       open(path);
       expect(await screen.findAllByRole('heading', { level: 1 })).toHaveLength(1);

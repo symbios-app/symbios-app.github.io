@@ -1,0 +1,102 @@
+# API and links
+
+## Worker API
+
+The Worker answers everything under `/api/*`. Responses are JSON. External sources behind the API go through the
+budget guard and are cached.
+
+| Route | What | Kept |
+| --- | --- | --- |
+| `GET /api/health` | Whether the Worker is running | no |
+| `GET /api/knmi/stations` | KNMI weather stations | 30 days |
+| `GET /api/knmi/nearest?lat=51.57&lon=5.27` | The nearest station | 10 minutes |
+| `GET /api/knmi/daily?station=…&from=2026-10-01&to=2026-10-31` | Daily values of a station | 30 days |
+| `GET /api/knmi/wms?layer=neerslag` | KNMI map layer (precipitation) | 1 day |
+
+The KNMI routes only work once the Worker secrets `KNMI_EDR_KEY`, `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are
+set.
+
+## Site addresses
+
+Every choice is stored in the address. You can share any view, or build a link yourself. The site's paths and
+parameters are in Dutch. Parameters with their default value can be left out.
+
+### Pages
+
+| Address | Page |
+| --- | --- |
+| `/` | Home |
+| `/gebieden` | Explore: search, map, draw |
+| `/gebieden/<ref>` | Dashboard of a place |
+| `/gebieden/<ref>/rapport` | Report to print |
+| `/vergelijken` | Compare |
+| `/mijn` | My Symbios |
+| `/instellingen` | Settings |
+| `/inloggen`, `/auth/terug` | Sign in and return after signing in |
+| `/groep/<code>` | Invitation to a group |
+| `/methodologie` | Methodology |
+| `/documentatie`, `/documentatie/<page>` | This documentation |
+| `/developers`, `/developers/componenten`, `/developers/api-test` | For developers |
+
+### A place (`<ref>`)
+
+| Kind | Form | Example |
+| --- | --- | --- |
+| Natura 2000 | `n2000~<name>` | `n2000~Veluwe` |
+| National park | `park~<name>` | `park~De Biesbosch` |
+| Point with radius | `punt~<latitude>,<longitude>,<radius in m>` | `punt~40.75800,-73.98550,5000` |
+| Drawn shape | `vorm~<latitude>,<longitude>_<latitude>,<longitude>_…` | `vorm~52.1,5.8_52.1,5.9_52.2,5.85` |
+
+- The radius is 50 m to 25 km; the shape has 3 to 100 corners.
+- For points and shapes `?naam=…` can be added for the name.
+- Write the ref in an address with percent-encoding, so a space becomes `%20`.
+
+### Dashboard
+
+| Parameter | Values | Default |
+| --- | --- | --- |
+| `tab` | `biodiversiteit`, `soorten`, `water`, `bodem`, `klimaat`, `lucht`, `analyse`, `beheer` | overview |
+| `periode` | `week`, `month`, `year`, `5year`, `all`, `custom` | `year` |
+| `van`, `tot` | `YYYY-MM-DD`, with `periode=custom` | – |
+| `per` | `day`, `week`, `month`, `year` | automatic |
+| `score` | `dag`, `week`, `maand` | year |
+| `maatregelen`, `advies` | `uit` (off) | on |
+| `put` | BRO id of a well | the best well |
+| `kaart` | layer of the environment map, for example `temperature`, `ph` | the first layer |
+| `moment` | `YYYY-MM-DD` | now |
+| `vgl`, `venster`, `einde` | same period in earlier years: measure, window (`dag`, `week`, `maand`, `jaar`), end date | – |
+| `tijd-<measure>` | own period of one chart: `week`, `month`, `year`, `5year`, `all` or `YYYY-MM-DD~YYYY-MM-DD` | follows the period bar |
+
+### Analysis tab
+
+| Parameter | Values | Default |
+| --- | --- | --- |
+| `v` | measure, or `eigen-<id>` for an own series | `temperature` |
+| `methode` | `auto`, `seasonalAnomaly`, `seasonalTrend`, `holtWinters`, `movingAverage`, `linear` | `auto` |
+| `horizon` | `3`, `6`, `12`, `24` (months) | `12` |
+| `basis` | `3`, `5` (years) or `0` (all) | `0` |
+| `zekerheid` | `80`, `95` | `80` |
+| `x`, `y` | the two measures for relationships | precipitation, groundwater |
+| `vertraging` | `0`, `1`, `2`, `3`, `6` (months) | `0` |
+| `seizoen` | `uit` (season removed), `in` | `uit` |
+| `tijd-voorspelling`, `tijd-verband` | period of that chart | all |
+
+### Compare
+
+| Parameter | Values | Default |
+| --- | --- | --- |
+| `modus` | `jaren` for two years | places |
+| `plek` | a ref, optionally with `!<name>`; at most three times | – |
+| `v` | measure | `temperature` |
+| `periode` | as for the dashboard | `all` |
+| `jaar`, `met` | the two years | last year, the year before |
+| `maanden` | `4-9` for April to September | the whole year |
+
+Example: `/vergelijken?v=soilMoisture&plek=n2000~Veluwe&plek=park~De%20Biesbosch` puts the soil moisture of the
+Veluwe and the Biesbosch side by side, with an explanation.
+
+### Measures (`v`, `x`, `y`, `vgl`)
+
+`groundwater`, `waterBalance`, `soilMoisture`, `deepSoilMoisture`, `soilTemperature`, `temperature`,
+`maxTemperature`, `precipitation`, `evaporation`, `droughtDeficit`, `humidity`, `wind`, `fireRisk`, `ammonia`,
+`nitrogenDioxide`, `pm25`, `observations`.

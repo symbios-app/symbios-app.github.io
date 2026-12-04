@@ -1,0 +1,220 @@
+# Usage
+
+This guide walks through every page and feature of Symbios. Every choice you make (tab, period, measure,
+comparison) is stored in the page address. Copying and sharing a link gives the other person exactly the same view.
+The available addresses are listed in [API and links](api.md).
+
+## Choosing a place
+
+There are four kinds of places:
+
+- **Natura 2000 site** (162 in the Netherlands), with the official boundary from PDOK.
+- **National park** (22 in the Netherlands).
+- **Place:** a point with a radius from 250 m to 5 km. This works anywhere in the world.
+- **Own area:** a shape you draw on the map yourself (3 to 100 corners), also anywhere in the world.
+
+You choose a place in one of these ways:
+
+- **Search** (home page, Explore, Compare).
+  - Type a nature area, place, street or address.
+  - Nature areas appear immediately.
+  - Places and addresses come from PDOK in the Netherlands (down to the house number) and from Photon
+    (OpenStreetMap) elsewhere. The country is shown, for example "Manhattan, New York – United States".
+  - For a place outside the Netherlands the radius adapts to its size, up to 5 km.
+- **Click on the map** (Explore). You see which protected areas lie there and choose the radius.
+- **Draw** (Explore). Click the corners and close the shape. A shape that crosses itself is refused.
+- **From your follow list** (home page, My Symbios, Compare).
+
+### Outside the Netherlands
+
+Every place in the world works. Outside the Netherlands Symbios only uses the sources that cover the whole world
+(see [Data](data.md)):
+
+- **Weather, soil and fire risk:** available everywhere, since 2016.
+- **Nitrogen dioxide and fine particles:** available everywhere. Outside Europe they come from the global air model,
+  with coarser cells (about 45 km) and from mid-2022.
+- **Ammonia:** only within Europe. Elsewhere an explanation is shown instead of a chart.
+- **Groundwater:** only in the Netherlands (BRO wells). Elsewhere an explanation is shown.
+- **Species (GBIF), soil map (SoilGrids) and environment maps:** work everywhere.
+- **The map:** the grey PDOK map in the Netherlands, OpenStreetMap in the same grey style elsewhere.
+
+Seasons follow the hemisphere: in the southern hemisphere the growing season (for the precipitation deficit and the
+score) runs from October to March. Fire risk uses the day length of the latitude.
+
+## The dashboard of a place
+
+At the top are the name, the kind of place, the area and buttons to **follow** the place (★), open the **report**
+and **share a link**. Below them are the period bar and the tabs.
+
+### Period bar
+
+- **Period:** week, month, year, 5 years, all or a custom period (from–to).
+- **Per:** automatic, day, week, month or year. Automatic picks a step that suits the period.
+- **Show measures:** draws your own measures as lines in the charts.
+- **Show reference values:** draws the limit (for example the WHO guideline) as a line in the chart.
+
+Each chart also has its own period button. A choice there only applies to that chart; without a choice it follows
+the period bar.
+
+### Overview
+
+- **Warnings** that you set yourself and that are currently exceeded.
+- **Themes:** biodiversity, water, soil, climate and weather, air and nitrogen. Each has a score from 0 to 100 and a
+  status (good, fair, poor). Click a theme to go to its tab.
+- **Map** with the boundary of the place, wells and species observations.
+- **Condition score:** the total, the change compared with a year earlier, and per part the value and the score.
+  - Choose the window: day, week, month or year.
+  - While a source is still loading, all score panels show a spinner.
+  - If a source fails, that is reported separately.
+  - How the score works is explained in [Calculations](calculations.md#condition-score).
+- **Same period in earlier years:** choose a measure and a window and see how the same period turned out in earlier
+  years, with the score of each year.
+
+### Theme tabs (Biodiversity, Water, Soil, Climate and weather, Air)
+
+Per theme you see:
+
+- **Tiles** with the latest value, the change and whether it is current.
+- **Charts** per measure, with a table view, and export to CSV, SVG or PNG.
+- **Same period in earlier years.**
+- For climate, air and soil an **environment map**:
+  - A grid of model points around the place: now or on a chosen day.
+  - When you zoom in, the grid gets finer, down to the model's resolution.
+  - The colour scale stays the same when you zoom and pan. It is set again for another measure, another moment or a
+    newer model time.
+  - For soil also the pH and CEC map from SoilGrids.
+- For water the **wells** in and around the area. Choose a well to see its series.
+- For soil the **soil map** from SoilGrids at the place: pH, CEC, organic matter and texture. This is a model
+  estimate, not a measurement.
+
+Measures per theme:
+
+- **Water:** groundwater level (m below ground), precipitation surplus.
+- **Soil:** soil moisture (0–7 cm), deep soil moisture (28–100 cm), soil temperature.
+- **Climate and weather:**
+  - air temperature, highest temperature;
+  - precipitation, evaporation, precipitation deficit;
+  - humidity, wind;
+  - fire risk (FWI).
+- **Air:** ammonia, nitrogen dioxide, fine particles (PM2.5).
+- **Biodiversity:** observations per month and species per year (GBIF).
+
+### Species
+
+The species observed in the area in the chosen period (GBIF):
+
+- the 25 most reported, filterable by group (birds, mammals, reptiles and amphibians, insects, plants, fungi);
+- with the number of observations and a map.
+
+Names are in Dutch in the Dutch view and in English in the English view, with the scientific name when there is no
+common name.
+
+### Analysis
+
+- **Forecast.**
+  - Choose a measure, or an own series from the group "Own measurements".
+  - Set:
+    - the method (automatic by default);
+    - how much of the past to use (3 years, 5 years or all);
+    - how far ahead (3 to 24 months);
+    - how wide the band is (80% or 95%).
+  - You see:
+    - the forecast with its band;
+    - the expected error per month ahead;
+    - how accurate the method was in the test, and whether that beats the calendar-month mean.
+  - If a series has fewer than 24 months, Symbios calculates earlier months from the relationship with weather, soil
+    and air.
+    - This only happens if that relationship passes a fair test.
+    - Calculated months are dotted and labelled "Calculated".
+    - See [Calculations](calculations.md#calculating-earlier-months).
+- **Anomalies:** months that were unusually high or low for that time of year.
+- **Relationships:** two measures against each other, with Pearson and Spearman.
+  - You can choose a delay (0 to 6 months) and remove the season.
+  - A relationship is not proof of a cause.
+
+### Management
+
+- **Recalculate:** fetches the sources again and recalculates the score. This is possible at most once every ten
+  minutes, to spare the sources.
+- **Warnings:** set a limit, for example "ammonia above 3 µg/m³".
+  - You see the warning on the dashboard and under My Symbios.
+  - Only current measurements count: at most a week old.
+- **Measures:** record what was done in the area, with a date and a note. They appear as lines in the charts.
+- **Upload own measurements:**
+  - A CSV with two columns: date (`YYYY-MM-DD` or `DD-MM-YYYY`) and value.
+  - Separated by semicolon, comma or tab; decimals with a point or comma.
+  - A header row is allowed; at most 20,000 rows and 2 MB.
+  - Rows that do not fit are skipped, with the reason.
+  - There is an example file to download.
+  - The file stays in your browser.
+  - An own series then appears in the Analysis tab, to forecast and to compare with the other measures.
+
+## Report
+
+The report (`/gebieden/…/rapport`) puts the condition, the course of the main measures, the most reported species of
+the last year, the recorded measures and the sources on one page that you can print or save as PDF.
+
+## Compare
+
+On `/vergelijken` you put places or years side by side.
+
+- **Places:** up to three, from search or your follow list. Choose a period.
+- **Two years:** one place, two years, and which months (for example April to September).
+- **Measure:** all 17 measures can be chosen.
+
+You get a chart, a summary (mean, minimum, maximum, number of months) and below it **What does this mean?**. That
+explanation has four parts:
+
+1. **What you see**, with the numbers. For example: "The lows (the driest months) of Veluwe and Biesbosch are at
+   about the same height, but the peaks (the wettest months) of Biesbosch are much higher."
+2. **What that means** for that kind of measure. For soil moisture: in dry times both dry out equally far, but in wet
+   times the Biesbosch holds more water (clay or peat against sand, supply from a river or seepage). Groundwater,
+   temperature, air, precipitation, drought and fire risk, humidity, wind and observations each have their own
+   explanation.
+3. **When the peaks come** (earlier or later) and whether the series **rise and fall together**, also without the
+   season.
+4. **What to watch out for.**
+   - If two places share a model cell, differences mean little.
+   - Model values do not see local differences such as a ditch or a forest edge.
+   - Wells can stand at different depths.
+
+With three places, each place is described against the first. With two years, the cause is that year's weather,
+not the place. How the patterns are determined is in
+[Calculations](calculations.md#the-explanation-when-comparing).
+
+## My Symbios
+
+On `/mijn` you find:
+
+- your **follow list**;
+- your **warnings**, with a button to check them all;
+- your **own measurements**.
+
+Without an account this is only stored in this browser. If you clear your browser data or use another device, it is
+gone.
+
+## Account and groups (optional)
+
+An account is only needed to have your data on several devices or to share it with a group.
+
+- **Sign in** (`/inloggen`): with a link by email or with Google.
+- **Groups:**
+  - Create a group and share the invitation link (`/groep/<code>`).
+  - Follow list, warnings and measures can be personal or belong to the group.
+  - Changes by group members arrive immediately.
+- **Own measurements (uploads)** always stay in your browser.
+
+## Settings
+
+On `/instellingen`, stored in this browser:
+
+- **Language:** Dutch or English.
+- **Appearance:** light, dark or automatic.
+- **Environment maps:** rectangles, points or both, and how much the cells blend (blur).
+
+## Other pages
+
+- **Methodology** (`/methodologie`): sources, licences, and how the score and forecasts work, in short.
+- **Developers** (`/developers`): the API, the components (`/developers/componenten`) and the API test page
+  (`/developers/api-test`).
+- **Documentation** (`/documentatie`): this documentation.

@@ -173,6 +173,8 @@ export const dash: typeof nl.dash = {
   untilDate: (date) => `up to ${date}`,
   provisional: (date) => `provisional from ${date} (forecast)`,
   noWells: 'There is no well with a series here (Netherlands only, within about 3 km).',
+  wellsAbroad: 'Groundwater levels come from the Dutch BRO and are only available for the Netherlands.',
+  ammoniaAbroad: 'Ammonia is only available within Europe: outside Europe the air model (CAMS global) does not calculate ammonia.',
   soilTitle: 'Soil properties',
   soilText: 'Model estimate from ISRIC SoilGrids (250 m, top 5 cm) at the centre. Not a measurement.',
   soilPh: 'Acidity (pH in water)',

@@ -25,8 +25,8 @@ src/app/             routes (pagina's laden lazy), layout, taal/weergave, useAsy
 src/ui/              tokens.css, ui.css, dashboard.css, components.tsx (Card, KpiTile, Tabs, ChartFrame …)
 src/charts/          TimeChart, Scatter, Sparkline, export (CSV/SVG/PNG)
 src/data/            types, variables (+ SOURCES), areas (gebiedsverwijzingen), local (browseropslag),
-  live/              open bronnen vanuit de browser: http (cache + rem), weather, gbif, bro, soil
-src/features/        home, explore, dashboard, compare, mine, report, about, developers
+  live/              open bronnen vanuit de browser: http (cache + rem), weather, grid, gbif, bro, soil
+src/features/        home, explore, dashboard, compare, mine, report, about, developers, docs
 src/i18n/            nl.ts is de bron; en.ts moet hetzelfde type hebben
 src/apitest/         de API-testpagina (tijdelijk, niet hergebruiken)
 worker/              Hono-API + cron (TypeScript)
@@ -35,7 +35,7 @@ worker/              Hono-API + cron (TypeScript)
   lib/               units.ts, confidence.ts, cache.ts, fwi.ts, regression.ts, geo.ts
 shared/              types en pure functies die frontend, worker en app delen
 supabase/migrations/ SQL-migraties (zie skill supabase-migratie)
-docs/                SPEC.md, beslissingen (docs/decisions/*.md)
+docs/                SPEC.md, beslissingen (docs/decisions/*.md), documentatie in nl/ en en/ (zelfde bestanden)
 ```
 
 ## Harde randvoorwaarden (gratis limieten)
@@ -147,15 +147,20 @@ server-kant (Worker, Supabase, cron, auth).
 **Platformombouw** (29/30-11-2026, `docs/decisions/003-platform.md` en `004-echte-data.md`): klaar en live.
 - **Alleen echte data**, rechtstreeks uit de browser (`src/data/live/`): Open-Meteo/ERA5 (weer, bodem,
   sinds 2016), CAMS (NH₃, NO₂, PM2,5, sinds 2022), GBIF, BRO-peilbuizen, PDOK (grenzen, zoeken, kaart),
-  SoilGrids. Antwoorden in IndexedDB bewaard, per bron een rem, bij 429 wachten en opnieuw.
+  SoilGrids, Photon/OpenStreetMap (zoeken en kaart buiten NL). Antwoorden in IndexedDB bewaard, per bron een rem, bij 429
+  wachten en opnieuw.
+- **Wereldwijd** (`docs/decisions/010-wereldwijd-en-vergelijken.md`): elke plek op aarde werkt. `shared/region.ts` heeft de
+  kaders (`NETHERLANDS`, `CAMS_EUROPE`): BRO en PDOK-grenzen alleen in NL, ammoniak alleen in Europa, buiten Europa NO₂/PM2,5
+  uit CAMS wereld (±45 km). Tijdzone van de plek (`timezone=auto`), groeiseizoen per halfrond, FWI-daglengte per breedte.
 - **Pagina's:** `/` start, `/gebieden` verkennen (zoeken, klikken, tekenen, 184 beschermde gebieden),
   `/gebieden/:ref` dashboard (score, thema's, soorten, grafieken, kaart, Analyse, Beheer),
   `/gebieden/:ref/rapport` (afdrukken/PDF), `/vergelijken`, `/mijn`, `/instellingen`, `/inloggen`,
-  `/auth/terug`, `/groep/:code` (uitnodiging), `/methodologie`, `/developers`,
+  `/auth/terug`, `/groep/:code` (uitnodiging), `/methodologie`, `/documentatie[/:pagina]` (docs/nl of docs/en), `/developers`,
   `/developers/componenten`, `/developers/api-test` (`/apitest` verwijst door via `public/_redirects`).
 - **Rekenwerk in `shared/`** (met tests): `score.ts` (lucht tegen advieswaarden, water/bodem/droogte
   tegen eerdere jaren), `aggregate.ts`, `monthly.ts`, `forecast.ts` (standaard "automatisch": seizoen en nawerking, aangevuld met trend/Holt-Winters waar die bij de toets duidelijk beter waren; toets op tot 48 eerdere momenten, band geijkt op die toets; zie `docs/decisions/008-voorspellen.md`), `fwi.ts` (brandrisico), `reconstruct.ts` (eerdere maanden berekenen uit een verband, zie `009-meer-reeksen-en-terugrekenen.md`),
-  `analysis.ts` (afwijkingen, correlaties), `csv.ts` (upload), `threshold.ts`, `geo.ts`.
+  `analysis.ts` (afwijkingen, correlaties), `contrast.ts` (uitleg bij vergelijken: dalen/pieken/timing/samenhang,
+  tekst per soort meetwaarde in `src/features/compare/explain.ts`), `region.ts`, `csv.ts` (upload), `threshold.ts`, `geo.ts`.
 - **Score**: alleen bronnen dichtbij genoeg (peilbuis ≤ 500 m buiten het gebied, modelcel ≤ 1 cel) en alleen
   actuele metingen (`shared/fresh.ts`: hoogstens een week oud, dagscore de laatste dag); per dag/week/maand/jaar.
   NO₂/PM2,5 tegen een grens geschaald naar de vensterlengte (`referenceFor`), ammoniak altijd 3 µg/m³; neerslagtekort
@@ -175,12 +180,15 @@ server-kant (Worker, Supabase, cron, auth).
 - **Meetwaarden**: 17 reeksen (ERA5: tien dagvelden in één aanvraag; daaruit ook neerslagtekort, neerslagoverschot en
   brandrisico/FWI), plus eigen uploads in de Analyse-tab. Te korte reeksen (< 24 maanden) worden teruggerekend uit het
   sterkste verband met weer/bodem/lucht, alleen bij een eerlijke toets met R² ≥ 0,5. Geen pH-reeks zonder eigen metingen.
-- Laatste stand: 200 tests groen, browsercontrole schoon.
+- **Documentatie**: `docs/nl/` en `docs/en/` (overzicht, gebruik, gegevens, berekeningen, ontwikkelen, api); een test eist
+  dezelfde bestanden en hoofdstukken in beide talen en kloppende links. Werk ze bij als een functie verandert.
+- Laatste stand: 224 tests groen, browsercontrole schoon.
 
 **Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen). Nog handmatig door de
 gebruiker: Auth-URL's, Google-provider en eigen SMTP (zie `docs/decisions/005-groepen.md`).
 
-**Open:** e-mailmeldingen; bronnen via de Worker met gedeelde cache (wacht op secrets); Waterinfo/waterkwaliteit, KNMI-metingen, satelliet (Copernicus), branden (FIRMS); Vitest
+**Open:** Open-Meteo-gewicht (ERA5 sinds 2016 ≈ 285 aanroepen per modelpunt, groot gebied ≈ 1.140; grens 600/min,
+5.000/uur): minder punten of gedeelde cache, zie `010-wereldwijd-en-vergelijken.md`; e-mailmeldingen; bronnen via de Worker met gedeelde cache (wacht op secrets); Waterinfo/waterkwaliteit, KNMI-metingen, satelliet (Copernicus), branden (FIRMS); Vitest
 bijwerken (`npm audit`). De oude tabel `api_snapshots` staat nog in Supabase.
 
 De API-testpagina toont de bronnen zonder sleutel, inclusief BGT-bostype (`shared/bgt.ts`:

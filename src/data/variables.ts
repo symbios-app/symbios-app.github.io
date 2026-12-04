@@ -38,4 +38,5 @@ export const SOURCES: Record<SourceId, { name: string; url: string; licence: str
   gbif: { name: 'GBIF (o.a. Waarneming.nl)', url: 'https://www.gbif.org/', licence: 'CC0, CC BY of CC BY-NC per dataset' },
   soilgrids: { name: 'ISRIC SoilGrids', url: 'https://soilgrids.org/', licence: 'CC BY 4.0' },
   pdok: { name: 'PDOK', url: 'https://www.pdok.nl/', licence: 'CC0 / CC BY per dataset' },
+  osm: { name: 'OpenStreetMap en Photon', url: 'https://www.openstreetmap.org/copyright', licence: 'ODbL' },
 };

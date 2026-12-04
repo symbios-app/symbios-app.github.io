@@ -1,6 +1,7 @@
 // Elk gebied is even bekijkbaar: een Natura 2000-gebied, een nationaal park, een plek met een straal of
 // een zelf getekend vlak. De verwijzing (ref) bevat alles om het opnieuw op te bouwen, dus links zijn deelbaar.
 import { bboxOf, hectares, pointInside, simplify, type Point, type Polygon } from '../../shared/geo';
+import { NETHERLANDS, insideBox } from '../../shared/region';
 import type { Area, AreaKind } from './types';
 import { DAY, cached, getJson } from './live/http';
 import natura from './natura-namen.json';
@@ -94,6 +95,8 @@ export async function resolveArea(ref: string, name?: string | null): Promise<Ar
 
 /** Welke beschermde gebieden liggen op dit punt? */
 export async function areasAt(lat: number, lon: number): Promise<{ ref: string; name: string; kind: AreaKind }[]> {
+  // De Natura 2000-gebieden en nationale parken die Symbios kent, liggen allemaal in Nederland.
+  if (!insideBox(lat, lon, NETHERLANDS)) return [];
   const bbox = [lon - 0.0001, lat - 0.0001, lon + 0.0001, lat + 0.0001].map((v) => v.toFixed(5)).join(',');
   type Features = { features: { properties: Record<string, string> }[] };
   const [n2000, parks] = await Promise.all([
@@ -107,7 +110,8 @@ export async function areasAt(lat: number, lon: number): Promise<{ ref: string; 
   ];
 }
 
-export type Place = { name: string; lat: number; lon: number; type: string };
+/** Een gevonden plaats. `country` (ISO-code) bij plaatsen buiten Nederland; `radius` past bij de grootte. */
+export type Place = { name: string; lat: number; lon: number; type: string; country?: string; radius?: number };
 
 export function parsePlaces(json: any): Place[] { // eslint-disable-line @typescript-eslint/no-explicit-any
   return (json.response?.docs ?? []).flatMap((d: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -116,9 +120,40 @@ export function parsePlaces(json: any): Place[] { // eslint-disable-line @typesc
   });
 }
 
-/** Plaatsen, straten en adressen in Nederland (PDOK Locatieserver). */
+/** Een straal (uit RADII) die past bij de omvang van een gevonden plaats: de helft van de kortste zijde. */
+export function radiusFor(extent?: number[]) {
+  if (!extent || extent.length !== 4) return undefined;
+  const [west, north, east, south] = extent;
+  const middle = ((north + south) / 2) * (Math.PI / 180);
+  const half = (Math.min(Math.abs(east - west) * 111_320 * Math.cos(middle), Math.abs(north - south) * 110_574)) / 2;
+  // Minstens 1 km, zoals bij een plaats in Nederland: kleiner levert te weinig waarnemingen op.
+  return RADII.find((r) => r >= Math.max(half, 1000)) ?? RADII.at(-1)!;
+}
+
+/** Plaatsen in de rest van de wereld uit Photon (OpenStreetMap); die in Nederland komen van PDOK. */
+export function parseWorld(json: any): Place[] { // eslint-disable-line @typescript-eslint/no-explicit-any
+  return (json.features ?? []).flatMap((f: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+    const p = f.properties ?? {};
+    const [lon, lat] = f.geometry?.coordinates ?? [];
+    if (!p.name || p.countrycode === 'NL' || !Number.isFinite(lat) || !Number.isFinite(lon)) return [];
+    const street = p.street ? `${p.street}${p.housenumber ? ` ${p.housenumber}` : ''}` : null;
+    const parts = [p.osm_key === 'place' || !street ? p.name : street, p.city ?? p.county ?? p.state]
+      .filter((x, i, all): x is string => !!x && all.indexOf(x) === i);
+    return [{ name: parts.join(', '), lat, lon, type: p.osm_value ?? p.type ?? '', country: p.countrycode, radius: radiusFor(p.extent) }];
+  });
+}
+
+/** Plaatsen, straten en adressen: in Nederland van PDOK (nauwkeurig tot op het adres), daarbuiten van Photon. */
 export function searchPlaces(query: string): Promise<Place[]> {
   const q = query.trim().toLowerCase();
-  return cached(`zoek:${q}`, 7 * DAY, async () => parsePlaces(await getJson('locatie',
-    `https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?q=${encodeURIComponent(q)}&rows=6`)));
+  return cached(`zoek2:${q}`, 7 * DAY, async () => {
+    const [dutch, world] = await Promise.allSettled([
+      getJson('locatie', `https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?q=${encodeURIComponent(q)}&rows=6`).then(parsePlaces),
+      getJson('photon', `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6`).then(parseWorld),
+    ]);
+    if (dutch.status === 'rejected' && world.status === 'rejected') throw dutch.reason;
+    const found = [...(dutch.status === 'fulfilled' ? dutch.value : []), ...(world.status === 'fulfilled' ? world.value : [])];
+    // Nederland eerst (PDOK laat buitenlandse plaatsen weg), dan de rest van de wereld; samen hoogstens 8.
+    return found.slice(0, 8);
+  });
 }

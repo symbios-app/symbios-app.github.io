@@ -149,7 +149,7 @@ export function loadGrid(grid: Grid, group: GridGroup, moment: string): Promise<
     const spec = GRID_VARIABLES[id];
     return [spec[key], ...(spec.direction ? [spec.direction[key]] : [])];
   }))].join(',');
-  const zone = '&timezone=Europe%2FAmsterdam';
+  const zone = '&timezone=auto';
   if (moment === 'now') {
     return cached(`raster:${group}:nu:${at}`, DAY / 48, async () => {
       const url = group === 'weather'

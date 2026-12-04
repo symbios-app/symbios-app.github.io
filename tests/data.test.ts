@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fileName, toCsv } from '../src/charts/export';
 import { parseDate, parseNumber, readMeasurements, splitCsv } from '../shared/csv';
 import { breached, recentValue } from '../shared/threshold';
@@ -14,7 +14,7 @@ import { parseSoil } from '../src/data/live/soil';
 import { averageSeries, dailyMean, droughtDeficit, fillRecent, parseArchive, placementOf, series as makeSeries } from '../src/data/live/weather';
 import { matchAreas } from '../src/features/explore/PlaceSearch';
 import { gridAround, gridForView, parseDay, parseNow } from '../src/data/live/grid';
-import { cached, clearCacheFor } from '../src/data/live/http';
+import { cached, clearCacheFor, getJson, SourceError } from '../src/data/live/http';
 import { recalculate, scorePrefixes, waitFor, RECALC_GAP_MS } from '../src/data/live/refresh';
 import { zoomLimits } from '../src/features/map/zoom';
 import { mapStyle, setMapStyle, DEFAULT_MAP_STYLE } from '../src/data/local';
@@ -560,4 +560,23 @@ describe('alleen actuele metingen', () => {
     ];
     expect(rankWells(wells, '2026-11-30')[0].id).toBe('actueel');
   });
+});
+
+describe('afgebroken antwoorden', () => {
+  // Een groot antwoord kan met 200 beginnen en daarna afbreken: dan één keer opnieuw, niet vaker.
+  it('probeert een kapot antwoord één keer opnieuw', async () => {
+    const broken = () => new Response('[{"latitude":52.3,"daily":{"time":["2026-', { status: 200 });
+    const fetch = vi.fn().mockResolvedValueOnce(broken()).mockResolvedValueOnce(new Response('{"ok":true}', { status: 200 }));
+    vi.stubGlobal('fetch', fetch);
+    try {
+      expect(await getJson('photon', 'https://voorbeeld.test/a')).toEqual({ ok: true });
+      expect(fetch).toHaveBeenCalledTimes(2);
+      fetch.mockReset().mockImplementation(async () => broken());
+      const error = await getJson('photon', 'https://voorbeeld.test/b').catch((e) => e);
+      expect(error).toBeInstanceOf(SourceError);
+      expect(fetch).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  }, 20_000);
 });

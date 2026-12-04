@@ -41,7 +41,7 @@ function Report({ area }: { area: Area }) {
   const measures = useMeasureItems(area.ref);
   const until = addDays(today(), -1);
   const species = useAsync(`rapport-soorten:${area.ref}`, () => loadSpecies(area, addDays(until, -364), until));
-  const health = useHealth(series, until);
+  const health = useHealth(series, until, 'year', area.centre.lat);
   // De score rekent zolang weer, lucht of water nog laadt.
   const busy = [groups.weather, groups.air, groups.water].some((g) => g.loading || (g.data === undefined && !g.error));
   const score = health.score === null || busy ? null : Math.round(health.score);
@@ -108,7 +108,7 @@ function Report({ area }: { area: Area }) {
           <h2 id="r-soorten">{r.species}</h2>
           <DataTable caption={r.species} rows={species.data.rows.slice(0, 10)} rowKey={(s) => String(s.key)}
             columns={[
-              { key: 'name', label: t.dash.species, render: (s) => (lang === 'nl' ? s.dutch ?? s.latin : s.latin) },
+              { key: 'name', label: t.dash.species, render: (s) => (lang === 'nl' ? s.dutch : s.english) ?? s.latin },
               { key: 'latin', label: 'Latin', render: (s) => <em>{s.latin}</em> },
               { key: 'n', label: t.dash.records, align: 'right', render: (s) => formatNumber(s.records, 0, locale) },
             ]} />

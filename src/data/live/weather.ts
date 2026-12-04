@@ -2,6 +2,7 @@
 import { addDays } from '../../../shared/dates';
 import { fireIndex } from '../../../shared/fwi';
 import { distanceToArea, samplePoints } from '../../../shared/geo';
+import { growingSeason } from '../../../shared/region';
 import type { Area, Placement, Point, Series, VariableId } from '../types';
 import { VARIABLES } from '../variables';
 import { DAY, HOUR, cached, getJson } from './http';
@@ -56,21 +57,23 @@ export function waterBalance(dates: string[], rain: (number | null)[] | undefine
 }
 
 /** Brandrisico (FWI) per dag uit de dagwaarden van het weermodel (zie shared/fwi.ts). */
-export function fireRisk(d: any): Point[] { // eslint-disable-line @typescript-eslint/no-explicit-any
+export function fireRisk(d: any, latitude?: number): Point[] { // eslint-disable-line @typescript-eslint/no-explicit-any
   if (!d.temperature_2m_max || !d.relative_humidity_2m_min || !d.wind_speed_10m_max) return [];
   const days = (d.time as string[]).map((date, i) => ({
     date, temperature: d.temperature_2m_max[i] ?? Number.NaN, humidity: d.relative_humidity_2m_min[i] ?? Number.NaN,
     wind: d.wind_speed_10m_max[i] ?? Number.NaN, rain: d.precipitation_sum?.[i] ?? Number.NaN,
   }));
-  return fireIndex(days).map((f) => ({ observed_at: f.date, value: +f.fwi.toFixed(2) }));
+  return fireIndex(days, undefined, latitude).map((f) => ({ observed_at: f.date, value: +f.fwi.toFixed(2) }));
 }
 
-/** Neerslagtekort: verdamping min neerslag, opgeteld van 1 april tot 1 oktober (nooit onder nul). */
-export function droughtDeficit(dates: string[], rain: (number | null)[], evaporation: (number | null)[]): Point[] {
+/**
+ * Neerslagtekort: verdamping min neerslag, opgeteld over het groeiseizoen (nooit onder nul): van 1 april tot
+ * 1 oktober, op het zuidelijk halfrond van 1 oktober tot 1 april.
+ */
+export function droughtDeficit(dates: string[], rain: (number | null)[], evaporation: (number | null)[], latitude = 0): Point[] {
   let sum = 0;
   return dates.flatMap((date, i) => {
-    const month = Number(date.slice(5, 7));
-    if (month < 4 || month > 9) {
+    if (!growingSeason(Number(date.slice(5, 7)), latitude)) {
       sum = 0;
       return [{ observed_at: date, value: 0 }];
     }
@@ -85,7 +88,7 @@ export function parseArchive(json: any): Series[] { // eslint-disable-line @type
   return [
     series('temperature', toPoints(d.time, d.temperature_2m_mean)),
     series('precipitation', toPoints(d.time, d.precipitation_sum)),
-    series('droughtDeficit', droughtDeficit(d.time, d.precipitation_sum, d.et0_fao_evapotranspiration)),
+    series('droughtDeficit', droughtDeficit(d.time, d.precipitation_sum, d.et0_fao_evapotranspiration, json.latitude)),
     series('soilTemperature', toPoints(d.time, d.soil_temperature_0_to_7cm_mean)),
     // m³ water per m³ grond → volumeprocent.
     series('soilMoisture', toPoints(d.time, d.soil_moisture_0_to_7cm_mean, (v) => v * 100)),
@@ -95,7 +98,7 @@ export function parseArchive(json: any): Series[] { // eslint-disable-line @type
     series('waterBalance', waterBalance(d.time, d.precipitation_sum, d.et0_fao_evapotranspiration)),
     series('humidity', toPoints(d.time, d.relative_humidity_2m_mean)),
     series('wind', toPoints(d.time, d.wind_speed_10m_max)),
-    series('fireRisk', fireRisk(d)),
+    series('fireRisk', fireRisk(d, json.latitude)),
   ];
 }
 
@@ -137,10 +140,10 @@ export function loadWeather(area: Area, today: string) {
     const archive = asList(await getJson('openmeteo',
       `https://archive-api.open-meteo.com/v1/archive?${at}&start_date=${HISTORY_START}&end_date=${until}`
       + `&daily=${DAILY.join(',')}`
-      + '&timezone=Europe%2FAmsterdam'));
+      + '&timezone=auto', { timeout: 120_000 }));
     // De laatste dagen uit de verwachting; lukt dat niet, dan alleen het archief.
     const recent = await getJson('openmeteo', `https://api.open-meteo.com/v1/forecast?${at}&past_days=10&forecast_days=1`
-      + `&daily=${RECENT.join(',')}&timezone=Europe%2FAmsterdam`, { retries: 1 }).then(asList, () => []);
+      + `&daily=${RECENT.join(',')}&timezone=auto`, { retries: 1 }).then(asList, () => []);
     const filled = archive.map((a, i) => fillRecent(a.daily, recent[i]?.daily)).filter(Boolean).sort();
     const where = placementOf(area, archive);
     return averageSeries(archive.map(parseArchive)).map((s) => ({
@@ -169,7 +172,7 @@ export function loadAir(area: Area, today: string) {
   return cached(`lucht2:${at}:${until}`, DAY, async () => {
     const list = asList(await getJson('air',
       `https://air-quality-api.open-meteo.com/v1/air-quality?${at}&start_date=${AIR_START}&end_date=${until}`
-      + '&hourly=ammonia,nitrogen_dioxide,pm2_5&timezone=Europe%2FAmsterdam', { timeout: 90_000 }));
+      + '&hourly=ammonia,nitrogen_dioxide,pm2_5&timezone=auto', { timeout: 90_000 }));
     const where = placementOf(area, list);
     return averageSeries(list.map(({ hourly: h }) => [
       series('ammonia', dailyMean(h.time, h.ammonia)),

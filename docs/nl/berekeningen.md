@@ -1,0 +1,226 @@
+# Berekeningen
+
+Alle rekenwerk staat in `shared/` als pure functies met tests (Vitest). Dezelfde invoer geeft altijd dezelfde
+uitkomst; er zit geen AI in de cijfers. Dit document legt per onderdeel uit wat er gebeurt en waarom.
+
+## Dag-, week-, maand- en jaarwaarden
+
+- Dagwaarden komen rechtstreeks uit de bron (ERA5) of uit uurwaarden (CAMS). Een dag uit uurwaarden telt alleen bij
+  minstens 18 uren.
+- Week-, maand- en jaarwaarden (`shared/aggregate.ts`, `shared/monthly.ts`) zijn het gemiddelde of de som:
+  - een **som** bij neerslag, verdamping, neerslagoverschot en waarnemingen;
+  - een **gemiddelde** bij de rest.
+- Een maand telt pas als ze afgerond is en minstens 20 dagen met een waarde heeft.
+- Eenheden:
+  - bodemvocht komt als m³/m³ en wordt volumeprocent (×100);
+  - grondwater wordt diepte onder maaiveld (maaiveldhoogte min de stand ten opzichte van NAP).
+
+## Toestandsscore
+
+`shared/score.ts`. De score loopt van 0 tot 100. Het is een samenvatting, geen oordeel van een ecoloog.
+
+### Lucht: tegen een advieswaarde
+
+- **Advieswaarden:**
+  - ammoniak 3 µg/m³: kritisch niveau voor planten (UNECE), geldt voor elk venster;
+  - stikstofdioxide 10 µg/m³ en PM2,5 5 µg/m³ per jaar: WHO 2021, gezondheid van mensen.
+- **Score:** schone lucht 100, precies op het advies 70, twee keer het advies 45, vier keer het advies 0, daartussen
+  geleidelijk.
+- **Kortere vensters** (dag, week, maand) gaan voor stikstofdioxide en fijnstof tegen een grens die bij de lengte
+  van het gemiddelde past.
+  - De grens loopt van de WHO-daggrens (25 en 15 µg/m³) naar de jaargrens, machtsmatig geschaald:
+    `grens(T) = jaar × (dag / jaar)^(ln(365/T) / ln(365))`.
+  - Een week komt zo op 18,5 en 10,4 µg/m³, een maand op 14,7 en 8 µg/m³.
+
+### Water, bodem en klimaat: tegen eerdere jaren op dezelfde plek
+
+- **Grondwater, bodemvocht en neerslagtekort:** het venster gaat tegen hetzelfde venster in eerdere jaren. Er zijn
+  minstens drie eerdere jaren nodig.
+- **Score:** tot een halve standaardafwijking slechter telt als 100; bij drie standaardafwijkingen is het 0.
+- **Spreiding:** die van een steekproef, nooit kleiner dan een zinvolle ondergrens (grondwater 5 cm, bodemvocht 1
+  procentpunt, neerslagtekort 10 mm).
+- **Seizoen:** het neerslagtekort telt voor een dag, week of maand alleen in het groeiseizoen: april tot en met
+  september, op het zuidelijk halfrond oktober tot en met maart.
+
+### Samen
+
+- **Per thema** het gemiddelde van de onderdelen.
+- **Gewichten:** lucht 35%, water 35%, bodem 15%, klimaat 15%.
+  - Ontbreekt een thema, dan tellen de andere samen voor 100%, en staat erbij wat ontbreekt.
+  - Buiten Nederland ontbreekt bijvoorbeeld grondwater.
+- **Plafond:** scoort één thema onder 45, dan is het totaal hoogstens 69 ("matig").
+- **Biodiversiteit telt niet mee:** het aantal waarnemingen hangt vooral van waarnemers af.
+- **Trend:** vergelijkt gelijk met gelijk, dus alleen maatstaven die nu en een jaar eerder een oordeel hebben.
+- **Actualiteit** (`shared/fresh.ts`): alleen metingen van hoogstens een week oud tellen. Bij de dagscore telt de
+  laatste dag.
+- **Afstand:** alleen bronnen dichtbij genoeg tellen.
+  - Een peilbuis mag hoogstens 500 m buiten het gebied staan.
+  - Een modelcel moet het gebied dekken of er hoogstens één cel van af liggen.
+
+## Neerslagtekort en neerslagoverschot
+
+- **Neerslagoverschot** per dag: neerslag min verdamping (ET₀). Dit kan negatief zijn.
+- **Neerslagtekort** (`droughtDeficit`):
+  - Verdamping min neerslag, opgeteld vanaf het begin van het groeiseizoen, en nooit onder nul.
+  - Buiten het groeiseizoen staat het op 0.
+  - Het groeiseizoen volgt het halfrond: noordelijk 1 april – 30 september, zuidelijk 1 oktober – 31 maart.
+
+## Brandrisico (FWI)
+
+`shared/fwi.ts`: de Canadese Fire Weather Index (Van Wagner 1987), zoals EFFIS die gebruikt.
+
+- **Een lopend systeem:** drie vochtcodes van gisteren bepalen die van vandaag.
+  - FFMC: strooisel, reageert binnen een dag.
+  - DMC: humus, reageert in weken.
+  - DC: diepe laag, reageert in maanden.
+- **Afgeleide waarden:** daaruit volgen de verspreidingssnelheid (ISI), de brandstof (BUI) en de index (FWI).
+- **Invoer:** de hoogste temperatuur, de laagste luchtvochtigheid en de hoogste wind van de dag staan voor de
+  middag; de neerslag is de dagsom.
+  - Daardoor ligt de index iets hoger dan de officiële waarde op 12 uur.
+  - Het verloop en de klassen zijn wel bruikbaar.
+- **Daglengte per breedtegraad** (zoals in het R-pakket cffdrs):
+  - de standaardtabel boven 30° noord;
+  - aparte tabellen voor 10–30° noord, 10–30° zuid en ten zuiden van 30° zuid;
+  - een vaste waarde rond de evenaar.
+- **Start:** de standaardwaarden (FFMC 85, DMC 6, DC 15). Een dag zonder volledige gegevens wordt overgeslagen.
+- **Klassen** (EFFIS): zeer laag < 5,2, laag < 11,2, matig < 21,3, hoog < 38, zeer hoog < 50, daarboven extreem.
+
+## Voorspellen
+
+`shared/forecast.ts`, met de achtergrond in `docs/decisions/008-voorspellen.md`. Voorspellingen werken op afgeronde
+maanden.
+
+### Methoden
+
+- **Seizoen en nawerking:**
+  - het gemiddelde van de kalendermaand, plus de afwijking van de laatste maand die geleidelijk uitdooft;
+  - de reeks bepaalt zelf hoe lang (AR(1) op gestandaardiseerde afwijkingen);
+  - bij grondwater duurt dat maanden, bij neerslag vrijwel niet.
+- **Trend en seizoen:** hetzelfde, met een rechte trend.
+- **Holt-Winters:** niveau, gedempte trend en seizoen die meebewegen. De instellingen worden gekozen uit 162
+  combinaties.
+- **Voortschrijdend gemiddelde** en **rechte lijn:** zonder seizoen, voor korte reeksen.
+- **Automatisch** (standaard):
+  - gaat uit van seizoen en nawerking;
+  - een andere methode telt per maand vooruit alleen mee als ze bij de toets duidelijk (minstens 25%) beter was.
+
+### De toets
+
+- **Opzet:** elke methode voorspelt op tot 48 eerdere momenten, met alleen de gegevens van toen, en wordt vergeleken
+  met wat er daarna gemeten is.
+- **Uitkomst:**
+  - per maand vooruit de gemiddelde fout ("verwachte fout");
+  - hoeveel beter of slechter dat is dan het gemiddelde van de kalendermaand.
+- **Op 16 echte reeksen:** de fout was 18% kleiner dan met de vroegere standaard, en bij grondwater 42 tot 57%
+  kleiner.
+
+### De band
+
+- **Breedte:** volgt uit dezelfde toets, zo breed dat het gekozen deel (80% of 95%) van de metingen erbinnen viel.
+- **Weinig toetsparen** (minder dan 30): dan geldt de theoretische band.
+- **Minimale lengte:**
+  - automatisch, seizoen en nawerking, trend en seizoen: 24 maanden;
+  - Holt-Winters: 36 maanden;
+  - voortschrijdend gemiddelde en rechte lijn: 12 maanden.
+
+## Eerdere maanden terugrekenen
+
+`shared/reconstruct.ts`, met de achtergrond in `docs/decisions/009-meer-reeksen-en-terugrekenen.md`. Dit is voor
+een reeks die te kort is om te voorspellen (minder dan 24 maanden), zoals eigen pH-metingen.
+
+1. **Minstens 12 maanden met metingen** zijn nodig.
+2. **Het sterkste verband zoeken** met de andere meetwaarden van weer, bodem en lucht (niet met waarnemingen of
+   eigen metingen).
+   - Gewone kleinste kwadraten, met hoogstens twee verklarende reeksen, elk van die maand of de maand ervoor.
+   - Stap voor stap gekozen op de fout bij weglaten-en-voorspellen.
+   - Een extra reeks moet die fout minstens 5% kleiner maken.
+3. **De eerlijke toets:** elke maand wordt weggelaten, het hele kiezen en schatten opnieuw gedaan, en die maand
+   voorspeld. Daaruit volgen de verklaarde variantie (R²), de gemiddelde fout en de spreiding.
+4. **Terugrekenen** gebeurt alleen bij een R² van minstens 0,5 in die toets.
+   - De eerdere maanden worden berekend, vanaf het moment dat alle verklarende reeksen er zijn.
+   - Gemeten maanden blijven zoals ze zijn.
+5. **Voorspellen met de aangevulde reeks:**
+   - De toets van de voorspelling telt alleen echte metingen.
+   - Kan de band niet op metingen geijkt worden, dan komt de fout van het verband erbij.
+
+Zonder sterk verband berekent Symbios niets. Dat zou verzonnen zijn. Een verband is ook geen oorzaak, en geldt
+alleen voor de omstandigheden in de meetperiode.
+
+## Afwijkingen
+
+`shared/analysis.ts`. Een maand is een afwijking als haar robuuste z-score ten opzichte van dezelfde kalendermaand
+minstens 3,5 is.
+
+- **De maatstaf:** de mediaan en de mediane absolute afwijking. Zo rekken de uitschieters zelf de maatstaf niet op.
+- **Lengte:** er zijn minstens 24 maanden nodig.
+
+## Verbanden
+
+- Pearson (lineair) en Spearman (rangorde) tussen twee maandreeksen.
+- Optioneel met een vertraging: de tweede reeks 1 tot 6 maanden later.
+- Optioneel zonder seizoen: van elke maand gaat het gemiddelde van die kalendermaand af, zodat het gedeelde seizoen
+  geen schijnverband geeft.
+
+## De uitleg bij vergelijken
+
+`shared/contrast.ts` en `src/features/compare/explain.ts`. Twee maandreeksen worden vergeleken op de maanden waarin
+beide een waarde hebben: bij plekken minstens 12, bij twee jaren minstens 3.
+
+### Trekken
+
+- **Niveau:** het gemiddelde.
+- **Dalen:** bij plekken het 10e percentiel (de laagste maanden zonder de uitschieters), bij twee jaren de laagste
+  maand.
+- **Pieken:** het 90e percentiel, of de hoogste maand.
+- **Maatstaf:** elk verschil wordt gemeten aan de gewone slingering, het gemiddelde van de afstand tussen dalen en
+  pieken van beide.
+  - Onder 15% van de slingering heet het verschil "ongeveer gelijk".
+  - Tot 40% heet het "iets".
+  - Daarboven heet het "veel".
+- **Timing:**
+  - de kalendermaand met het hoogste gemiddelde;
+  - alleen bij minstens twee jaar, en als het seizoen duidelijk is (minstens half zo groot als de slingering).
+- **Samenhang:**
+  - de correlatie van de maanden;
+  - bij minstens twee jaar ook zonder seizoen, de afwijking van het maandgemiddelde;
+  - sterk vanaf 0,7, deels vanaf 0,4.
+
+### Patronen
+
+Uit dalen en pieken volgt één patroon (b tegenover a):
+
+| Dalen | Pieken | Patroon |
+| --- | --- | --- |
+| gelijk | gelijk | gelijk (of hoger/lager als alleen het niveau verschilt) |
+| gelijk | hoger | hogere pieken |
+| gelijk | lager | lagere pieken |
+| hoger | gelijk | hogere dalen |
+| lager | gelijk | lagere dalen |
+| hoger | hoger | over de hele linie hoger |
+| lager | lager | over de hele linie lager |
+| lager | hoger | sterker slingerend |
+| hoger | lager | minder slingerend |
+
+### Uitleg en waarschuwingen
+
+- **Uitleg per soort meetwaarde.** Elk patroon heeft een eigen uitleg voor:
+  - bodemwater;
+  - grondwater (een diepte: hoger is droger);
+  - neerslag;
+  - droogte en brandrisico;
+  - temperatuur;
+  - lucht;
+  - luchtvochtigheid;
+  - wind;
+  - waarnemingen.
+- **Twee jaren van dezelfde plek:** dan is de oorzaak het weer van dat jaar.
+- **Dezelfde modelcel:** liggen de middelpunten dichter bij elkaar dan een modelcel groot is (ERA5 9 km, CAMS 11 km,
+  buiten Europa 45 km), dan staat erbij dat verschillen weinig zeggen.
+
+## Omgevingskaart
+
+- **Raster:** modelpunten rond de plek. Het raster is fijner bij inzoomen, maar nooit fijner dan het model.
+- **Kleurschaal** (`fixedScale.ts`):
+  - wordt bepaald uit de eerste gegevens voor een combinatie van gebied, meetwaarde, moment en modeltijd;
+  - blijft daarna gelijk bij inzoomen en schuiven, en waarden erbuiten krijgen de kleur van het uiteinde;
+  - een andere meetwaarde, een ander moment of nieuwere gegevens bepalen de schaal opnieuw.

@@ -18,6 +18,7 @@ const JoinGroup = lazy(() => import('../features/account/SignIn').then((mod) => 
 const Methodology = lazy(() => import('../features/about/Methodology'));
 const Developers = lazy(() => import('../features/developers/Developers'));
 const Components = lazy(() => import('../features/developers/Components'));
+const Docs = lazy(() => import('../features/docs/Docs'));
 
 export default function App() {
   const { pathname } = useLocation();
@@ -37,6 +38,8 @@ export default function App() {
             <Route path="/auth/terug" element={<AuthReturn />} />
             <Route path="/groep/:code" element={<JoinGroup />} />
             <Route path="/methodologie" element={<Methodology />} />
+            <Route path="/documentatie" element={<Docs />} />
+            <Route path="/documentatie/:page" element={<Docs />} />
             <Route path="/developers" element={<Developers />} />
             <Route path="/developers/componenten" element={<Components />} />
             <Route path="*" element={<NotFound />} />

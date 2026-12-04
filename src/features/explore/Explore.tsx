@@ -67,7 +67,7 @@ export default function Explore() {
 
       <div className="explore">
         <div className="explore-side">
-          <PlaceSearch onPlace={(p: Place) => { setDrawing(null); setSpot({ lat: p.lat, lon: p.lon, name: p.name }); }} />
+          <PlaceSearch onPlace={(p: Place) => { setDrawing(null); setSpot({ lat: p.lat, lon: p.lon, name: p.name }); if (p.radius) setRadius(p.radius); }} />
 
           {drawing === null ? (
             <>

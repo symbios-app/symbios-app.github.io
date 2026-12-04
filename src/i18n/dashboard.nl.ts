@@ -171,6 +171,8 @@ export const dash = {
   untilDate: (date: string) => `t/m ${date}`,
   provisional: (date: string) => `vanaf ${date} voorlopig (verwachting)`,
   noWells: 'Hier ligt geen peilbuis met een meetreeks (alleen Nederland, binnen ongeveer 3 km).',
+  wellsAbroad: 'Grondwaterstanden komen uit de BRO en zijn er alleen voor Nederland.',
+  ammoniaAbroad: 'Ammoniak is er alleen binnen Europa: buiten Europa rekent het luchtmodel (CAMS wereldwijd) geen ammoniak uit.',
   soilTitle: 'Bodemeigenschappen',
   soilText: 'Modelschatting van ISRIC SoilGrids (250 m, bovenste 5 cm) op het middelpunt. Geen meting.',
   soilPh: 'Zuurgraad (pH in water)',

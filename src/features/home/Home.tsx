@@ -71,7 +71,7 @@ export default function Home() {
         <h1 id="start-titel">{h.title}</h1>
         <p className="lead">{h.lead}</p>
         <div className="hero-search">
-          <PlaceSearch onPlace={(p: Place) => navigate(areaPath(pointRef(p.lat, p.lon, 1000), p.name))} />
+          <PlaceSearch onPlace={(p: Place) => navigate(areaPath(pointRef(p.lat, p.lon, p.radius ?? 1000), p.name))} />
         </div>
         <div className="hero-actions">
           <Button to="/gebieden">{h.cta}</Button>

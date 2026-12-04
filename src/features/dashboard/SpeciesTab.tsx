@@ -68,7 +68,7 @@ export default function SpeciesTab({ area, period }: { area: Area; period: Perio
     `soorten:${area.ref}:${period.from}:${period.to}:${group}`, () => loadSpecies(area, period.from, period.to, group),
   );
 
-  const name = (r: SpeciesRow) => (lang === 'nl' ? r.dutch ?? r.latin : r.latin);
+  const name = (r: SpeciesRow) => (lang === 'nl' ? r.dutch : r.english) ?? r.latin;
   const shown = data?.rows ?? [];
   const groups = Object.keys(GROUP_QUERY) as (keyof typeof GROUP_QUERY)[];
 

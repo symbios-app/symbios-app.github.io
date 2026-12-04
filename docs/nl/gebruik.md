@@ -1,0 +1,222 @@
+# Gebruik
+
+Deze handleiding loopt elke pagina en functie van Symbios langs. Alle keuzes die je maakt (tabblad, periode,
+meetwaarde, vergelijking) staan in het adres van de pagina. Een link kopiëren en delen geeft de ander dus precies
+dezelfde weergave. Welke adressen er zijn, staat in [API en links](api.md).
+
+## Een plek kiezen
+
+Er zijn vier soorten plekken:
+
+- **Natura 2000-gebied** (162 in Nederland), met de officiële grens van PDOK.
+- **Nationaal park** (22 in Nederland).
+- **Plek:** een punt met een straal van 250 m tot 5 km. Dat kan overal op de wereld.
+- **Eigen gebied:** een vlak dat je zelf op de kaart tekent (3 tot 100 hoeken), ook overal op de wereld.
+
+Je kiest een plek op een van deze manieren:
+
+- **Zoeken** (startpagina, Verkennen, Vergelijken).
+  - Typ een natuurgebied, plaats, straat of adres.
+  - Natuurgebieden verschijnen meteen.
+  - Plaatsen en adressen komen in Nederland van PDOK (tot op het huisnummer) en daarbuiten van Photon
+    (OpenStreetMap). Daar staat het land bij, bijvoorbeeld "Manhattan, New York – Verenigde Staten".
+  - Bij een plaats buiten Nederland past de straal zich aan de grootte aan, tot 5 km.
+- **Klikken op de kaart** (Verkennen). Je ziet welke beschermde gebieden er liggen en kiest de straal.
+- **Tekenen** (Verkennen). Klik de hoeken aan en sluit het vlak. Een vlak dat zichzelf kruist wordt geweigerd.
+- **Uit je volglijst** (startpagina, Mijn Symbios, Vergelijken).
+
+### Buiten Nederland
+
+Elke plek op de wereld werkt. Buiten Nederland gebruikt Symbios alleen de bronnen die de hele wereld dekken (zie
+[Gegevens](gegevens.md)):
+
+- **Weer, bodem en brandrisico:** zijn er overal, vanaf 2016.
+- **Stikstofdioxide en fijnstof:** zijn er overal. Buiten Europa komen ze uit het wereldwijde luchtmodel, met grovere
+  cellen (ongeveer 45 km) en vanaf medio 2022.
+- **Ammoniak:** alleen binnen Europa. Daarbuiten staat er een uitleg in plaats van een grafiek.
+- **Grondwater:** alleen in Nederland (BRO-peilbuizen). Daarbuiten staat er een uitleg.
+- **Soorten (GBIF), bodemkaart (SoilGrids) en omgevingskaarten:** werken overal.
+- **De kaart:** in Nederland de grijze PDOK-kaart, daarbuiten OpenStreetMap in dezelfde grijze stijl.
+
+Seizoenen volgen het halfrond: op het zuidelijk halfrond loopt het groeiseizoen (voor het neerslagtekort en de
+score) van oktober tot en met maart. Het brandrisico rekent met de daglengte van de breedtegraad.
+
+## Het dashboard van een plek
+
+Bovenaan staan de naam, de soort plek, de oppervlakte en knoppen om de plek te **volgen** (★), het **rapport** te
+openen en een **link te delen**. Daaronder de periodebalk en de tabbladen.
+
+### Periodebalk
+
+- **Periode:** week, maand, jaar, 5 jaar, alles of een eigen periode (van–tot).
+- **Per:** automatisch, dag, week, maand of jaar. Automatisch kiest een stap die bij de periode past.
+- **Maatregelen tonen:** zet je eigen maatregelen als lijnen in de grafieken.
+- **Advieswaarden tonen:** zet de grens (bijvoorbeeld de WHO-advieswaarde) als lijn in de grafiek.
+
+Elke grafiek heeft daarnaast een eigen periodeknop. Kies je daar iets, dan geldt dat alleen voor die grafiek; zonder
+keuze volgt hij de periodebalk.
+
+### Overzicht
+
+- **Waarschuwingen** die je zelf hebt ingesteld en die nu overschreden worden.
+- **Thema's:** biodiversiteit, water, bodem, klimaat en weer, lucht en stikstof. Elk met een score van 0 tot 100
+  en een status (goed, matig, slecht). Klik op een thema om naar het tabblad te gaan.
+- **Kaart** met de grens van de plek, peilbuizen en soortwaarnemingen.
+- **Toestandsscore:** het totaal, de verandering ten opzichte van een jaar eerder, en per onderdeel de waarde en de
+  score.
+  - Kies het venster: dag, week, maand of jaar.
+  - Zolang een bron nog laadt, tonen alle scorevlakken een laadcirkel.
+  - Valt een bron uit, dan staat dat er apart bij.
+  - Hoe de score werkt staat in [Berekeningen](berekeningen.md#toestandsscore).
+- **Zelfde periode in eerdere jaren:** kies een meetwaarde en een venster en zie hoe dezelfde periode in eerdere
+  jaren uitviel, met de score van elk jaar.
+
+### Thematabbladen (Biodiversiteit, Water, Bodem, Klimaat en weer, Lucht)
+
+Per thema zie je:
+
+- **Tegels** met de nieuwste waarde, de verandering en of die actueel is.
+- **Grafieken** per meetwaarde, met tabelweergave, en export naar CSV, SVG of PNG.
+- **Zelfde periode in eerdere jaren.**
+- Bij klimaat, lucht en bodem een **omgevingskaart**:
+  - Een raster van modelpunten rond de plek: nu of op een gekozen dag.
+  - Bij inzoomen wordt het raster fijner, tot de resolutie van het model.
+  - De kleurschaal blijft gelijk bij inzoomen en schuiven. Hij wordt opnieuw bepaald bij een andere meetwaarde, een
+    ander moment of nieuwere modeltijd.
+  - Bij bodem ook de pH- en CEC-kaart van SoilGrids.
+- Bij water de **peilbuizen** in en rond het gebied. Kies een buis om zijn reeks te zien.
+- Bij bodem de **bodemkaart** van SoilGrids op de plek: pH, CEC, organische stof en textuur. Dit is een
+  modelschatting, geen meting.
+
+Meetwaarden per thema:
+
+- **Water:** grondwaterstand (m onder maaiveld), neerslagoverschot.
+- **Bodem:** bodemvocht (0–7 cm), bodemvocht diep (28–100 cm), bodemtemperatuur.
+- **Klimaat en weer:**
+  - temperatuur, hoogste temperatuur;
+  - neerslag, verdamping, neerslagtekort;
+  - luchtvochtigheid, wind;
+  - brandrisico (FWI).
+- **Lucht:** ammoniak, stikstofdioxide, fijnstof (PM2,5).
+- **Biodiversiteit:** waarnemingen per maand en soorten per jaar (GBIF).
+
+### Soorten
+
+De soorten die in de gekozen periode in het gebied zijn waargenomen (GBIF):
+
+- de 25 meest gemelde, te filteren per groep (vogels, zoogdieren, reptielen en amfibieën, insecten, planten,
+  paddenstoelen);
+- met het aantal waarnemingen en een kaart.
+
+Namen zijn Nederlands in de Nederlandse weergave en Engels in de Engelse, met de wetenschappelijke naam als er geen
+gewone naam is.
+
+### Analyse
+
+- **Voorspellen.**
+  - Kies een meetwaarde, of een eigen reeks uit de groep "Eigen metingen".
+  - Stel in:
+    - de methode (standaard automatisch);
+    - hoeveel van het verleden mee mag doen (3 jaar, 5 jaar of alles);
+    - hoe ver vooruit (3 tot 24 maanden);
+    - hoe breed de band is (80% of 95%).
+  - Je ziet:
+    - de voorspelling met band;
+    - per maand vooruit de verwachte fout;
+    - hoe nauwkeurig de methode bij de toets was, en of dat beter is dan het gemiddelde van de kalendermaand.
+  - Heeft een reeks minder dan 24 maanden, dan rekent Symbios eerdere maanden terug uit het verband met weer, bodem
+    en lucht.
+    - Dat gebeurt alleen als dat verband een eerlijke toets doorstaat.
+    - Teruggerekende maanden staan gestippeld en heten "Berekend".
+    - Zie [Berekeningen](berekeningen.md#eerdere-maanden-terugrekenen).
+- **Afwijkingen:** maanden die ongewoon hoog of laag waren voor die tijd van het jaar.
+- **Verbanden:** twee meetwaarden tegen elkaar, met Pearson en Spearman.
+  - Je kunt een vertraging kiezen (0 tot 6 maanden) en het seizoen eruit halen.
+  - Een verband is geen bewijs van een oorzaak.
+
+### Beheer
+
+- **Opnieuw berekenen:** haalt de bronnen opnieuw op en rekent de score opnieuw uit. Dat kan hoogstens een keer per
+  tien minuten, om de bronnen te sparen.
+- **Waarschuwingen:** stel een grens in, bijvoorbeeld "ammoniak boven 3 µg/m³".
+  - Je ziet de waarschuwing op het dashboard en onder Mijn Symbios.
+  - Alleen actuele metingen tellen: hoogstens een week oud.
+- **Maatregelen:** leg vast wat er in het gebied is gedaan, met datum en notitie. Ze verschijnen als lijnen in de
+  grafieken.
+- **Eigen metingen uploaden:**
+  - Een CSV met twee kolommen: datum (`JJJJ-MM-DD` of `DD-MM-JJJJ`) en waarde.
+  - Scheiding met puntkomma, komma of tab; decimalen met punt of komma.
+  - Een kopregel mag; hoogstens 20.000 regels en 2 MB.
+  - Regels die niet kloppen worden overgeslagen, met de reden erbij.
+  - Er is een voorbeeldbestand om te downloaden.
+  - Het bestand blijft in je browser.
+  - Een eigen reeks staat daarna in de Analyse-tab, om te voorspellen en te vergelijken met de andere meetwaarden.
+
+## Rapport
+
+Het rapport (`/gebieden/…/rapport`) zet de toestand, het verloop van de belangrijkste meetwaarden, de meest gemelde
+soorten van het laatste jaar, de vastgelegde maatregelen en de bronnen op een pagina die je kunt afdrukken of als PDF
+bewaren.
+
+## Vergelijken
+
+Op `/vergelijken` zet je plekken of jaren naast elkaar.
+
+- **Plekken:** tot drie, uit zoeken of je volglijst. Kies een periode.
+- **Twee jaren:** een plek, twee jaren, en welke maanden (bijvoorbeeld april tot en met september).
+- **Meetwaarde:** alle 17 meetwaarden zijn te kiezen.
+
+Je krijgt een grafiek, een samenvatting (gemiddelde, minimum, maximum, aantal maanden) en daaronder **Wat betekent
+dit?**. Die uitleg bestaat uit vier delen:
+
+1. **Wat je ziet**, met de getallen. Bijvoorbeeld: "De dalen (de droogste maanden) van Veluwe en Biesbosch liggen
+   ongeveer even hoog, maar de pieken (de natste maanden) van Biesbosch liggen veel hoger."
+2. **Wat dat betekent** voor die soort meetwaarde. Bij bodemvocht: in droge tijd drogen beide even ver uit, maar in
+   natte tijd houdt de Biesbosch meer water vast (klei of veen tegenover zand, aanvoer door rivier of kwel). Bij
+   grondwater, temperatuur, lucht, neerslag, droogte en brandrisico, luchtvochtigheid, wind en waarnemingen staat er
+   een eigen uitleg.
+3. **Wanneer de pieken vallen** (eerder of later) en of de reeksen **samen op en neer gaan**, ook zonder het seizoen.
+4. **Waar je op moet letten.**
+   - Liggen twee plekken in dezelfde modelcel, dan zeggen verschillen weinig.
+   - Modelwaarden zien geen plaatselijke verschillen zoals een sloot of bosrand.
+   - Peilbuizen kunnen op verschillende diepten staan.
+
+Bij drie plekken wordt elke plek tegenover de eerste beschreven. Bij twee jaren is de oorzaak het weer van dat jaar,
+niet de plek. Hoe de patronen bepaald worden staat in [Berekeningen](berekeningen.md#de-uitleg-bij-vergelijken).
+
+## Mijn Symbios
+
+Op `/mijn` staat:
+
+- je **volglijst**;
+- je **waarschuwingen**, met een knop om ze allemaal na te lopen;
+- je **eigen metingen**.
+
+Zonder account staat dit alleen in deze browser. Wis je je browsergegevens of gebruik je een ander apparaat, dan is
+het weg.
+
+## Account en groepen (optioneel)
+
+Een account is alleen nodig om je gegevens op meerdere apparaten te hebben of te delen met een groep.
+
+- **Inloggen** (`/inloggen`): met een link per e-mail of met Google.
+- **Groepen:**
+  - Maak een groep en deel de uitnodigingslink (`/groep/<code>`).
+  - Volglijst, waarschuwingen en maatregelen kunnen persoonlijk zijn of van de groep.
+  - Wijzigingen van groepsleden komen direct binnen.
+- **Eigen metingen (uploads)** blijven altijd in je browser.
+
+## Instellingen
+
+Op `/instellingen`, bewaard in deze browser:
+
+- **Taal:** Nederlands of Engels.
+- **Weergave:** licht, donker of automatisch.
+- **Omgevingskaarten:** rechthoeken, punten of beide, en hoeveel de cellen in elkaar overlopen (vervaging).
+
+## Overige pagina's
+
+- **Methodologie** (`/methodologie`): bronnen, licenties, en hoe score en voorspellingen werken, in het kort.
+- **Developers** (`/developers`): de API, de componenten (`/developers/componenten`) en de API-testpagina
+  (`/developers/api-test`).
+- **Documentatie** (`/documentatie`): deze documentatie.
