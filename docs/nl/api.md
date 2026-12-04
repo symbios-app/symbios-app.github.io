@@ -90,7 +90,7 @@ standaardwaarde mogen weg.
 | `v` | meetwaarde | `temperature` |
 | `periode` | zoals bij het dashboard | `all` |
 | `jaar`, `met` | de twee jaren | vorig jaar, het jaar daarvoor |
-| `maanden` | `4-9` voor april tot en met september | het hele jaar |
+| `maanden` | `4-9` voor april–september | het hele jaar |
 
 Voorbeeld: `/vergelijken?v=soilMoisture&plek=n2000~Veluwe&plek=park~De%20Biesbosch` zet het bodemvocht van de
 Veluwe en de Biesbosch naast elkaar, met uitleg.

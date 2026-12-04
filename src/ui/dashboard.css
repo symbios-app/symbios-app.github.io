@@ -589,7 +589,8 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 }
 
 /* ---------- Wat speelt mee: verbanden en de verwachting voor de komende week ---------- */
-.drivers { grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr)); align-items: start; }
+/* auto-fill: één kaart wordt niet over de hele breedte uitgerekt. */
+.drivers { grid-template-columns: repeat(auto-fill, minmax(min(24rem, 100%), 1fr)); align-items: start; }
 .driver-head { display: flex; align-items: center; gap: var(--s3); }
 .driver-head h3 { flex: 1; font-size: var(--text-m); font-weight: 640; letter-spacing: -0.016em; }
 .driver-remedy { font-weight: 600; letter-spacing: -0.01em; }

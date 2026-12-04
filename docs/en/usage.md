@@ -61,7 +61,8 @@ chart. The period bar sets the tiles, the map and the species.
 - **Warnings** that you set yourself and that are currently exceeded.
 - **Themes:** biodiversity, water, soil, climate and weather, air and nitrogen. Each has a score from 0 to 100 and a
   status (good, fair, poor). Click a theme to go to its tab.
-- **What plays a part:** for every measure that does not score well (for example too little soil moisture):
+- **What plays a part:** for every measure that does not score well (for example too little soil moisture) and for which
+  a cause shows in the data of the place:
   - what usually improves it (for example a higher precipitation surplus) and why;
   - how strongly that relationship shows in the data of this place;
   - what the weather forecast for the next 7 days says about that cause, compared with usual, and whether that helps

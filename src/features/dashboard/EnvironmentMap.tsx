@@ -178,9 +178,8 @@ export default function EnvironmentMap({ area, layers, layer: wanted, moment: wa
               <div className="envmap-legend" aria-hidden="true" style={{ background: `linear-gradient(90deg, ${rampColor(spec!.hue, 0)}, ${rampColor(spec!.hue, 1)})` }} />
               <p className="envmap-scale small num">
                 <span>{scale.below ? `≤ ${number(scale.min)}` : number(scale.min)}</span>
-                <span>{scale.above ? `≥ ${number(scale.max)}` : number(scale.max)}</span>
+                {scale.max !== scale.min && <span>{scale.above ? `≥ ${number(scale.max)}` : number(scale.max)}</span>}
               </p>
-              <p className="muted small">{d.envScaleFixed}</p>
               <p className="small">{d.envWhen(when)}</p>
               {d.envNotes[layer] && <p className="muted small">{moment === 'now' ? d.envNotes[layer]!.now : d.envNotes[layer]!.day}</p>}
             </>
@@ -190,8 +189,6 @@ export default function EnvironmentMap({ area, layers, layer: wanted, moment: wa
           {!isWms(layer) && (
             <>
               <p className="muted small" role="status">{refining ? d.envRefining : ''}</p>
-              <p className="muted small">{d.envExplain(grid.points.length, formatNumber(grid.step.km, grid.step.km < 10 ? 1 : 0, locale))}</p>
-              <p className="muted small">{d.envZoomHint(formatNumber(minKm, 0, locale))}</p>
             </>
           )}
         </div>

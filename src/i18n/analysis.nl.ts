@@ -1,14 +1,14 @@
 export const analysis = {
   variable: 'Meetwaarde',
   forecastTitle: 'Voorspelling',
-  forecastText: 'Op maandwaarden. De doorgetrokken lijn is gemeten, de stippellijn is voorspeld en de band is de onzekerheid. Een voorspelling zet het verleden voort en weet niets van weer of beheer dat nog komt.',
+  forecastText: 'Een voorspelling zet het verleden voort en weet niets van weer of beheer dat nog komt.',
   method: 'Methode',
   methods: {
     auto: 'Automatisch (nauwkeurigst)', seasonalAnomaly: 'Seizoen en nawerking', seasonalTrend: 'Trend en seizoen',
     holtWinters: 'Holt-Winters', movingAverage: 'Voortschrijdend gemiddelde', linear: 'Rechte lijn',
   },
   methodAbout: {
-    auto: 'Toetst de methoden op deze meetreeks en neemt wat hier het best voorspelde. De basis is seizoen en nawerking; een andere methode telt alleen mee waar ze bij de toets duidelijk beter was.',
+    auto: 'Neemt de methode die bij de toets op deze reeks het best voorspelde.',
     seasonalAnomaly: 'Het gemiddelde van de kalendermaand, plus de afwijking van de laatste maand die geleidelijk uitdooft. Sterk bij grondwater en bodemvocht, die een lang geheugen hebben.',
     seasonalTrend: 'Een rechte trend plus een vast patroon per kalendermaand; de afwijking van de laatste maand werkt nog even door.',
     holtWinters: 'Niveau, gedempte trend en seizoen die meebewegen; recente maanden tellen zwaarder.',
@@ -46,11 +46,11 @@ export const analysis = {
   tooManyGaps: 'Er ontbreken te veel maanden voor een betrouwbare voorspelling.',
   noSeries: 'Voor deze meetwaarde zijn hier (nog) geen gegevens.',
   anomalyTitle: 'Ongebruikelijke maanden',
-  anomalyText: 'Maanden die sterk afwijken van wat in dezelfde kalendermaand gewoon is (robuuste z-score van minstens 3,5). In de grafiek met een ruit.',
+  anomalyText: 'Maanden die sterk afwijken van wat in die kalendermaand gewoon is, in de grafiek met een ruit.',
   noAnomalies: 'Geen ongebruikelijke maanden gevonden.',
   normal: 'Gewoonlijk',
   correlationTitle: 'Verbanden',
-  correlationText: 'Hangen twee meetwaarden samen? Een samenhang toont niet dat het een het ander veroorzaakt.',
+  correlationText: 'Een samenhang toont niet dat het een het ander veroorzaakt.',
   first: 'Eerst (x)',
   second: 'Daarna (y)',
   lag: 'Vertraging',
@@ -90,7 +90,6 @@ export const compare = {
   perMonth: 'Per maand',
   explain: {
     title: 'Wat betekent dit?',
-    lead: 'Een korte uitleg van het verschil, uit de maanden waarin beide een waarde hebben. "Dalen" en "pieken" zijn de laagste en hoogste maanden (bij plekken zonder de 10% uitschieters).',
     pair: (b: string, a: string) => `${b} tegenover ${a}`,
     somewhat: 'iets',
     much: 'veel',

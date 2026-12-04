@@ -97,7 +97,6 @@ export default function SpeciesTab({ area, period }: { area: Area; period: Perio
           <KpiTile tone="bloom" label={t.dash.records} value={formatNumber(data.total, 0, locale)} />
           <KpiTile tone="bloom" label={t.dash.speciesTotal} value={formatNumber(data.speciesTotal, 0, locale)} />
         </div>
-        <p className="muted">{t.dash.speciesSummary(formatNumber(data.total, 0, locale), formatNumber(data.speciesTotal, 0, locale), data.rows.length)}</p>
         <DataTable
           stack
           caption={t.dash.speciesTitle}

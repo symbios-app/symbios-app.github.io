@@ -68,7 +68,6 @@ export default function YearCompare({ series, options, state, onChange, withScor
   return (
     <section className="section" aria-labelledby={`jaren-${options[0]}`}>
       <h2 id={`jaren-${options[0]}`}>{d.yearTitle}</h2>
-      <p className="muted">{d.yearExplain}</p>
       <div className="row envmap-controls">
         <Select<VariableId> label={d.variable} value={variable} onChange={(v) => onChange({ variable: v })}
           options={available.map((id) => ({ value: id, label: t.variables[id].name }))} />

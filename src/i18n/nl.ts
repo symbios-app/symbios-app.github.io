@@ -49,7 +49,7 @@ export const nl = {
   kinds: { natura2000: 'Natura 2000-gebied', park: 'Nationaal park', point: 'Plek', drawn: 'Eigen gebied' },
   explore: {
     title: 'Verkennen',
-    lead: 'Kies een gebied, zoek een plaats, klik op de kaart of teken zelf een vlak. Elke plek werkt, ook buiten Nederland: daar met de bronnen die de hele wereld dekken.',
+    lead: 'Kies een gebied, zoek een plaats, klik op de kaart of teken zelf een vlak. Elke plek op aarde werkt.',
     search: 'Zoek een natuurgebied, plaats of adres (wereldwijd)',
     searching: 'Zoeken…',
     nothing: 'Niets gevonden. Probeer een andere naam.',
@@ -97,7 +97,6 @@ export const nl = {
     share: 'Link kopiëren',
     copied: 'Link gekopieerd',
     hectares: 'hectare',
-    centreNote: 'Weer, bodem en lucht gelden voor het middelpunt van het gebied (model van 9 tot 11 km).',
   },
   home: {
     eyebrow: 'Open data over de natuur',

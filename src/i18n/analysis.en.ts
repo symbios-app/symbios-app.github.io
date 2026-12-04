@@ -3,14 +3,14 @@ import type * as nl from './analysis.nl';
 export const analysis: typeof nl.analysis = {
   variable: 'Measurement',
   forecastTitle: 'Forecast',
-  forecastText: 'On monthly values. The solid line was measured, the dashed line is predicted and the band is the uncertainty. A forecast extends the past and knows nothing about weather or management still to come.',
+  forecastText: 'A forecast extends the past and knows nothing about weather or management still to come.',
   method: 'Method',
   methods: {
     auto: 'Automatic (most accurate)', seasonalAnomaly: 'Season and persistence', seasonalTrend: 'Trend and season',
     holtWinters: 'Holt-Winters', movingAverage: 'Moving average', linear: 'Straight line',
   },
   methodAbout: {
-    auto: 'Tests the methods on this series and uses what predicted best here. The basis is season and persistence; another method only counts where it was clearly better in the test.',
+    auto: 'Uses the method that predicted best in the test on this series.',
     seasonalAnomaly: 'The mean of the calendar month, plus the deviation of the last month, fading out gradually. Strong for groundwater and soil moisture, which have a long memory.',
     seasonalTrend: 'A straight trend plus a fixed pattern per calendar month; the deviation of the last month carries on for a while.',
     holtWinters: 'Level, damped trend and season that move along; recent months weigh more.',
@@ -48,11 +48,11 @@ export const analysis: typeof nl.analysis = {
   tooManyGaps: 'Too many months are missing for a reliable forecast.',
   noSeries: 'There is no data (yet) for this measurement here.',
   anomalyTitle: 'Unusual months',
-  anomalyText: 'Months that differ strongly from what is normal in the same calendar month (robust z-score of at least 3.5). Shown as a diamond in the chart.',
+  anomalyText: 'Months that differ strongly from what is normal for that calendar month, shown as a diamond in the chart.',
   noAnomalies: 'No unusual months found.',
   normal: 'Usually',
   correlationTitle: 'Relationships',
-  correlationText: 'Do two measurements move together? A relationship does not show that one causes the other.',
+  correlationText: 'A relationship does not show that one causes the other.',
   first: 'First (x)',
   second: 'Then (y)',
   lag: 'Delay',
@@ -92,7 +92,6 @@ export const compare: typeof nl.compare = {
   perMonth: 'Per month',
   explain: {
     title: 'What does this mean?',
-    lead: 'A short explanation of the difference, from the months in which both have a value. "Lows" and "peaks" are the lowest and highest months (for places without the 10% outliers).',
     pair: (b, a) => `${b} compared with ${a}`,
     somewhat: 'slightly',
     much: 'much',

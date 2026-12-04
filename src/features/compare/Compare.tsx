@@ -263,7 +263,6 @@ export default function Compare() {
           {explanations.length > 0 && (
             <section className="section explain" aria-labelledby="uitleg">
               <h2 id="uitleg">{e.title}</h2>
-              <p className="muted small">{e.lead}</p>
               {explanations.map((x) => (
                 <div key={x.key} className="explain-part">
                   {x.title && <h3>{x.title}</h3>}

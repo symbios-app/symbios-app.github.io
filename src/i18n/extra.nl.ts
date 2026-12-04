@@ -1,11 +1,10 @@
 export const mine = {
   title: 'Mijn Symbios',
-  lead: 'Je volglijst, waarschuwingsgrenzen en eigen metingen. Alles staat alleen in deze browser: op een ander apparaat of na het wissen van je browsergegevens is het weg.',
   followed: 'Volglijst',
   noFollowed: 'Je volgt nog geen plekken. Open een gebied en kies Volgen.',
   unfollow: 'Niet meer volgen',
   thresholds: 'Waarschuwingen',
-  thresholdsText: 'Een grens geldt voor het gemiddelde (bij neerslag en waarnemingen: de som) van de laatste 7 dagen met metingen, en alleen als de nieuwste meting hoogstens een week oud is.',
+  thresholdsText: 'Een grens geldt voor het gemiddelde van de laatste 7 dagen (bij neerslag en waarnemingen de som).',
   notCurrent: 'Geen actuele meting',
   lastMeasured: (date: string) => `Laatste meting ${date}`,
   noThresholds: 'Nog geen grenzen ingesteld. Dat doe je bij een gebied, op het tabblad Beheer.',
@@ -15,8 +14,6 @@ export const mine = {
   fine: 'Binnen de grens',
   failed: 'Kon niet controleren',
   noValue: 'Geen metingen',
-  email: 'Waarschuwingen per e-mail',
-  emailText: 'Nog niet beschikbaar. Daarvoor zijn accounts en een server nodig die de grenzen controleert.',
   uploads: 'Eigen metingen',
   noUploads: 'Nog niets geüpload. Dat doe je bij een gebied, op het tabblad Beheer.',
   remove: 'Verwijderen',
@@ -77,7 +74,7 @@ export const report = {
 
 export const about = {
   title: 'Bronnen',
-  lead: 'Symbios toont alleen open gegevens, rechtstreeks van de bron naar je browser. Per bron zie je wat Symbios ermee doet, waar en hoe fijn ze geldt, over welke periode, onder welke licentie en waar je op moet letten.',
+  lead: 'Symbios toont alleen open gegevens, rechtstreeks van de bron naar je browser.',
   sourcesTitle: 'Databronnen',
   where: 'Waar',
   period: 'Periode',
@@ -143,7 +140,7 @@ export const settings = {
   reset: 'Standaard herstellen',
   preview: (cells: boolean, points: boolean, fade: number) =>
     `Voorbeeld: ${[cells ? `rechthoeken met ${fade}% vervaging` : '', points ? 'punten' : ''].filter(Boolean).join(' en ')}`,
-  previewCaption: 'Voorbeeld met verzonnen kleuren; op de kaart gebruikt Symbios alleen echte gegevens.',
+  previewCaption: 'Voorbeeld, geen echte gegevens.',
 };
 
 export const account = {

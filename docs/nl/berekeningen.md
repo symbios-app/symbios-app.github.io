@@ -39,8 +39,8 @@ uitkomst; er zit geen AI in de cijfers. Dit document legt per onderdeel uit wat 
 - **Score:** tot een halve standaardafwijking slechter telt als 100; bij drie standaardafwijkingen is het 0.
 - **Spreiding:** die van een steekproef, nooit kleiner dan een zinvolle ondergrens (grondwater 5 cm, bodemvocht 1
   procentpunt, neerslagtekort 10 mm).
-- **Seizoen:** het neerslagtekort telt voor een dag, week of maand alleen in het groeiseizoen: april tot en met
-  september, op het zuidelijk halfrond oktober tot en met maart.
+- **Seizoen:** het neerslagtekort telt voor een dag, week of maand alleen in het groeiseizoen: april–september,
+  op het zuidelijk halfrond oktober–maart.
 
 ### Samen
 

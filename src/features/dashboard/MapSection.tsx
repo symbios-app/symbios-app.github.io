@@ -69,7 +69,7 @@ export default function MapSection({ area, period, wells, nearby, selected, onWe
                 : t.dash.observationsShown(found.length, group ? found.length : records.data.total)}
           </p>
           {nearby && <p className="muted small">{t.dash.wellsNearby}</p>}
-          <WellLegend />
+          {(wells?.length ?? 0) > 0 && <WellLegend />}
         </fieldset>
       </div>
       <SourceInfo source={`${SOURCES.gbif.name}; ${SOURCES.bro.name}; PDOK`} tier={2} />

@@ -3,12 +3,8 @@ import { lowerFirst } from './case';
 
 export const relations: typeof nl.relations = {
   title: 'What plays a part',
-  lead: 'What makes a measure better or worse, tested on the data of this place, with the weather forecast for the coming week.',
-  noDriver: 'No cause that shows in the data of this place; the forecast below is therefore cautious.',
-  allGood: 'All measures are fine now, and the forecast for the coming week does not change that.',
   watch: 'Fine now, but the weather works against it in the coming week.',
   helps: 'What helps',
-  works: 'What plays a part',
   remedy: (effect, cause) => `${effect} usually improves with ${cause}.`,
   causes: {
     waterBalance: { up: 'a higher precipitation surplus', down: 'a lower precipitation surplus' },
@@ -75,12 +71,9 @@ export const relations: typeof nl.relations = {
     mixed: (name) => `No clear change expected for ${lowerFirst(name)}.`,
   },
   now: (value, compared) => `Now ${value}; ${compared}.`,
-  source: 'Relationships: water balance, evaporation, FWI and air quality; tested on the monthly values of this place without the season. Forecast: weather models via Open-Meteo, not a measurement.',
   tableTitle: 'All relationships',
-  tableText: 'Every relationship Symbios knows, with its direction, how strongly it shows in the data of this place, and what the forecast says about the cause.',
   cause: 'Cause',
   effectColumn: 'Effect',
-  direction: 'Direction',
   more: (cause, effect, move) => `More ${lowerFirst(cause)}: ${lowerFirst(effect)} ${move}`,
   move: { up: 'rises', down: 'falls' },
   moveOf: { groundwater: { up: 'sinks (deeper)', down: 'comes up' } },

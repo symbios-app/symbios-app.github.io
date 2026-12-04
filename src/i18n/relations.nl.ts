@@ -5,12 +5,8 @@ type Pair = { up: string; down: string };
 
 export const relations = {
   title: 'Wat speelt mee',
-  lead: 'Wat een maatstaf beter of slechter maakt, getoetst op de gegevens van deze plek, met de weersverwachting voor de komende week.',
-  noDriver: 'Geen oorzaak die in de gegevens van deze plek terug te zien is; de verwachting hieronder is daarom voorzichtig.',
-  allGood: 'Alle maatstaven zijn nu in orde, en de verwachting voor de komende week verandert daar niets aan.',
   watch: 'Nu in orde, maar de komende week werkt het weer tegen.',
   helps: 'Wat helpt',
-  works: 'Wat meespeelt',
   /** "Bodemvocht herstelt meestal door een hoger neerslagoverschot." */
   remedy: (effect: string, cause: string) => `${effect} wordt meestal beter door ${cause}.`,
   /** Wat de oorzaak moet doen, als zinsdeel na "door". */
@@ -83,12 +79,9 @@ export const relations = {
     mixed: (name: string) => `Geen duidelijke verandering verwacht voor ${lowerFirst(name)}.`,
   },
   now: (value: string, compared: string) => `Nu ${value}; ${compared}.`,
-  source: 'Verbanden: waterbalans, verdamping, FWI en luchtkwaliteit; toets op de maandwaarden van deze plek zonder seizoen. Verwachting: weermodellen via Open-Meteo, geen meting.',
   tableTitle: 'Alle verbanden',
-  tableText: 'Elk verband dat Symbios kent, met de richting, hoe sterk het in de gegevens van deze plek terug te zien is, en wat de verwachting voor de oorzaak zegt.',
   cause: 'Oorzaak',
   effectColumn: 'Gevolg',
-  direction: 'Richting',
   more: (cause: string, effect: string, move: string) => `Meer ${lowerFirst(cause)}: ${lowerFirst(effect)} ${move}`,
   move: { up: 'stijgt', down: 'daalt' },
   /** Grondwater staat in meter onder maaiveld: een groter getal is dieper. */

@@ -166,11 +166,12 @@ function Dashboard({ area }: { area: Area }) {
   // Waarom een reeks leeg is: buiten Nederland geen peilbuizen, buiten Europa geen ammoniak.
   const emptyText = (id: VariableId) => (id === 'groundwater' ? (overlaps(area.bbox, NETHERLANDS) ? t.dash.noWells : t.dash.wellsAbroad)
     : id === 'ammonia' && !overlaps(area.bbox, CAMS_EUROPE) ? t.dash.ammoniaAbroad : t.dash.noData);
-  const variableBlock = (id: VariableId, render: (s: Series) => React.ReactNode, height: string) => (
+  // Een lege reeks meldt dat één keer (bij de grafiek), niet ook nog als tegel.
+  const variableBlock = (id: VariableId, render: (s: Series) => React.ReactNode, height: string, empty = true) => (
     <SourceState key={id} source={GROUP_SOURCE[GROUP_OF[id]]} state={groups[GROUP_OF[id]]} height={height}>
-      {() => (series[id]?.points.length ? render(series[id]!) : (
+      {() => (series[id]?.points.length ? render(series[id]!) : empty ? (
         <EmptyState title={t.variables[id].name}>{emptyText(id)}</EmptyState>
-      ))}
+      ) : null)}
     </SourceState>
   );
 
@@ -188,7 +189,7 @@ function Dashboard({ area }: { area: Area }) {
         </div>
       )}
       <div className="grid grid-4">
-        {variablesOfTheme(theme).map((id) => variableBlock(id, (s) => <VariableTile series={s} period={period} />, '6rem'))}
+        {variablesOfTheme(theme).map((id) => variableBlock(id, (s) => <VariableTile series={s} period={period} />, '6rem', false))}
       </div>
       <div className="grid chartgrid">
         {variablesOfTheme(theme).map((id) => variableBlock(id, (s) => <VariableChart series={s} state={state} measures={measures} />, '18rem'))}
@@ -283,7 +284,6 @@ function Dashboard({ area }: { area: Area }) {
           <h1>{area.name}</h1>
           <p className="banner-meta">{t.kinds[area.kind]}, {area.ha.toLocaleString(locale)} {t.area.hectares}.</p>
           <Actions area={area} />
-          <p className="small banner-note">{t.area.centreNote}</p>
         </div>
         <div className="banner-score" data-status={settled ? statusOfScore(score) : 'unknown'}>
           <h2>{t.dash.scoreTitle}</h2>

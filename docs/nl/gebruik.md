@@ -38,8 +38,8 @@ Elke plek op de wereld werkt. Buiten Nederland gebruikt Symbios alleen de bronne
 - **Soorten (GBIF), bodemkaart (SoilGrids) en omgevingskaarten:** werken overal.
 - **De kaart:** in Nederland de grijze PDOK-kaart, daarbuiten OpenStreetMap in dezelfde grijze stijl.
 
-Seizoenen volgen het halfrond: op het zuidelijk halfrond loopt het groeiseizoen (voor het neerslagtekort en de
-score) van oktober tot en met maart. Het brandrisico rekent met de daglengte van de breedtegraad.
+Seizoenen volgen het halfrond: op het zuidelijk halfrond is het groeiseizoen (voor het neerslagtekort en de
+score) oktober–maart. Het brandrisico rekent met de daglengte van de breedtegraad.
 
 ## Het dashboard van een plek
 
@@ -61,7 +61,8 @@ alleen voor die grafiek. De periodebalk bepaalt de tegels, de kaart en de soorte
 - **Waarschuwingen** die je zelf hebt ingesteld en die nu overschreden worden.
 - **Thema's:** biodiversiteit, water, bodem, klimaat en weer, lucht en stikstof. Elk met een score van 0 tot 100
   en een status (goed, matig, slecht). Klik op een thema om naar het tabblad te gaan.
-- **Wat speelt mee:** voor elke maatstaf die niet goed scoort (bijvoorbeeld te weinig bodemvocht):
+- **Wat speelt mee:** voor elke maatstaf die niet goed scoort (bijvoorbeeld te weinig bodemvocht) en waarvoor een oorzaak
+  in de gegevens van de plek terug te zien is:
   - wat hem meestal beter maakt (bijvoorbeeld een hoger neerslagoverschot) en waarom;
   - hoe sterk dat verband in de gegevens van deze plek terug te zien is;
   - wat de weersverwachting voor de komende 7 dagen over die oorzaak zegt, vergeleken met gewoonlijk, en of dat helpt
@@ -178,7 +179,7 @@ bewaren.
 Op `/vergelijken` zet je plekken of jaren naast elkaar.
 
 - **Plekken:** tot drie, uit zoeken of je volglijst. Kies een periode.
-- **Twee jaren:** een plek, twee jaren, en welke maanden (bijvoorbeeld april tot en met september).
+- **Twee jaren:** een plek, twee jaren, en welke maanden (bijvoorbeeld april–september).
 - **Meetwaarde:** alle 17 meetwaarden zijn te kiezen.
 
 Je krijgt een grafiek, een samenvatting (gemiddelde, minimum, maximum, aantal maanden) en daaronder **Wat betekent

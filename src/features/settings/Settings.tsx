@@ -74,7 +74,7 @@ export default function Settings() {
               <input type="checkbox" checked={style.points} disabled={onlyOne('points')} onChange={(e) => setMapStyle({ points: e.target.checked })} />
               {s.points}
             </label>
-            <p className="muted small">{s.atLeastOne}</p>
+            {(onlyOne('cells') || onlyOne('points')) && <p className="muted small">{s.atLeastOne}</p>}
             <label className="field settings-range">
               <span>{s.fade(style.fade)}</span>
               <input type="range" min={0} max={100} step={5} value={style.fade} disabled={!style.cells}

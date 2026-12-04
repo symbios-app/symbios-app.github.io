@@ -72,7 +72,6 @@ export default function Mine() {
     <div className="page">
       <div className="page-head">
         <h1>{m.title}</h1>
-        <p className="muted">{m.lead}</p>
       </div>
       <AccountCard />
       <Groups />
@@ -95,9 +94,9 @@ export default function Mine() {
 
       <section className="section" aria-labelledby="waarschuwingen">
         <h2 id="waarschuwingen">{m.thresholds}</h2>
-        <p className="muted">{m.thresholdsText}</p>
         {rules.length === 0 ? <p className="muted">{m.noThresholds}</p> : (
           <>
+            <p className="muted">{m.thresholdsText}</p>
             <div><Button onClick={() => void check()} disabled={Object.values(checked).includes('busy')}>{m.check}</Button></div>
             <DataTable
               stack
@@ -113,10 +112,6 @@ export default function Mine() {
             />
           </>
         )}
-        <div className="card">
-          <h3 className="card-title">{m.email}</h3>
-          <p className="muted small">{m.emailText}</p>
-        </div>
       </section>
 
       <section className="section" aria-labelledby="metingen">

@@ -24,7 +24,7 @@ export function useFixedScale(key: string, values: readonly (number | null)[] | 
   return { min, max, below: known.some((v) => v < min), above: known.some((v) => v > max) };
 }
 
-/** Plaats van een waarde op de schaal, 0 t/m 1 (buiten de schaal: het uiteinde). */
+/** Plaats van een waarde op de schaal, 0 tot 1 (buiten de schaal: het uiteinde). */
 export function position(value: number, { min, max }: { min: number; max: number }) {
   return max === min ? 0.5 : Math.max(0, Math.min(1, (value - min) / (max - min)));
 }

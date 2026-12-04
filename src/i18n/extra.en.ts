@@ -2,12 +2,11 @@ import type * as nl from './extra.nl';
 
 export const mine: typeof nl.mine = {
   title: 'My Symbios',
-  lead: 'Your watch list, warning limits and own measurements. Everything lives only in this browser: on another device, or after clearing your browser data, it is gone.',
   followed: 'Watch list',
   noFollowed: 'You do not follow any spots yet. Open an area and choose Follow.',
   unfollow: 'Stop following',
   thresholds: 'Warnings',
-  thresholdsText: 'A limit applies to the mean (for precipitation and observations: the sum) of the last 7 days with measurements, and only if the newest measurement is at most a week old.',
+  thresholdsText: 'A limit applies to the mean of the last 7 days (for precipitation and observations the sum).',
   notCurrent: 'No current measurement',
   lastMeasured: (date) => `Last measured ${date}`,
   noThresholds: 'No limits set yet. You do that at an area, on the Management tab.',
@@ -17,8 +16,6 @@ export const mine: typeof nl.mine = {
   fine: 'Within the limit',
   failed: 'Could not check',
   noValue: 'No measurements',
-  email: 'Warnings by e-mail',
-  emailText: 'Not available yet. That needs accounts and a server that checks the limits.',
   uploads: 'Own measurements',
   noUploads: 'Nothing uploaded yet. You do that at an area, on the Management tab.',
   remove: 'Remove',
@@ -79,7 +76,7 @@ export const report: typeof nl.report = {
 
 export const about: typeof nl.about = {
   title: 'Sources',
-  lead: 'Symbios only shows open data, straight from the source to your browser. For each source you see what Symbios does with it, where and how finely it applies, which period it covers, its licence and what to keep in mind.',
+  lead: 'Symbios only shows open data, straight from the source to your browser.',
   sourcesTitle: 'Data sources',
   where: 'Where',
   period: 'Period',
@@ -144,7 +141,7 @@ export const settings: typeof nl.settings = {
   reset: 'Restore defaults',
   preview: (cells, points, fade) =>
     `Preview: ${[cells ? `rectangles with ${fade}% blending` : '', points ? 'points' : ''].filter(Boolean).join(' and ')}`,
-  previewCaption: 'Preview with made-up colours; on the map Symbios only uses real data.',
+  previewCaption: 'Example, not real data.',
 };
 
 export const account: typeof nl.account = {

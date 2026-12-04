@@ -63,10 +63,10 @@ function EvidenceText({ link, found }: { link: Link; found: Evidence | null }) {
 function OutlookText({ id, outlook }: { id: string; outlook: Outlook }) {
   const r = useMessages().relations;
   const show = useFormat();
-  const context = [
-    outlook.normal !== null ? r.normalWas(show(id, outlook.normal)) : null,
-    outlook.last !== null ? r.lastWas(outlook.days, show(id, outlook.last)) : null,
-  ].filter(Boolean).join('; ');
+  // Eén vergelijking is genoeg: gewoonlijk, en anders de afgelopen dagen. Bij "zoals gewoonlijk" geen getal erbij.
+  const context = outlook.shift === 'usual' ? ''
+    : outlook.normal !== null ? r.normalWas(show(id, outlook.normal))
+      : outlook.last !== null ? r.lastWas(outlook.days, show(id, outlook.last)) : '';
   const shift = outlook.normal !== null ? r.shift[outlook.shift] : r.shiftRecent[outlook.shift];
   return <>{r.outlook(outlook.days, show(id, outlook.next))}, {shift}{context && ` (${context})`}.</>;
 }
@@ -88,7 +88,7 @@ function DriverItem({ driver }: { driver: Driver }) {
         <p className="muted small">{r.why[linkId(link)]} <EvidenceText link={link} found={driver.evidence} /></p>
         <p className="small">
           {outlook ? <OutlookText id={link.cause} outlook={outlook} /> : <span className="muted">{r.noOutlook}</span>}
-          {effect && <> <span className={`driver-effect driver-${effect}`}>{r.effect[effect]}</span></>}
+          {effect && effect !== 'none' && <> <span className={`driver-effect driver-${effect}`}>{r.effect[effect]}</span></>}
         </p>
       </div>
     </li>
@@ -125,14 +125,13 @@ function DriverCard({ indicator, drivers, watch }: { indicator: IndicatorResult;
       </div>
       {watch && <p className="small driver-watch">{r.watch}</p>}
       {top && <p className="driver-remedy">{r.remedy(name, r.causes[top.link.cause][top.needed!])}</p>}
-      {useful.length === 0 && <p className="small muted">{r.noDriver}</p>}
       {useful.length > 0 && (
         <>
           <h4 className="driver-sub">{r.helps}</h4>
           <ul className="drivers-list">{useful.slice(0, 3).map((x) => <DriverItem key={linkId(x.link)} driver={x} />)}</ul>
         </>
       )}
-      {expect && (
+      {expect && expect !== 'mixed' && (
         <p className={`driver-expect expect-${expect}`}>
           <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d={EXPECT_SHAPE[expect]} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
           {r.expect[expect](name)}
@@ -150,19 +149,17 @@ export function Drivers({ health, series, busy }: { health: Health; series: All;
     const drivers = driversOf(indicator.variable, months, outlooks);
     const status = statusOfScore(indicator.score);
     const watch = status === 'good' && expectation(drivers) === 'worse';
-    return status !== 'good' || watch ? [{ indicator, drivers, watch }] : [];
+    // Alleen een kaart als er iets te zeggen is: een oorzaak die hier klopt.
+    const useful = drivers.some((x) => x.needed && !(x.evidence && !x.evidence.agrees && x.link.kind !== 'definition'));
+    return (status !== 'good' || watch) && useful ? [{ indicator, drivers, watch }] : [];
   }).sort((a, b) => a.indicator.score - b.indicator.score);
-  if (busy) return null;
+  if (busy || cards.length === 0) return null;
   return (
     <section className="section" aria-labelledby="meespelen">
       <h2 id="meespelen">{r.title}</h2>
-      <p className="muted">{r.lead}</p>
-      {cards.length ? (
-        <div className="grid drivers">
-          {cards.map((c) => <DriverCard key={c.indicator.id} {...c} />)}
-        </div>
-      ) : <p className="quiet-note">{r.allGood}</p>}
-      <p className="muted small">{r.source}</p>
+      <div className="grid drivers">
+        {cards.map((c) => <DriverCard key={c.indicator.id} {...c} />)}
+      </div>
     </section>
   );
 }
@@ -183,7 +180,6 @@ export function RelationTable({ series }: { series: All }) {
   return (
     <section className="section" aria-labelledby="alle-verbanden">
       <h2 id="alle-verbanden">{r.tableTitle}</h2>
-      <p className="muted">{r.tableText}</p>
       <DataTable
         stack
         caption={r.tableTitle}
@@ -211,7 +207,7 @@ export function RelationTable({ series }: { series: All }) {
               if (!outlook) return '–';
               const shift = outlook.normal !== null ? r.shift[outlook.shift] : r.shiftRecent[outlook.shift];
               const effect = effectOf(link, outlook);
-              return <>{upperFirst(shift)}{effect && <><br /><span className={`driver-effect driver-${effect}`}>{r.effect[effect]}</span></>}</>;
+              return <>{upperFirst(shift)}{effect && effect !== 'none' && <><br /><span className={`driver-effect driver-${effect}`}>{r.effect[effect]}</span></>}</>;
             },
           },
         ]}

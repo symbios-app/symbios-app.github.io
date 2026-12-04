@@ -61,7 +61,6 @@ export default function SoilCard({ area }: { area: Area }) {
             <KpiTile tone="earth" label={t.dash.soilGravel} value={show(top.gravel, 0)} unit="vol%" />
           </div>
           <h3 className="subhead">{t.dash.soilProfile}</h3>
-          <p className="muted small">{t.dash.soilProfileText} {t.dash.textureNote}</p>
           <p className="texture-legend muted small" aria-hidden="true">
             {PARTS.map((part) => <span key={part}><i className={`texture-${part}`} />{t.dash.soilParts[part]}</span>)}
           </p>

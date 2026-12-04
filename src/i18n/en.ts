@@ -42,7 +42,7 @@ export const en: Messages = {
   kinds: { natura2000: 'Natura 2000 site', park: 'National park', point: 'Spot', drawn: 'Own area' },
   explore: {
     title: 'Explore',
-    lead: 'Choose a site, search for a place, click on the map or draw your own area. Every spot works, also outside the Netherlands: there with the sources that cover the whole world.',
+    lead: 'Choose a site, search for a place, click on the map or draw your own area. Any place on earth works.',
     search: 'Search a nature area, place or address (worldwide)',
     searching: 'Searching…',
     nothing: 'Nothing found. Try another name.',
@@ -90,7 +90,6 @@ export const en: Messages = {
     share: 'Copy link',
     copied: 'Link copied',
     hectares: 'hectares',
-    centreNote: 'Weather, soil and air refer to the centre of the area (a 9 to 11 km model).',
   },
   home: {
     eyebrow: 'Open data about nature',
