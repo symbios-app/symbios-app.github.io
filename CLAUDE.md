@@ -174,8 +174,9 @@ server-kant (Worker, Supabase, cron, auth).
   schuiven, opnieuw bij een andere meetwaarde, een ander moment of nieuwere modeltijd.
 - Alle keuzes (tab, periode, analyse, vergelijking) staan in de URL. Elke grafiek kan een eigen periode hebben
   (`src/ui/PeriodPicker.tsx`, URL `tijd-<variabele>`); zonder keuze volgt hij de periodebalk.
-- **Ontwerp** zoals apple.com (`docs/decisions/007-apple-ontwerp.md`): neutrale vlakken, groene tintkleur, kleur per
-  onderwerp (`src/ui/tones.tsx`: tegels, grafieken, pictogrammen), Inter met optische maten, nachtband op de start,
+- **Ontwerp** in de stijl van de vallei (`docs/decisions/011-vallei-ontwerp.md`): lila lucht en marineblauw (licht),
+  nacht (donker), DIN-achtige koppen; startpagina = de vallei over het hele scherm en bij scrollen grondlagen.
+  Verder zoals apple.com (`007-apple-ontwerp.md`): rustige vlakken, kleur per onderwerp (`src/ui/tones.tsx`),
   zwevende glazen tabbladen, rustige effecten; bediening zoals iOS (`006-ios-ontwerp.md`).
 - **Meetwaarden**: 17 reeksen (ERA5: tien dagvelden in één aanvraag; daaruit ook neerslagtekort, neerslagoverschot en
   brandrisico/FWI), plus eigen uploads in de Analyse-tab. Te korte reeksen (< 24 maanden) worden teruggerekend uit het

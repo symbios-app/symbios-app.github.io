@@ -1,31 +1,108 @@
 /* Startpagina, gebied en dashboard. */
 
-/* ---------- Nachtband van de startpagina: groot, donker, gecentreerd, met hoogtelijnen ---------- */
+/* ---------- Startpagina: de vallei over het hele eerste scherm, daaronder de grond in ----------
+   De afbeelding (public/home/valley-*) is alleen sfeer. De bovenbalk ligt er doorzichtig overheen tot je scrolt.
+   De vallei breekt uit de .container (100vw); overflow-x: clip op .main voorkomt een horizontale schuifbalk
+   zonder van .main een scrollcontainer te maken. Zie docs/decisions/011-vallei-ontwerp.md. */
+.main:has(.home > .hero) { overflow-x: clip; }
+html:has(.home > .hero) .header:not([data-scrolled])::before { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.home:has(> .underground) { gap: 0; }
 .hero {
-  position: relative; overflow: hidden; isolation: isolate; display: grid; justify-items: center; gap: var(--s5);
-  padding: clamp(3.5rem, 2rem + 6vw, 7.5rem) clamp(1.25rem, 0.5rem + 4vw, 4rem); border-radius: var(--radius-l); text-align: center;
-  background:
-    radial-gradient(60% 70% at 78% 8%, rgb(15 123 75 / 0.55), transparent 70%),
-    radial-gradient(50% 60% at 12% 100%, rgb(16 72 56 / 0.5), transparent 70%),
-    var(--night);
-  color: var(--on-night);
+  position: relative; overflow: hidden; isolation: isolate; display: grid; justify-items: center; align-content: start; gap: var(--s3);
+  margin-inline: calc(50% - 50vw); margin-top: calc(-1 * (var(--s6) + var(--header-h) + var(--safe-top)));
+  min-height: 100vh; min-height: 100svh;
+  padding: calc(var(--header-h) + var(--safe-top) + clamp(1.75rem, 0.25rem + 6vh, 5.5rem))
+    max(clamp(1.25rem, 0.5rem + 4vw, 4rem), var(--safe-right)) clamp(15rem, 38vh, 24rem) max(clamp(1.25rem, 0.5rem + 4vw, 4rem), var(--safe-left));
+  text-align: center; color: var(--hero-ink); background: var(--sky);
 }
 .hero > * { position: relative; z-index: 1; }
-.hero-contours { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
-.hero-contours path { fill: none; stroke: var(--on-night-link); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.hero .eyebrow { color: var(--on-night-link); }
-.hero h1 { font-size: var(--text-hero); line-height: 1.04; letter-spacing: -0.038em; max-width: 14ch; }
-.hero .lead { color: var(--on-night-muted); max-width: 40ch; margin-inline: auto; }
-.hero a { color: var(--on-night-link); }
-.hero :focus-visible { outline-color: var(--on-night-link); }
-.hero-search { width: min(34rem, 100%); text-align: left; }
-.hero .field > span { color: var(--on-night-muted); }
-.hero .input { min-height: 3.25rem; border-radius: 99px; padding-inline: var(--s5); font-size: var(--text-m); border-color: transparent; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.15); }
-.hero .results, .hero .results a { color: var(--text); }
-.hero-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s3) var(--s5); }
-.hero .button-primary { background: var(--on-night); color: var(--night); }
-@media (hover: hover) { .hero .button-primary:hover { background: #ffffff; } }
-.hero .more { font-size: var(--text-m); }
+.hero > .hero-art { position: absolute; inset: 0; z-index: -2; }
+.hero-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; filter: var(--hero-art-filter); }
+/* Een sluier van lucht achter de tekst, zodat die op elk scherm leesbaar blijft. */
+.hero::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--hero-veil); }
+.hero .eyebrow { color: var(--text-muted); font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.12em; font-size: var(--text-s); }
+.hero h1 {
+  max-width: 24ch; font: 700 clamp(2.25rem, 1rem + 3.9vw, 4.5rem) / 1.02 var(--font-display);
+  text-transform: uppercase; letter-spacing: 0.01em; color: var(--hero-ink);
+}
+.hero .lead { color: var(--text); max-width: 54ch; margin-inline: auto; text-shadow: 0 0 12px var(--sky), 0 0 2px var(--sky); }
+.hero :focus-visible { outline-color: var(--focus); }
+/* Zoekveld als pil met de knop erin, zoals op de vallei. */
+.hero-bar {
+  display: flex; align-items: center; gap: var(--s2); width: min(38rem, 100%); margin-top: var(--s2);
+  padding: 6px 6px 6px var(--s5); border-radius: 99px; background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-soft), 0 18px 44px -18px rgb(20 22 58 / 0.45);
+}
+.hero-bar:focus-within { box-shadow: 0 0 0 3px var(--focus), 0 18px 44px -18px rgb(20 22 58 / 0.45); }
+.hero-search { flex: 1; min-width: 0; text-align: left; }
+.hero .placesearch { position: relative; }
+.hero .field > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.hero .input { width: 100%; min-height: 2.75rem; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--text); font: 500 var(--text-m) var(--font-display); }
+.hero .input::placeholder { color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; opacity: 1; }
+.hero .input:focus-visible { outline: none; }
+.hero .results { position: absolute; z-index: 20; top: calc(100% + 0.9rem); left: calc(-1 * var(--s5)); width: min(36rem, calc(100vw - 2.5rem)); text-align: left; color: var(--text); }
+.hero-bar .button-primary { flex: none; min-height: 2.75rem; padding-inline: 1.5rem; font-family: var(--font-display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+.hero .more { color: var(--hero-ink); font-weight: 600; font-size: var(--text-m); }
+@media (max-width: 30rem) {
+  .hero-bar { padding-left: var(--s4); }
+  .hero-bar .button-primary { padding-inline: 1rem; letter-spacing: 0.03em; }
+  .hero .input::placeholder { text-transform: none; letter-spacing: 0; }
+}
+
+/* Grondlagen: hoe verder je naar beneden scrolt, hoe dieper je de grond in gaat. Alleen versiering. */
+.underground { position: relative; margin-inline: calc(50% - 50vw); margin-bottom: calc(-1 * var(--s9)); color: var(--on-soil); background: var(--soil-water); }
+.underground::before {
+  content: ''; position: absolute; z-index: 2; left: 0; right: 0; top: -2.75rem; height: 3.5rem; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22240%22 height=%2256%22 viewBox=%220 0 240 56%22 preserveAspectRatio=%22none%22 fill=%22rgb(29 46 40)%22%3E%3Cpath d=%22M0 56V30l6 10 4-22 6 24 5-30 6 28 4-18 6 20 7-34 5 32 6-20 4 22 7-28 5 26 6-16 5 18 6-30 6 28 5-22 5 24 7-34 4 30 6-18 5 22 6-26 6 24 5-14 4 16 7-32 5 30 6-22 6 24 4-18 6 20 7-28 5 26 6-12 4 14 6-30 6 28 5-24 5 26 0 26Z%22/%3E%3C/svg%3E") 0 100% / 240px 100% repeat-x;
+}
+.stratum {
+  position: relative; display: grid; gap: var(--s7); grid-template-columns: minmax(0, 1fr);
+  padding: var(--s8) max(var(--s4), var(--safe-right)) var(--s8) max(var(--s4), var(--safe-left));
+}
+@media (min-width: 48rem) { .stratum { padding-inline: max(var(--s6), var(--safe-left)) max(var(--s6), var(--safe-right)); } }
+.stratum > * { width: 100%; max-width: calc(var(--page) - 2 * var(--s6)); margin-inline: auto; }
+.stratum-roots { padding-top: var(--s9); background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22360%22 height=%22240%22 viewBox=%220 0 360 240%22 fill=%22none%22 stroke=%22rgb(240 220 190 / 0.22)%22 stroke-linecap=%22round%22%3E%3Cpath stroke-width=%222.2%22 d=%22M40 0c4 30-10 50-4 80s20 44 12 80%22/%3E%3Cpath stroke-width=%221.2%22 d=%22M38 60c-14 10-22 26-34 32M42 110c12 8 18 22 30 28%22/%3E%3Cpath stroke-width=%221.8%22 d=%22M170 0c-6 26 8 46 2 74s-16 40-8 70%22/%3E%3Cpath stroke-width=%221%22 d=%22M172 50c14 6 24 18 36 20M166 100c-12 10-16 24-28 30%22/%3E%3Cpath stroke-width=%222%22 d=%22M290 0c5 22-6 40 0 64s14 36 6 60c-4 14-2 30 4 44%22/%3E%3Cpath stroke-width=%221%22 d=%22M292 40c-12 8-20 18-30 22M298 120c12 4 20 14 30 16%22/%3E%3C/svg%3E") 0 0 / 360px 240px repeat-x, url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22260%22 height=%22190%22 viewBox=%220 0 260 190%22%3E%3Cg fill=%22rgb(255 255 255 / 0.06)%22%3E%3Cellipse cx=%2230%22 cy=%2240%22 rx=%229%22 ry=%225%22/%3E%3Cellipse cx=%22150%22 cy=%2222%22 rx=%225%22 ry=%223%22/%3E%3Cellipse cx=%22210%22 cy=%22120%22 rx=%2212%22 ry=%226%22/%3E%3Cellipse cx=%2290%22 cy=%22150%22 rx=%226%22 ry=%224%22/%3E%3Cellipse cx=%22240%22 cy=%2260%22 rx=%224%22 ry=%222.5%22/%3E%3C/g%3E%3Cg fill=%22rgb(0 0 0 / 0.16)%22%3E%3Cellipse cx=%22110%22 cy=%2270%22 rx=%2214%22 ry=%227%22/%3E%3Cellipse cx=%2220%22 cy=%22120%22 rx=%227%22 ry=%224%22/%3E%3Cellipse cx=%22180%22 cy=%22170%22 rx=%229%22 ry=%225%22/%3E%3Cellipse cx=%2260%22 cy=%2290%22 rx=%223%22 ry=%222%22/%3E%3Cellipse cx=%22230%22 cy=%2220%22 rx=%226%22 ry=%223%22/%3E%3C/g%3E%3Cg fill=%22rgb(255 240 210 / 0.09)%22%3E%3Ccircle cx=%2270%22 cy=%2220%22 r=%221.6%22/%3E%3Ccircle cx=%22130%22 cy=%22120%22 r=%221.2%22/%3E%3Ccircle cx=%22200%22 cy=%2280%22 r=%221.4%22/%3E%3Ccircle cx=%2240%22 cy=%22170%22 r=%221.1%22/%3E%3Ccircle cx=%22160%22 cy=%2260%22 r=%221%22/%3E%3C/g%3E%3C/svg%3E") 0 0 / 260px 190px, linear-gradient(var(--soil-grass), var(--soil-roots) 7rem); }
+.stratum-topsoil { background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22260%22 height=%22190%22 viewBox=%220 0 260 190%22%3E%3Cg fill=%22rgb(255 255 255 / 0.06)%22%3E%3Cellipse cx=%2230%22 cy=%2240%22 rx=%229%22 ry=%225%22/%3E%3Cellipse cx=%22150%22 cy=%2222%22 rx=%225%22 ry=%223%22/%3E%3Cellipse cx=%22210%22 cy=%22120%22 rx=%2212%22 ry=%226%22/%3E%3Cellipse cx=%2290%22 cy=%22150%22 rx=%226%22 ry=%224%22/%3E%3Cellipse cx=%22240%22 cy=%2260%22 rx=%224%22 ry=%222.5%22/%3E%3C/g%3E%3Cg fill=%22rgb(0 0 0 / 0.16)%22%3E%3Cellipse cx=%22110%22 cy=%2270%22 rx=%2214%22 ry=%227%22/%3E%3Cellipse cx=%2220%22 cy=%22120%22 rx=%227%22 ry=%224%22/%3E%3Cellipse cx=%22180%22 cy=%22170%22 rx=%229%22 ry=%225%22/%3E%3Cellipse cx=%2260%22 cy=%2290%22 rx=%223%22 ry=%222%22/%3E%3Cellipse cx=%22230%22 cy=%2220%22 rx=%226%22 ry=%223%22/%3E%3C/g%3E%3Cg fill=%22rgb(255 240 210 / 0.09)%22%3E%3Ccircle cx=%2270%22 cy=%2220%22 r=%221.6%22/%3E%3Ccircle cx=%22130%22 cy=%22120%22 r=%221.2%22/%3E%3Ccircle cx=%22200%22 cy=%2280%22 r=%221.4%22/%3E%3Ccircle cx=%2240%22 cy=%22170%22 r=%221.1%22/%3E%3Ccircle cx=%22160%22 cy=%2260%22 r=%221%22/%3E%3C/g%3E%3C/svg%3E") 60px 40px / 300px 220px, linear-gradient(var(--soil-roots), var(--soil-top) 7rem); }
+.stratum-subsoil { background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22260%22 height=%22190%22 viewBox=%220 0 260 190%22%3E%3Cg fill=%22rgb(255 255 255 / 0.06)%22%3E%3Cellipse cx=%2230%22 cy=%2240%22 rx=%229%22 ry=%225%22/%3E%3Cellipse cx=%22150%22 cy=%2222%22 rx=%225%22 ry=%223%22/%3E%3Cellipse cx=%22210%22 cy=%22120%22 rx=%2212%22 ry=%226%22/%3E%3Cellipse cx=%2290%22 cy=%22150%22 rx=%226%22 ry=%224%22/%3E%3Cellipse cx=%22240%22 cy=%2260%22 rx=%224%22 ry=%222.5%22/%3E%3C/g%3E%3Cg fill=%22rgb(0 0 0 / 0.16)%22%3E%3Cellipse cx=%22110%22 cy=%2270%22 rx=%2214%22 ry=%227%22/%3E%3Cellipse cx=%2220%22 cy=%22120%22 rx=%227%22 ry=%224%22/%3E%3Cellipse cx=%22180%22 cy=%22170%22 rx=%229%22 ry=%225%22/%3E%3Cellipse cx=%2260%22 cy=%2290%22 rx=%223%22 ry=%222%22/%3E%3Cellipse cx=%22230%22 cy=%2220%22 rx=%226%22 ry=%223%22/%3E%3C/g%3E%3Cg fill=%22rgb(255 240 210 / 0.09)%22%3E%3Ccircle cx=%2270%22 cy=%2220%22 r=%221.6%22/%3E%3Ccircle cx=%22130%22 cy=%22120%22 r=%221.2%22/%3E%3Ccircle cx=%22200%22 cy=%2280%22 r=%221.4%22/%3E%3Ccircle cx=%2240%22 cy=%22170%22 r=%221.1%22/%3E%3Ccircle cx=%22160%22 cy=%2260%22 r=%221%22/%3E%3C/g%3E%3C/svg%3E") 120px 0 / 220px 160px, linear-gradient(var(--soil-top), var(--soil-sub) 7rem); }
+.stratum-water { padding-bottom: calc(var(--s8) + var(--s9)); background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22320%22 height=%22120%22 viewBox=%220 0 320 120%22 fill=%22none%22 stroke=%22rgb(170 215 240 / 0.16)%22 stroke-width=%221.6%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M0 30c40-12 80 12 120 0s80-12 120 0 60 8 80 0%22/%3E%3Cpath d=%22M-20 80c40-12 80 12 120 0s80-12 120 0 80 12 120 0%22/%3E%3C/svg%3E") 0 9rem / 320px 120px, linear-gradient(var(--soil-sub), var(--soil-rock) 3rem, var(--soil-rock) 5.5rem, var(--soil-water) 10rem); }
+.stratum-label { display: flex; align-items: center; gap: var(--s3); font: 600 0.75rem / 1 var(--font-display); text-transform: uppercase; letter-spacing: 0.16em; color: var(--on-soil-muted); }
+.stratum-label::before { content: ''; width: 2rem; height: 1px; background: currentColor; }
+.stratum .section > h2, .stratum .section-head h2, .stratum .audiences h3 { color: var(--on-soil); }
+.stratum .more { color: var(--on-soil); }
+.stratum .audiences .muted { color: var(--on-soil-muted); }
+.stratum .audiences, .stratum .audiences > div { border-color: rgb(251 243 230 / 0.22); }
+.stratum :is(.arealinks a, .features > div, .closing) { color: var(--text); box-shadow: 0 18px 40px -20px rgb(0 0 0 / 0.6); }
+/* Een peilschaal langs de rand op brede schermen. */
+@media (min-width: 84rem) {
+  .underground::after {
+    content: ''; position: absolute; top: 0; bottom: 0; right: max(1.25rem, var(--safe-right)); width: 14px; pointer-events: none;
+    background: repeating-linear-gradient(to bottom, rgb(251 243 230 / 0.45) 0 1px, transparent 1px 120px) 0 0 / 14px 100% no-repeat,
+      repeating-linear-gradient(to bottom, rgb(251 243 230 / 0.25) 0 1px, transparent 1px 24px) 6px 0 / 8px 100% no-repeat;
+  }
+}
+
+/* Binnenkomen: de vallei vervaagt in, de tekst komt na elkaar omhoog; bij scrollen zakt de vallei iets langzamer weg. */
+.hero > .hero-art { animation: fade-in 1.2s var(--ease-out) both; }
+.hero > :not(.hero-art) { animation: rise 0.8s var(--ease) both; }
+.hero > :nth-child(3) { animation-delay: 0.06s; }
+.hero > :nth-child(4) { animation-delay: 0.12s; }
+.hero > :nth-child(5) { animation-delay: 0.18s; }
+.hero > :nth-child(6) { animation-delay: 0.24s; }
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } }
+@keyframes fade-in { from { opacity: 0; } }
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hero > .hero-art { animation: fade-in 1.2s var(--ease-out) both, valley-drift linear both; animation-timeline: auto, scroll(root); animation-range: normal, 0 100vh; }
+  }
+}
+@keyframes valley-drift { to { transform: translateY(18vh) scale(1.04); } }
+@media (forced-colors: active) { .hero-art, .hero::before, .underground::before, .underground::after { display: none; } }
+@media print {
+  .hero { margin: 0; min-height: 0; padding: var(--s5) 0; }
+  .hero-art, .hero::before, .underground::before, .underground::after, .stratum-label { display: none; }
+  .underground { margin: 0; background: none; color: inherit; }
+  .stratum { background: none; padding: var(--s5) 0; }
+}
 
 /* Secties van de startpagina: ruim, met een kop en een "alles"-link zoals op apple.com. */
 .home { gap: var(--s8); }
@@ -367,49 +444,6 @@
 /* De inhoud van een tabblad komt zacht binnen. */
 .tab-content { animation: fade-up 0.38s var(--ease) both; }
 @keyframes fade-up { from { opacity: 0; transform: translateY(8px); } }
-
-/* Startpagina: nachtband met meer kleur, de tekst komt na elkaar binnen, en een licht dat de muis volgt. */
-.hero {
-  background:
-    radial-gradient(60% 70% at 80% 6%, rgb(15 123 75 / 0.62), transparent 70%),
-    radial-gradient(45% 55% at 8% 96%, rgb(10 111 214 / 0.36), transparent 70%),
-    radial-gradient(38% 42% at 58% 108%, rgb(240 180 41 / 0.2), transparent 70%),
-    var(--night);
-}
-.hero::after {
-  content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 0.5s var(--ease-out);
-  background: radial-gradient(30rem circle at var(--mx, 50%) var(--my, 30%), rgb(95 220 152 / 0.16), transparent 62%);
-}
-@media (hover: hover) { .hero:hover::after { opacity: 1; } }
-.hero-contours { animation: fade-in 1.4s var(--ease-out) both; }
-.hero > :not(.hero-contours) { animation: rise 0.8s var(--ease) both; }
-.hero > :nth-child(3) { animation-delay: 0.06s; }
-.hero > :nth-child(4) { animation-delay: 0.12s; }
-.hero > :nth-child(5) { animation-delay: 0.18s; }
-.hero > :nth-child(6) { animation-delay: 0.24s; }
-@keyframes rise { from { opacity: 0; transform: translateY(16px); } }
-@keyframes fade-in { from { opacity: 0; } }
-.hero h1 {
-  background: linear-gradient(180deg, #ffffff 30%, #d7f2e3); -webkit-background-clip: text; background-clip: text; color: transparent;
-}
-@media (prefers-contrast: more), (forced-colors: active) { .hero h1 { background: none; color: var(--on-night); } }
-
-/* Startpagina: de nachtband vult het eerste scherm, van rand tot rand, direct onder de bovenbalk.
-   Hij breekt uit de .container (100vw); overflow-x: clip op .main voorkomt een horizontale schuifbalk
-   zonder van .main een scrollcontainer te maken. */
-.main:has(.home > .hero) { overflow-x: clip; }
-@media print { .home > .hero { margin: 0; min-height: 0; } }
-.home > .hero {
-  margin-inline: calc(50% - 50vw); margin-top: calc(-1 * var(--s6)); border-radius: 0;
-  min-height: calc(100vh - var(--header-h) - var(--safe-top));
-  min-height: calc(100svh - var(--header-h) - var(--safe-top));
-  align-content: center;
-  padding-inline: max(clamp(1.25rem, 0.5rem + 4vw, 4rem), var(--safe-left)) max(clamp(1.25rem, 0.5rem + 4vw, 4rem), var(--safe-right));
-}
-/* Op telefoons zweeft de tabbalk onderin; houd de inhoud daarboven. */
-@media (max-width: 62rem) {
-  .home > .hero { padding-bottom: calc(clamp(3.5rem, 2rem + 6vw, 7.5rem) + 4rem + var(--safe-bottom)); }
-}
 
 /* Gebiedstegels op de startpagina met een pictogram. */
 .arealinks a:has(.chip) { grid-template-columns: auto minmax(0, 1fr); column-gap: var(--s3); }

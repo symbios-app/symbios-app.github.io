@@ -21,7 +21,8 @@ export function matchAreas(query: string, limit = 6) {
 }
 
 /** Met `onArea` kiest een klik op een natuurgebied het uit, in plaats van er heen te gaan. */
-export default function PlaceSearch({ onPlace, onArea }: { onPlace: (place: Place) => void; onArea?: (ref: string) => void }) {
+/** `placeholder` toont een voorbeeldtekst in het veld (het label blijft voor schermlezers). */
+export default function PlaceSearch({ onPlace, onArea, placeholder }: { onPlace: (place: Place) => void; onArea?: (ref: string) => void; placeholder?: string }) {
   const t = useMessages();
   const locale = useLocale();
   const countries = useMemo(() => {
@@ -59,7 +60,7 @@ export default function PlaceSearch({ onPlace, onArea }: { onPlace: (place: Plac
     <div className="placesearch">
       <label className="field">
         <span>{t.explore.search}</span>
-        <input className="input" type="search" autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input className="input" type="search" autoComplete="off" placeholder={placeholder} value={query} onChange={(e) => setQuery(e.target.value)} />
       </label>
       {q.length >= 2 && (
         <div className="results">

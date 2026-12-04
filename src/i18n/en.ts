@@ -113,6 +113,7 @@ export const en: Messages = {
     publicText: 'Find out what lives near you and how the seasons run.',
     closingTitle: 'Pick a spot and see for yourself.',
     closingText: 'A nature area, a point on the map or a shape you draw yourself: every place works just as well, in the Netherlands and beyond.',
+    layers: { roots: 'Litter and roots', topsoil: 'Topsoil', subsoil: 'Subsoil', water: 'Groundwater' },
   },
   developers: {
     title: 'Developers',

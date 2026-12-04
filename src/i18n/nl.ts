@@ -120,6 +120,7 @@ export const nl = {
     publicText: 'Ontdek wat er bij jou in de buurt leeft en hoe de seizoenen verlopen.',
     closingTitle: 'Kies een plek en kijk zelf.',
     closingText: 'Een natuurgebied, een punt op de kaart of een vlak dat je zelf tekent: elke plek werkt even goed, in Nederland en daarbuiten.',
+    layers: { roots: 'Strooisel en wortels', topsoil: 'Bovengrond', subsoil: 'Ondergrond', water: 'Grondwater' },
   },
   developers: {
     title: 'Developers',
