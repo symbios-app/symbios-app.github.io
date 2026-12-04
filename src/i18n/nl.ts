@@ -100,7 +100,6 @@ export const nl = {
   home: {
     eyebrow: 'Open data over de natuur',
     title: 'Hoe gaat het met de natuur op deze plek?',
-    lead: 'Kies een natuurgebied of zomaar een punt op de kaart. Symbios haalt waarnemingen, grondwater, weer, bodem en lucht rechtstreeks bij de bron op en zet ze naast elkaar.',
     cta: 'Kies een plek',
     searchHint: 'Zoek een gebied, plaats of adres',
     secondary: 'Zo werkt het',

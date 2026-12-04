@@ -46,7 +46,6 @@ export default function Home() {
         </picture>
         <p className="eyebrow">{h.eyebrow}</p>
         <h1 id="start-titel">{h.title}</h1>
-        <p className="lead">{h.lead}</p>
         <div className="hero-bar">
           <div className="hero-search">
             <PlaceSearch placeholder={h.searchHint} onPlace={(p: Place) => navigate(areaPath(pointRef(p.lat, p.lon, p.radius ?? 1000), p.name))} />

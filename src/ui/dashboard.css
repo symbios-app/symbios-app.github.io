@@ -25,7 +25,6 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
   max-width: 24ch; font: 700 clamp(2.25rem, 1rem + 3.9vw, 4.5rem) / 1.02 var(--font-display);
   text-transform: uppercase; letter-spacing: 0.01em; color: var(--hero-ink);
 }
-.hero .lead { color: var(--text); max-width: 54ch; margin-inline: auto; text-shadow: 0 0 12px var(--sky), 0 0 2px var(--sky); }
 .hero :focus-visible { outline-color: var(--focus); }
 /* Zoekveld als pil met de knop erin, zoals op de vallei. */
 .hero-bar {
@@ -112,7 +111,6 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 .hero > :nth-child(3) { animation-delay: 0.06s; }
 .hero > :nth-child(4) { animation-delay: 0.12s; }
 .hero > :nth-child(5) { animation-delay: 0.18s; }
-.hero > :nth-child(6) { animation-delay: 0.24s; }
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
 @keyframes fade-in { from { opacity: 0; } }
 @supports (animation-timeline: scroll()) {
