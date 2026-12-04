@@ -3,6 +3,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent
 import { Link } from 'react-router';
 import { useLocale, useMessages } from '../app/preferences';
 import { downloadCsv, downloadPng, downloadSvg, type Cell } from '../charts/export';
+import { formatDate } from '../charts/format';
 import { toneStyle, type Tone } from './tones';
 
 export type Status = 'good' | 'attention' | 'poor' | 'unknown';
@@ -128,7 +129,7 @@ export function SourceInfo({ source, url, updated, tier }: { source: string; url
   return (
     <dl className="source">
       <div><dt>{t.data.source}:</dt><dd>{url ? <a href={url} target="_blank" rel="noreferrer">{source}</a> : source}</dd></div>
-      {updated && <div><dt>{t.data.updated}:</dt><dd><time dateTime={updated}>{new Date(updated).toLocaleDateString(locale, { dateStyle: 'medium', timeZone: 'UTC' })}</time></dd></div>}
+      {updated && <div><dt>{t.data.updated}:</dt><dd><time dateTime={updated}>{formatDate(updated.slice(0, 10), 'day', locale)}</time></dd></div>}
       <div><dt>{t.data.reliability}:</dt><dd>{t.data[`tier${tier}`]}</dd></div>
     </dl>
   );
@@ -164,7 +165,8 @@ export function DataTable<Row>({ caption, columns, rows, rowKey, stack }: {
 
 /** Tabbladen volgens het ARIA-patroon: pijltjes, Home en End wisselen. */
 export function Tabs<Id extends string>({ label, tabs, value, onChange, children }: {
-  label: string; tabs: { id: Id; label: string; tone?: Tone }[]; value: Id; onChange: (id: Id) => void; children: ReactNode;
+  /** `group`: dit tabblad begint een nieuwe groep (met een streepje ervoor). */
+  label: string; tabs: { id: Id; label: string; tone?: Tone; group?: boolean }[]; value: Id; onChange: (id: Id) => void; children: ReactNode;
 }) {
   const base = useId();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -194,7 +196,7 @@ export function Tabs<Id extends string>({ label, tabs, value, onChange, children
             type="button"
             role="tab"
             id={`${base}-${tab.id}`}
-            className="tab"
+            className={tab.group ? 'tab tab-group' : 'tab'}
             aria-selected={tab.id === value}
             aria-controls={`${base}-panel`}
             tabIndex={tab.id === value ? 0 : -1}

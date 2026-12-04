@@ -6,7 +6,9 @@ import { useAsync } from '../../app/useAsync';
 import { GROUP_QUERY, gbifLink, loadSeason, loadSpecies, type SpeciesList } from '../../data/live/gbif';
 import type { Area, SpeciesRow } from '../../data/types';
 import { SOURCES } from '../../data/variables';
-import { DataTable, EmptyState, ErrorState, Loading, Select, SourceInfo } from '../../ui/components';
+import { DataTable, EmptyState, ErrorState, KpiTile, Loading, Select, SourceInfo } from '../../ui/components';
+import { toneStyle } from '../../ui/tones';
+import { upperFirst } from '../../i18n';
 import { monthName, peakMonth } from './species';
 
 const SEASON_ROWS = 12;
@@ -47,7 +49,7 @@ function Season({ area, rows, name }: { area: Area; rows: SpeciesRow[]; name: (r
                       <b className="visually-hidden">{Math.round(share * 100)}%</b>
                     </td>
                   ))}
-                  <td className="season-peak">{peak ? monthName(peak, locale, 'short') : '–'}</td>
+                  <td className="season-peak">{peak ? upperFirst(monthName(peak, locale, 'short')) : '–'}</td>
                 </tr>
               );
             })}
@@ -71,9 +73,11 @@ export default function SpeciesTab({ area, period }: { area: Area; period: Perio
   const name = (r: SpeciesRow) => (lang === 'nl' ? r.dutch : r.english) ?? r.latin;
   const shown = data?.rows ?? [];
   const groups = Object.keys(GROUP_QUERY) as (keyof typeof GROUP_QUERY)[];
+  const most = Math.max(1, ...shown.map((r) => r.records));
 
+  // Soorten en waarnemingen hebben één kleur (donkergeel), ook op de kaart.
   return (
-    <div className="page">
+    <div className="page" style={toneStyle('bloom')}>
       <section className="section" aria-labelledby="soorten">
         <div className="section-head">
           <h2 id="soorten">{t.dash.speciesTitle}</h2>
@@ -89,6 +93,10 @@ export default function SpeciesTab({ area, period }: { area: Area; period: Perio
         {data && !data.rows.length && <EmptyState title={t.dash.speciesTitle}>{t.dash.noSpecies}</EmptyState>}
         {data && data.rows.length > 0 && (
           <>
+        <div className="grid grid-3">
+          <KpiTile tone="bloom" label={t.dash.records} value={formatNumber(data.total, 0, locale)} />
+          <KpiTile tone="bloom" label={t.dash.speciesTotal} value={formatNumber(data.speciesTotal, 0, locale)} />
+        </div>
         <p className="muted">{t.dash.speciesSummary(formatNumber(data.total, 0, locale), formatNumber(data.speciesTotal, 0, locale), data.rows.length)}</p>
         <DataTable
           stack
@@ -106,7 +114,15 @@ export default function SpeciesTab({ area, period }: { area: Area; period: Perio
               ),
             },
             { key: 'group', label: t.dash.group, render: (r) => t.speciesGroups[r.group] },
-            { key: 'records', label: t.dash.records, align: 'right', render: (r) => formatNumber(r.records, 0, locale) },
+            {
+              key: 'records', label: t.dash.records, align: 'right',
+              render: (r) => (
+                <span className="records-share">
+                  <span className="share-track" aria-hidden="true"><span style={{ inlineSize: `${Math.max(4, (r.records / most) * 100)}%` }} /></span>
+                  <span>{formatNumber(r.records, 0, locale)}</span>
+                </span>
+              ),
+            },
           ]}
         />
           </>

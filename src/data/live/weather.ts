@@ -133,22 +133,50 @@ export function fillRecent(daily: any, recent: any): string | null { // eslint-d
   return first;
 }
 
+/**
+ * Zet de komende dagen uit de verwachting achter het archief, zodat brandrisico en neerslagtekort doorlopen. Ze worden
+ * daarna weer afgesplitst (`splitOutlook`): een verwachting is geen meting.
+ */
+export function appendOutlook(daily: any, recent: any, today: string) { // eslint-disable-line @typescript-eslint/no-explicit-any
+  if (!recent?.time) return;
+  const known = new Set<string>(daily.time);
+  recent.time.forEach((date: string, j: number) => {
+    if (date < today || known.has(date) || recent.temperature_2m_mean?.[j] == null) return;
+    daily.time.push(date);
+    for (const key of DAILY) if (daily[key]) daily[key].push(RECENT.includes(key as (typeof RECENT)[number]) ? recent[key]?.[j] ?? null : null);
+  });
+}
+
+/** Punten vanaf vandaag gaan naar `outlook`; de rest blijft de meetreeks. */
+export function splitOutlook(s: Series, today: string): Series {
+  const at = s.points.findIndex((p) => p.observed_at >= today);
+  if (at < 0) return s;
+  return { ...s, points: s.points.slice(0, at), outlook: s.points.slice(at) };
+}
+
+/** Cachesleutel van het weer; hoger bij een andere vorm van het antwoord (ook gebruikt door "opnieuw berekenen"). */
+export const WEATHER_KEY = 'weer4';
+
+/** Dagen vooruit uit de verwachting, vandaag meegeteld. Met 7 dagen terug blijft het 14 dagen: één aanvraag. */
+export const OUTLOOK_DAYS = 7;
+
 export function loadWeather(area: Area, today: string) {
   const until = addDays(today, -1);
   const at = gridPoints(modelPoints(area));
-  return cached(`weer3:${at}:${until}`, 12 * HOUR, async () => {
+  return cached(`${WEATHER_KEY}:${at}:${until}`, 12 * HOUR, async () => {
     const archive = asList(await getJson('openmeteo',
       `https://archive-api.open-meteo.com/v1/archive?${at}&start_date=${HISTORY_START}&end_date=${until}`
       + `&daily=${DAILY.join(',')}`
       + '&timezone=auto', { timeout: 120_000 }));
-    // De laatste dagen uit de verwachting; lukt dat niet, dan alleen het archief.
-    const recent = await getJson('openmeteo', `https://api.open-meteo.com/v1/forecast?${at}&past_days=10&forecast_days=1`
+    // De laatste dagen en de komende week uit de verwachting; lukt dat niet, dan alleen het archief.
+    const recent = await getJson('openmeteo', `https://api.open-meteo.com/v1/forecast?${at}&past_days=7&forecast_days=${OUTLOOK_DAYS}`
       + `&daily=${RECENT.join(',')}&timezone=auto`, { retries: 1 }).then(asList, () => []);
     const filled = archive.map((a, i) => fillRecent(a.daily, recent[i]?.daily)).filter(Boolean).sort();
+    archive.forEach((a, i) => appendOutlook(a.daily, recent[i]?.daily, today));
     const where = placementOf(area, archive);
-    return averageSeries(archive.map(parseArchive)).map((s) => ({
+    return averageSeries(archive.map(parseArchive)).map((s) => splitOutlook({
       ...s, where, ...(filled[0] && !ARCHIVE_ONLY.includes(s.variable) ? { provisionalFrom: filled[0]! } : {}),
-    }));
+    }, today));
   });
 }
 

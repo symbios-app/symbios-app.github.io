@@ -53,15 +53,23 @@ openen en een **link te delen**. Daaronder de periodebalk en de tabbladen.
 - **Maatregelen tonen:** zet je eigen maatregelen als lijnen in de grafieken.
 - **Advieswaarden tonen:** zet de grens (bijvoorbeeld de WHO-advieswaarde) als lijn in de grafiek.
 
-Elke grafiek heeft daarnaast een eigen periodeknop. Kies je daar iets, dan geldt dat alleen voor die grafiek; zonder
-keuze volgt hij de periodebalk.
+Elke grafiek heeft daarnaast een eigen periodeknop, standaard op een jaar. Kies je daar iets anders, dan geldt dat
+alleen voor die grafiek. De periodebalk bepaalt de tegels, de kaart en de soorten.
 
 ### Overzicht
 
 - **Waarschuwingen** die je zelf hebt ingesteld en die nu overschreden worden.
 - **Thema's:** biodiversiteit, water, bodem, klimaat en weer, lucht en stikstof. Elk met een score van 0 tot 100
   en een status (goed, matig, slecht). Klik op een thema om naar het tabblad te gaan.
-- **Kaart** met de grens van de plek, peilbuizen en soortwaarnemingen.
+- **Wat speelt mee:** voor elke maatstaf die niet goed scoort (bijvoorbeeld te weinig bodemvocht):
+  - wat hem meestal beter maakt (bijvoorbeeld een hoger neerslagoverschot) en waarom;
+  - hoe sterk dat verband in de gegevens van deze plek terug te zien is;
+  - wat de weersverwachting voor de komende 7 dagen over die oorzaak zegt, vergeleken met gewoonlijk, en of dat helpt
+    of tegenwerkt;
+  - de conclusie: wordt het de komende dagen waarschijnlijk beter of slechter?
+  - Een maatstaf die nu goed is maar waar de komende week tegenwerkt, staat er ook, met een waarschuwing.
+  - Zie [Berekeningen](berekeningen.md#wat-speelt-mee).
+- **Kaart** met de grens van de plek, peilbuizen en soortwaarnemingen (donkergeel).
 - **Toestandsscore:** het totaal, de verandering ten opzichte van een jaar eerder, en per onderdeel de waarde en de
   score.
   - Kies het venster: dag, week, maand of jaar.
@@ -85,8 +93,10 @@ Per thema zie je:
     ander moment of nieuwere modeltijd.
   - Bij bodem ook de pH- en CEC-kaart van SoilGrids.
 - Bij water de **peilbuizen** in en rond het gebied. Kies een buis om zijn reeks te zien.
-- Bij bodem de **bodemkaart** van SoilGrids op de plek: pH, CEC, organische stof en textuur. Dit is een
-  modelschatting, geen meting.
+- Bij bodem de **bodemeigenschappen** van SoilGrids op de plek. Dit is een modelschatting, geen meting.
+  - Tegels voor de bovenste 5 cm: textuur (klei, silt en zand, met de textuurklasse), pH, CEC, organische koolstof,
+    stikstof, C/N-verhouding, dichtheid en grind.
+  - Een bodemprofiel tot 2 m: per laag de textuur als balk en de belangrijkste eigenschappen.
 
 Meetwaarden per thema:
 
@@ -104,9 +114,12 @@ Meetwaarden per thema:
 
 De soorten die in de gekozen periode in het gebied zijn waargenomen (GBIF):
 
+- het totaal aantal waarnemingen en soorten;
 - de 25 meest gemelde, te filteren per groep (vogels, zoogdieren, reptielen en amfibieën, insecten, planten,
-  paddenstoelen);
-- met het aantal waarnemingen en een kaart.
+  paddenstoelen), met het aantal waarnemingen als balk;
+- wanneer welke soort te zien is (per maand).
+
+Soorten en waarnemingen hebben overal dezelfde kleur: donkergeel.
 
 Namen zijn Nederlands in de Nederlandse weergave en Engels in de Engelse, met de wetenschappelijke naam als er geen
 gewone naam is.
@@ -133,6 +146,8 @@ gewone naam is.
 - **Verbanden:** twee meetwaarden tegen elkaar, met Pearson en Spearman.
   - Je kunt een vertraging kiezen (0 tot 6 maanden) en het seizoen eruit halen.
   - Een verband is geen bewijs van een oorzaak.
+- **Alle verbanden:** elk verband dat Symbios kent (bijvoorbeeld neerslagoverschot → bodemvocht), met de richting,
+  hoe sterk het hier is en wat de verwachting voor de komende week over de oorzaak zegt.
 
 ### Beheer
 

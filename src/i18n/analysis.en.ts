@@ -57,7 +57,7 @@ export const analysis: typeof nl.analysis = {
   second: 'Then (y)',
   lag: 'Delay',
   noLag: 'Same month',
-  lagMonths: (n) => `y ${n} ${n === 1 ? 'month' : 'months'} later`,
+  lagMonths: (n) => `${n} ${n === 1 ? 'month' : 'months'} later`,
   deseason: 'Remove the season',
   pearson: 'Pearson (linear)',
   spearman: 'Spearman (rank)',

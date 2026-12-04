@@ -114,10 +114,12 @@ export function loadSeason(area: Area, key: number): Promise<number[]> {
   });
 }
 
+const capital = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);
+
 export function parseRecords(results: any[]): SpeciesRecord[] { // eslint-disable-line @typescript-eslint/no-explicit-any
   return results.flatMap((r) => (r.decimalLatitude == null || !r.eventDate ? [] : [{
     key: r.speciesKey ?? r.taxonKey,
-    name: r.vernacularName || r.species || r.scientificName || '?',
+    name: capital(r.vernacularName || r.species || r.scientificName || '?'),
     group: groupOf(r),
     date: String(r.eventDate).slice(0, 10),
     lat: r.decimalLatitude,

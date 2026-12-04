@@ -237,9 +237,24 @@ a { color: var(--link); text-underline-offset: 0.2em; text-decoration-thickness:
 
 /* ---------- Tabel ---------- */
 .table-scroll { overflow-x: auto; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--surface); }
+/* Kan de tabel opzij schuiven, dan valt er een zachte schaduw aan de kant waar nog kolommen zijn. De vlakken
+   in de kleur van de kaart schuiven mee (local) en dekken de schaduw af zodra je aan die rand bent. */
+.table-scroll {
+  background:
+    linear-gradient(to right, var(--surface) 35%, transparent) left center / 2.5rem 100% no-repeat local,
+    linear-gradient(to left, var(--surface) 35%, transparent) right center / 2.5rem 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--text) 16%, transparent), transparent) left center / 0.875rem 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--text) 16%, transparent), transparent) right center / 0.875rem 100% no-repeat scroll,
+    var(--surface);
+}
 .table { border-collapse: collapse; width: 100%; font-size: var(--text-s); letter-spacing: -0.01em; }
 .table caption { text-align: left; padding: var(--s4) var(--s5) var(--s1); font-weight: 640; }
-.table th, .table td { padding: var(--s3) var(--s5); text-align: left; border-bottom: 0.5px solid var(--line); }
+.table th, .table td { padding: var(--s3) var(--s4); text-align: left; border-bottom: 0.5px solid var(--line); }
+/* Binnen de tabel 16 px tussen kolommen, aan de randen 24 px (zoals de kaart eromheen). */
+.table th:first-child, .table td:first-child { padding-left: var(--s5); }
+.table th:last-child, .table td:last-child { padding-right: var(--s5); }
+/* Korte teksten in een tabel blijven op één regel. */
+.nowrap { white-space: nowrap; }
 .table tbody tr:last-child > * { border-bottom: 0; }
 .table thead th { color: var(--text-muted); font-size: 0.8125rem; font-weight: 600; white-space: nowrap; }
 .table .align-right { text-align: right; font-variant-numeric: tabular-nums; }
@@ -268,6 +283,9 @@ a { color: var(--link); text-underline-offset: 0.2em; text-decoration-thickness:
   transition: background 0.2s var(--ease-out), color 0.2s var(--ease-out), transform 0.16s var(--ease-out);
 }
 .tab:active { transform: scale(0.96); }
+/* Overzicht, de thema's en het eigen werk (Analyse, Beheer) zijn drie groepen, gescheiden door een streepje. */
+.tab-group { position: relative; margin-left: 11px; }
+.tab-group::before { content: ''; position: absolute; left: -7px; top: 50%; width: 1px; height: 1.125rem; translate: 0 -50%; border-radius: 1px; background: color-mix(in srgb, var(--text) 24%, transparent); pointer-events: none; }
 .tab[aria-selected='true'] { color: var(--surface); background: var(--text); font-weight: 600; }
 @media (hover: hover) { .tab:not([aria-selected='true']):hover { background: var(--fill); } }
 .tabpanel { padding-top: var(--s5); }
@@ -305,7 +323,11 @@ a { color: var(--link); text-underline-offset: 0.2em; text-decoration-thickness:
 }
 
 /* Instellingen */
-.settings-link { padding-inline: var(--s2); }
+/* Instellingen in de kop: een rond knopje in de kleur van de tekst, net zo hoog als Inloggen. */
+.settings .settings-link { inline-size: 2.25rem; padding: 0; justify-content: center; border-radius: 50%; color: var(--text); }
+.settings .settings-link svg { transition: transform 0.4s var(--ease-out); }
+@media (hover: hover) { .settings .settings-link:hover { background: var(--fill); } .settings .settings-link:hover svg { transform: rotate(30deg); } }
+@media (prefers-reduced-motion: reduce) { .settings .settings-link svg { transition: none; } }
 .settings-maps { display: grid; gap: var(--s5); grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 48rem) { .settings-maps { grid-template-columns: minmax(0, 1fr) 14rem; } }
 .settings-fields { display: grid; gap: var(--s3); margin: 0; padding: 0; border: 0; min-width: 0; }

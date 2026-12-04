@@ -1,7 +1,7 @@
 // Elke bron laadt apart, zodat een trage of haperende bron de rest niet tegenhoudt.
 import { useMemo } from 'react';
 import type { Period } from '../../../shared/aggregate';
-import { toDate } from '../../../shared/dates';
+import { localToday } from '../../../shared/dates';
 import { useAsync } from '../../app/useAsync';
 import { loadWells, loadWellSeries } from '../../data/live/bro';
 import { SourceError } from '../../data/live/http';
@@ -9,7 +9,7 @@ import { loadNature } from '../../data/live/gbif';
 import { HISTORY_START, loadAir, loadWeather, series } from '../../data/live/weather';
 import type { Area, Series, VariableId, Well } from '../../data/types';
 
-export const today = () => toDate(Date.now());
+export const today = () => localToday();
 
 export type Group = 'weather' | 'air' | 'nature' | 'water';
 export const GROUP_OF: Record<VariableId, Group> = {

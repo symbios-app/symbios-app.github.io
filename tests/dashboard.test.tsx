@@ -243,21 +243,23 @@ describe('alleen actuele metingen in de tegels', () => {
 });
 
 describe('een eigen periode per grafiek', () => {
-  it('kiest bij één grafiek een andere periode, ook met eigen data, terwijl de rest de periodebalk volgt', { timeout: 60_000 }, async () => {
+  it('kiest bij één grafiek een andere periode, ook met eigen data; standaard is het een jaar', { timeout: 60_000 }, async () => {
     open(`${areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek')}&tab=klimaat`);
     const about = (id: 'temperature' | 'precipitation', unit: string) => `${nl.dash.period} (${nl.variables[id].name} (${unit}))`;
     const select = await screen.findByLabelText(about('temperature', '°C'), {}, wait) as HTMLSelectElement;
-    expect(select.value).toBe('');
+    expect(select.value).toBe('year');
+    // "Zoals de periodebalk" bestaat niet meer.
+    expect([...select.options].map((o) => o.value)).not.toContain('');
     fireEvent.change(select, { target: { value: 'custom' } });
-    // Eigen data beginnen bij wat er nu staat: het laatste jaar van de periodebalk.
+    // Eigen data beginnen bij wat er nu staat: het laatste jaar.
     const last = addDays(today(), -1);
     const from = await screen.findByLabelText(`${nl.dash.from} (${nl.variables.temperature.name} (°C))`, {}, wait) as HTMLInputElement;
     expect(from.value).toBe(addDays(last, -364));
     fireEvent.change(from, { target: { value: '2024-04-01' } });
     await vi.waitFor(() => expect((screen.getByLabelText(`${nl.dash.from} (${nl.variables.temperature.name} (°C))`) as HTMLInputElement).value).toBe('2024-04-01'));
-    // De andere grafieken volgen nog steeds de periodebalk.
-    expect((screen.getByLabelText(about('precipitation', 'mm')) as HTMLSelectElement).value).toBe('');
-    fireEvent.change(screen.getByLabelText(about('temperature', '°C')), { target: { value: '' } });
+    // De andere grafieken blijven op een jaar.
+    expect((screen.getByLabelText(about('precipitation', 'mm')) as HTMLSelectElement).value).toBe('year');
+    fireEvent.change(screen.getByLabelText(about('temperature', '°C')), { target: { value: 'year' } });
     await vi.waitFor(() => expect(screen.queryByLabelText(`${nl.dash.from} (${nl.variables.temperature.name} (°C))`)).toBeNull());
   });
 
@@ -275,6 +277,16 @@ describe('een eigen periode per grafiek', () => {
     await screen.findByText(nl.analysis.tooFewPairs, {}, wait);
   });
 
+  it('toont alle verbanden met hoe sterk ze hier zijn en wat de komende week doet', { timeout: 60_000 }, async () => {
+    open(`${areaPath(pointRef(52.3, 5.11, 1000))}?tab=analyse`);
+    const table = (await screen.findAllByRole('region', { name: nl.relations.tableTitle }, wait)).at(-1)!;
+    const rows = within(table).getAllByRole('row').slice(1);
+    expect(rows.length).toBeGreaterThan(10);
+    // De natte week in de nagebootste verwachting: meer neerslag dan gewoonlijk, en dat helpt het bodemvocht.
+    const row = rows.find((r) => r.textContent!.startsWith(`${nl.variables.precipitation.name} → ${nl.variables.soilMoisture.name}`))!;
+    expect(row.textContent).toContain(nl.relations.effect.helps);
+  });
+
   it('vergelijkt twee jaren over een deel van het jaar', { timeout: 60_000 }, async () => {
     open('/vergelijken?modus=jaren&v=precipitation&plek=punt~52.3,5.11,1000!Eerste&maanden=4-9');
     const table = await screen.findByRole('region', { name: nl.compare.tableTitle }, wait);
@@ -283,6 +295,32 @@ describe('een eigen periode per grafiek', () => {
     const rows = within(table).getAllByRole('row').slice(1);
     expect(rows).toHaveLength(2);
     for (const row of rows) expect(within(row).getAllByRole('cell').at(-1)!.textContent).toBe('6');
+  });
+});
+
+describe('wat speelt mee', () => {
+  it('zegt bij te weinig bodemvocht wat helpt en dat de natte week dat waarschijnlijk oplost', async () => {
+    const { Drivers } = await import('../src/features/dashboard/Relations');
+    const { PreferencesProvider: Provider } = await import('../src/app/preferences');
+    const daysFrom = (from: string, to: string, value: (d: string) => number) => {
+      const out = [];
+      for (let d = from; d < to; d = addDays(d, 1)) out.push({ observed_at: d, value: value(d) });
+      return out;
+    };
+    const now = today();
+    const base = { source: 'openmeteo' as const, resolution_m: 9000, confidence_tier: 3 as const };
+    const series = {
+      waterBalance: { ...base, variable: 'waterBalance' as const, unit: 'mm', points: daysFrom('2019-01-01', now, () => 1), outlook: daysFrom(now, addDays(now, 7), () => 6) },
+      soilMoisture: { ...base, variable: 'soilMoisture' as const, unit: '%', points: daysFrom('2019-01-01', now, () => 25) },
+    };
+    const indicator = { id: 'soilMoisture', theme: 'soil' as const, variable: 'soilMoisture', method: 'baseline' as const, value: 18, score: 20, previousScore: null, until: addDays(now, -1), normal: 25, years: 7, deviation: 2.5 };
+    const health = { indicators: [indicator] } as unknown as Parameters<typeof Drivers>[0]['health'];
+    render(<Provider><Drivers health={health} series={series} busy={false} /></Provider>);
+    expect(screen.getByText(nl.relations.remedy(nl.variables.soilMoisture.name, nl.relations.causes.waterBalance.up))).toBeTruthy();
+    const text = document.body.textContent!;
+    expect(text).toContain(`${nl.relations.outlook(7, '+42 mm')}, ${nl.relations.shift.muchHigher}`);
+    expect(text).toContain(nl.relations.effect.helps);
+    expect(screen.getByText(nl.relations.expect.better(nl.variables.soilMoisture.name))).toBeTruthy();
   });
 });
 

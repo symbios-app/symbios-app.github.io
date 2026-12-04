@@ -1,6 +1,6 @@
 // Eén meetwaarde: grafiek, tabel, advieswaarde, maatregelen en herkomst.
 import { useMemo } from 'react';
-import { aggregate, usableStep, within, type Period } from '../../../shared/aggregate';
+import { aggregate, usableStep, within } from '../../../shared/aggregate';
 import { freshness } from '../../../shared/fresh';
 import { INDICATORS } from '../../../shared/score';
 import TimeChart from '../../charts/TimeChart';
@@ -22,18 +22,18 @@ export function guidelineOf(variable: VariableId) {
   return indicator?.method === 'norm' ? indicator.reference : null;
 }
 
-export default function VariableChart({ series, period: bar, state, measures }: {
-  series: Series; period: Period; state: DashboardState; measures: Measure[];
+export default function VariableChart({ series, state, measures }: {
+  series: Series; state: DashboardState; measures: Measure[];
 }) {
   const t = useMessages();
   const locale = useLocale();
   const variable = VARIABLES[series.variable];
   const info = t.variables[series.variable];
   const source = SOURCES[series.source];
-  // Elke grafiek kan een eigen periode hebben; zonder keuze geldt de periodebalk.
+  // Elke grafiek heeft een eigen periode; zonder keuze het laatste jaar.
   const [own, setOwn] = usePeriodParam(`tijd-${series.variable}`);
   const last = addDays(today(), -1);
-  const period = useMemo(() => resolvePeriod(own, HISTORY_START, last, bar), [own, last, bar]);
+  const period = useMemo(() => resolvePeriod(own, HISTORY_START, last, 'year'), [own, last]);
   const step = variable.frequency === 'year' ? 'year' : usableStep(state.step, period, variable.frequency);
 
   // Maand- en jaarwaarden dragen de eerste dag als datum: de periode ruim genoeg nemen om ze te vangen.
@@ -55,7 +55,7 @@ export default function VariableChart({ series, period: bar, state, measures }: 
     <ChartFrame
       title={title}
       tone={TONE_OF_VARIABLE[series.variable]}
-      controls={<PeriodPicker inherit value={own} onChange={setOwn} period={period} first={HISTORY_START} last={last} about={title} />}
+      controls={<PeriodPicker value={own} onChange={setOwn} period={period} first={HISTORY_START} last={last} about={title} />}
       csv={{
         name: `${series.variable}-${period.from}-${period.to}`,
         rows: [

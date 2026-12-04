@@ -6,7 +6,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type P
 import { stepDays, type Step } from '../../shared/aggregate';
 import { daysBetween, toTime } from '../../shared/dates';
 import { useLocale, useMessages } from '../app/preferences';
-import { formatDate, formatNumber } from './format';
+import { formatDate, formatNumber, formatTick } from './format';
 
 export type ChartPoint = { date: string; value: number; low?: number; high?: number };
 export type ChartSeries = {
@@ -97,10 +97,6 @@ export default function TimeChart({ title, series, step, unit, digits, type = 'l
   const yTicks = y.ticks(5);
   const xTicks = x.ticks(Math.max(2, Math.floor(innerWidth / 96)));
   const span = daysBetween(dates[0], dates.at(-1)!);
-  const tickLabel = (d: Date) => d.toLocaleDateString(locale, {
-    timeZone: 'UTC',
-    ...(span > 1500 ? { year: 'numeric' } : span > 100 ? { month: 'short', year: '2-digit' } : { day: 'numeric', month: 'short' }),
-  });
 
   const move = (e: PointerEvent<SVGRectElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
@@ -159,8 +155,8 @@ export default function TimeChart({ title, series, step, unit, digits, type = 'l
               <text className="chart-tick" x={-8} dy="0.32em" textAnchor="end">{tick.toLocaleString(locale)}</text>
             </g>
           ))}
-          {xTicks.map((tick) => (
-            <text key={tick.getTime()} className="chart-tick" x={x(tick)} y={innerHeight + 18} textAnchor="middle">{tickLabel(tick)}</text>
+          {xTicks.map((tick, i) => (
+            <text key={tick.getTime()} className="chart-tick" x={x(tick)} y={innerHeight + 18} textAnchor="middle">{formatTick(tick, span, i === 0, locale)}</text>
           ))}
 
           <g clipPath={`url(#${clip})`}>

@@ -53,15 +53,23 @@ and **share a link**. Below them are the period bar and the tabs.
 - **Show measures:** draws your own measures as lines in the charts.
 - **Show reference values:** draws the limit (for example the WHO guideline) as a line in the chart.
 
-Each chart also has its own period button. A choice there only applies to that chart; without a choice it follows
-the period bar.
+Each chart also has its own period button, set to a year by default. A different choice there only applies to that
+chart. The period bar sets the tiles, the map and the species.
 
 ### Overview
 
 - **Warnings** that you set yourself and that are currently exceeded.
 - **Themes:** biodiversity, water, soil, climate and weather, air and nitrogen. Each has a score from 0 to 100 and a
   status (good, fair, poor). Click a theme to go to its tab.
-- **Map** with the boundary of the place, wells and species observations.
+- **What plays a part:** for every measure that does not score well (for example too little soil moisture):
+  - what usually improves it (for example a higher precipitation surplus) and why;
+  - how strongly that relationship shows in the data of this place;
+  - what the weather forecast for the next 7 days says about that cause, compared with usual, and whether that helps
+    or works against it;
+  - the conclusion: will it probably get better or worse in the coming days?
+  - A measure that is fine now but that the coming week works against is shown too, with a warning.
+  - See [Calculations](calculations.md#what-plays-a-part).
+- **Map** with the boundary of the place, wells and species observations (dark yellow).
 - **Condition score:** the total, the change compared with a year earlier, and per part the value and the score.
   - Choose the window: day, week, month or year.
   - While a source is still loading, all score panels show a spinner.
@@ -84,8 +92,10 @@ Per theme you see:
     newer model time.
   - For soil also the pH and CEC map from SoilGrids.
 - For water the **wells** in and around the area. Choose a well to see its series.
-- For soil the **soil map** from SoilGrids at the place: pH, CEC, organic matter and texture. This is a model
-  estimate, not a measurement.
+- For soil the **soil properties** from SoilGrids at the place. This is a model estimate, not a measurement.
+  - Tiles for the top 5 cm: texture (clay, silt and sand, with the texture class), pH, CEC, organic carbon,
+    nitrogen, C/N ratio, bulk density and gravel.
+  - A soil profile down to 2 m: for each layer the texture as a bar and the main properties.
 
 Measures per theme:
 
@@ -103,8 +113,12 @@ Measures per theme:
 
 The species observed in the area in the chosen period (GBIF):
 
-- the 25 most reported, filterable by group (birds, mammals, reptiles and amphibians, insects, plants, fungi);
-- with the number of observations and a map.
+- the total number of observations and species;
+- the 25 most reported, filterable by group (birds, mammals, reptiles and amphibians, insects, plants, fungi), with the
+  number of observations as a bar;
+- when each species can be seen (per month).
+
+Species and observations have the same colour everywhere: dark yellow.
 
 Names are in Dutch in the Dutch view and in English in the English view, with the scientific name when there is no
 common name.
@@ -131,6 +145,8 @@ common name.
 - **Relationships:** two measures against each other, with Pearson and Spearman.
   - You can choose a delay (0 to 6 months) and remove the season.
   - A relationship is not proof of a cause.
+- **All relationships:** every relationship Symbios knows (for example precipitation surplus → soil moisture), with
+  its direction, how strong it is here and what the forecast for the coming week says about the cause.
 
 ### Management
 

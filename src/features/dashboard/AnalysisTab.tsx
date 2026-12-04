@@ -19,6 +19,9 @@ import { PeriodPicker, resolvePeriod, usePeriodParam } from '../../ui/PeriodPick
 import { addDays } from '../../../shared/dates';
 import { HISTORY_START } from '../../data/live/weather';
 import { today } from './useSources';
+import { monthlyOf } from './months';
+import { RelationTable } from './Relations';
+import { upperFirst } from '../../i18n';
 
 const METHODS: ForecastMethod[] = ['auto', 'seasonalAnomaly', 'seasonalTrend', 'holtWinters', 'movingAverage', 'linear'];
 const HORIZONS = [3, 6, 12, 24];
@@ -35,12 +38,6 @@ const OWN = 'eigen-';
 const SIGNED: VariableId[] = ['temperature', 'soilTemperature', 'maxTemperature', 'waterBalance'];
 /** Waarnemingen hangen vooral van waarnemers af: geen verklaring voor iets anders. */
 const NOT_A_DRIVER: string[] = ['observations', 'speciesCount'];
-
-/** Maandreeks van een variabele; de jaarreeks (soorten) is hier niet bruikbaar. */
-export function monthlyOf(series: Series): Month[] {
-  const variable = VARIABLES[series.variable];
-  return monthly(series.points, variable.aggregate, today(), variable.frequency === 'month' ? 'month' : 'day');
-}
 
 function useParam<T extends string>(key: string, allowed: readonly T[], fallback: T) {
   const [params, setParams] = useSearchParams();
@@ -279,13 +276,15 @@ export default function AnalysisTab({ series, areaRef }: { series: Partial<Recor
               <div><dt>{a.spearman}</dt><dd className="num">{rho === null ? '–' : formatNumber(rho, 2, locale)}</dd></div>
               <div><dt>{a.pairs}</dt><dd className="num">{matched.length}</dd></div>
             </dl>
-            <p><strong>{a.strength[strength(r)]}</strong>{strength(r) !== 'none' && `, ${a.direction[r > 0 ? 'up' : 'down']}`}.</p>
+            <p><strong>{upperFirst(a.strength[strength(r)])}</strong>{strength(r) !== 'none' && `, ${a.direction[r > 0 ? 'up' : 'down']}`}.</p>
             <div className="scatterbox">
               <Scatter points={matched} xLabel={season === 'uit' ? a.deviationOf(label(x)) : label(x)} yLabel={season === 'uit' ? a.deviationOf(label(y)) : label(y)} />
             </div>
           </div>
         )}
       </section>
+
+      <RelationTable series={series} />
     </div>
   );
 }

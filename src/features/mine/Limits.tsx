@@ -1,9 +1,10 @@
 // Waarschuwingsgrenzen van één plek: instellen en de huidige stand.
 import { useState, type FormEvent } from 'react';
-import { toDate } from '../../../shared/dates';
+import { localToday } from '../../../shared/dates';
 import { breached, recentValue, type Operator } from '../../../shared/threshold';
 import { formatDate, formatNumber } from '../../charts/format';
 import { useLocale, useMessages } from '../../app/preferences';
+import { upperFirst } from '../../i18n';
 import { addThresholdItem, removeThresholdItem, shareThreshold, useThresholdItems } from '../../data/items';
 import type { Threshold } from '../../data/local';
 import { OwnerSelect, OwnerTag, ShareSelect, useAccountError } from '../account/Owner';
@@ -23,7 +24,7 @@ export function useRuleText() {
  * De huidige stand van een grens, of null zolang er geen metingen zijn. Een grens geldt alleen bij een actuele
  * meting (hoogstens een week oud); anders is `fresh` false en wordt er niets overschreden.
  */
-export function standOf(rule: Threshold, series: Series | undefined, today = toDate(Date.now())) {
+export function standOf(rule: Threshold, series: Series | undefined, today = localToday()) {
   const recent = series ? recentValue(series.points, VARIABLES[rule.variable].aggregate, today) : null;
   return recent ? { ...recent, breached: recent.fresh && breached(recent.value, rule.operator, rule.limit) } : null;
 }
@@ -57,7 +58,7 @@ export default function Limits({ area, series }: { area: Area; series: Partial<R
       <p className="muted">{t.mine.thresholdsText}</p>
       <form className="card inline-form" onSubmit={submit} aria-label={l.add}>
         <Select<VariableId> label={l.variable} value={variable} onChange={setVariable} options={LIMITABLE.map((id) => ({ value: id, label: `${t.variables[id].name}${VARIABLES[id].unit ? ` (${VARIABLES[id].unit})` : ''}` }))} />
-        <Select<Operator> label={l.operator} value={operator} onChange={setOperator} options={[{ value: 'above', label: l.above }, { value: 'below', label: l.below }]} />
+        <Select<Operator> label={l.operator} value={operator} onChange={setOperator} options={[{ value: 'above', label: upperFirst(l.above) }, { value: 'below', label: upperFirst(l.below) }]} />
         <label className="field">
           <span>{l.value}</span>
           <input className="input" inputMode="decimal" required pattern="-?[0-9]+([.,][0-9]+)?" value={value} onChange={(e) => setValue(e.target.value)} />

@@ -116,12 +116,15 @@
   --tone-warm: #cf5410;
   --tone-dry: #a86b00;
   --tone-air: #5b54d6;
+  /* Waarnemingen en soorten: donkergeel, zoals de schermbloemen in de vallei. */
+  --tone-bloom: #8f7600;
   --chip-life: #1f8a4c;
   --chip-water: #0a6fd6;
   --chip-earth: #8f5a2e;
   --chip-warm: #cf5410;
   --chip-dry: #a86b00;
   --chip-air: #5b54d6;
+  --chip-bloom: #8f7600;
   /* Een zachte kleurgloed bovenaan elke pagina. */
   --aura-1: rgb(255 247 226 / 0.7);
   --aura-2: rgb(150 166 205 / 0.22);
@@ -171,6 +174,7 @@
     --tone-warm: #ff8a3d;
     --tone-dry: #f0b429;
     --tone-air: #9b96ff;
+    --tone-bloom: #e2c43c;
     --aura-1: rgb(120 110 210 / 0.18);
     --aura-2: rgb(59 156 255 / 0.1);
     --sky: #11132a;
@@ -233,6 +237,7 @@
   --tone-warm: #ff8a3d;
   --tone-dry: #f0b429;
   --tone-air: #9b96ff;
+  --tone-bloom: #e2c43c;
   --aura-1: rgb(120 110 210 / 0.18);
   --aura-2: rgb(59 156 255 / 0.1);
   --sky: #11132a;

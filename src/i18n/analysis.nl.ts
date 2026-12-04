@@ -55,7 +55,7 @@ export const analysis = {
   second: 'Daarna (y)',
   lag: 'Vertraging',
   noLag: 'Zelfde maand',
-  lagMonths: (n: number) => `y ${n} ${n === 1 ? 'maand' : 'maanden'} later`,
+  lagMonths: (n: number) => `${n} ${n === 1 ? 'maand' : 'maanden'} later`,
   deseason: 'Seizoen eruit halen',
   pearson: 'Pearson (rechtlijnig)',
   spearman: 'Spearman (op volgorde)',

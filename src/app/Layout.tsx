@@ -11,7 +11,8 @@ function Settings() {
     <div className="settings">
       <AccountLink />
       <Link className="button button-ghost settings-link" to="/instellingen" aria-label={t.settings.open} title={t.settings.open}>
-        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.5 7.5 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 1.7-1l2.4 1 2-3.4Z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /></svg>
+        {/* Tandwiel met acht gelijke tanden (zoals "gearshape" in SF Symbols), getekend met een vaste formule. */}
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true"><path d="M10.3 4.9L10.57 2.41A9.7 9.7 0 0 1 13.43 2.41L13.7 4.9A7.3 7.3 0 0 1 15.81 5.78L17.77 4.2A9.7 9.7 0 0 1 19.8 6.23L18.22 8.19A7.3 7.3 0 0 1 19.1 10.3L21.59 10.57A9.7 9.7 0 0 1 21.59 13.43L19.1 13.7A7.3 7.3 0 0 1 18.22 15.81L19.8 17.77A9.7 9.7 0 0 1 17.77 19.8L15.81 18.22A7.3 7.3 0 0 1 13.7 19.1L13.43 21.59A9.7 9.7 0 0 1 10.57 21.59L10.3 19.1A7.3 7.3 0 0 1 8.19 18.22L6.23 19.8A9.7 9.7 0 0 1 4.2 17.77L5.78 15.81A7.3 7.3 0 0 1 4.9 13.7L2.41 13.43A9.7 9.7 0 0 1 2.41 10.57L4.9 10.3A7.3 7.3 0 0 1 5.78 8.19L4.2 6.23A9.7 9.7 0 0 1 6.23 4.2L8.19 5.78A7.3 7.3 0 0 1 10.3 4.9Z" /><circle cx="12" cy="12" r="3.1" /></svg>
       </Link>
     </div>
   );

@@ -3,6 +3,8 @@
 const DAY = 86_400_000;
 export const toTime = (date: string) => Date.parse(`${date}T00:00:00Z`);
 export const toDate = (time: number) => new Date(time).toISOString().slice(0, 10);
+/** De kalenderdag van de kijker (niet die in UTC: tussen middernacht en 1 of 2 uur 's nachts is dat in Nederland nog gisteren). */
+export const localToday = (now = new Date()) => toDate(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
 export const addDays = (date: string, days: number) => toDate(toTime(date) + days * DAY);
 export const daysBetween = (from: string, to: string) => Math.round((toTime(to) - toTime(from)) / DAY);
 const leap = (y: number) => y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);

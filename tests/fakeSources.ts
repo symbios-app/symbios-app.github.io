@@ -1,7 +1,7 @@
 // Nagebootste antwoorden in de vorm van de echte bronnen. ALLEEN voor tests: de site zelf verzint niets.
-import { addDays } from '../shared/dates';
+import { addDays, localToday } from '../shared/dates';
 
-export const TODAY = new Date().toISOString().slice(0, 10);
+export const TODAY = localToday();
 const days = (from: string) => {
   const out: string[] = [];
   for (let d = from; d < TODAY; d = addDays(d, 1)) out.push(d);
@@ -21,6 +21,25 @@ const archive = () => {
       soil_temperature_0_to_7cm_mean: time.map((d) => wave(d, 11, 6)),
       soil_moisture_0_to_7cm_mean: time.map((d) => wave(d, 0.3, 0.05)),
       soil_moisture_28_to_100cm_mean: time.map((d) => wave(d, 0.32, 0.03)),
+      temperature_2m_max: time.map((d) => wave(d, 15, 8)),
+      relative_humidity_2m_min: time.map((d) => wave(d, 60, 15)),
+      relative_humidity_2m_mean: time.map((d) => wave(d, 80, 8)),
+      wind_speed_10m_max: time.map(() => 18),
+    },
+  };
+};
+
+/** De verwachting: dezelfde dagvelden, en de komende week elke dag 9 mm regen (een natte week). */
+const outlook = (u: URL) => {
+  const time: string[] = [];
+  for (let d = addDays(TODAY, -Number(u.searchParams.get('past_days') ?? 0)); d < addDays(TODAY, Number(u.searchParams.get('forecast_days') ?? 7)); d = addDays(d, 1)) time.push(d);
+  return {
+    latitude: 52.3, longitude: 5.11,
+    daily: {
+      time,
+      temperature_2m_mean: time.map((d) => wave(d, 11, 7)),
+      precipitation_sum: time.map((d) => (d >= TODAY ? 9 : 0)),
+      et0_fao_evapotranspiration: time.map(() => 2),
       temperature_2m_max: time.map((d) => wave(d, 15, 8)),
       relative_humidity_2m_min: time.map((d) => wave(d, 60, 15)),
       relative_humidity_2m_mean: time.map((d) => wave(d, 80, 8)),
@@ -60,8 +79,11 @@ export function fakeFetch(url: string): Response {
   const u = new URL(url);
   const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });
   if (u.host === 'archive-api.open-meteo.com') return json(perPoint(u, archive));
-  // De verwachting kent alleen `current` (omgevingskaart); de aanvulling van het archief valt terug.
-  if (u.host === 'api.open-meteo.com') return u.searchParams.has('current') ? json(perPoint(u, () => current(u))) : new Response('niet nagebootst', { status: 404 });
+  // De verwachting: `current` voor de omgevingskaart, `daily` voor de laatste dagen en de komende week.
+  if (u.host === 'api.open-meteo.com') {
+    if (u.searchParams.has('current')) return json(perPoint(u, () => current(u)));
+    return u.searchParams.has('daily') ? json(perPoint(u, () => outlook(u))) : new Response('niet nagebootst', { status: 404 });
+  }
   if (u.host === 'air-quality-api.open-meteo.com' && u.searchParams.has('current')) return json(perPoint(u, () => current(u)));
   if (u.host === 'air-quality-api.open-meteo.com') return json(perPoint(u, air));
   if (u.host === 'rest.isric.org') return new Response('stuk', { status: 503 });

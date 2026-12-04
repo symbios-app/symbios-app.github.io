@@ -14,7 +14,7 @@ asked again and again.
 | Open-Meteo, CAMS global | Nitrogen dioxide, fine particles (PM2.5) | Outside Europe | mid-2022 | ±45 km | CC BY 4.0 |
 | BRO groundwater monitoring | Groundwater levels per well | Netherlands | per well | point | Public domain |
 | GBIF | Species observations (including Waarneming.nl) | World | 2016 | point | CC0, CC BY or CC BY-NC per dataset |
-| ISRIC SoilGrids | pH, CEC, organic carbon, texture (0–5 cm) | World | fixed | 250 m | CC BY 4.0 |
+| ISRIC SoilGrids | pH, CEC, organic carbon, nitrogen, texture, bulk density, gravel (six layers down to 2 m) | World | fixed | 250 m | CC BY 4.0 |
 | PDOK | Boundaries of Natura 2000 and national parks, search, base map | Netherlands | – | – | CC0 / CC BY |
 | OpenStreetMap and Photon | Base map and search outside the Netherlands | World | – | – | ODbL |
 
@@ -65,6 +65,8 @@ How the precipitation deficit and the fire risk are calculated is explained in [
 
 - **The weather archive (ERA5)** lags about five days.
   - The last days come from Open-Meteo's forecast and are called *provisional*.
+  - The same request returns the forecast for the next 7 days. It is only used under "What plays a part" and is kept
+    apart from the measurements.
   - Deep soil moisture only comes from the archive.
 - **Air quality** runs up to yesterday.
 - **Wells** are sometimes read by hand. Some series lag by months; they then do not count for the score, but they

@@ -49,10 +49,16 @@ export default function ScorePanel({ health, series, busy = false }: { health: H
           rows={health.indicators}
           rowKey={(i) => i.id}
           columns={[
-            { key: 'theme', label: d.theme, render: (i) => `${t.themes[i.theme]} (${Math.round(THEME_WEIGHTS[i.theme] * 100)}%)` },
+            { key: 'theme', label: d.theme, render: (i) => <span className="nowrap">{t.themes[i.theme]} ({Math.round(THEME_WEIGHTS[i.theme] * 100)}%)</span> },
             {
               key: 'name', label: d.variable,
-              render: (i) => `${t.variables[i.variable as VariableId].name}${i.variable === 'droughtDeficit' ? ` (${health.window === 'year' ? d.annualMax : d.lastValue})` : ''}`,
+              // Waar gemeten staat eronder: zo blijven de korte kolommen op één regel.
+              render: (i) => (
+                <>
+                  <span className="nowrap">{`${t.variables[i.variable as VariableId].name}${i.variable === 'droughtDeficit' ? ` (${health.window === 'year' ? d.annualMax : d.lastValue})` : ''}`}</span>
+                  <br /><span className="muted small">{place(series[i.variable as VariableId])}</span>
+                </>
+              ),
             },
             {
               key: 'value', label: d.windowColumn[health.window], align: 'right',
@@ -64,7 +70,6 @@ export default function ScorePanel({ health, series, busy = false }: { health: H
                 </>
               ),
             },
-            { key: 'where', label: d.where, render: (i) => place(series[i.variable as VariableId]) },
             {
               key: 'ref', label: d.comparedWith,
               render: (i) => (i.method === 'norm'

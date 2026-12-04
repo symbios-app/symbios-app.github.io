@@ -1,4 +1,4 @@
-// Periodekeuze voor één grafiek: een vaste lengte of eigen data, en desgewenst "zoals de periodebalk".
+// Periodekeuze voor één grafiek: een vaste lengte (standaard een jaar) of eigen data.
 // De keuze staat in de URL (`usePeriodParam`), net als alle andere keuzes.
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router';
@@ -6,7 +6,7 @@ import { RANGE_IDS, choiceText, parseChoice, periodOf, type Period, type PeriodC
 import { formatDate } from '../charts/format';
 import { useLocale, useMessages } from '../app/preferences';
 
-/** Een periodekeuze in de URL onder `key`; `null` = de standaard (of "zoals de periodebalk"). */
+/** Een periodekeuze in de URL onder `key`; `null` = de standaard. */
 export function usePeriodParam(key: string) {
   const [params, setParams] = useSearchParams();
   const raw = params.get(key);
@@ -26,8 +26,8 @@ export function resolvePeriod(choice: PeriodChoice | null, first: string, last: 
   return typeof fallback === 'string' ? periodOf(fallback, first, last) : fallback;
 }
 
-export function PeriodPicker({ value, onChange, period, first, last, about, inherit = false, ranges = RANGE_IDS, fallback }: {
-  /** `null` = de standaard: "zoals de periodebalk" als `inherit`, anders `fallback`. */
+export function PeriodPicker({ value, onChange, period, first, last, about, ranges = RANGE_IDS, fallback = 'year' }: {
+  /** `null` = de standaard (`fallback`). */
   value: PeriodChoice | null;
   onChange: (choice: PeriodChoice | null) => void;
   /** De periode die nu getoond wordt (begin van "eigen data"). */
@@ -36,18 +36,16 @@ export function PeriodPicker({ value, onChange, period, first, last, about, inhe
   last: string;
   /** Waar de keuze over gaat (voor schermlezers), bv. de titel van de grafiek. */
   about?: string;
-  inherit?: boolean;
   ranges?: RangeId[];
-  /** Zonder `inherit`: de lengte die geldt als er niets gekozen is. */
+  /** De lengte die geldt als er niets gekozen is (standaard een jaar). */
   fallback?: RangeId;
 }) {
   const t = useMessages();
   const locale = useLocale();
-  const selected = value?.range ?? (inherit ? '' : fallback ?? 'year');
+  const selected = value?.range ?? fallback;
   const pick = (range: string) => {
-    if (range === '') onChange(null);
-    else if (range === 'custom') onChange({ range, from: period.from, to: period.to });
-    else onChange(!inherit && range === fallback ? null : { range: range as RangeId, from: '', to: '' });
+    if (range === 'custom') onChange({ range, from: period.from, to: period.to });
+    else onChange(range === fallback ? null : { range: range as RangeId, from: '', to: '' });
   };
   const setDate = (part: 'from' | 'to', date: string) => {
     if (date) onChange({ range: 'custom', from: period.from, to: period.to, [part]: date });
@@ -59,7 +57,6 @@ export function PeriodPicker({ value, onChange, period, first, last, about, inhe
       <label className="field">
         <span>{t.dash.period}{context}</span>
         <select className="select select-small" value={selected} onChange={(e) => pick(e.target.value)}>
-          {inherit && <option value="">{t.dash.sameAsBar}</option>}
           {ranges.map((range) => <option key={range} value={range}>{t.dash.ranges[range]}</option>)}
         </select>
       </label>
@@ -74,7 +71,7 @@ export function PeriodPicker({ value, onChange, period, first, last, about, inhe
             <input className="input select-small" type="date" min={first} max={last} value={period.to} onChange={(e) => setDate('to', e.target.value)} />
           </label>
         </>
-      ) : (value || !inherit) && (
+      ) : (
         <span className="muted small num">{formatDate(period.from, 'day', locale)} – {formatDate(period.to, 'day', locale)}</span>
       )}
     </div>

@@ -143,7 +143,7 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 .back-link { font-size: 0.875rem; font-weight: 500; text-decoration: none; display: inline-flex; align-items: center; gap: 0.3em; }
 .back-link::before { content: ''; width: 0.42em; height: 0.42em; border: solid currentColor; border-width: 0 0 0.12em 0.12em; transform: rotate(45deg); }
 @media (hover: hover) { .back-link:hover { text-decoration: underline; } }
-.banner-meta { font-size: var(--text-l); color: var(--text-muted); letter-spacing: -0.016em; }
+.banner-meta { font-size: var(--text-l); color: var(--text-muted); letter-spacing: -0.02em; }
 .banner-note { color: var(--text-muted); }
 .banner .row { margin-top: var(--s2); }
 .banner .button-secondary[aria-pressed='true'] { background: var(--primary); color: var(--on-primary); }
@@ -277,14 +277,15 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 :root[data-theme='dark'] .map .world-tiles { filter: grayscale(1) brightness(0.45) contrast(1.15); }
 .map path.map-boundary { fill: var(--primary); fill-opacity: 0.1; stroke: var(--primary); stroke-width: 2.5; }
 .map path.map-corner { fill: var(--accent); stroke: var(--on-accent); stroke-width: 1.5; }
-.map-observation { fill: var(--series-2); stroke: var(--surface); }
+.map-observation { fill: var(--tone-bloom); stroke: var(--surface); }
 .map path.map-well, .legend-well { fill: var(--series-1); stroke: var(--surface); }
 .map path.map-well.on { fill: var(--accent); stroke: var(--on-accent); }
 
 .mapgrid { display: grid; gap: var(--s4); grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 62rem) { .mapgrid { grid-template-columns: minmax(0, 1fr) 17rem; } }
 .layers { display: grid; gap: var(--s2); margin: 0; padding: var(--s4); border: 1px solid var(--edge); box-shadow: var(--shadow-card); border-radius: var(--radius); background: var(--surface); grid-template-columns: minmax(0, 1fr); }
-.layers legend { font-weight: 650; padding: 0 var(--s2); }
+/* De titel staat in het vak, niet op de rand (een zwevende legend wordt gewone inhoud van het raster). */
+.layers legend { float: left; inline-size: 100%; padding: 0; margin: 0 0 var(--s1); font-weight: 650; }
 .layers .select { width: 100%; }
 
 /* ---------- Seizoenen en tijdlijn ---------- */
@@ -294,7 +295,29 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 .season abbr { text-decoration: none; }
 .season tbody th { font-weight: 500; white-space: nowrap; }
 .season td { position: relative; min-width: 1.6rem; height: 1.9rem; padding: 0; }
-.season td span { position: absolute; inset: 0; background: var(--primary); border-radius: 4px; }
+.season td span { position: absolute; inset: 0; background: var(--tone, var(--primary)); border-radius: 4px; }
+/* Aantal met een balkje in de kleur van het onderwerp: zo is de verhouding in één oogopslag te zien. */
+.records-share { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--s3); font-variant-numeric: tabular-nums; }
+.records-share > span:last-child { min-inline-size: 2.5ch; text-align: right; }
+.share-track { flex: none; inline-size: 4.5rem; block-size: 6px; border-radius: 3px; background: color-mix(in srgb, var(--tone, var(--primary)) 14%, transparent); overflow: hidden; }
+.share-track > span { display: block; block-size: 100%; border-radius: inherit; background: var(--tone, var(--primary)); }
+/* Bodemprofiel: klei (donker), silt en zand (licht) in één balk, met 2 px tussenruimte. */
+.subhead { margin-top: var(--s4); font-size: var(--text-m); font-weight: 640; letter-spacing: -0.016em; }
+/* Acht bodemtegels: 4 + 4 op een breed scherm (niet 5 + 3); smaller zoals de andere tegelrijen. */
+.soil-tiles { grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); }
+@media (min-width: 70rem) { .soil-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.kpi-value .kpi-word { font-size: var(--text-l); letter-spacing: -0.02em; }
+.texture { display: inline-flex; align-items: center; gap: var(--s3); white-space: nowrap; }
+.texture-bar { display: inline-flex; gap: 2px; inline-size: 6rem; block-size: 10px; border-radius: 3px; overflow: hidden; }
+.texture-bar > span { flex-basis: 0; min-inline-size: 0; }
+.texture-clay { background: #6b4f3a; }
+.texture-silt { background: #a88360; }
+.texture-sand { background: #dcbf8b; }
+.texture-legend { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); margin: 0; }
+.texture-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.texture-legend i { inline-size: 10px; block-size: 10px; border-radius: 3px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .texture-clay { background: #9a7656; } }
+:root[data-theme='dark'] .texture-clay { background: #9a7656; }
 .season .season-peak { padding-inline: var(--s2); white-space: nowrap; color: var(--text-muted); }
 
 .timeline { list-style: none; margin: 0; padding: 0 0 0 var(--s4); border-left: 2px solid var(--line); display: grid; gap: var(--s2); }
@@ -564,3 +587,28 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
   display: inline-grid; place-items: center; flex: none; width: 1.75rem; height: 1.75rem; border-radius: 50%;
   background: var(--surface-2); font-weight: 700; font-variant-numeric: tabular-nums;
 }
+
+/* ---------- Wat speelt mee: verbanden en de verwachting voor de komende week ---------- */
+.drivers { grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr)); align-items: start; }
+.driver-head { display: flex; align-items: center; gap: var(--s3); }
+.driver-head h3 { flex: 1; font-size: var(--text-m); font-weight: 640; letter-spacing: -0.016em; }
+.driver-remedy { font-weight: 600; letter-spacing: -0.01em; }
+.driver-watch { color: var(--attention); font-weight: 600; }
+.driver-sub { font-size: var(--text-xs); font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+.drivers-list { display: grid; gap: var(--s4); margin: 0; padding: 0; list-style: none; }
+.driver { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); gap: var(--s3); align-items: start; }
+.driver p { margin: 2px 0 0; }
+.driver-arrow { display: grid; place-items: center; inline-size: 1.75rem; block-size: 1.75rem; border-radius: 50%; color: var(--good); background: var(--good-bg); }
+.driver-arrow.down svg { transform: rotate(180deg); }
+.driver-tag { margin-left: var(--s2); vertical-align: 2px; }
+.driver-effect { font-weight: 600; white-space: nowrap; }
+.driver-now { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s2) var(--s3); }
+.driver-now p { margin: 0; flex: 1 1 12rem; }
+.driver-helps { color: var(--good); }
+.driver-worsens { color: var(--poor); }
+.driver-none { color: var(--text-muted); }
+.driver-expect { display: flex; align-items: center; gap: var(--s2); margin: 0; padding: var(--s3) var(--s4); border-radius: var(--radius-s); font-weight: 600; }
+.driver-expect svg { flex: none; }
+.expect-better { color: var(--good); background: var(--good-bg); }
+.expect-worse { color: var(--poor); background: var(--poor-bg); }
+.expect-mixed { color: var(--text-muted); background: var(--fill); }

@@ -14,7 +14,7 @@ dezelfde vraag niet steeds opnieuw gesteld wordt.
 | Open-Meteo, CAMS wereld | Stikstofdioxide, fijnstof (PM2,5) | Buiten Europa | medio 2022 | ±45 km | CC BY 4.0 |
 | BRO grondwatermonitoring | Grondwaterstanden per peilbuis | Nederland | per buis | punt | Publiek domein |
 | GBIF | Soortwaarnemingen (onder meer Waarneming.nl) | Wereld | 2016 | punt | CC0, CC BY of CC BY-NC per dataset |
-| ISRIC SoilGrids | pH, CEC, organische koolstof, textuur (0–5 cm) | Wereld | vast | 250 m | CC BY 4.0 |
+| ISRIC SoilGrids | pH, CEC, organische koolstof, stikstof, textuur, dichtheid, grind (zes lagen tot 2 m) | Wereld | vast | 250 m | CC BY 4.0 |
 | PDOK | Grenzen van Natura 2000 en nationale parken, zoeken, achtergrondkaart | Nederland | – | – | CC0 / CC BY |
 | OpenStreetMap en Photon | Achtergrondkaart en zoeken buiten Nederland | Wereld | – | – | ODbL |
 
@@ -65,6 +65,8 @@ Hoe het neerslagtekort en het brandrisico berekend worden, staat in [Berekeninge
 
 - **Het weerarchief (ERA5)** loopt ongeveer vijf dagen achter.
   - De laatste dagen komen uit de verwachting van Open-Meteo en heten *voorlopig*.
+  - Dezelfde aanvraag levert de verwachting voor de komende 7 dagen. Die wordt alleen gebruikt bij "Wat speelt mee" en
+    staat los van de metingen.
   - Bodemvocht diep komt alleen uit het archief.
 - **Luchtkwaliteit** loopt tot gisteren.
 - **Peilbuizen** worden soms met de hand gemeten. Sommige reeksen lopen maanden achter en tellen dan niet mee voor de

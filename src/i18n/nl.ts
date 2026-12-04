@@ -1,5 +1,6 @@
 // Nederlands is de brontaal: het type van dit object bepaalt wat elke andere taal moet bevatten.
 import { analysis, compare } from './analysis.nl';
+import { relations } from './relations.nl';
 import { about, account, docs, limits, mine, report, settings, upload } from './extra.nl';
 import { chart, dash, measureKinds, speciesGroups, variables } from './dashboard.nl';
 
@@ -13,6 +14,7 @@ export const nl = {
   report,
   upload,
   analysis,
+  relations,
   compare,
   chart,
   dash,
@@ -168,7 +170,7 @@ export const nl = {
     updated: 'Gegevens tot',
     reliability: 'Betrouwbaarheid',
     tier1: 'Hoogst (gekalibreerde meting)',
-    tier2: 'Hoog (meting of waarneming)',
+    tier2: 'Hoog',
     tier3: 'Basis (modelwaarde)',
     showTable: 'Toon als tabel',
     export: 'Exporteren',

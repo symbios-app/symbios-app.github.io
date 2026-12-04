@@ -208,9 +208,17 @@ describe('bronnen lezen', () => {
     expect(parseSeriesCsv(csv, 10, '2016-01-01')).toEqual([{ observed_at: '2026-01-01', value: 1.4 }]);
   });
 
-  it('rekent SoilGrids-waarden om', () => {
-    expect(parseSoil({ properties: { layers: [{ name: 'phh2o', unit_measure: { d_factor: 10 }, depths: [{ values: { mean: 54 } }] }] } }))
-      .toEqual({ ph: 5.4, cec: null, soc: null });
+  it('rekent SoilGrids-waarden om, per diepte', () => {
+    const profile = parseSoil({ properties: { layers: [
+      { name: 'phh2o', unit_measure: { d_factor: 10 }, depths: [{ label: '0-5cm', values: { mean: 54 } }, { label: '30-60cm', values: { mean: 61 } }] },
+      { name: 'clay', unit_measure: { d_factor: 10 }, depths: [{ label: '0-5cm', values: { mean: 125 } }] },
+      { name: 'bdod', unit_measure: { d_factor: 100 }, depths: [{ label: '0-5cm', values: { mean: 118 } }] },
+      { name: 'cfvo', unit_measure: { d_factor: 10 }, depths: [{ label: '5-15cm', values: { mean: null } }] },
+    ] } });
+    expect(profile.layers.map((l) => [l.top, l.bottom])).toEqual([[0, 5], [30, 60]]);
+    expect(profile.layers[0]).toMatchObject({ ph: 5.4, clay: 12.5, density: 1.18, soc: null, gravel: null });
+    expect(profile.layers[1].ph).toBe(6.1);
+    expect(parseSoil({}).layers).toEqual([]);
   });
 });
 
@@ -501,7 +509,7 @@ describe('opnieuw berekenen', () => {
   it('noemt de sleutels van de score-bronnen van een plek en remt tot 10 minuten', async () => {
     const area = { ref: 'punt~52.1,5.2,1000', centre: { lat: 52.1, lon: 5.2 }, ha: 314, polygons: [], bbox: [[52, 5], [52.2, 5.4]] } as unknown as Parameters<typeof scorePrefixes>[0];
     expect(scorePrefixes(area, [{ gld: 'GLD1' }])).toEqual([
-      'weer3:latitude=52.10&longitude=5.20:', 'lucht2:latitude=52.10&longitude=5.20:', 'putten2:punt~52.1,5.2,1000', 'reeks:GLD1',
+      'weer4:latitude=52.10&longitude=5.20:', 'lucht2:latitude=52.10&longitude=5.20:', 'putten2:punt~52.1,5.2,1000', 'reeks:GLD1',
     ]);
     const now = Date.parse('2026-11-30T12:00:00Z');
     expect(await recalculate(area, [], now)).toBe(true);

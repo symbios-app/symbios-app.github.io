@@ -160,7 +160,9 @@ server-kant (Worker, Supabase, cron, auth).
 - **Rekenwerk in `shared/`** (met tests): `score.ts` (lucht tegen advieswaarden, water/bodem/droogte
   tegen eerdere jaren), `aggregate.ts`, `monthly.ts`, `forecast.ts` (standaard "automatisch": seizoen en nawerking, aangevuld met trend/Holt-Winters waar die bij de toets duidelijk beter waren; toets op tot 48 eerdere momenten, band geijkt op die toets; zie `docs/decisions/008-voorspellen.md`), `fwi.ts` (brandrisico), `reconstruct.ts` (eerdere maanden berekenen uit een verband, zie `009-meer-reeksen-en-terugrekenen.md`),
   `analysis.ts` (afwijkingen, correlaties), `contrast.ts` (uitleg bij vergelijken: dalen/pieken/timing/samenhang,
-  tekst per soort meetwaarde in `src/features/compare/explain.ts`), `region.ts`, `csv.ts` (upload), `threshold.ts`, `geo.ts`.
+  tekst per soort meetwaarde in `src/features/compare/explain.ts`), `region.ts`, `csv.ts` (upload), `threshold.ts`, `geo.ts`,
+  `soil.ts` (textuurklasse USDA, C/N), `relations.ts` (24 vaste verbanden tussen meetwaarden, toets op de plek, weekverwachting
+  tegen gewoonlijk, conclusie beter/slechter; zie `013-verbanden-en-verwachting.md`).
 - **Score**: alleen bronnen dichtbij genoeg (peilbuis ≤ 500 m buiten het gebied, modelcel ≤ 1 cel) en alleen
   actuele metingen (`shared/fresh.ts`: hoogstens een week oud, dagscore de laatste dag); per dag/week/maand/jaar.
   NO₂/PM2,5 tegen een grens geschaald naar de vensterlengte (`referenceFor`), ammoniak altijd 3 µg/m³; neerslagtekort
@@ -173,19 +175,26 @@ server-kant (Worker, Supabase, cron, auth).
   volgens de modelresolutie; weergave in `/instellingen`. Vaste kleurschaal (`fixedScale.ts`): gelijk bij inzoomen en
   schuiven, opnieuw bij een andere meetwaarde, een ander moment of nieuwere modeltijd.
 - Alle keuzes (tab, periode, analyse, vergelijking) staan in de URL. Elke grafiek kan een eigen periode hebben
-  (`src/ui/PeriodPicker.tsx`, URL `tijd-<variabele>`); zonder keuze volgt hij de periodebalk.
+  (`src/ui/PeriodPicker.tsx`, URL `tijd-<variabele>`); zonder keuze het laatste jaar. De periodebalk bepaalt tegels, kaart en soorten.
+- **Wat speelt mee** (overzicht, onder de thema's): per maatstaf die niet goed scoort wat helpt, hoe sterk dat hier is en wat de
+  weersverwachting voor de komende 7 dagen doet; in de analyse alle verbanden in een tabel. De verwachting komt uit dezelfde
+  Open-Meteo-aanvraag die de laatste dagen aanvult (`past_days=7&forecast_days=7`, één aanroep) en staat los in `Series.outlook`.
+- **Datums**: nooit een jaar van twee cijfers ("dec 26" leek 26 december); weken als "30 nov – 6 dec 2026"; losse labels met
+  hoofdletter (`src/charts/format.ts`). "Vandaag" is de kalenderdag van de kijker (`localToday`), niet die in UTC.
 - **Ontwerp** in de stijl van de vallei (`docs/decisions/011-vallei-ontwerp.md`): lila lucht en marineblauw (licht),
   nacht (donker), DIN-achtige koppen; startpagina = de vallei over het hele scherm en bij scrollen grondlagen.
   De vallei gaat over in de grond als een doorsnede: gras in de stijl van de illustratie over de onderrand, een golvend
   bodemoppervlak, wortels in plukjes eronder (`012-de-grond-in.md`); zode, wortels en steentjes komen uit
   `scripts/grond-svg.mjs`, niet met de hand bewerken. Verder zoals apple.com (`007-apple-ontwerp.md`): rustige vlakken, kleur per onderwerp (`src/ui/tones.tsx`),
-  zwevende glazen tabbladen, rustige effecten; bediening zoals iOS (`006-ios-ontwerp.md`).
+  zwevende glazen tabbladen in drie groepen (Overzicht | thema's | Analyse en Beheer), rustige effecten; bediening zoals iOS
+  (`006-ios-ontwerp.md`). Soorten en waarnemingen zijn donkergeel (toon `bloom`).
 - **Meetwaarden**: 17 reeksen (ERA5: tien dagvelden in één aanvraag; daaruit ook neerslagtekort, neerslagoverschot en
   brandrisico/FWI), plus eigen uploads in de Analyse-tab. Te korte reeksen (< 24 maanden) worden teruggerekend uit het
   sterkste verband met weer/bodem/lucht, alleen bij een eerlijke toets met R² ≥ 0,5. Geen pH-reeks zonder eigen metingen.
+  Bodem: SoilGrids levert in één aanvraag tien eigenschappen op zes diepten tot 2 m (tegels + profiel).
 - **Documentatie**: `docs/nl/` en `docs/en/` (overzicht, gebruik, gegevens, berekeningen, ontwikkelen, api); een test eist
   dezelfde bestanden en hoofdstukken in beide talen en kloppende links. Werk ze bij als een functie verandert.
-- Laatste stand: 224 tests groen, browsercontrole schoon.
+- Laatste stand: 247 tests groen, browsercontrole schoon.
 
 **Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen). Nog handmatig door de
 gebruiker: Auth-URL's, Google-provider en eigen SMTP (zie `docs/decisions/005-groepen.md`).

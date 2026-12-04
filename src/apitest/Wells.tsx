@@ -99,7 +99,7 @@ export default function Wells({ loc, setLoc, openWell }: PanelProps) {
         <p className="muted">
           {wells.data.total} putten{!wells.data.complete && ' (maximum; zoom in voor alles)'} · met een meting in deze periode: {list.length}.
           Standen opgevraagd: {done} van {todo}{done < todo && ' (bezig…)'} · in de kaart: {used.length}
-          {dates.length > 0 && ` (metingen van ${date(dates[0])} t/m ${date(dates.at(-1)!)})`}.
+          {dates.length > 0 && ` (metingen van ${date(dates[0])} tot ${date(dates.at(-1)!)})`}.
         </p>
       )}
       {zoomedOut && <p className="error">Zoom verder in (niveau {MIN_ZOOM} of hoger) en klik opnieuw.</p>}

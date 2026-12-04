@@ -4,6 +4,7 @@ import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef } from 'react';
 import { formatDate } from '../../charts/format';
 import { useLocale, useMessages } from '../../app/preferences';
+import { lowerFirst } from '../../i18n';
 import type { Area, SpeciesRecord, Well } from '../../data/types';
 import { baseMap, escapeHtml } from '../map/baseMap';
 import { addDays } from '../../../shared/dates';
@@ -43,7 +44,7 @@ export default function DetailMap({ area, wells, selected, records, onWell }: {
     const recent = addDays(today(), -FRESH_DAYS);
     for (const well of wells) {
       const fresh = well.last >= recent;
-      const label = `${t.dash.well} ${well.id}, ${t.dash.lastMeasured(formatDate(well.last, 'day', locale))}${fresh ? '' : ` (${t.dash.notCurrent})`}`;
+      const label = `${t.dash.well} ${well.id}, ${lowerFirst(t.dash.lastMeasured(formatDate(well.last, 'day', locale)))}${fresh ? '' : ` (${t.dash.notCurrent})`}`;
       const chosen = well.id === selected;
       L.circleMarker([well.lat, well.lon], { radius: chosen ? 9 : 6, weight: 2, fillOpacity: 1, className: `map-well${chosen ? ' on' : ''}${fresh ? '' : ' old'}` })
         .on('click', () => onWell(well.id)).bindTooltip(escapeHtml(label)).addTo(group);

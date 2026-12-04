@@ -29,6 +29,7 @@ import YearCompare, { dailyVariables, type YearCompareState } from './YearCompar
 import MapSection, { WellLegend } from './MapSection';
 import ScorePanel from './ScorePanel';
 import SoilCard from './SoilCard';
+import { Drivers } from './Relations';
 import SourceState from './SourceState';
 import SpeciesTab from './SpeciesTab';
 import VariableChart from './VariableChart';
@@ -37,7 +38,7 @@ import { TAB_IDS, useDashboardState, type StepChoice } from './useDashboardState
 import { GROUP_OF, GROUP_SOURCE, today, useSources } from './useSources';
 import { useHealth } from './useHealth';
 import Lazy from '../map/Lazy';
-import { TONE_OF_THEME, ToneChip, toneStyle } from '../../ui/tones';
+import { TONE_OF_TAB, TONE_OF_THEME, ToneChip, toneStyle } from '../../ui/tones';
 import type { Group } from './useSources';
 
 /** De bron achter elk thema van de score. */
@@ -190,7 +191,7 @@ function Dashboard({ area }: { area: Area }) {
         {variablesOfTheme(theme).map((id) => variableBlock(id, (s) => <VariableTile series={s} period={period} />, '6rem'))}
       </div>
       <div className="grid chartgrid">
-        {variablesOfTheme(theme).map((id) => variableBlock(id, (s) => <VariableChart series={s} period={period} state={state} measures={measures} />, '18rem'))}
+        {variablesOfTheme(theme).map((id) => variableBlock(id, (s) => <VariableChart series={s} state={state} measures={measures} />, '18rem'))}
       </div>
       {theme !== 'biodiversity' && compare(dailyVariables(variablesOfTheme(theme)))}
       {MAP_LAYERS[theme] && (
@@ -248,6 +249,7 @@ function Dashboard({ area }: { area: Area }) {
         </div>
       </section>
 
+      <Drivers health={health} series={series} busy={!settled} />
       <MapSection area={area} period={period} wells={wells.data?.wells} nearby={wells.data?.nearby} selected={well?.id} onWell={choose} />
       <ScorePanel health={health} series={series} busy={!settled} />
       {compare(dailyVariables(Object.keys(VARIABLES) as VariableId[]), true)}
@@ -268,7 +270,7 @@ function Dashboard({ area }: { area: Area }) {
         <Recalculate area={area} sources={sources} score={score} settled={settled} />
         <Limits area={area} series={series} />
         <ManagementTab areaRef={area.ref} measures={measures} series={Object.values(series)} />
-        <Uploads area={area} period={period} step={state.step} />
+        <Uploads area={area} step={state.step} />
       </div>
     ),
   }[state.tab]();
@@ -313,7 +315,7 @@ function Dashboard({ area }: { area: Area }) {
         <div className="banner-shape" aria-hidden="true"><AreaShape area={area} size={320} /></div>
       </header>
 
-      <Tabs label={t.dash.tabsLabel} value={state.tab} onChange={(tab) => change({ tab })} tabs={TAB_IDS.map((id) => ({ id, label: t.dash.tabs[id], tone: id in TONE_OF_THEME ? TONE_OF_THEME[id as ThemeId] : undefined }))}>
+      <Tabs label={t.dash.tabsLabel} value={state.tab} onChange={(tab) => change({ tab })} tabs={TAB_IDS.map((id) => ({ id, label: t.dash.tabs[id], tone: TONE_OF_TAB[id], group: id === 'biodiversity' || id === 'analysis' }))}>
         <div className="tabstack">
           <div className="periodbar no-print">
             <Segmented

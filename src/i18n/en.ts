@@ -1,4 +1,5 @@
 import { analysis, compare } from './analysis.en';
+import { relations } from './relations.en';
 import { about, account, docs, limits, mine, report, settings, upload } from './extra.en';
 import { chart, dash, measureKinds, speciesGroups, variables } from './dashboard.en';
 import type { Messages } from './nl';
@@ -13,6 +14,7 @@ export const en: Messages = {
   report,
   upload,
   analysis,
+  relations,
   compare,
   chart,
   dash,
@@ -161,7 +163,7 @@ export const en: Messages = {
     updated: 'Data up to',
     reliability: 'Reliability',
     tier1: 'Highest (calibrated measurement)',
-    tier2: 'High (measurement or sighting)',
+    tier2: 'High',
     tier3: 'Basic (model value)',
     showTable: 'Show as table',
     export: 'Export',

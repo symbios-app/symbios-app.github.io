@@ -2,7 +2,7 @@
 // (weer, lucht, grondwater), met een rem van 10 minuten per plek om de bronnen te sparen.
 import type { Area, Well } from '../types';
 import { clearCacheFor } from './http';
-import { gridPoints, modelPoints } from './weather';
+import { WEATHER_KEY, gridPoints, modelPoints } from './weather';
 
 export const RECALC_GAP_MS = 10 * 60_000;
 const KEY = 'symbios:herberekend';
@@ -12,7 +12,7 @@ const session: Record<string, number> = {};
 /** De cachesleutels waar de score van deze plek op rust. */
 export function scorePrefixes(area: Area, wells: Pick<Well, 'gld'>[]) {
   const at = gridPoints(modelPoints(area));
-  return [`weer3:${at}:`, `lucht2:${at}:`, `putten2:${area.ref}`, ...wells.map((w) => `reeks:${w.gld}`)];
+  return [`${WEATHER_KEY}:${at}:`, `lucht2:${at}:`, `putten2:${area.ref}`, ...wells.map((w) => `reeks:${w.gld}`)];
 }
 
 function read(): Record<string, number> {

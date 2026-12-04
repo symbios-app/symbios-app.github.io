@@ -1,6 +1,6 @@
 // Eigen metingen: uploaden, controleren en als grafiek bij de plek tonen.
 import { useState, type ChangeEvent, type FormEvent } from 'react';
-import { aggregate, stepFor, within, type Period, type Step } from '../../../shared/aggregate';
+import { aggregate, stepFor, within, type Step } from '../../../shared/aggregate';
 import { readMeasurements, type CsvResult } from '../../../shared/csv';
 import { download } from '../../charts/export';
 import TimeChart from '../../charts/TimeChart';
@@ -16,7 +16,7 @@ import { today } from '../dashboard/useSources';
 
 const MAX_BYTES = 2_000_000;
 
-function UploadChart({ item, period: bar, step }: { item: Upload; period: Period; step: Step | 'auto' }) {
+function UploadChart({ item, step }: { item: Upload; step: Step | 'auto' }) {
   const t = useMessages();
   const locale = useLocale();
   // Eigen metingen kunnen ouder zijn dan de open bronnen: de keuze loopt over de hele upload.
@@ -26,14 +26,15 @@ function UploadChart({ item, period: bar, step }: { item: Upload; period: Period
   const first = firstPoint < HISTORY_START ? firstPoint : HISTORY_START;
   const yesterday = addDays(today(), -1);
   const last = lastPoint > yesterday ? lastPoint : yesterday;
-  const period = resolvePeriod(own, first, last, bar);
+  // Zonder keuze het laatste jaar met metingen.
+  const period = resolvePeriod(own, first, lastPoint || yesterday, 'year');
   const chosen = step === 'auto' ? stepFor(period) : step;
   const buckets = aggregate(within(item.points, period), chosen, 'mean');
   const title = `${item.name}${item.unit ? ` (${item.unit})` : ''}`;
   return (
     <ChartFrame
       title={title}
-      controls={<PeriodPicker inherit value={own} onChange={setOwn} period={period} first={first} last={last} about={title} />}
+      controls={<PeriodPicker value={own} onChange={setOwn} period={period} first={first} last={last} about={title} />}
       csv={{ name: item.name, rows: [[t.dash.date, item.name, t.data.source], ...buckets.map((b) => [b.date, +b.value.toFixed(4), t.upload.own])] }}
       table={(
         <div className="tall">
@@ -56,7 +57,7 @@ function UploadChart({ item, period: bar, step }: { item: Upload; period: Period
   );
 }
 
-export default function Uploads({ area, period, step }: { area: Area; period: Period; step: Step | 'auto' }) {
+export default function Uploads({ area, step }: { area: Area; step: Step | 'auto' }) {
   const t = useMessages();
   const u = t.upload;
   const locale = useLocale();
@@ -124,7 +125,7 @@ export default function Uploads({ area, period, step }: { area: Area; period: Pe
         )}
       </div>
       <div className="grid chartgrid">
-        {items.map((item) => <UploadChart key={item.id} item={item} period={period} step={step} />)}
+        {items.map((item) => <UploadChart key={item.id} item={item} step={step} />)}
       </div>
     </section>
   );

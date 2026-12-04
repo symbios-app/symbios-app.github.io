@@ -58,6 +58,8 @@ export type Series = {
   where?: Placement;
   /** Vanaf deze dag zijn de waarden voorlopig (uit de verwachting, nog niet uit het archief). */
   provisionalFrom?: string;
+  /** De weersverwachting voor de komende dagen (vanaf vandaag). Geen meting: staat los van `points` en telt nergens mee. */
+  outlook?: Point[];
 };
 
 export type Well = { id: string; lat: number; lon: number; ground: number; gld: string; first: string; last: string; /** km buiten het gebied, 0 = erin */ km: number };
@@ -80,4 +82,27 @@ export type SpeciesRecord = { key: number; name: string; group: SpeciesGroup; da
 export type MeasureKind = 'mowing' | 'sodCutting' | 'rewetting' | 'grazing' | 'thinning' | 'other';
 export type Measure = { id: string; date: string; kind: MeasureKind; note: string };
 
-export type SoilProfile = { ph: number | null; cec: number | null; soc: number | null };
+/** Bodemeigenschappen op één diepte (SoilGrids, omgerekend naar gangbare eenheden). */
+export type SoilValues = {
+  /** pH in water. */
+  ph: number | null;
+  /** Kationuitwisselingscapaciteit, cmol(c)/kg. */
+  cec: number | null;
+  /** Organische koolstof, g/kg. */
+  soc: number | null;
+  /** Klei, silt en zand, massaprocent van de fijne aarde. */
+  clay: number | null;
+  silt: number | null;
+  sand: number | null;
+  /** Dichtheid (droge bulkdichtheid), kg/dm³. */
+  density: number | null;
+  /** Totale stikstof, g/kg. */
+  nitrogen: number | null;
+  /** Grind en stenen (> 2 mm), volumeprocent. */
+  gravel: number | null;
+  /** Organische koolstof per volume, kg/m³. */
+  carbonDensity: number | null;
+};
+export type SoilLayer = SoilValues & { top: number; bottom: number };
+/** Lagen van boven naar beneden: 0–5, 5–15, 15–30, 30–60, 60–100 en 100–200 cm. */
+export type SoilProfile = { layers: SoilLayer[] };

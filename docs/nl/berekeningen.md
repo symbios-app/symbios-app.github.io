@@ -161,6 +161,46 @@ minstens 3,5 is.
 - Optioneel zonder seizoen: van elke maand gaat het gemiddelde van die kalendermaand af, zodat het gedeelde seizoen
   geen schijnverband geeft.
 
+## Bodemtextuur en C/N-verhouding
+
+- SoilGrids levert per laag klei, silt en zand in massaprocent; die worden eerst samen op 100 % gezet.
+- De textuurklasse volgt de textuurdriehoek van de USDA: twaalf klassen, van zand tot klei (`shared/soil.ts`).
+- De C/N-verhouding is organische koolstof gedeeld door stikstof (beide in g/kg). Boven 25 breekt strooisel traag af;
+  een lage verhouding wijst op een stikstofrijke bodem.
+- Allebei modelschattingen, geen metingen.
+
+## Wat speelt mee
+
+Voor elke maatstaf van de score die niet goed is, zegt het overzicht wat helpt en wat de komende week doet
+(`shared/relations.ts`).
+
+- **Verbanden:** een vaste lijst uit de natuurkunde en ecologie, elk met een richting en een vertraging. Bijvoorbeeld:
+  - neerslagoverschot, neerslag (+) en verdamping (−) → bodemvocht;
+  - neerslagoverschot → grondwater (een maand later; meer overschot = ondieper);
+  - temperatuur, luchtvochtigheid en wind → verdamping;
+  - hoogste temperatuur, luchtvochtigheid, wind en neerslag → brandrisico (de invoer van de FWI);
+  - wind en neerslag → stikstofdioxide en fijnstof (verdunning en uitspoeling); wind en temperatuur → ammoniak.
+  - Neerslagtekort en -overschot worden uit neerslag en verdamping berekend: die verbanden heten *rekenregel*.
+- **Wat helpt:** uit de richting volgt welke kant de oorzaak op moet. Bodemvocht moet omhoog, dus een hoger overschot
+  helpt; stikstofdioxide moet omlaag, dus meer wind helpt.
+- **Toets op deze plek:** Pearson tussen de maandwaarden van oorzaak en gevolg, zonder seizoen, met de vertraging van
+  het verband (minstens 12 maanden).
+  - Sterk vanaf |r| = 0,7, duidelijk vanaf 0,4, zwak vanaf 0,2.
+  - Wijst de samenhang hier de andere kant op, dan staat dat erbij en telt het verband niet mee in de conclusie.
+- **Verwachting:** de weersverwachting van Open-Meteo voor vandaag en de 6 dagen erna, uit dezelfde aanvraag die
+  de laatste dagen aanvult (7 dagen terug en 7 vooruit is samen één aanroep).
+  - Neerslag, verdamping en overschot worden opgeteld, het neerslagtekort is de stand aan het eind, de rest wordt
+    gemiddeld.
+  - Dat getal wordt vergeleken met dezelfde 7 kalenderdagen in alle eerdere jaren: een halve standaardafwijking
+    meer is *hoger*, een hele *veel hoger*. Met minder dan drie eerdere jaren wordt met de afgelopen 7 dagen
+    vergeleken. Een kleinste spreiding per meetwaarde (bijvoorbeeld 6 mm neerslag per week) voorkomt dat een klein
+    verschil groot lijkt.
+  - De verwachting staat los van de metingen: ze telt nergens mee in de score of de grafieken.
+- **Conclusie:** elke oorzaak die volgens de verwachting de goede kant op gaat telt mee (+), de verkeerde kant op (−),
+  gewogen naar de toets (een rekenregel telt 1, een verband zonder toets 0,3, anders |r|; *veel* telt dubbel). Vanaf
+  +0,5 wordt het waarschijnlijk beter, vanaf −0,5 slechter; daartussen geen duidelijke verandering.
+- In de analyse staan alle verbanden in één tabel, met de toets en de verwachting.
+
 ## De uitleg bij vergelijken
 
 `shared/contrast.ts` en `src/features/compare/explain.ts`. Twee maandreeksen worden vergeleken op de maanden waarin
