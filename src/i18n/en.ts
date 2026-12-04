@@ -95,6 +95,7 @@ export const en: Messages = {
     title: 'How is nature doing at this spot?',
     lead: 'Choose a nature area or just a point on the map. Symbios fetches sightings, groundwater, weather, soil and air straight from the source and puts them side by side.',
     cta: 'Choose a spot',
+    searchHint: 'Search an area, place or address',
     secondary: 'How it works',
     featuredTitle: 'Start with a well-known area',
     featuresTitle: 'What you see per spot',

@@ -49,9 +49,15 @@ export default function Home() {
         <p className="lead">{h.lead}</p>
         <div className="hero-bar">
           <div className="hero-search">
-            <PlaceSearch placeholder={t.explore.search} onPlace={(p: Place) => navigate(areaPath(pointRef(p.lat, p.lon, p.radius ?? 1000), p.name))} />
+            <PlaceSearch placeholder={h.searchHint} onPlace={(p: Place) => navigate(areaPath(pointRef(p.lat, p.lon, p.radius ?? 1000), p.name))} />
           </div>
-          <Button to="/gebieden">{h.cta}</Button>
+          {/* Op een smal scherm een ronde pijl; de tekst blijft de naam van de knop. */}
+          <Button to="/gebieden" className="hero-cta">
+            <span className="hero-cta-text">{h.cta}</span>
+            <svg className="hero-cta-icon" aria-hidden="true" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 10h11M10.5 5l5 5-5 5" />
+            </svg>
+          </Button>
         </div>
         <Link className="more" to="/methodologie">{h.secondary}</Link>
       </section>

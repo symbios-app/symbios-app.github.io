@@ -17,9 +17,17 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 }
 .hero > * { position: relative; z-index: 1; }
 .hero > .hero-art { position: absolute; inset: 0; z-index: -2; }
-.hero-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; filter: var(--hero-art-filter); }
+.hero-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; filter: var(--hero-art-filter); }
 /* Een sluier van lucht achter de tekst, zodat die op elk scherm leesbaar blijft. */
 .hero::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--hero-veil); }
+/* Onderaan zakt het gras de grond in: geen rand, maar een verloop dat versnelt naar de kleur van de zode, zodat de
+   wortelmat eronder er naadloos op aansluit. */
+.hero::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: clamp(6rem, 18vh, 11rem); z-index: -1; pointer-events: none;
+  background: linear-gradient(to bottom,
+    color-mix(in srgb, var(--soil-grass) 0%, transparent) 0%, color-mix(in srgb, var(--soil-grass) 12%, transparent) 30%,
+    color-mix(in srgb, var(--soil-grass) 38%, transparent) 55%, color-mix(in srgb, var(--soil-grass) 74%, transparent) 80%, var(--soil-grass) 100%);
+}
 .hero .eyebrow { color: var(--text-muted); font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.12em; font-size: var(--text-s); }
 .hero h1 {
   max-width: 24ch; font: 700 clamp(2.25rem, 1rem + 3.9vw, 4.5rem) / 1.02 var(--font-display);
@@ -43,27 +51,35 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 .hero .results { position: absolute; z-index: 20; top: calc(100% + 0.9rem); left: calc(-1 * var(--s5)); width: min(36rem, calc(100vw - 2.5rem)); text-align: left; color: var(--text); }
 .hero-bar .button-primary { flex: none; min-height: 2.75rem; padding-inline: 1.5rem; font-family: var(--font-display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
 .hero .more { color: var(--hero-ink); font-weight: 600; font-size: var(--text-m); }
+.hero-cta-icon { display: none; }
 @media (max-width: 30rem) {
   .hero-bar { padding-left: var(--s4); }
-  .hero-bar .button-primary { padding-inline: 1rem; letter-spacing: 0.03em; }
   .hero .input::placeholder { text-transform: none; letter-spacing: 0; }
+  /* Een ronde pijl in plaats van de tekst, zodat het zoekveld de ruimte heeft. */
+  .hero-bar .hero-cta { width: 2.75rem; padding: 0; border-radius: 50%; }
+  .hero-cta-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .hero-cta-icon { display: block; }
 }
 
 /* Grondlagen: hoe verder je naar beneden scrolt, hoe dieper je de grond in gaat. Alleen versiering. */
 .underground { position: relative; margin-inline: calc(50% - 50vw); margin-bottom: calc(-1 * var(--s9)); color: var(--on-soil); background: var(--soil-water); }
-.underground::before {
-  content: ''; position: absolute; z-index: 2; left: 0; right: 0; top: -2.75rem; height: 3.5rem; pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22240%22 height=%2256%22 viewBox=%220 0 240 56%22 preserveAspectRatio=%22none%22 fill=%22rgb(29 46 40)%22%3E%3Cpath d=%22M0 56V30l6 10 4-22 6 24 5-30 6 28 4-18 6 20 7-34 5 32 6-20 4 22 7-28 5 26 6-16 5 18 6-30 6 28 5-22 5 24 7-34 4 30 6-18 5 22 6-26 6 24 5-14 4 16 7-32 5 30 6-22 6 24 4-18 6 20 7-28 5 26 6-12 4 14 6-30 6 28 5-24 5 26 0 26Z%22/%3E%3C/svg%3E") 0 100% / 240px 100% repeat-x;
-}
 .stratum {
   position: relative; display: grid; gap: var(--s7); grid-template-columns: minmax(0, 1fr);
   padding: var(--s8) max(var(--s4), var(--safe-right)) var(--s8) max(var(--s4), var(--safe-left));
 }
 @media (min-width: 48rem) { .stratum { padding-inline: max(var(--s6), var(--safe-left)) max(var(--s6), var(--safe-right)); } }
 .stratum > * { width: 100%; max-width: calc(var(--page) - 2 * var(--s6)); margin-inline: auto; }
-.stratum-roots { padding-top: var(--s9); background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22360%22 height=%22240%22 viewBox=%220 0 360 240%22 fill=%22none%22 stroke=%22rgb(240 220 190 / 0.22)%22 stroke-linecap=%22round%22%3E%3Cpath stroke-width=%222.2%22 d=%22M40 0c4 30-10 50-4 80s20 44 12 80%22/%3E%3Cpath stroke-width=%221.2%22 d=%22M38 60c-14 10-22 26-34 32M42 110c12 8 18 22 30 28%22/%3E%3Cpath stroke-width=%221.8%22 d=%22M170 0c-6 26 8 46 2 74s-16 40-8 70%22/%3E%3Cpath stroke-width=%221%22 d=%22M172 50c14 6 24 18 36 20M166 100c-12 10-16 24-28 30%22/%3E%3Cpath stroke-width=%222%22 d=%22M290 0c5 22-6 40 0 64s14 36 6 60c-4 14-2 30 4 44%22/%3E%3Cpath stroke-width=%221%22 d=%22M292 40c-12 8-20 18-30 22M298 120c12 4 20 14 30 16%22/%3E%3C/svg%3E") 0 0 / 360px 240px repeat-x, url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22260%22 height=%22190%22 viewBox=%220 0 260 190%22%3E%3Cg fill=%22rgb(255 255 255 / 0.06)%22%3E%3Cellipse cx=%2230%22 cy=%2240%22 rx=%229%22 ry=%225%22/%3E%3Cellipse cx=%22150%22 cy=%2222%22 rx=%225%22 ry=%223%22/%3E%3Cellipse cx=%22210%22 cy=%22120%22 rx=%2212%22 ry=%226%22/%3E%3Cellipse cx=%2290%22 cy=%22150%22 rx=%226%22 ry=%224%22/%3E%3Cellipse cx=%22240%22 cy=%2260%22 rx=%224%22 ry=%222.5%22/%3E%3C/g%3E%3Cg fill=%22rgb(0 0 0 / 0.16)%22%3E%3Cellipse cx=%22110%22 cy=%2270%22 rx=%2214%22 ry=%227%22/%3E%3Cellipse cx=%2220%22 cy=%22120%22 rx=%227%22 ry=%224%22/%3E%3Cellipse cx=%22180%22 cy=%22170%22 rx=%229%22 ry=%225%22/%3E%3Cellipse cx=%2260%22 cy=%2290%22 rx=%223%22 ry=%222%22/%3E%3Cellipse cx=%22230%22 cy=%2220%22 rx=%226%22 ry=%223%22/%3E%3C/g%3E%3Cg fill=%22rgb(255 240 210 / 0.09)%22%3E%3Ccircle cx=%2270%22 cy=%2220%22 r=%221.6%22/%3E%3Ccircle cx=%22130%22 cy=%22120%22 r=%221.2%22/%3E%3Ccircle cx=%22200%22 cy=%2280%22 r=%221.4%22/%3E%3Ccircle cx=%2240%22 cy=%22170%22 r=%221.1%22/%3E%3Ccircle cx=%22160%22 cy=%2260%22 r=%221%22/%3E%3C/g%3E%3C/svg%3E") 0 0 / 260px 190px, linear-gradient(var(--soil-grass), var(--soil-roots) 7rem); }
-.stratum-topsoil { background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22260%22 height=%22190%22 viewBox=%220 0 260 190%22%3E%3Cg fill=%22rgb(255 255 255 / 0.06)%22%3E%3Cellipse cx=%2230%22 cy=%2240%22 rx=%229%22 ry=%225%22/%3E%3Cellipse cx=%22150%22 cy=%2222%22 rx=%225%22 ry=%223%22/%3E%3Cellipse cx=%22210%22 cy=%22120%22 rx=%2212%22 ry=%226%22/%3E%3Cellipse cx=%2290%22 cy=%22150%22 rx=%226%22 ry=%224%22/%3E%3Cellipse cx=%22240%22 cy=%2260%22 rx=%224%22 ry=%222.5%22/%3E%3C/g%3E%3Cg fill=%22rgb(0 0 0 / 0.16)%22%3E%3Cellipse cx=%22110%22 cy=%2270%22 rx=%2214%22 ry=%227%22/%3E%3Cellipse cx=%2220%22 cy=%22120%22 rx=%227%22 ry=%224%22/%3E%3Cellipse cx=%22180%22 cy=%22170%22 rx=%229%22 ry=%225%22/%3E%3Cellipse cx=%2260%22 cy=%2290%22 rx=%223%22 ry=%222%22/%3E%3Cellipse cx=%22230%22 cy=%2220%22 rx=%226%22 ry=%223%22/%3E%3C/g%3E%3Cg fill=%22rgb(255 240 210 / 0.09)%22%3E%3Ccircle cx=%2270%22 cy=%2220%22 r=%221.6%22/%3E%3Ccircle cx=%22130%22 cy=%22120%22 r=%221.2%22/%3E%3Ccircle cx=%22200%22 cy=%2280%22 r=%221.4%22/%3E%3Ccircle cx=%2240%22 cy=%22170%22 r=%221.1%22/%3E%3Ccircle cx=%22160%22 cy=%2260%22 r=%221%22/%3E%3C/g%3E%3C/svg%3E") 60px 40px / 300px 220px, linear-gradient(var(--soil-roots), var(--soil-top) 7rem); }
-.stratum-subsoil { background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22260%22 height=%22190%22 viewBox=%220 0 260 190%22%3E%3Cg fill=%22rgb(255 255 255 / 0.06)%22%3E%3Cellipse cx=%2230%22 cy=%2240%22 rx=%229%22 ry=%225%22/%3E%3Cellipse cx=%22150%22 cy=%2222%22 rx=%225%22 ry=%223%22/%3E%3Cellipse cx=%22210%22 cy=%22120%22 rx=%2212%22 ry=%226%22/%3E%3Cellipse cx=%2290%22 cy=%22150%22 rx=%226%22 ry=%224%22/%3E%3Cellipse cx=%22240%22 cy=%2260%22 rx=%224%22 ry=%222.5%22/%3E%3C/g%3E%3Cg fill=%22rgb(0 0 0 / 0.16)%22%3E%3Cellipse cx=%22110%22 cy=%2270%22 rx=%2214%22 ry=%227%22/%3E%3Cellipse cx=%2220%22 cy=%22120%22 rx=%227%22 ry=%224%22/%3E%3Cellipse cx=%22180%22 cy=%22170%22 rx=%229%22 ry=%225%22/%3E%3Cellipse cx=%2260%22 cy=%2290%22 rx=%223%22 ry=%222%22/%3E%3Cellipse cx=%22230%22 cy=%2220%22 rx=%226%22 ry=%223%22/%3E%3C/g%3E%3Cg fill=%22rgb(255 240 210 / 0.09)%22%3E%3Ccircle cx=%2270%22 cy=%2220%22 r=%221.6%22/%3E%3Ccircle cx=%22130%22 cy=%22120%22 r=%221.2%22/%3E%3Ccircle cx=%22200%22 cy=%2280%22 r=%221.4%22/%3E%3Ccircle cx=%2240%22 cy=%22170%22 r=%221.1%22/%3E%3Ccircle cx=%22160%22 cy=%2260%22 r=%221%22/%3E%3C/g%3E%3C/svg%3E") 120px 0 / 220px 160px, linear-gradient(var(--soil-top), var(--soil-sub) 7rem); }
+.stratum-roots { padding-top: var(--s9); background: url('/home/grain.svg') 0 0 / 900px 700px, linear-gradient(var(--soil-grass), var(--soil-roots) 14rem); }
+/* De wortelmat hangt vanaf de rand naar beneden en dooft uit; de penwortels reiken tot in de bovengrond. */
+.stratum-roots::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 440px; pointer-events: none; opacity: var(--roots-ink);
+  background: url('/home/roots.svg') 0 0 / 1600px 440px repeat-x;
+  -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent);
+}
+@media (max-width: 48rem) { .stratum-roots::before { height: 300px; background-size: 1090px 300px; } }
+.stratum > :not(.stratum-label) { position: relative; }
+.stratum-topsoil { background: url('/home/grain.svg') 310px 140px / 900px 700px, linear-gradient(var(--soil-roots), var(--soil-top) 9rem); }
+.stratum-subsoil { background: url('/home/grain.svg') 520px 330px / 1160px 902px, linear-gradient(var(--soil-top), var(--soil-sub) 9rem); }
 .stratum-water { padding-bottom: calc(var(--s8) + var(--s9)); background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22320%22 height=%22120%22 viewBox=%220 0 320 120%22 fill=%22none%22 stroke=%22rgb(170 215 240 / 0.16)%22 stroke-width=%221.6%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M0 30c40-12 80 12 120 0s80-12 120 0 60 8 80 0%22/%3E%3Cpath d=%22M-20 80c40-12 80 12 120 0s80-12 120 0 80 12 120 0%22/%3E%3C/svg%3E") 0 9rem / 320px 120px, linear-gradient(var(--soil-sub), var(--soil-rock) 3rem, var(--soil-rock) 5.5rem, var(--soil-water) 10rem); }
 .stratum-label { display: flex; align-items: center; gap: var(--s3); font: 600 0.75rem / 1 var(--font-display); text-transform: uppercase; letter-spacing: 0.16em; color: var(--on-soil-muted); }
 .stratum-label::before { content: ''; width: 2rem; height: 1px; background: currentColor; }
@@ -71,7 +87,12 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 .stratum .more { color: var(--on-soil); }
 .stratum .audiences .muted { color: var(--on-soil-muted); }
 .stratum .audiences, .stratum .audiences > div { border-color: rgb(251 243 230 / 0.22); }
-.stratum :is(.arealinks a, .features > div, .closing) { color: var(--text); box-shadow: 0 18px 40px -20px rgb(0 0 0 / 0.6); }
+.stratum :is(.arealinks a, .features > div, .closing) {
+  color: var(--soil-card-ink); background: var(--soil-card); border-color: transparent;
+  box-shadow: inset 0 1px 0 var(--soil-card-edge), 0 0 0 0.5px rgb(0 0 0 / 0.18), 0 20px 44px -22px rgb(0 0 0 / 0.7);
+}
+.stratum :is(.arealinks small, .features .muted, .closing p) { color: var(--soil-card-muted); }
+.stratum .arealinks a::after { border-color: var(--soil-card-muted); }
 /* Een peilschaal langs de rand op brede schermen. */
 @media (min-width: 84rem) {
   .underground::after {
@@ -81,8 +102,8 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
   }
 }
 
-/* Binnenkomen: de vallei vervaagt in, de tekst komt na elkaar omhoog; bij scrollen zakt de vallei iets langzamer weg. */
-.hero > .hero-art { animation: fade-in 1.2s var(--ease-out) both; }
+/* Binnenkomen: de vallei vervaagt in, de tekst komt na elkaar omhoog; bij scrollen komt de vallei iets dichterbij vanaf de grond. */
+.hero > .hero-art { transform-origin: 50% 100%; animation: fade-in 1.2s var(--ease-out) both; }
 .hero > :not(.hero-art) { animation: rise 0.8s var(--ease) both; }
 .hero > :nth-child(3) { animation-delay: 0.06s; }
 .hero > :nth-child(4) { animation-delay: 0.12s; }
@@ -95,11 +116,11 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
     .hero > .hero-art { animation: fade-in 1.2s var(--ease-out) both, valley-drift linear both; animation-timeline: auto, scroll(root); animation-range: normal, 0 100vh; }
   }
 }
-@keyframes valley-drift { to { transform: translateY(18vh) scale(1.04); } }
-@media (forced-colors: active) { .hero-art, .hero::before, .underground::before, .underground::after { display: none; } }
+@keyframes valley-drift { to { transform: scale(1.07); } }
+@media (forced-colors: active) { .hero-art, .hero::before, .hero::after, .stratum-roots::before, .underground::after { display: none; } }
 @media print {
   .hero { margin: 0; min-height: 0; padding: var(--s5) 0; }
-  .hero-art, .hero::before, .underground::before, .underground::after, .stratum-label { display: none; }
+  .hero-art, .hero::before, .hero::after, .stratum-roots::before, .underground::after, .stratum-label { display: none; }
   .underground { margin: 0; background: none; color: inherit; }
   .stratum { background: none; padding: var(--s5) 0; }
 }

@@ -101,6 +101,12 @@
   --soil-water: #24485f;
   --on-soil: #fbf3e6;
   --on-soil-muted: #e6d5bf;
+  /* Kaarten in de grond: warm papier. Tekst 15,2 : 1, gedempte tekst 7,0 : 1. */
+  --soil-card: #fbf6ef;
+  --soil-card-ink: #1b1d3a;
+  --soil-card-muted: #5f5246;
+  --soil-card-edge: rgb(255 255 255 / 0.9);
+  --roots-ink: 1;
 
   /* Kleur per onderwerp, zoals de categorieën in Apple Gezondheid. Lijnen en vlakken halen ≥ 3 : 1 op hun
      ondergrond (doorgerekend); als tekst worden ze niet gebruikt. De "chip" (pictogram met witte tekening)
@@ -177,6 +183,12 @@
     --soil-sub: #47362a;
     --soil-rock: #2f2c36;
     --soil-water: #142d40;
+    --soil-grass: #121a1b;
+    --soil-card: #2b221c;
+    --soil-card-ink: #f4ece2;
+    --soil-card-muted: #cdbba6;
+    --soil-card-edge: rgb(255 236 214 / 0.08);
+    --roots-ink: 0.72;
     --aura-3: rgb(240 220 160 / 0.05);
   }
 }
@@ -234,6 +246,12 @@
   --soil-sub: #47362a;
   --soil-rock: #2f2c36;
   --soil-water: #142d40;
+  --soil-grass: #121a1b;
+  --soil-card: #2b221c;
+  --soil-card-ink: #f4ece2;
+  --soil-card-muted: #cdbba6;
+  --soil-card-edge: rgb(255 236 214 / 0.08);
+  --roots-ink: 0.72;
   --aura-3: rgb(240 220 160 / 0.05);
 }
 
