@@ -44,8 +44,9 @@ import { TONE_OF_TAB, TONE_OF_THEME, ToneChip, toneStyle } from '../../ui/tones'
 import type { Group } from './useSources';
 
 /** De bron achter elk thema van de score. */
-const SCORE_GROUP: Record<ScoreTheme, Group> = { air: 'air', water: 'water', soil: 'weather', climate: 'weather' };
-const SCORE_THEMES = Object.keys(SCORE_GROUP) as ScoreTheme[];
+/** Welke bronnen elk thema van de score nodig heeft; water is grondwater én het neerslagoverschot uit het weer. */
+const SCORE_GROUPS: Record<ScoreTheme, Group[]> = { air: ['air'], water: ['water', 'weather'], soil: ['weather'], climate: ['weather'] };
+const SCORE_THEMES = Object.keys(SCORE_GROUPS) as ScoreTheme[];
 
 const DetailMap = lazy(() => import('./DetailMap'));
 const NO_RECORDS: SpeciesRecord[] = [];
@@ -152,11 +153,11 @@ function Dashboard({ area }: { area: Area }) {
   // Biodiversiteit telt niet mee in de score en hoeft er dus niet op te wachten.
   // Welke bron hoort bij welk thema van de score; een thema rekent nog zolang zijn bron laadt.
   const pending = (theme: ScoreTheme) => {
-    const group = groups[SCORE_GROUP[theme]];
     // Lucht wacht ook op de soorten: die bepalen de grens voor ammoniak.
-    return group.loading || (group.data === undefined && !group.error) || (theme === 'air' && sources.plants.loading);
+    return SCORE_GROUPS[theme].some((id) => groups[id].loading || (groups[id].data === undefined && !groups[id].error))
+      || (theme === 'air' && sources.plants.loading);
   };
-  const failed = (theme: ScoreTheme) => !!groups[SCORE_GROUP[theme]].error && groups[SCORE_GROUP[theme]].data === undefined;
+  const failed = (theme: ScoreTheme) => SCORE_GROUPS[theme].some((id) => !!groups[id].error && groups[id].data === undefined);
   const settled = SCORE_THEMES.every((theme) => !pending(theme));
   const score = health.score === null || !settled ? null : Math.round(health.score);
   // Het verschil met een jaar eerder, over dezelfde maatstaven (zie health().change).

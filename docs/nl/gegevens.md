@@ -94,7 +94,7 @@ America/New_York).
 
 | Gegevens | Bewaard |
 | --- | --- |
-| Weer en bodem (ERA5) | 12 uur |
+| Weer en bodem (ERA5): de laatste 3–4 maanden / eerdere stukken | 12 uur / 180 dagen |
 | Luchtkwaliteit | 1 dag |
 | Omgevingskaart nu / een dag in het verleden | 30 minuten / 30 dagen |
 | Peilbuizen in een gebied / reeks van een buis | 7 dagen / 1 dag |
@@ -110,7 +110,9 @@ Per bron houdt de browser afstand tussen aanvragen en doet hij er maar een paar 
 
 Open-Meteo telt een aanvraag over lange tijd als meerdere aanroepen: elke twee weken per modelpunt telt als één. De
 reeks sinds 2016 kost zo ongeveer 285 aanroepen per punt, en een groot gebied met vier punten ongeveer 1.140. De
-gratis grens is 600 per minuut, 5.000 per uur en 10.000 per dag. Daarom bewaart de browser deze antwoorden 12 uur.
+gratis grens is 600 per minuut, 5.000 per uur en 10.000 per dag. Daarom vraagt Symbios het archief in stukken: ERA5 is
+na ongeveer drie maanden definitief, dus alles daarvoor gaat per kalenderjaar en blijft een half jaar bewaard. Alleen de
+laatste 3–4 maanden (7 à 9 aanroepen per punt) worden elke dag opnieuw gevraagd.
 
 ## Nederland en de rest van de wereld
 

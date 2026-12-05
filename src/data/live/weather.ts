@@ -160,14 +160,47 @@ export const WEATHER_KEY = 'weer4';
 /** Dagen vooruit uit de verwachting, vandaag meegeteld. Met 7 dagen terug blijft het 14 dagen: één aanvraag. */
 export const OUTLOOK_DAYS = 7;
 
+export type ArchivePart = { from: string; to: string; frozen: boolean };
+
+/**
+ * Het archief in stukken. ERA5 is na ±3 maanden definitief (ERA5T wordt dan vervangen): alles tot het eind van de maand
+ * vóór die van 92 dagen terug verandert niet meer en gaat per kalenderjaar, lang bewaard. Alleen het laatste stuk (3–4
+ * maanden) wordt elke dag opnieuw gevraagd. Open-Meteo telt per twee weken per punt, dus dat scheelt het meeste.
+ */
+export function archiveParts(today: string): ArchivePart[] {
+  const until = addDays(today, -1);
+  const settled = addDays(`${addDays(today, -92).slice(0, 7)}-01`, -1);
+  const parts: ArchivePart[] = [];
+  for (let year = Number(HISTORY_START.slice(0, 4)); `${year}-01-01` <= settled; year++) {
+    parts.push({ from: `${year}-01-01`, to: `${year}-12-31` < settled ? `${year}-12-31` : settled, frozen: true });
+  }
+  parts.push({ from: addDays(settled, 1), to: until, frozen: false });
+  return parts;
+}
+
+/** Een vast stuk blijft een half jaar staan; daarna (of na het wissen) opnieuw. */
+const FROZEN_TTL = 180 * DAY;
+
+/** De dagreeksen van de stukken per punt achter elkaar. */
+export function joinDaily(parts: any[][]): any[] { // eslint-disable-line @typescript-eslint/no-explicit-any
+  return parts[0].map((first, i) => {
+    const daily: Record<string, unknown[]> = {};
+    for (const key of ['time', ...DAILY]) daily[key] = parts.flatMap((p) => p[i]?.daily?.[key] ?? p[i]?.daily?.time.map(() => null) ?? []);
+    return { ...first, daily };
+  });
+}
+
+const archiveUrl = (at: string, part: ArchivePart) => `https://archive-api.open-meteo.com/v1/archive?${at}&start_date=${part.from}&end_date=${part.to}`
+  + `&daily=${DAILY.join(',')}&timezone=auto`;
+
 export function loadWeather(area: Area, today: string) {
   const until = addDays(today, -1);
   const at = gridPoints(modelPoints(area));
   return cached(`${WEATHER_KEY}:${at}:${until}`, 12 * HOUR, async () => {
-    const archive = asList(await getJson('openmeteo',
-      `https://archive-api.open-meteo.com/v1/archive?${at}&start_date=${HISTORY_START}&end_date=${until}`
-      + `&daily=${DAILY.join(',')}`
-      + '&timezone=auto', { timeout: 120_000 }));
+    const parts = await Promise.all(archiveParts(today).map((part) => (part.frozen
+      ? cached(`era5:${at}:${part.from}:${part.to}`, FROZEN_TTL, async () => asList(await getJson('openmeteo', archiveUrl(at, part), { timeout: 120_000 })))
+      : getJson('openmeteo', archiveUrl(at, part), { timeout: 120_000 }).then(asList))));
+    const archive = joinDaily(parts);
     // De laatste dagen en de komende week uit de verwachting; lukt dat niet, dan alleen het archief.
     const recent = await getJson('openmeteo', `https://api.open-meteo.com/v1/forecast?${at}&past_days=7&forecast_days=${OUTLOOK_DAYS}`
       + `&daily=${RECENT.join(',')}&timezone=auto`, { retries: 1 }).then(asList, () => []);

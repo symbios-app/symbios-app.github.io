@@ -11,7 +11,7 @@ import { areaPath, circle, drawnRef, parsePlaces, pointRef, resolveArea, toPolyg
 import { joinWells, parseSeriesCsv, rankWells } from '../src/data/live/bro';
 import { dutchName, geometryQuery, groupOf, parseRecords, withoutTame, yearPoints } from '../src/data/live/gbif';
 import { parseSoil } from '../src/data/live/soil';
-import { averageSeries, dailyMean, droughtDeficit, fillRecent, parseArchive, placementOf, series as makeSeries } from '../src/data/live/weather';
+import { archiveParts, averageSeries, dailyMean, droughtDeficit, fillRecent, joinDaily, parseArchive, placementOf, series as makeSeries } from '../src/data/live/weather';
 import { matchAreas } from '../src/features/explore/PlaceSearch';
 import { gridAround, gridForView, parseDay, parseNow } from '../src/data/live/grid';
 import { cached, clearCacheFor, getJson, SourceError } from '../src/data/live/http';
@@ -324,6 +324,29 @@ describe('dichtbij genoeg', () => {
     expect(daily.temperature_2m_mean).toEqual([5, 7, 8]);
     expect(daily.soil_moisture_0_to_7cm_mean).toEqual([0.3, null, null]);
     expect(fillRecent(daily, undefined)).toBeNull();
+  });
+
+  it('vraagt het archief in vaste jaren en een kort recent stuk, zonder gaten of dubbele dagen', () => {
+    const parts = archiveParts('2026-12-05');
+    expect(parts[0]).toEqual({ from: '2016-01-01', to: '2016-12-31', frozen: true });
+    // Definitief tot het eind van de maand vóór die van 92 dagen terug (4 september → 31 augustus).
+    expect(parts.at(-2)).toEqual({ from: '2026-01-01', to: '2026-08-31', frozen: true });
+    expect(parts.at(-1)).toEqual({ from: '2026-09-01', to: '2026-12-04', frozen: false });
+    for (let i = 1; i < parts.length; i++) expect(parts[i].from).toBe(addDays(parts[i - 1].to, 1));
+    // Begin januari is het vorige jaar nog niet definitief.
+    expect(archiveParts('2027-01-10').at(-1)).toEqual({ from: '2026-10-01', to: '2027-01-09', frozen: false });
+  });
+
+  it('zet de stukken per punt achter elkaar, ook als een veld in een stuk ontbreekt', () => {
+    const part = (time: string[], t: number[], extra = {}) => [{ latitude: 52.3, daily: { time, temperature_2m_mean: t, ...extra } }];
+    const [joined] = joinDaily([
+      part(['2025-12-30', '2025-12-31'], [1, 2]),
+      part(['2026-01-01'], [3], { precipitation_sum: [4] }),
+    ]);
+    expect(joined.latitude).toBe(52.3);
+    expect(joined.daily.time).toEqual(['2025-12-30', '2025-12-31', '2026-01-01']);
+    expect(joined.daily.temperature_2m_mean).toEqual([1, 2, 3]);
+    expect(joined.daily.precipitation_sum).toEqual([null, null, 4]);
   });
 });
 

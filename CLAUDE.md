@@ -202,7 +202,7 @@ server-kant (Worker, Supabase, cron, auth).
   Bodem: SoilGrids levert in één aanvraag tien eigenschappen op zes diepten tot 2 m (tegels + profiel).
 - **Documentatie**: `docs/nl/` en `docs/en/` (overzicht, gebruik, gegevens, berekeningen, ontwikkelen, api); een test eist
   dezelfde bestanden en hoofdstukken in beide talen en kloppende links. Werk ze bij als een functie verandert.
-- Laatste stand: 295 tests groen, browsercontrole schoon.
+- Laatste stand: 298 tests groen, browsercontrole schoon.
 
 **Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen, beheer). Beheerders staan in
 `public.admins` (met de hand gezet, niet in de repo). Nog handmatig door de
@@ -212,8 +212,10 @@ gebruiker: Auth-URL's, Google-provider en eigen SMTP (zie `docs/decisions/005-gr
 (Worker, Copernicus Statistical API, token alleen in het geheugen, kosten vooraf gereserveerd in `guarded()`; rekenwerk in
 `shared/satellite.ts`). De site laadt het alleen op Biodiversiteit en Analyse, en alleen als `/api/health` de sleutels meldt.
 
-**Open:** Open-Meteo-gewicht (ERA5 sinds 2016 ≈ 285 aanroepen per modelpunt, groot gebied ≈ 1.140; grens 600/min,
-5.000/uur): minder punten of gedeelde cache, zie `010-wereldwijd-en-vergelijken.md`; e-mailmeldingen; bronnen via de Worker met gedeelde cache; Waterinfo/waterkwaliteit, KNMI-metingen op het dashboard, Sentinel-1 en Landsat, branden (FIRMS); Vitest
+**Weerarchief in stukken** (`023-archief-in-stukken.md`): definitieve jaren 180 dagen bewaard, alleen de laatste 3–4
+maanden elke dag opnieuw (±7–9 Open-Meteo-aanroepen per punt in plaats van ±285).
+
+**Open:** e-mailmeldingen; bronnen via de Worker met gedeelde cache; Waterinfo/waterkwaliteit, KNMI-metingen op het dashboard, Sentinel-1 en Landsat, branden (FIRMS); Vitest
 bijwerken (`npm audit`). De oude tabel `api_snapshots` staat nog in Supabase.
 
 De API-testpagina toont de bronnen zonder sleutel, inclusief BGT-bostype (`shared/bgt.ts`:

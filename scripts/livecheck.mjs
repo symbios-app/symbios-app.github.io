@@ -26,7 +26,9 @@ page.on('response', (r) => { if (r.status() >= 400) problems.push(`HTTP ${r.stat
 
 const settle = async () => {
   await page.waitForFunction(() => !document.querySelector('.loadingbox, .skeleton'), null, { timeout: 150_000 }).catch(() => problems.push('niet alles geladen binnen 150 s'));
-  await page.waitForFunction(() => !document.querySelector('.banner-score')?.textContent?.includes('Laden'), null, { timeout: 90_000 }).catch(() => problems.push('score bleef laden'));
+  // De score en de themategels zeggen "Score wordt berekend…" en "Berekenen…" zolang een bron laadt.
+  await page.waitForFunction(() => ['.banner-score', '.grid-5'].every((q) => !/Laden…|Berekenen…|wordt berekend/.test(document.querySelector(q)?.textContent ?? '')),
+    null, { timeout: 150_000 }).catch(() => problems.push('score bleef laden'));
   await page.waitForTimeout(1500);
 };
 const shot = (name) => page.screenshot({ path: `${shots}/${name}.png`, fullPage: true });

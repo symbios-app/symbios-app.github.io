@@ -10,14 +10,17 @@ const days = (from: string) => {
 };
 const wave = (date: string, base: number, amplitude: number) => base + amplitude * Math.sin(Date.parse(date) / 5.8e9);
 
-const archive = () => {
-  const time = days('2016-01-01');
+/** Het archief voor de gevraagde periode (start_date tot en met end_date), hooguit tot gisteren. */
+const archive = (u: URL) => {
+  const end = u.searchParams.get('end_date') ?? TODAY;
+  const time = days(u.searchParams.get('start_date') ?? '2016-01-01').filter((d) => d <= end);
   return {
     latitude: 52.3, longitude: 5.11,
     daily: {
       time,
       temperature_2m_mean: time.map((d) => wave(d, 11, 7)),
-      precipitation_sum: time.map((_, i) => (i % 3 ? 0 : 6)),
+      // Elke derde kalenderdag regen (op de datum, niet de plek in het antwoord: het archief komt in stukken).
+      precipitation_sum: time.map((d) => (Math.round(Date.parse(d) / 864e5) % 3 ? 0 : 6)),
       et0_fao_evapotranspiration: time.map(() => 2),
       soil_temperature_0_to_7cm_mean: time.map((d) => wave(d, 11, 6)),
       soil_moisture_0_to_7cm_mean: time.map((d) => wave(d, 0.3, 0.05)),
@@ -99,7 +102,7 @@ export function fakeFetch(url: string, init?: RequestInit): Response {
   if (url.startsWith('/')) return new Response(readFileSync(`public${url}`, 'utf8'), { headers: { 'Content-Type': 'application/json' } });
   const u = new URL(url);
   const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });
-  if (u.host === 'archive-api.open-meteo.com') return json(perPoint(u, archive));
+  if (u.host === 'archive-api.open-meteo.com') return json(perPoint(u, () => archive(u)));
   // De verwachting: `current` voor de omgevingskaart, `daily` voor de laatste dagen en de komende week.
   if (u.host === 'api.open-meteo.com') {
     if (u.searchParams.has('current')) return json(perPoint(u, () => current(u)));

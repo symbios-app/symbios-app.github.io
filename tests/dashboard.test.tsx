@@ -42,6 +42,29 @@ describe('gebiedsdashboard', () => {
     expect(screen.queryByText(nl.dash.scoreMissing('water'))).toBeNull();
   });
 
+  it('laat water rekenen tot ook het weer er is (het neerslagoverschot telt mee)', { timeout: 60_000 }, async () => {
+    // Het eerste stuk van het weerarchief antwoordt pas na 8 s; de peilbuizen meteen (hier zijn er geen).
+    const bro = () => vi.mocked(fetch).mock.calls.filter(([url]) => String(url).includes('bro-grondwatermonitoring')).length;
+    const before = bro();
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      if (String(url).includes('archive-api') && String(url).includes('start_date=2016-01-01')) await new Promise((done) => setTimeout(done, 8000));
+      return fakeFetch(String(url), init);
+    });
+    try {
+      open(areaPath(pointRef(52.35, 5.16, 1000), 'Traag weer'));
+      const tile = async () => (await screen.findByRole('button', { name: new RegExp(`^${nl.themes.water}`) }, wait)).textContent ?? '';
+      // Eerst moeten de peilbuizen binnen zijn: dan zou water zonder het weer "Onbekend" tonen.
+      await vi.waitFor(() => expect(bro()).toBeGreaterThan(before), wait);
+      await new Promise((done) => setTimeout(done, 2500));
+      expect(await tile()).toContain(nl.dash.scoreBusyShort);
+      expect(await tile()).not.toContain(nl.status.unknown);
+      await screen.findByText(SETTLED, {}, wait);
+      expect(await tile()).not.toContain(nl.dash.scoreBusyShort);
+    } finally {
+      vi.mocked(fetch).mockImplementation(async (url, init) => fakeFetch(String(url), init));
+    }
+  });
+
   it('toont de toestand als score van 0 tot 100 als je dat instelt', { timeout: 60_000 }, async () => {
     localStorage.setItem('symbios:score-als', 'score');
     open(areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek'));

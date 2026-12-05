@@ -95,7 +95,7 @@ America/New_York in Manhattan).
 
 | Data | Kept |
 | --- | --- |
-| Weather and soil (ERA5) | 12 hours |
+| Weather and soil (ERA5): the last 3–4 months / earlier parts | 12 hours / 180 days |
 | Air quality | 1 day |
 | Environment map now / a day in the past | 30 minutes / 30 days |
 | Wells in an area / series of a well | 7 days / 1 day |
@@ -111,7 +111,9 @@ source fails, the dashboard reports it separately and the rest keeps working.
 
 Open-Meteo counts a request over a long time as several calls: every two weeks per model point counts as one. The
 series since 2016 thus costs about 285 calls per point, and a large area with four points about 1,140. The free limit
-is 600 per minute, 5,000 per hour and 10,000 per day. That is why the browser keeps these responses for 12 hours.
+is 600 per minute, 5,000 per hour and 10,000 per day. That is why Symbios asks for the archive in parts: ERA5 is final
+after about three months, so everything before that goes per calendar year and is kept for half a year. Only the last
+3–4 months (7 to 9 calls per point) are asked again every day.
 
 ## The Netherlands and the rest of the world
 
