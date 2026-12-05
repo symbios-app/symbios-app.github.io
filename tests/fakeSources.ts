@@ -81,7 +81,20 @@ export const HEATH = ['Calluna vulgaris (L.) Hull', 'Erica tetralix L.', 'Molini
   'Vaccinium vitis-idaea L.', 'Deschampsia flexuosa (L.) Trin.', 'Genista anglica L.', 'Drosera rotundifolia L.', 'Narthecium ossifragum (L.) Huds.',
   'Eriophorum angustifolium Honck.', 'Juncus squarrosus L.', 'Potentilla erecta (L.) Raeusch.', 'Carex pilulifera L.', 'Festuca ovina L.'];
 
-export function fakeFetch(url: string): Response {
+/** Eén jaar Sentinel-2 zoals de Worker het geeft: elke tien dagen, groen in de zomer en kaal in de winter. */
+const satelliteYear = (year: number) => {
+  const intervals = [];
+  for (let from = `${year}-01-01`; from < `${year + 1}-01-01` && from < TODAY; from = addDays(from, 10)) {
+    const season = Math.sin(((Date.parse(from) - Date.parse(`${year}-04-15`)) / 3.156e10) * 2 * Math.PI);
+    intervals.push({ from, to: addDays(from, 10), ndvi: 0.55 + 0.25 * season, ndmi: 0.2 + 0.1 * season, clear: 0.9, pixels: 900 });
+  }
+  return { year, source: 'Copernicus Sentinel-2 L2A', metres: 20, units: 2, stale: false, intervals };
+};
+
+export function fakeFetch(url: string, init?: RequestInit): Response {
+  // Onze eigen Worker: alle sleutels aanwezig, en Sentinel-2 per jaar.
+  if (url === '/api/health') return Response.json({ ok: true, secrets: { WORKER_TOKEN: true, COPERNICUS_CLIENT_ID: true, COPERNICUS_CLIENT_SECRET: true } });
+  if (url === '/api/satellite') return Response.json(satelliteYear(Number(JSON.parse(String(init?.body ?? '{}')).year)));
   // Eigen bestanden van de site (zoals /data/ellenberg.json) komen uit public/.
   if (url.startsWith('/')) return new Response(readFileSync(`public${url}`, 'utf8'), { headers: { 'Content-Type': 'application/json' } });
   const u = new URL(url);

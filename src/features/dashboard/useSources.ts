@@ -1,5 +1,5 @@
 // Elke bron laadt apart, zodat een trage of haperende bron de rest niet tegenhoudt.
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { Period } from '../../../shared/aggregate';
 import { localToday } from '../../../shared/dates';
 import { useAsync } from '../../app/useAsync';
@@ -7,20 +7,26 @@ import { loadWells, loadWellSeries } from '../../data/live/bro';
 import { SourceError } from '../../data/live/http';
 import { ammoniaLevel } from '../../../shared/ammonia';
 import { loadNature, loadPlantBasis } from '../../data/live/gbif';
+import { loadSatellite } from '../../data/live/satellite';
 import { HISTORY_START, loadAir, loadWeather, series } from '../../data/live/weather';
 import type { Area, Series, VariableId, Well } from '../../data/types';
 
 export const today = () => localToday();
 
-export type Group = 'weather' | 'air' | 'nature' | 'water';
+export type Group = 'weather' | 'air' | 'nature' | 'water' | 'satellite';
 export const GROUP_OF: Record<VariableId, Group> = {
   temperature: 'weather', precipitation: 'weather', droughtDeficit: 'weather', soilTemperature: 'weather', soilMoisture: 'weather',
   maxTemperature: 'weather', evaporation: 'weather', humidity: 'weather', wind: 'weather', fireRisk: 'weather', waterBalance: 'weather', deepSoilMoisture: 'weather',
   ammonia: 'air', nitrogenDioxide: 'air', pm25: 'air',
   observations: 'nature', speciesCount: 'nature',
   groundwater: 'water',
+  ndvi: 'satellite', ndmi: 'satellite',
 };
-export const GROUP_SOURCE: Record<Group, 'openmeteo' | 'cams' | 'gbif' | 'bro'> = { weather: 'openmeteo', air: 'cams', nature: 'gbif', water: 'bro' };
+export const GROUP_SOURCE: Record<Group, 'openmeteo' | 'cams' | 'gbif' | 'bro' | 'sentinel2'> = {
+  weather: 'openmeteo', air: 'cams', nature: 'gbif', water: 'bro', satellite: 'sentinel2',
+};
+
+const NONE: Series[] = [];
 
 export type Loaded<T> = { data?: T; error?: { status: number | null }; loading: boolean; retry: () => void };
 
@@ -42,8 +48,23 @@ function useGroup<T>(key: string, load: () => Promise<T>): Loaded<T> {
   return asLoaded(result, statusOf(result.error));
 }
 
-export function useSources(area: Area, wellId: string) {
+/**
+ * `withSatellite`: Sentinel-2 pas laden als iemand ernaar kijkt (een jaar kost processing units van een gedeeld
+ * dagquotum). Eenmaal geladen blijft het staan.
+ */
+export function useSources(area: Area, wellId: string, withSatellite = false) {
   const day = today();
+  const [satelliteWanted, setSatelliteWanted] = useState(withSatellite);
+  if (withSatellite && !satelliteWanted) setSatelliteWanted(true);
+  // null: de koppeling met Copernicus staat (nog) niet aan.
+  const satelliteRaw = useGroup(satelliteWanted ? `satelliet:${area.ref}` : '', async () => (satelliteWanted ? loadSatellite(area, day) : NONE));
+  const { data: raw, loading: rawLoading, error: rawError, retry: rawRetry } = satelliteRaw;
+  const satelliteOff = raw === null;
+  // Niet gevraagd of niet ingesteld: een lege groep, zodat niets erop wacht.
+  const satellite = useMemo<Loaded<Series[]>>(() => ({
+    loading: satelliteWanted && rawLoading, error: rawError, retry: rawRetry,
+    data: !satelliteWanted || raw === null ? NONE : raw,
+  }), [raw, rawLoading, rawError, rawRetry, satelliteWanted]);
   const weather = useGroup(`weer:${area.ref}`, () => loadWeather(area, day));
   const air = useGroup(`lucht:${area.ref}`, () => loadAir(area, day));
   const nature = useGroup(`natuur:${area.ref}`, () => loadNature(area, day));
@@ -63,17 +84,17 @@ export function useSources(area: Area, wellId: string) {
       : undefined,
   }), [wells, well, wellSeries]);
 
-  const groups: Record<Group, Loaded<Series[]>> = { weather, air, nature, water };
+  const groups: Record<Group, Loaded<Series[]>> = { weather, air, nature, water, satellite };
   const all = useMemo(() => {
     const out: Partial<Record<VariableId, Series>> = {};
-    for (const group of [weather.data, air.data, nature.data, water.data]) for (const s of group ?? []) out[s.variable] = s;
+    for (const group of [weather.data, air.data, nature.data, water.data, satellite.data]) for (const s of group ?? []) out[s.variable] = s;
     return out;
-  }, [weather.data, air.data, nature.data, water.data]);
+  }, [weather.data, air.data, nature.data, water.data, satellite.data]);
 
   // Alles voor de score opnieuw laden (na het wissen van de bewaarde antwoorden). Waarnemingen tellen niet mee.
   const reload = () => { weather.retry(); air.retry(); wells.retry(); wellSeries.retry(); };
 
-  return { groups, series: all, wells, well, reload, plants, ammonia };
+  return { groups, series: all, wells, well, reload, plants, ammonia, satelliteOff };
 }
 
 export type Sources = ReturnType<typeof useSources>;

@@ -46,6 +46,14 @@ describe('guarded', () => {
     expect(finished).toEqual([{ status: 200, value: { t: 2 } }]);
   });
 
+  it('bewaart niets met remember: false (een token), maar telt wel mee', async () => {
+    const { store, finished, quotaLeft } = memoryStore(10);
+    const r = await guarded(store, { ...opts(async () => okResponse({ t: 3 })), remember: false });
+    expect(r).toEqual({ state: 'fresh', value: { t: 3 }, fetchedFromSource: true });
+    expect(finished).toEqual([{ status: 200, value: null }]);
+    expect(quotaLeft()).toBe(9);
+  });
+
   it('callt NOOIT zonder quota en geeft dan de oude waarde', async () => {
     const { store } = memoryStore(0, { value: { t: 3 }, fresh: false });
     const request = vi.fn();

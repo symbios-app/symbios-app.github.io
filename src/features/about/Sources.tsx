@@ -11,6 +11,7 @@ const LOOK: Record<SourceId, [Tone | null, 'warm' | 'air' | 'water' | 'life' | '
   cams: ['air', 'air'],
   bro: ['water', 'water'],
   gbif: ['life', 'life'],
+  sentinel2: ['life', 'life'],
   soilgrids: ['earth', 'earth'],
   ellenberg: ['life', 'life'],
   pdok: [null, 'map'],

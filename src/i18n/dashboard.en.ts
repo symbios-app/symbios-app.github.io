@@ -25,6 +25,8 @@ export const variables: typeof nl.variables = {
   ammonia: { name: 'Ammonia in the air', about: 'An important source of nitrogen on nature.' },
   nitrogenDioxide: { name: 'Nitrogen dioxide in the air', about: 'Mainly from traffic and industry.' },
   pm25: { name: 'Fine particles (PM2.5)', about: 'Fine dust; peaks can also point to smoke.' },
+  ndvi: { name: 'Greenness (NDVI)', about: 'How green the vegetation is, from −1 to 1; above 0.6 dense and healthy. Sentinel-2, monthly mean of the cloud-free images.' },
+  ndmi: { name: 'Canopy moisture (NDMI)', about: 'How much water leaves and needles hold, from −1 to 1; a drop in summer points to drought stress. Sentinel-2, monthly mean of the cloud-free images.' },
 };
 
 export const measureKinds: typeof nl.measureKinds = {
@@ -52,6 +54,7 @@ export const dash: typeof nl.dash = {
   guideline: 'Guideline value',
   atMost: (max) => `at most ${max}`,
   suspectNote: (n) => `${n} suspect ${n === 1 ? 'reading is' : 'readings are'} not counted.`,
+  satelliteOff: 'Satellite data are not available yet.',
   noData: 'There is no data here for this spot.',
   scoreTitle: 'Condition score',
   scoreExplain: 'Air against guideline values; water, soil and drought against the same place in earlier years. The mean per theme, then weighted; biodiversity does not count. Indicative.',

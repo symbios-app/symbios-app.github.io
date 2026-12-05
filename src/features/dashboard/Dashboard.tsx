@@ -140,7 +140,8 @@ function Dashboard({ area }: { area: Area }) {
   const scoreAs = useScoreAs();
   const [state, change] = useDashboardState();
   const measures = useMeasureItems(area.ref);
-  const sources = useSources(area, state.well);
+  // Satellietgegevens pas laden op de tabbladen die ze tonen.
+  const sources = useSources(area, state.well, state.tab === 'biodiversity' || state.tab === 'analysis');
   const { groups, series, wells, well } = sources;
 
   const last = addDays(today(), -1);
@@ -170,7 +171,8 @@ function Dashboard({ area }: { area: Area }) {
 
   // Waarom een reeks leeg is: buiten Nederland geen peilbuizen, buiten Europa geen ammoniak.
   const emptyText = (id: VariableId) => (id === 'groundwater' ? (overlaps(area.bbox, NETHERLANDS) ? t.dash.noWells : t.dash.wellsAbroad)
-    : id === 'ammonia' && !overlaps(area.bbox, CAMS_EUROPE) ? t.dash.ammoniaAbroad : t.dash.noData);
+    : id === 'ammonia' && !overlaps(area.bbox, CAMS_EUROPE) ? t.dash.ammoniaAbroad
+      : GROUP_OF[id] === 'satellite' && sources.satelliteOff ? t.dash.satelliteOff : t.dash.noData);
   // Een lege reeks meldt dat één keer (bij de grafiek), niet ook nog als tegel.
   const variableBlock = (id: VariableId, render: (s: Series) => React.ReactNode, height: string, empty = true) => (
     <SourceState key={id} source={GROUP_SOURCE[GROUP_OF[id]]} state={groups[GROUP_OF[id]]} height={height}>

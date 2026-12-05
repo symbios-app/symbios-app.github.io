@@ -98,6 +98,7 @@ Per thema zie je:
   - Bij bodem ook de pH- en CEC-kaart van SoilGrids.
 - Bij water de **peilbuizen** in en rond het gebied. Kies een buis om zijn reeks te zien.
 - Bij bodem de **bodemeigenschappen** van SoilGrids op de plek. Dit is een modelschatting, geen meting.
+- Bij biodiversiteit ook **groenheid en kroonvocht** uit Sentinel-2, per maand. Ze laden pas als je het tabblad opent.
   - Tegels voor de bovenste 5 cm: textuur (klei, silt en zand, met de textuurklasse), pH, CEC, organische koolstof,
     stikstof, C/N-verhouding, dichtheid en grind.
   - Een bodemprofiel tot 2 m: per laag de textuur als balk en de belangrijkste eigenschappen.

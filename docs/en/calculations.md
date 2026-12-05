@@ -324,3 +324,21 @@ The lows and peaks give one pattern (b against a):
   - nutrients: the plants only (no measurement).
 - **Fits:** at most one class apart. Both sides are rough: the soil map is a model at 250 m, the species depend on what
   was reported.
+
+## Greenness and canopy moisture (Sentinel-2)
+
+`shared/satellite.ts`, through the Worker (`POST /api/satellite`; see `docs/decisions/022-satelliet.md`).
+
+- **Indices:** NDVI = (B8 − B4) / (B8 + B4) for greenness; NDMI = (B8 − B11) / (B8 + B11) for water in leaves and
+  needles.
+- **Per pixel:** only vegetation and bare soil according to the Sentinel-2 scene classification (SCL 4 and 5). Clouds,
+  shadow, snow, water and unclassified do not count. Images with more than 60% cloud cover are skipped.
+- **Per ten days:** the least cloudy image, averaged over the area. Only counts if at least 30% of the area is
+  cloud-free.
+- **Per month:** the mean of the ten-day values, weighted by the number of cloud-free pixels. Each piece counts for the
+  month of its middle.
+- **Resolution:** 20 m (band 11). A large area is viewed more coarsely, so the bounding box has at most 4,096 pixels
+  (the Veluwe about 650 m). For a mean over the area this makes little difference.
+- **Costs:** Copernicus charges in processing units: bounding box / 512², bands / 3, times the number of images. The
+  Worker reserves an upper bound in advance (one image per two days): a year costs 3–4 units of the daily quota.
+- **Does not count in the score:** clouds make the series irregular, and a month often lags behind.

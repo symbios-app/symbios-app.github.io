@@ -25,9 +25,10 @@ export type VariableId =
   | 'groundwater' | 'waterBalance'
   | 'soilMoisture' | 'deepSoilMoisture' | 'soilTemperature'
   | 'temperature' | 'maxTemperature' | 'precipitation' | 'evaporation' | 'droughtDeficit' | 'humidity' | 'wind' | 'fireRisk'
-  | 'ammonia' | 'nitrogenDioxide' | 'pm25';
+  | 'ammonia' | 'nitrogenDioxide' | 'pm25'
+  | 'ndvi' | 'ndmi';
 
-export type SourceId = 'openmeteo' | 'cams' | 'bro' | 'gbif' | 'soilgrids' | 'ellenberg' | 'pdok' | 'osm';
+export type SourceId = 'openmeteo' | 'cams' | 'bro' | 'gbif' | 'sentinel2' | 'soilgrids' | 'ellenberg' | 'pdok' | 'osm';
 
 export type Variable = {
   id: VariableId;

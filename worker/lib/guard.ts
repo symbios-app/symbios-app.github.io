@@ -44,10 +44,12 @@ export interface GuardOptions<T> {
   parse: (res: Response) => Promise<T>;
   /** Time-out in ms. Standaard 8000. */
   timeoutMs?: number;
+  /** false: het antwoord niet in de database bewaren (bv. een toegangstoken). Telt wel mee in het quotum. */
+  remember?: boolean;
 }
 
 export async function guarded<T>(store: GuardStore, opts: GuardOptions<T>): Promise<GuardResult<T>> {
-  const { key, source, ttlSeconds, cost = 1, request, parse, timeoutMs = 8000 } = opts;
+  const { key, source, ttlSeconds, cost = 1, request, parse, timeoutMs = 8000, remember = true } = opts;
 
   let begin: BeginResult;
   try {
@@ -82,7 +84,7 @@ export async function guarded<T>(store: GuardStore, opts: GuardOptions<T>): Prom
 
   const ok = status >= 200 && status < 300 && parsed !== null;
   try {
-    await store.finish(key, source, ok ? status : status || 0, ok ? parsed : null, ttlSeconds);
+    await store.finish(key, source, ok ? status : status || 0, ok && remember ? parsed : null, ttlSeconds);
   } catch {
     /* melden mislukt: resultaat is nog steeds bruikbaar */
   }

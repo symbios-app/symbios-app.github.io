@@ -3,7 +3,8 @@
 Symbios gebruikt alleen open bronnen en toont alleen echte gegevens. Er worden geen waarden verzonnen of aangevuld;
 waar een bron niets heeft, staat er een lege plek met uitleg. De browser haalt de gegevens rechtstreeks bij de
 bronnen op (zie `docs/decisions/004-echte-data.md`) en bewaart de antwoorden in de browser (IndexedDB), zodat
-dezelfde vraag niet steeds opnieuw gesteld wordt.
+dezelfde vraag niet steeds opnieuw gesteld wordt. Bronnen met een sleutel (Copernicus Sentinel-2) lopen via onze eigen
+Worker, die de antwoorden ook bewaart en de kosten bewaakt.
 
 ## Bronnen
 
@@ -14,6 +15,7 @@ dezelfde vraag niet steeds opnieuw gesteld wordt.
 | Open-Meteo, CAMS wereld | Stikstofdioxide, fijnstof (PM2,5) | Buiten Europa | medio 2022 | ±45 km | CC BY 4.0 |
 | BRO grondwatermonitoring | Grondwaterstanden per peilbuis | Nederland | per buis | punt | Publiek domein |
 | GBIF | Soortwaarnemingen (onder meer Waarneming.nl) | Wereld | 2016 | punt | CC0, CC BY of CC BY-NC per dataset |
+| Copernicus Sentinel-2 L2A (via de Worker) | Groenheid (NDVI) en kroonvocht (NDMI), gemiddeld over het gebied | Wereld | 2017 | 20 m, grote gebieden grover | Vrij gebruik met bronvermelding |
 | Tichý e.a. 2023 (Zenodo) | Ellenberg-waarden per plantensoort | Europa | – | soort | CC BY 4.0 |
 | ISRIC SoilGrids | pH, CEC, organische koolstof, stikstof, textuur, dichtheid, grind (zes lagen tot 2 m) | Wereld | vast | 250 m | CC BY 4.0 |
 | PDOK | Grenzen van Natura 2000 en nationale parken, zoeken, achtergrondkaart | Nederland | – | – | CC0 / CC BY |
@@ -47,12 +49,14 @@ Bij elke grafiek en tegel staan de bron, tot welke dag de gegevens lopen en een 
 | Fijnstof (PM2,5) | µg/m³ | CAMS | Idem |
 | Waarnemingen | aantal | GBIF | Per maand in het gebied |
 | Soorten | aantal | GBIF | Per jaar in het gebied |
+| Groenheid (NDVI) | index (−1 tot 1) | Sentinel-2 | (B8 − B4) / (B8 + B4), maandgemiddelde over de wolkenvrije pixels |
+| Kroonvocht (NDMI) | index (−1 tot 1) | Sentinel-2 | (B8 − B11) / (B8 + B11), idem |
 
 GBIF: alleen wilde waarnemingen. Levende collecties (dierentuin, botanische tuin) en fossielen vallen weg
 (`basisOfRecord`); wat gehouden, gekweekt, beheerd of uitgezet is (`degreeOfEstablishment`) wordt apart geteld en
 afgetrokken. Soorten worden per 1.000 opgehaald (`facetOffset`): GBIF geeft er niet meer per aanvraag.
 
-Hoe het neerslagtekort en het brandrisico berekend worden, staat in [Berekeningen](berekeningen.md).
+Hoe het neerslagtekort, het brandrisico en de satellietwaarden berekend worden, staat in [Berekeningen](berekeningen.md).
 
 ## Waar de waarden vandaan komen
 
@@ -78,6 +82,8 @@ Hoe het neerslagtekort en het brandrisico berekend worden, staat in [Berekeninge
   (ammoniak 4, stikstofdioxide en fijnstof 5), op dezelfde manier apart gehouden.
 - **Peilbuizen** worden soms met de hand gemeten. Sommige reeksen lopen maanden achter en tellen dan niet mee voor de
   score, maar staan wel in de grafiek.
+- **Satelliet** (Sentinel-2): een opname per 2–3 dagen, maar bij bewolking geen waarde. Per maand; de lopende maand
+  vult zich nog. Laadt pas op de tabbladen Biodiversiteit en Analyse.
 - **Actueel** betekent in Symbios: hoogstens een week oud. Oudere waarden staan in grafieken, maar tellen niet
   voor tegels, score en waarschuwingen.
 
@@ -94,6 +100,7 @@ America/New_York).
 | Peilbuizen in een gebied / reeks van een buis | 7 dagen / 1 dag |
 | Soorten (lijst, kaart) / soortnamen | 6 tot 12 uur / 90 dagen |
 | Bodemkaart (SoilGrids) | 180 dagen |
+| Satelliet (Sentinel-2), lopend jaar / eerdere jaren | 1 dag / 90 dagen (in de Worker 180 dagen) |
 | Grenzen van gebieden | 30 dagen |
 | Zoekresultaten | 7 dagen |
 
@@ -114,6 +121,7 @@ gratis grens is 600 per minuut, 5.000 per uur en 10.000 per dag. Daarom bewaart 
 | Ammoniak | ja | ja | nee |
 | Grondwater | ja (BRO) | nee | nee |
 | Soorten (GBIF) | ja | ja | ja |
+| Groenheid en kroonvocht (Sentinel-2) | ja | ja | ja |
 | Bodemkaart (SoilGrids) | ja | ja | ja |
 | Natura 2000-grenzen en nationale parken | ja | nee | nee |
 | Zoeken op adres | PDOK | Photon | Photon |
@@ -126,8 +134,8 @@ Buiten Nederland vraagt Symbios de Nederlandse bronnen (BRO, PDOK-grenzen) niet 
 - Waterkwaliteit van oppervlaktewater, stikstofdepositie, broedvogeltrends en beheerders per gebied: daar is nu geen
   geschikte open koppeling voor.
 - De NDFF is niet vrij toegankelijk.
-- Satellietbeelden (kroonvocht, radar), actuele branden (FIRMS) en KNMI-metingen volgen pas als de server
-  (Cloudflare Worker) met de sleutels is ingericht.
+- Radar-bodemvocht (Sentinel-1), satellietreeksen van vóór 2017 (Landsat), actuele branden (FIRMS) en KNMI-metingen
+  op het dashboard volgen nog.
 - Grondwater buiten Nederland: er is geen open bron met dezelfde dekking.
 - **Bodem-pH als reeks:**
   - SoilGrids geeft één schatting zonder verloop in de tijd.
@@ -138,5 +146,6 @@ Buiten Nederland vraagt Symbios de Nederlandse bronnen (BRO, PDOK-grenzen) niet 
 ## Attributie
 
 Waar licenties dat vragen, staat de bron in de interface: onder elke grafiek, in de kaart (PDOK, OpenStreetMap) en
-op de pagina Bronnen. ERA5 en CAMS zijn Copernicus-gegevens. Open-Meteo is gratis voor niet-commercieel
+op de pagina Bronnen. ERA5 en CAMS zijn Copernicus-gegevens; groenheid en kroonvocht bevatten aangepaste Copernicus
+Sentinel-gegevens. Open-Meteo is gratis voor niet-commercieel
 gebruik.

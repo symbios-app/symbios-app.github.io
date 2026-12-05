@@ -21,7 +21,7 @@ const open = (path: string) => render(
 );
 const wait = { timeout: 25_000 };
 
-beforeAll(() => { vi.stubGlobal('fetch', vi.fn(async (url: string) => fakeFetch(String(url)))); });
+beforeAll(() => { vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => fakeFetch(String(url), init))); });
 afterAll(() => vi.unstubAllGlobals());
 afterEach(() => { cleanup(); localStorage.clear(); for (const store of [measures, followed, thresholds, uploads, defaults]) store.reset(); });
 
@@ -70,7 +70,7 @@ describe('gebiedsdashboard', () => {
       fireEvent.click(screen.getByRole('tab', { name: nl.dash.tabs.species }));
       await screen.findByText(nl.dash.ammoniaHere(1, 31, 44, String(Number(today().slice(0, 4)) - 9)), {}, wait);
     } finally {
-      vi.mocked(fetch).mockImplementation(async (url) => fakeFetch(String(url)));
+      vi.mocked(fetch).mockImplementation(async (url, init) => fakeFetch(String(url), init));
     }
   });
 
@@ -214,6 +214,21 @@ describe('eigen gegevens en rapport', () => {
     fireEvent.click(button);
     expect(print).toHaveBeenCalled();
     await screen.findByText('Roerdomp', {}, wait);
+  });
+});
+
+describe('satelliet', () => {
+  it('laadt Sentinel-2 pas op het tabblad Biodiversiteit, en toont groenheid en kroonvocht', { timeout: 60_000 }, async () => {
+    const satellite = () => vi.mocked(fetch).mock.calls.filter(([url]) => String(url) === '/api/satellite').length;
+    const before = satellite();
+    open(areaPath(pointRef(52.34, 5.15, 1000), 'Satelliet'));
+    await screen.findByText(SETTLED, {}, wait);
+    expect(satellite()).toBe(before);
+    fireEvent.click(screen.getByRole('tab', { name: nl.dash.tabs.biodiversity }));
+    expect((await screen.findAllByText(nl.variables.ndvi.name, {}, wait)).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(nl.variables.ndmi.name).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Copernicus Sentinel-2/).length).toBeGreaterThan(0);
+    expect(satellite() - before).toBe(Number(today().slice(0, 4)) - 2016);
   });
 });
 
@@ -441,7 +456,7 @@ describe('score: laadcirkels en uitgevallen bronnen', () => {
       // Biodiversiteit laadt los van de score en mag iets later klaar zijn.
       await vi.waitFor(() => expect(screen.queryAllByText(`${nl.dash.scoreBusyShort}…`)).toEqual([]), wait);
     } finally {
-      vi.mocked(fetch).mockImplementation(async (url: RequestInfo | URL) => fakeFetch(String(url)));
+      vi.mocked(fetch).mockImplementation(async (url: RequestInfo | URL, init?: RequestInit) => fakeFetch(String(url), init));
     }
   });
 });

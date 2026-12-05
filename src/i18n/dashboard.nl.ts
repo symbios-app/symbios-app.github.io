@@ -23,6 +23,8 @@ export const variables = {
   ammonia: { name: 'Ammoniak in de lucht', about: 'Belangrijke bron van stikstof op de natuur.' },
   nitrogenDioxide: { name: 'Stikstofdioxide in de lucht', about: 'Vooral van verkeer en industrie.' },
   pm25: { name: 'Fijnstof (PM2,5)', about: 'Fijne stofdeeltjes; pieken kunnen ook op rook wijzen.' },
+  ndvi: { name: 'Groenheid (NDVI)', about: 'Hoe groen de begroeiing is, van −1 tot 1; boven 0,6 dicht en gezond. Sentinel-2, maandgemiddelde van de wolkenvrije opnamen.' },
+  ndmi: { name: 'Kroonvocht (NDMI)', about: 'Hoeveel water bladeren en naalden bevatten, van −1 tot 1; een daling in de zomer wijst op droogtestress. Sentinel-2, maandgemiddelde van de wolkenvrije opnamen.' },
 };
 
 export const measureKinds = {
@@ -50,6 +52,7 @@ export const dash = {
   guideline: 'Advieswaarde',
   atMost: (max: string) => `hoogstens ${max}`,
   suspectNote: (n: number) => `${n} verdachte ${n === 1 ? 'meting telt' : 'metingen tellen'} niet mee.`,
+  satelliteOff: 'Satellietgegevens zijn nog niet beschikbaar.',
   noData: 'Voor deze plek zijn hier geen gegevens.',
   scoreTitle: 'Toestandsscore',
   scoreExplain: 'Lucht tegen advieswaarden; water, bodem en droogte tegen dezelfde plek in eerdere jaren. Per thema het gemiddelde, daarna gewogen; biodiversiteit telt niet mee. Indicatief.',

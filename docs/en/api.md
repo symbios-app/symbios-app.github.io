@@ -12,9 +12,12 @@ budget guard and are cached.
 | `GET /api/knmi/nearest?lat=51.57&lon=5.27` | The nearest station | 10 minutes |
 | `GET /api/knmi/daily?station=…&from=2026-10-01&to=2026-10-31` | Daily values of a station | 30 days |
 | `GET /api/knmi/wms?layer=neerslag` | KNMI map layer (precipitation) | 1 day |
+| `POST /api/satellite` with `{ "shape": [[[[lon, lat], …]]], "year": 2025 }` | Sentinel-2: NDVI and NDMI per ten days for a shape and a year | current year 1 day, earlier 180 days |
 
 The KNMI routes only work once the Worker secrets `KNMI_EDR_KEY` and `WORKER_TOKEN` are set (the Worker's own key for
-the budget guard, see `docs/decisions/020-worker-toegang.md`).
+the budget guard, see `docs/decisions/020-worker-toegang.md`). The satellite needs `COPERNICUS_CLIENT_ID`,
+`COPERNICUS_CLIENT_SECRET` and `WORKER_TOKEN`; the shape has outer rings only and at most 1,000 points
+(`docs/decisions/022-satelliet.md`).
 
 ## Site addresses
 
@@ -99,4 +102,4 @@ Veluwe and the Biesbosch side by side, with an explanation.
 
 `groundwater`, `waterBalance`, `soilMoisture`, `deepSoilMoisture`, `soilTemperature`, `temperature`,
 `maxTemperature`, `precipitation`, `evaporation`, `droughtDeficit`, `humidity`, `wind`, `fireRisk`, `ammonia`,
-`nitrogenDioxide`, `pm25`, `observations`.
+`nitrogenDioxide`, `pm25`, `observations`, `ndvi`, `ndmi`.

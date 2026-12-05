@@ -2,7 +2,8 @@
 // per bron de aanvragen uit elkaar houden, en bij 429 of 5xx even wachten en opnieuw.
 // Tijdelijk rechtstreeks vanuit de browser (docs/decisions/004-echte-data.md); later via de Worker.
 
-export type Source = 'openmeteo' | 'air' | 'gbif' | 'bro' | 'pdok' | 'locatie' | 'photon' | 'soilgrids';
+/** `symbios` is onze eigen Worker (/api), die de bronnen met een sleutel aanroept. */
+export type Source = 'openmeteo' | 'air' | 'gbif' | 'bro' | 'pdok' | 'locatie' | 'photon' | 'soilgrids' | 'symbios';
 
 /** Minimale tijd tussen twee aanvragen (ms) en het aantal tegelijk, ruim onder de grenzen van de bronnen. */
 const LIMITS: Record<Source, { gap: number; parallel: number }> = {
@@ -15,6 +16,7 @@ const LIMITS: Record<Source, { gap: number; parallel: number }> = {
   // Photon (komoot) vraagt om redelijk gebruik: één tegelijk, en het zoekveld wacht al tot je klaar bent met typen.
   photon: { gap: 1000, parallel: 1 },
   soilgrids: { gap: 12_000, parallel: 1 },
+  symbios: { gap: 200, parallel: 2 },
 };
 
 export class SourceError extends Error {
@@ -135,12 +137,12 @@ async function slot<T>(source: Source, task: () => Promise<T>): Promise<T> {
   }
 }
 
-export async function request(source: Source, url: string, { timeout = 60_000, retries = 3 } = {}): Promise<Response> {
+export async function request(source: Source, url: string, { timeout = 60_000, retries = 3, init = {} as RequestInit } = {}): Promise<Response> {
   return slot(source, async () => {
     for (let attempt = 0; ; attempt++) {
       let response: Response;
       try {
-        response = await fetch(url, { signal: AbortSignal.timeout(timeout) });
+        response = await fetch(url, { ...init, signal: AbortSignal.timeout(timeout) });
       } catch {
         throw new SourceError(source, null, 'unreachable');
       }

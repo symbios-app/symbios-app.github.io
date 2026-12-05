@@ -47,8 +47,9 @@ describe('platform', () => {
     const names = lists.map((list) => list.textContent ?? '');
     expect(names.some((text) => text.includes(nl.variables.groundwater.name))).toBe(true);
     expect(names.some((text) => text.includes(nl.variables.ammonia.name))).toBe(true);
-    // SoilGrids (één schatting) en de kaartbronnen leveren geen meetreeks: vier bronnen met meetwaarden.
-    expect(lists).toHaveLength(4);
+    expect(names.some((text) => text.includes(nl.variables.ndmi.name))).toBe(true);
+    // SoilGrids (één schatting) en de kaartbronnen leveren geen meetreeks: vijf bronnen met meetwaarden.
+    expect(lists).toHaveLength(5);
   });
 
   it('wisselt van taal en onthoudt dat', () => {

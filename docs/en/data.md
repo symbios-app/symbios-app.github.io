@@ -3,7 +3,8 @@
 Symbios only uses open sources and only shows real data. No values are invented or filled in; where a source has
 nothing, there is an empty state with an explanation. The browser fetches the data directly from the sources (see
 `docs/decisions/004-echte-data.md`) and stores the responses in the browser (IndexedDB), so the same question is not
-asked again and again.
+asked again and again. Sources with a key (Copernicus Sentinel-2) go through our own Worker, which also stores the
+responses and guards the costs.
 
 ## Sources
 
@@ -14,6 +15,7 @@ asked again and again.
 | Open-Meteo, CAMS global | Nitrogen dioxide, fine particles (PM2.5) | Outside Europe | mid-2022 | ±45 km | CC BY 4.0 |
 | BRO groundwater monitoring | Groundwater levels per well | Netherlands | per well | point | Public domain |
 | GBIF | Species observations (including Waarneming.nl) | World | 2016 | point | CC0, CC BY or CC BY-NC per dataset |
+| Copernicus Sentinel-2 L2A (through the Worker) | Greenness (NDVI) and canopy moisture (NDMI), averaged over the area | World | 2017 | 20 m, large areas coarser | Free use with attribution |
 | Tichý et al. 2023 (Zenodo) | Ellenberg values per plant species | Europe | – | species | CC BY 4.0 |
 | ISRIC SoilGrids | pH, CEC, organic carbon, nitrogen, texture, bulk density, gravel (six layers down to 2 m) | World | fixed | 250 m | CC BY 4.0 |
 | PDOK | Boundaries of Natura 2000 and national parks, search, base map | Netherlands | – | – | CC0 / CC BY |
@@ -47,12 +49,15 @@ Every chart and tile shows the source, up to which day the data runs and a confi
 | Fine particles (PM2.5) | µg/m³ | CAMS | Same |
 | Observations | count | GBIF | Per month in the area |
 | Species | count | GBIF | Per year in the area |
+| Greenness (NDVI) | index (−1 to 1) | Sentinel-2 | (B8 − B4) / (B8 + B4), monthly mean over the cloud-free pixels |
+| Canopy moisture (NDMI) | index (−1 to 1) | Sentinel-2 | (B8 − B11) / (B8 + B11), likewise |
 
 GBIF: only wild observations. Living collections (zoo, botanical garden) and fossils are left out (`basisOfRecord`);
 what is kept, cultivated, managed or released (`degreeOfEstablishment`) is counted separately and subtracted. Species
 are fetched 1,000 at a time (`facetOffset`): GBIF returns no more per request.
 
-How the precipitation deficit and the fire risk are calculated is explained in [Calculations](calculations.md).
+How the precipitation deficit, the fire risk and the satellite values are calculated is explained in
+[Calculations](calculations.md).
 
 ## Where the values come from
 
@@ -78,6 +83,8 @@ How the precipitation deficit and the fire risk are calculated is explained in [
   nitrogen dioxide and fine particles 5), kept apart in the same way.
 - **Wells** are sometimes read by hand. Some series lag by months; they then do not count for the score, but they
   are still shown in the chart.
+- **Satellite** (Sentinel-2): an image every 2–3 days, but no value under clouds. Per month; the current month is
+  still filling up. Only loads on the Biodiversity and Analysis tabs.
 - **Current** means in Symbios: at most a week old. Older values are shown in charts but do not count for tiles,
   score and warnings.
 
@@ -94,6 +101,7 @@ America/New_York in Manhattan).
 | Wells in an area / series of a well | 7 days / 1 day |
 | Species (list, map) / species names | 6 to 12 hours / 90 days |
 | Soil map (SoilGrids) | 180 days |
+| Satellite (Sentinel-2), current year / earlier years | 1 day / 90 days (180 days in the Worker) |
 | Area boundaries | 30 days |
 | Search results | 7 days |
 
@@ -114,6 +122,7 @@ is 600 per minute, 5,000 per hour and 10,000 per day. That is why the browser ke
 | Ammonia | yes | yes | no |
 | Groundwater | yes (BRO) | no | no |
 | Species (GBIF) | yes | yes | yes |
+| Greenness and canopy moisture (Sentinel-2) | yes | yes | yes |
 | Soil map (SoilGrids) | yes | yes | yes |
 | Natura 2000 boundaries and national parks | yes | no | no |
 | Address search | PDOK | Photon | Photon |
@@ -127,8 +136,8 @@ there.
 - Surface water quality, nitrogen deposition, breeding bird trends and managers per area: there is currently no
   suitable open connection for these.
 - The NDFF (Dutch national species database) is not freely accessible.
-- Satellite imagery (canopy moisture, radar), active fires (FIRMS) and KNMI measurements will follow once the server
-  (Cloudflare Worker) is set up with its keys.
+- Radar soil moisture (Sentinel-1), satellite series from before 2017 (Landsat), active fires (FIRMS) and KNMI
+  measurements on the dashboard are still to come.
 - Groundwater outside the Netherlands: there is no open source with the same coverage.
 - **Soil pH as a series:**
   - SoilGrids gives a single estimate without a course over time.
@@ -139,5 +148,6 @@ there.
 ## Attribution
 
 Where licences require it, the source is shown in the interface: under every chart, on the map (PDOK,
-OpenStreetMap) and on the Sources page. ERA5 and CAMS are Copernicus data. Open-Meteo is free for non-commercial
+OpenStreetMap) and on the Sources page. ERA5 and CAMS are Copernicus data; greenness and canopy moisture contain
+modified Copernicus Sentinel data. Open-Meteo is free for non-commercial
 use.

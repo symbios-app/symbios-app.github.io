@@ -232,6 +232,21 @@ export const compare = {
           narrower: (b: string) => `Bij ${b} is de wind gelijkmatiger.`,
         },
       },
+      green: {
+        low: 'de kaalste maanden', high: 'de groenste maanden',
+        later: 'Een latere piek wijst op een later groeiseizoen: koeler, hoger gelegen, of planten die later uitlopen.',
+        years: 'Op dezelfde plek komt dit door het weer (droogte, hitte, een laat voorjaar) en door beheer zoals maaien, kappen of plaggen.',
+        places: {
+          up: (b: string) => `${b} is het hele jaar groener: meer bos of dichtere begroeiing, minder kale grond.`,
+          down: (b: string) => `${b} is het hele jaar minder groen: meer kale grond, zand, heide of open terrein.`,
+          peaksUp: (b: string) => `In de winter is het verschil klein, maar in de zomer is ${b} groener: dichtere begroeiing of meer loofbos.`,
+          peaksDown: (b: string) => `In de winter is het verschil klein, maar in de zomer is ${b} minder groen: open begroeiing, of droogte die de groei remt.`,
+          lowsUp: (b: string) => `In de zomer is het verschil klein, maar in de winter blijft ${b} groener: naaldbos of wintergroene planten.`,
+          lowsDown: (b: string) => `In de zomer is het verschil klein, maar in de winter is ${b} kaler: loofbos, grasland of akker.`,
+          wider: (b: string) => `${b} wisselt sterker met het seizoen: veel loofbos, grasland of akker.`,
+          narrower: (b: string) => `${b} is gelijkmatiger door het jaar: naaldbos, wintergroene of juist weinig begroeiing.`,
+        },
+      },
       count: {
         low: 'de stilste maanden', high: 'de drukste maanden',
         years: 'Let op: het aantal waarnemingen volgt vooral hoeveel mensen er kijken en melden; meer waarnemingen betekent niet per se meer natuur.',

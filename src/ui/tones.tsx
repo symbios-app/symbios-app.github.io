@@ -24,6 +24,8 @@ export const TONE_OF_VARIABLE: Record<VariableId, Tone> = {
   ammonia: 'air',
   nitrogenDioxide: 'air',
   pm25: 'air',
+  ndvi: 'life',
+  ndmi: 'water',
 };
 
 export const TONE_OF_THEME: Record<ThemeId, Tone> = {

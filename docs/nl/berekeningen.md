@@ -322,3 +322,21 @@ Uit dalen en pieken volgt één patroon (b tegenover a):
   - voedselrijkdom: alleen de planten (geen meting).
 - **Past:** hoogstens één klasse verschil. Beide kanten zijn ruw: de bodemkaart is een model op 250 m, de soorten
   hangen af van wat er gemeld is.
+
+## Groenheid en kroonvocht (Sentinel-2)
+
+`shared/satellite.ts`, via de Worker (`POST /api/satellite`; zie `docs/decisions/022-satelliet.md`).
+
+- **Indexen:** NDVI = (B8 − B4) / (B8 + B4) voor groenheid; NDMI = (B8 − B11) / (B8 + B11) voor water in bladeren en
+  naalden.
+- **Per pixel:** alleen begroeiing en kale grond volgens de scèneclassificatie van Sentinel-2 (SCL 4 en 5). Wolken,
+  schaduw, sneeuw, water en onbekend tellen niet mee. Opnamen met meer dan 60% bewolking worden overgeslagen.
+- **Per tien dagen:** de minst bewolkte opname, gemiddeld over het gebied. Telt alleen als minstens 30% van het gebied
+  wolkenvrij is.
+- **Per maand:** het gemiddelde van de tiendaagse waarden, gewogen naar het aantal wolkenvrije pixels. Elk stuk telt
+  bij de maand van zijn midden.
+- **Resolutie:** 20 m (band 11). Een groot gebied wordt grover bekeken, zodat het kader hooguit 4.096 pixels heeft (de
+  Veluwe ongeveer 650 m). Voor een gemiddelde over het gebied maakt dat weinig uit.
+- **Kosten:** Copernicus rekent in processing units: kader / 512², banden / 3, keer het aantal opnamen. De Worker
+  reserveert vooraf een bovengrens (een opname per twee dagen): een jaar kost zo 3–4 eenheden van het dagquotum.
+- **Telt niet mee in de score:** bewolking maakt de reeks onregelmatig, en een maand loopt vaak achter.

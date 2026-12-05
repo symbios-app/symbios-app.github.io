@@ -234,6 +234,21 @@ export const compare: typeof nl.compare = {
           narrower: (b) => `At ${b} the wind is more even.`,
         },
       },
+      green: {
+        low: 'the barest months', high: 'the greenest months',
+        later: 'A later peak points to a later growing season: cooler, higher up, or plants that leaf out later.',
+        years: 'At the same place this comes from the weather (drought, heat, a late spring) and from management such as mowing, felling or sod cutting.',
+        places: {
+          up: (b: string) => `${b} is greener all year: more forest or denser vegetation, less bare ground.`,
+          down: (b: string) => `${b} is less green all year: more bare ground, sand, heath or open land.`,
+          peaksUp: (b: string) => `In winter the difference is small, but in summer ${b} is greener: denser vegetation or more broadleaf forest.`,
+          peaksDown: (b: string) => `In winter the difference is small, but in summer ${b} is less green: open vegetation, or drought that holds back growth.`,
+          lowsUp: (b: string) => `In summer the difference is small, but in winter ${b} stays greener: conifers or evergreen plants.`,
+          lowsDown: (b: string) => `In summer the difference is small, but in winter ${b} is barer: broadleaf forest, grassland or arable land.`,
+          wider: (b: string) => `${b} changes more with the season: much broadleaf forest, grassland or arable land.`,
+          narrower: (b: string) => `${b} is more even through the year: conifers, evergreen or sparse vegetation.`,
+        },
+      },
       count: {
         low: 'the quietest months', high: 'the busiest months',
         years: 'Note: the number of observations mainly follows how many people look and report; more observations does not necessarily mean more nature.',

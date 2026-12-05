@@ -2,6 +2,8 @@
 import { Hono } from 'hono';
 import { supabaseGuardStore, type GuardStore } from './lib/guard';
 import { knmi, type KnmiDeps } from './routes/knmi';
+import { satellite } from './routes/satellite';
+import type { CopernicusDeps } from './sources/copernicus';
 
 export interface Env {
   ASSETS: { fetch: (request: Request) => Promise<Response> };
@@ -30,8 +32,11 @@ const closedStore: GuardStore = {
   finish: async () => {},
 };
 
-export function createApp(overrides: Partial<KnmiDeps> = {}) {
-  const app = new Hono<{ Bindings: Env; Variables: { knmi: KnmiDeps } }>();
+/** Voor tests: nep-opslag, nep-fetch, vaste tijd en nep-sleutels. */
+type Overrides = Partial<KnmiDeps & CopernicusDeps>;
+
+export function createApp(overrides: Overrides = {}) {
+  const app = new Hono<{ Bindings: Env; Variables: { knmi: KnmiDeps; satellite: CopernicusDeps } }>();
 
   // Toont alleen óf een secret is ingesteld, nooit de waarde.
   app.get('/api/health', (c) => {
@@ -51,6 +56,19 @@ export function createApp(overrides: Partial<KnmiDeps> = {}) {
     await next();
   });
   app.route('/api/knmi', knmi);
+
+  app.use('/api/satellite', async (c, next) => {
+    const env = c.env ?? ({} as Env);
+    c.set('satellite', {
+      store: overrides.store ?? storeFor(env),
+      clientId: overrides.clientId ?? env.COPERNICUS_CLIENT_ID,
+      clientSecret: overrides.clientSecret ?? env.COPERNICUS_CLIENT_SECRET,
+      fetch: overrides.fetch ?? ((input, init) => fetch(input, init)),
+      now: overrides.now ?? Date.now,
+    });
+    await next();
+  });
+  app.route('/api/satellite', satellite);
 
   app.all('/api/*', (c) => c.json({ error: 'Onbekend API-endpoint' }, 404));
   // Vangnet: zou niet voorkomen door run_worker_first, maar dan toch de website tonen.

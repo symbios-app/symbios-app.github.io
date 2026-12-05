@@ -24,7 +24,7 @@ const open = (path: string) => render(
 const wait = { timeout: 25_000 };
 let fake: ReturnType<typeof createFakeSupabase>;
 
-beforeAll(() => { vi.stubGlobal('fetch', vi.fn(async (url: string) => fakeFetch(String(url)))); });
+beforeAll(() => { vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => fakeFetch(String(url), init))); });
 afterAll(() => vi.unstubAllGlobals());
 beforeEach(() => {
   fake = createFakeSupabase();
