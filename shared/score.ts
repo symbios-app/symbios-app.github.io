@@ -108,6 +108,9 @@ export const INDICATORS: Indicator[] = [
   { id: 'soilMoisture', theme: 'soil', variable: 'soilMoisture', summary: 'mean', method: 'baseline', worse: 'lower', minSpread: 1 },
   // Het neerslagtekort loopt alleen in het groeiseizoen op (april–september) en staat daarbuiten op 0.
   { id: 'droughtDeficit', theme: 'climate', variable: 'droughtDeficit', summary: 'max', method: 'baseline', worse: 'higher', season: [4, 9], minSpread: 10 },
+  // Het neerslagoverschot (neerslag min verdamping, mm per dag) telt het hele jaar: een droge winter vult het grondwater
+  // minder aan. Zo heeft klimaat en weer ook buiten het groeiseizoen een score.
+  { id: 'waterBalance', theme: 'climate', variable: 'waterBalance', summary: 'mean', method: 'baseline', worse: 'lower', minSpread: 0.3 },
 ];
 
 /**

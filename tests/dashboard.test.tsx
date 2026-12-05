@@ -6,7 +6,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import App from '../src/app/App';
 import { PreferencesProvider } from '../src/app/preferences';
 import { pointRef, areaPath, naturaRef } from '../src/data/areas';
-import { followed, measures, thresholds, uploads } from '../src/data/local';
+import { defaults, followed, measures, thresholds, uploads } from '../src/data/local';
 import { nl } from '../src/i18n/nl';
 import { TODAY, fakeFetch } from './fakeSources';
 import { addDays } from '../shared/dates';
@@ -23,7 +23,7 @@ const wait = { timeout: 25_000 };
 
 beforeAll(() => { vi.stubGlobal('fetch', vi.fn(async (url: string) => fakeFetch(String(url)))); });
 afterAll(() => vi.unstubAllGlobals());
-afterEach(() => { cleanup(); localStorage.clear(); for (const store of [measures, followed, thresholds, uploads]) store.reset(); });
+afterEach(() => { cleanup(); localStorage.clear(); for (const store of [measures, followed, thresholds, uploads, defaults]) store.reset(); });
 
 describe('gebiedsdashboard', () => {
   it('toont voor elk punt een score uit de bronnen en meldt wat ontbreekt', { timeout: 60_000 }, async () => {
@@ -173,13 +173,34 @@ describe('eigen gegevens en rapport', () => {
 });
 
 describe('score per periode', () => {
-  it('rekent de score over een week', { timeout: 60_000 }, async () => {
+  it('rekent de score standaard over een week, en over een jaar als je dat kiest', { timeout: 60_000 }, async () => {
     open(areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek'));
     await screen.findByText(nl.dash.scoreMissing('water'), {}, wait);
-    fireEvent.click(within(screen.getByRole('group', { name: nl.dash.scoreOver })).getByRole('radio', { name: nl.dash.windows.week }));
     await screen.findByText(nl.dash.windowNote.week, {}, wait);
-    const table = screen.getAllByRole('region', { name: nl.dash.scoreParts }).at(-1)!;
-    expect(within(table).getAllByText(nl.dash.windowColumn.week).length).toBeGreaterThan(0);
+    const table = () => screen.getAllByRole('region', { name: nl.dash.scoreParts }).at(-1)!;
+    expect(within(table()).getAllByText(nl.dash.windowColumn.week).length).toBeGreaterThan(0);
+    // Klimaat en weer heeft ook buiten het groeiseizoen een score: het neerslagoverschot telt het hele jaar.
+    expect(within(table()).getAllByText(nl.variables.waterBalance.name).length).toBeGreaterThan(0);
+    fireEvent.click(within(screen.getByRole('group', { name: nl.dash.scoreOver })).getByRole('radio', { name: nl.dash.windows.year }));
+    await vi.waitFor(() => expect(within(table()).getAllByText(nl.dash.windowColumn.year).length).toBeGreaterThan(0));
+    expect(screen.queryByText(nl.dash.windowNote.week)).toBeNull();
+  });
+
+  it('neemt de standaardperiodes uit Instellingen → Geavanceerd', { timeout: 60_000 }, async () => {
+    open('/instellingen');
+    const button = await screen.findByRole('button', { name: nl.settings.advanced }, wait);
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(button);
+    fireEvent.change(screen.getByLabelText(nl.settings.defaultScore), { target: { value: 'month' } });
+    fireEvent.change(screen.getByLabelText(nl.settings.defaultChart), { target: { value: '5year' } });
+    expect(JSON.parse(localStorage.getItem('symbios:standaard')!)).toMatchObject({ score: 'month', chart: '5year' });
+    cleanup();
+    open(`${areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek')}&tab=klimaat`);
+    const select = await screen.findByLabelText(`${nl.dash.period} (${nl.variables.temperature.name} (°C))`, {}, wait) as HTMLSelectElement;
+    expect(select.value).toBe('5year');
+    cleanup();
+    open(areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek'));
+    await screen.findByText(nl.dash.windowNote.month, {}, wait);
   });
 });
 
@@ -243,23 +264,23 @@ describe('alleen actuele metingen in de tegels', () => {
 });
 
 describe('een eigen periode per grafiek', () => {
-  it('kiest bij één grafiek een andere periode, ook met eigen data; standaard is het een jaar', { timeout: 60_000 }, async () => {
+  it('kiest bij één grafiek een andere periode, ook met eigen data; standaard is het een week', { timeout: 60_000 }, async () => {
     open(`${areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek')}&tab=klimaat`);
     const about = (id: 'temperature' | 'precipitation', unit: string) => `${nl.dash.period} (${nl.variables[id].name} (${unit}))`;
     const select = await screen.findByLabelText(about('temperature', '°C'), {}, wait) as HTMLSelectElement;
-    expect(select.value).toBe('year');
+    expect(select.value).toBe('week');
     // "Zoals de periodebalk" bestaat niet meer.
     expect([...select.options].map((o) => o.value)).not.toContain('');
     fireEvent.change(select, { target: { value: 'custom' } });
-    // Eigen data beginnen bij wat er nu staat: het laatste jaar.
+    // Eigen data beginnen bij wat er nu staat: de laatste week.
     const last = addDays(today(), -1);
     const from = await screen.findByLabelText(`${nl.dash.from} (${nl.variables.temperature.name} (°C))`, {}, wait) as HTMLInputElement;
-    expect(from.value).toBe(addDays(last, -364));
+    expect(from.value).toBe(addDays(last, -6));
     fireEvent.change(from, { target: { value: '2024-04-01' } });
     await vi.waitFor(() => expect((screen.getByLabelText(`${nl.dash.from} (${nl.variables.temperature.name} (°C))`) as HTMLInputElement).value).toBe('2024-04-01'));
-    // De andere grafieken blijven op een jaar.
-    expect((screen.getByLabelText(about('precipitation', 'mm')) as HTMLSelectElement).value).toBe('year');
-    fireEvent.change(screen.getByLabelText(about('temperature', '°C')), { target: { value: 'year' } });
+    // De andere grafieken blijven op een week.
+    expect((screen.getByLabelText(about('precipitation', 'mm')) as HTMLSelectElement).value).toBe('week');
+    fireEvent.change(screen.getByLabelText(about('temperature', '°C')), { target: { value: 'week' } });
     await vi.waitFor(() => expect(screen.queryByLabelText(`${nl.dash.from} (${nl.variables.temperature.name} (°C))`)).toBeNull());
   });
 

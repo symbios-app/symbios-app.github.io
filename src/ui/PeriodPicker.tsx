@@ -1,10 +1,21 @@
-// Periodekeuze voor één grafiek: een vaste lengte (standaard een jaar) of eigen data.
+// Periodekeuze voor één grafiek: een vaste lengte (standaard uit Instellingen → Geavanceerd) of eigen data.
 // De keuze staat in de URL (`usePeriodParam`), net als alle andere keuzes.
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 import { RANGE_IDS, choiceText, parseChoice, periodOf, type Period, type PeriodChoice, type RangeId } from '../../shared/aggregate';
 import { formatDate } from '../charts/format';
 import { useLocale, useMessages } from '../app/preferences';
+
+const ORDER: RangeId[] = ['week', 'month', 'year', '5year', 'all'];
+/**
+ * De standaardperiode voor een grafiek: een maandreeks minstens een jaar (anders staat er hooguit één punt), een
+ * jaarreeks alles.
+ */
+export function chartRange(choice: RangeId, frequency: 'day' | 'month' | 'year'): RangeId {
+  if (frequency === 'year') return 'all';
+  if (frequency === 'month' && ORDER.indexOf(choice) < ORDER.indexOf('year')) return 'year';
+  return choice;
+}
 
 /** Een periodekeuze in de URL onder `key`; `null` = de standaard. */
 export function usePeriodParam(key: string) {

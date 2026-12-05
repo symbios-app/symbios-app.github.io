@@ -1,6 +1,8 @@
 // Wat de gebruiker zelf vastlegt, bewaard in de eigen browser: volglijst, beheermaatregelen,
-// waarschuwingsgrenzen en geüploade metingen.
+// waarschuwingsgrenzen, geüploade metingen, kaartweergave en standaardkeuzes.
 import { useSyncExternalStore } from 'react';
+import type { ForecastMethod } from '../../shared/forecast';
+import type { ScoreWindow } from '../../shared/score';
 import type { Operator } from '../../shared/threshold';
 import type { Measure, MeasureKind, VariableId } from './types';
 
@@ -95,3 +97,67 @@ export function setMapStyle(part: Partial<MapStyle>) {
   if (!next.cells && !next.points) return;
   mapStyle.set({ ...next, fade: Math.max(0, Math.min(100, Math.round(next.fade))) });
 }
+
+/**
+ * Standaardkeuzes die overal gelden zolang de URL niets anders zegt (Instellingen → Geavanceerd). Een gedeelde link
+ * met een expliciete keuze toont altijd hetzelfde; zonder keuze geldt de standaard van wie kijkt.
+ */
+export type Defaults = {
+  /** Over welke periode de toestandsscore gaat. */
+  score: ScoreWindow;
+  /** De periodebalk: tegels, kaart en soorten. */
+  range: DefaultRange;
+  /** Elke grafiek met een eigen periode. */
+  chart: DefaultRange;
+  /** Stapgrootte in grafieken. */
+  step: DefaultStep;
+  /** Zelfde periode in eerdere jaren. */
+  compare: ScoreWindow;
+  /** Voorspellen: methode, hoe ver vooruit (maanden), hoeveel jaren verleden ('0' = alles) en de band. */
+  method: ForecastMethod;
+  horizon: '3' | '6' | '12' | '24';
+  base: '3' | '5' | '0';
+  level: '80' | '95';
+  /** Advieswaarden en beheermaatregelen in grafieken. */
+  reference: boolean;
+  measures: boolean;
+};
+export type DefaultRange = 'week' | 'month' | 'year' | '5year' | 'all';
+export type DefaultStep = 'auto' | 'day' | 'week' | 'month' | 'year';
+export const DEFAULT_RANGES: DefaultRange[] = ['week', 'month', 'year', '5year', 'all'];
+export const DEFAULT_STEPS: DefaultStep[] = ['auto', 'day', 'week', 'month', 'year'];
+export const SCORE_CHOICES: ScoreWindow[] = ['day', 'week', 'month', 'year'];
+export const FORECAST_METHODS: ForecastMethod[] = ['auto', 'seasonalAnomaly', 'seasonalTrend', 'holtWinters', 'movingAverage', 'linear'];
+export const DEFAULTS: Defaults = {
+  score: 'week', range: 'week', chart: 'week', step: 'auto', compare: 'week',
+  method: 'auto', horizon: '12', base: '0', level: '80', reference: true, measures: true,
+};
+
+const ALLOWED: { [K in keyof Defaults]: readonly Defaults[K][] } = {
+  score: SCORE_CHOICES, range: DEFAULT_RANGES, chart: DEFAULT_RANGES, step: DEFAULT_STEPS, compare: SCORE_CHOICES,
+  method: FORECAST_METHODS, horizon: ['3', '6', '12', '24'], base: ['3', '5', '0'], level: ['80', '95'],
+  reference: [true, false], measures: [true, false],
+};
+
+/** Wat er bewaard is, aangevuld en gecontroleerd: een oude of kapotte waarde valt terug op de standaard. */
+export function cleanDefaults(stored: Partial<Defaults> | null | undefined): Defaults {
+  const out = { ...DEFAULTS };
+  for (const key of Object.keys(DEFAULTS) as (keyof Defaults)[]) {
+    const value = stored?.[key];
+    if ((ALLOWED[key] as readonly unknown[]).includes(value)) (out as Record<string, unknown>)[key] = value;
+  }
+  return out;
+}
+
+export const defaults = createStore<Partial<Defaults>>('symbios:standaard', {});
+let lastStored: Partial<Defaults> | undefined;
+let lastClean = DEFAULTS;
+const cleanOnce = (stored: Partial<Defaults>) => {
+  if (stored !== lastStored) { lastStored = stored; lastClean = cleanDefaults(stored); }
+  return lastClean;
+};
+/** De standaardkeuzes, als hook (werkt bij als ze veranderen) en los. */
+export const useDefaults = () => cleanOnce(defaults.use());
+export const currentDefaults = () => cleanOnce(defaults.get());
+export const setDefaults = (part: Partial<Defaults>) => defaults.set(cleanDefaults({ ...currentDefaults(), ...part }));
+export const resetDefaults = () => defaults.set({});

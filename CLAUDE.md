@@ -167,7 +167,7 @@ server-kant (Worker, Supabase, cron, auth).
   actuele metingen (`shared/fresh.ts`: hoogstens een week oud, dagscore de laatste dag); per dag/week/maand/jaar.
   NO₂/PM2,5 tegen een grens geschaald naar de vensterlengte (`referenceFor`), ammoniak altijd 3 µg/m³; neerslagtekort
   alleen in het groeiseizoen; ondergrens voor de spreiding; trend alleen over maatstaven die er een jaar eerder ook
-  waren. Zolang een bron laadt tonen alle scorevlakken een laadcirkel; een uitgevallen bron wordt apart gemeld.
+  waren. Klimaat en weer = neerslagtekort (groeiseizoen) + neerslagoverschot (hele jaar). Zolang een bron laadt tonen alle scorevlakken een laadcirkel; een uitgevallen bron wordt apart gemeld.
 - **Eigen gegevens**: zonder account in `localStorage`; met account (Supabase Auth, optioneel) in Supabase,
   persoonlijk of gedeeld met een groep, live bijgewerkt via Realtime (`src/data/items.ts`, `src/data/remote/`,
   `docs/decisions/005-groepen.md`). Uploads blijven in de browser.
@@ -175,7 +175,9 @@ server-kant (Worker, Supabase, cron, auth).
   volgens de modelresolutie; weergave in `/instellingen`. Vaste kleurschaal (`fixedScale.ts`): gelijk bij inzoomen en
   schuiven, opnieuw bij een andere meetwaarde, een ander moment of nieuwere modeltijd.
 - Alle keuzes (tab, periode, analyse, vergelijking) staan in de URL. Elke grafiek kan een eigen periode hebben
-  (`src/ui/PeriodPicker.tsx`, URL `tijd-<variabele>`); zonder keuze het laatste jaar. De periodebalk bepaalt tegels, kaart en soorten.
+  (`src/ui/PeriodPicker.tsx`, URL `tijd-<variabele>`). Zonder keuze in de URL gelden de standaardkeuzes uit Instellingen →
+  Geavanceerd (`defaults` in `src/data/local.ts`; score, periodebalk en grafieken standaard een week, zie `015-standaard-een-week.md`).
+  De periodebalk bepaalt tegels, kaart en soorten.
 - **Wat speelt mee** (overzicht, onder de thema's): kort lijstje, één regel per maatstaf die aandacht vraagt: wat helpt, wat de
   komende week doet, label beter/slechter. Alleen verbanden die hier minstens matig zijn (`solid()`, |r| ≥ 0,4); niets te melden =
   geen blok. In de analyse alle verbanden in een tabel. **Houd teksten kort**: de gebruiker wil geen uitleg die niets toevoegt. De verwachting komt uit dezelfde
@@ -195,7 +197,7 @@ server-kant (Worker, Supabase, cron, auth).
   Bodem: SoilGrids levert in één aanvraag tien eigenschappen op zes diepten tot 2 m (tegels + profiel).
 - **Documentatie**: `docs/nl/` en `docs/en/` (overzicht, gebruik, gegevens, berekeningen, ontwikkelen, api); een test eist
   dezelfde bestanden en hoofdstukken in beide talen en kloppende links. Werk ze bij als een functie verandert.
-- Laatste stand: 251 tests groen, browsercontrole schoon.
+- Laatste stand: 255 tests groen, browsercontrole schoon.
 
 **Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen). Nog handmatig door de
 gebruiker: Auth-URL's, Google-provider en eigen SMTP (zie `docs/decisions/005-groepen.md`).

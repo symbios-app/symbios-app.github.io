@@ -48,13 +48,14 @@ and **share a link**. Below them are the period bar and the tabs.
 
 ### Period bar
 
-- **Period:** week, month, year, 5 years, all or a custom period (from–to).
+- **Period:** week (default), month, year, 5 years, all or a custom period (from–to).
 - **Per:** automatic, day, week, month or year. Automatic picks a step that suits the period.
 - **Show measures:** draws your own measures as lines in the charts.
 - **Show reference values:** draws the limit (for example the WHO guideline) as a line in the chart.
 
-Each chart also has its own period button, set to a year by default. A different choice there only applies to that
-chart. The period bar sets the tiles, the map and the species.
+Each chart also has its own period button, set to a week by default (a monthly series to a year). A different choice
+there only applies to that chart. The period bar sets the tiles, the map and the species. The defaults can be changed
+under [Settings](#settings) → Advanced.
 
 ### Overview
 
@@ -72,7 +73,7 @@ chart. The period bar sets the tiles, the map and the species.
   - See [Calculations](calculations.md#what-plays-a-part).
 - **Map** with the boundary of the place, wells and species observations (dark yellow).
 - **Condition score:** the total, the change compared with a year earlier, and per part the value and the score.
-  - Choose the window: day, week, month or year.
+  - Choose the window: day, week (default), month or year.
   - While a source is still loading, all score panels show a spinner.
   - If a source fails, that is reported separately.
   - How the score works is explained in [Calculations](calculations.md#condition-score).
@@ -229,6 +230,12 @@ On `/instellingen`, stored in this browser:
 - **Language:** Dutch or English.
 - **Appearance:** light, dark or automatic.
 - **Environment maps:** rectangles, points or both, and how much the cells blend (blur).
+- **Advanced** (button at the bottom): the default choices for every place.
+  - Periods: condition score, period bar, charts, step in charts and "same period, earlier years"; all a week by
+    default.
+  - Forecast: method, how far ahead, base period and confidence of the band.
+  - In charts: show reference values and measures.
+  - A choice in a shared link takes precedence; without one, the viewer's default applies.
 
 ## Other pages
 

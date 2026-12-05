@@ -70,10 +70,7 @@ export const dash = {
   windows: { day: 'Dag', week: 'Week', month: 'Maand', year: 'Jaar' },
   windowColumn: { day: 'Laatste dag', week: 'Laatste 7 dagen', month: 'Laatste 30 dagen', year: 'Laatste 12 maanden' },
   windowNote: {
-    day: 'Score over de laatste dag met gegevens. Stikstofdioxide en fijnstof gaan tegen de WHO-daggrenzen (25 en 15 µg/m³), ammoniak tegen het kritische niveau op jaarbasis (3 µg/m³); water, bodem en droogte tegen dezelfde dag in eerdere jaren.',
-    week: 'Score over de laatste 7 dagen met gegevens. Stikstofdioxide en fijnstof tegen een grens tussen de dag- en de jaargrens van de WHO (geschaald naar 7 dagen), ammoniak tegen het kritische niveau op jaarbasis; water, bodem en droogte tegen dezelfde week in eerdere jaren.',
-    month: 'Score over de laatste 30 dagen met gegevens. Stikstofdioxide en fijnstof tegen een grens tussen de dag- en de jaargrens van de WHO (geschaald naar 30 dagen), ammoniak tegen het kritische niveau op jaarbasis; water, bodem en droogte tegen dezelfde maand in eerdere jaren.',
-    year: '',
+    day: 'Over de laatste dag met gegevens.', week: 'Over de laatste 7 dagen met gegevens.', month: 'Over de laatste 30 dagen met gegevens.', year: '',
   },
   shortNote: (list: string) => `Niet meegeteld, te weinig metingen in deze periode of in dezelfde periode van eerdere jaren (minstens 3 jaar nodig): ${list}.`,
   seasonNote: (list: string) => `Niet meegeteld, want buiten het groeiseizoen (april–september) zegt dit niets; kies Jaar voor de hele zomer: ${list}.`,

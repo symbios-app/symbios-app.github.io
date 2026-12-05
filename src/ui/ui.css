@@ -332,6 +332,9 @@ a { color: var(--link); text-underline-offset: 0.2em; text-decoration-thickness:
 @media (min-width: 48rem) { .settings-maps { grid-template-columns: minmax(0, 1fr) 14rem; } }
 .settings-fields { display: grid; gap: var(--s3); margin: 0; padding: 0; border: 0; min-width: 0; }
 .settings-fields legend { font-weight: 600; margin-bottom: var(--s2); }
+.settings-grid { grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); column-gap: var(--s4); }
+.settings-grid legend { grid-column: 1 / -1; }
+#geavanceerd { gap: var(--s5); }
 .settings-range input { width: 100%; accent-color: var(--primary); }
 .settings-figure { margin: 0; display: grid; gap: var(--s2); }
 .settings-preview { width: 100%; height: auto; }

@@ -48,13 +48,14 @@ openen en een **link te delen**. Daaronder de periodebalk en de tabbladen.
 
 ### Periodebalk
 
-- **Periode:** week, maand, jaar, 5 jaar, alles of een eigen periode (van–tot).
+- **Periode:** week (standaard), maand, jaar, 5 jaar, alles of een eigen periode (van–tot).
 - **Per:** automatisch, dag, week, maand of jaar. Automatisch kiest een stap die bij de periode past.
 - **Maatregelen tonen:** zet je eigen maatregelen als lijnen in de grafieken.
 - **Advieswaarden tonen:** zet de grens (bijvoorbeeld de WHO-advieswaarde) als lijn in de grafiek.
 
-Elke grafiek heeft daarnaast een eigen periodeknop, standaard op een jaar. Kies je daar iets anders, dan geldt dat
-alleen voor die grafiek. De periodebalk bepaalt de tegels, de kaart en de soorten.
+Elke grafiek heeft daarnaast een eigen periodeknop, standaard op een week (een maandreeks op een jaar). Kies je daar
+iets anders, dan geldt dat alleen voor die grafiek. De periodebalk bepaalt de tegels, de kaart en de soorten. De
+standaarden zijn aan te passen onder [Instellingen](#instellingen) → Geavanceerd.
 
 ### Overzicht
 
@@ -73,7 +74,7 @@ alleen voor die grafiek. De periodebalk bepaalt de tegels, de kaart en de soorte
 - **Kaart** met de grens van de plek, peilbuizen en soortwaarnemingen (donkergeel).
 - **Toestandsscore:** het totaal, de verandering ten opzichte van een jaar eerder, en per onderdeel de waarde en de
   score.
-  - Kies het venster: dag, week, maand of jaar.
+  - Kies het venster: dag, week (standaard), maand of jaar.
   - Zolang een bron nog laadt, tonen alle scorevlakken een laadcirkel.
   - Valt een bron uit, dan staat dat er apart bij.
   - Hoe de score werkt staat in [Berekeningen](berekeningen.md#toestandsscore).
@@ -230,6 +231,12 @@ Op `/instellingen`, bewaard in deze browser:
 - **Taal:** Nederlands of Engels.
 - **Weergave:** licht, donker of automatisch.
 - **Omgevingskaarten:** rechthoeken, punten of beide, en hoeveel de cellen in elkaar overlopen (vervaging).
+- **Geavanceerd** (knop onderaan): de standaardkeuzes voor elk gebied.
+  - Periodes: toestandsscore, periodebalk, grafieken, stap in grafieken en "zelfde periode, eerdere jaren"; standaard
+    alles een week.
+  - Voorspellen: methode, hoe ver vooruit, basisperiode en zekerheid van de band.
+  - In grafieken: advieswaarden en maatregelen tonen.
+  - Een keuze in een gedeelde link gaat voor; zonder keuze in de link geldt de standaard van wie kijkt.
 
 ## Overige pagina's
 

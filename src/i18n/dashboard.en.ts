@@ -72,10 +72,7 @@ export const dash: typeof nl.dash = {
   windows: { day: 'Day', week: 'Week', month: 'Month', year: 'Year' },
   windowColumn: { day: 'Last day', week: 'Last 7 days', month: 'Last 30 days', year: 'Last 12 months' },
   windowNote: {
-    day: 'Score over the last day with data. Nitrogen dioxide and PM2.5 against the WHO daily guidelines (25 and 15 µg/m³), ammonia against the annual critical level (3 µg/m³); water, soil and drought against the same day in earlier years.',
-    week: 'Score over the last 7 days with data. Nitrogen dioxide and PM2.5 against a limit between the WHO daily and annual guidelines (scaled to 7 days), ammonia against the annual critical level; water, soil and drought against the same week in earlier years.',
-    month: 'Score over the last 30 days with data. Nitrogen dioxide and PM2.5 against a limit between the WHO daily and annual guidelines (scaled to 30 days), ammonia against the annual critical level; water, soil and drought against the same month in earlier years.',
-    year: '',
+    day: 'Over the last day with data.', week: 'Over the last 7 days with data.', month: 'Over the last 30 days with data.', year: '',
   },
   shortNote: (list) => `Not counted, too few measurements in this period or in the same period of earlier years (at least 3 years needed): ${list}.`,
   seasonNote: (list) => `Not counted, because outside the growing season (April–September) this says nothing; choose Year for the whole summer: ${list}.`,

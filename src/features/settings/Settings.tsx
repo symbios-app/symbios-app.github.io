@@ -1,9 +1,13 @@
-// Instellingen: taal, weergave en hoe omgevingskaarten getekend worden. Alles in de eigen browser bewaard.
-import { useId } from 'react';
+// Instellingen: taal, weergave, hoe omgevingskaarten getekend worden en (onder Geavanceerd) de standaardkeuzes
+// die overal gelden. Alles in de eigen browser bewaard.
+import { useId, useState } from 'react';
 import { useMessages, usePreferences, type Theme } from '../../app/preferences';
 import { useTitle } from '../../app/useTitle';
-import { DEFAULT_MAP_STYLE, mapStyle, setMapStyle, type MapStyle } from '../../data/local';
-import { Button, Segmented } from '../../ui/components';
+import {
+  DEFAULT_MAP_STYLE, DEFAULT_RANGES, DEFAULT_STEPS, FORECAST_METHODS, SCORE_CHOICES, mapStyle, resetDefaults, setDefaults, setMapStyle, useDefaults,
+  type Defaults, type MapStyle,
+} from '../../data/local';
+import { Button, Select, Segmented } from '../../ui/components';
 import { rampColor } from '../dashboard/EnvironmentMap';
 
 /** Klein voorbeeld: 4 × 3 cellen met dezelfde kleuren en dezelfde vervaging als op de kaart. */
@@ -35,11 +39,56 @@ function Preview({ style, label }: { style: MapStyle; label: string }) {
   );
 }
 
+/** De standaardkeuzes (periodes, voorspellen, wat grafieken tonen). */
+function Advanced() {
+  const t = useMessages();
+  const s = t.settings;
+  const d = useDefaults();
+  const set = <K extends keyof Defaults>(key: K) => (value: Defaults[K]) => setDefaults({ [key]: value } as Partial<Defaults>);
+  const ranges = DEFAULT_RANGES.map((value) => ({ value, label: t.dash.ranges[value] }));
+  const windows = SCORE_CHOICES.map((value) => ({ value, label: t.dash.windows[value] }));
+  return (
+    <section className="section card" id="geavanceerd" aria-labelledby="geavanceerd-kop">
+      <h2 id="geavanceerd-kop" className="card-title">{s.advanced}</h2>
+      <p className="muted small">{s.advancedLead}</p>
+      <fieldset className="settings-fields settings-grid">
+        <legend>{s.periods}</legend>
+        <Select label={s.defaultScore} value={d.score} onChange={set('score')} options={windows} />
+        <Select label={s.defaultRange} value={d.range} onChange={set('range')} options={ranges} />
+        <Select label={s.defaultChart} value={d.chart} onChange={set('chart')} options={ranges} />
+        <Select label={s.defaultStep} value={d.step} onChange={set('step')} options={DEFAULT_STEPS.map((value) => ({ value, label: t.dash.steps[value] }))} />
+        <Select label={s.defaultCompare} value={d.compare} onChange={set('compare')} options={windows} />
+      </fieldset>
+      <fieldset className="settings-fields settings-grid">
+        <legend>{s.forecast}</legend>
+        <Select label={t.analysis.method} value={d.method} onChange={set('method')} options={FORECAST_METHODS.map((value) => ({ value, label: t.analysis.methods[value] }))} />
+        <Select label={t.analysis.horizon} value={d.horizon} onChange={set('horizon')} options={(['3', '6', '12', '24'] as const).map((value) => ({ value, label: t.analysis.months(Number(value)) }))} />
+        <Select label={t.analysis.base} value={d.base} onChange={set('base')} options={(['3', '5', '0'] as const).map((value) => ({ value, label: value === '0' ? t.analysis.allData : t.analysis.years(Number(value)) }))} />
+        <Select label={t.analysis.confidence} value={d.level} onChange={set('level')} options={[{ value: '80', label: '80%' }, { value: '95', label: '95%' }]} />
+      </fieldset>
+      <fieldset className="settings-fields">
+        <legend>{s.inCharts}</legend>
+        <label className="check">
+          <input type="checkbox" checked={d.reference} onChange={(e) => setDefaults({ reference: e.target.checked })} />
+          {t.dash.showReference}
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={d.measures} onChange={(e) => setDefaults({ measures: e.target.checked })} />
+          {t.dash.showMeasures}
+        </label>
+      </fieldset>
+      <div><Button variant="ghost" onClick={resetDefaults}>{s.reset}</Button></div>
+    </section>
+  );
+}
+
 export default function Settings() {
   const t = useMessages();
   const s = t.settings;
   const { lang, setLang, theme, setTheme } = usePreferences();
   const style = mapStyle.use();
+  // Geavanceerd staat dicht, behalve als een link er rechtstreeks naartoe wijst.
+  const [advanced, setAdvanced] = useState(() => typeof location !== 'undefined' && location.hash === '#geavanceerd');
   useTitle(s.title);
   const onlyOne = (key: 'cells' | 'points') => style[key] && !style[key === 'cells' ? 'points' : 'cells'];
 
@@ -89,6 +138,13 @@ export default function Settings() {
           </figure>
         </div>
       </section>
+
+      <div className="section">
+        <Button variant="ghost" aria-expanded={advanced} aria-controls="geavanceerd" onClick={() => setAdvanced((open) => !open)}>
+          {s.advanced}
+        </Button>
+      </div>
+      {advanced && <Advanced />}
     </div>
   );
 }

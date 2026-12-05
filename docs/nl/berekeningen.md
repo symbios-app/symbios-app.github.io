@@ -34,11 +34,14 @@ uitkomst; er zit geen AI in de cijfers. Dit document legt per onderdeel uit wat 
 
 ### Water, bodem en klimaat: tegen eerdere jaren op dezelfde plek
 
-- **Grondwater, bodemvocht en neerslagtekort:** het venster gaat tegen hetzelfde venster in eerdere jaren. Er zijn
-  minstens drie eerdere jaren nodig.
+- **Grondwater, bodemvocht, neerslagtekort en neerslagoverschot:** het venster gaat tegen hetzelfde venster in eerdere
+  jaren. Er zijn minstens drie eerdere jaren nodig.
+- **Klimaat en weer** bestaat uit het neerslagtekort en het neerslagoverschot (gemiddeld per dag; lager is slechter).
+  Het overschot telt het hele jaar: een droge winter vult het grondwater minder aan. Zo heeft dit thema ook buiten het
+  groeiseizoen een score.
 - **Score:** tot een halve standaardafwijking slechter telt als 100; bij drie standaardafwijkingen is het 0.
 - **Spreiding:** die van een steekproef, nooit kleiner dan een zinvolle ondergrens (grondwater 5 cm, bodemvocht 1
-  procentpunt, neerslagtekort 10 mm).
+  procentpunt, neerslagtekort 10 mm, neerslagoverschot 0,3 mm per dag).
 - **Seizoen:** het neerslagtekort telt voor een dag, week of maand alleen in het groeiseizoen: april–september,
   op het zuidelijk halfrond oktober–maart.
 

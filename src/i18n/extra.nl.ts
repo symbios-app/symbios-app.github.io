@@ -141,6 +141,16 @@ export const settings = {
   preview: (cells: boolean, points: boolean, fade: number) =>
     `Voorbeeld: ${[cells ? `rechthoeken met ${fade}% vervaging` : '', points ? 'punten' : ''].filter(Boolean).join(' en ')}`,
   previewCaption: 'Voorbeeld, geen echte gegevens.',
+  advanced: 'Geavanceerd',
+  advancedLead: 'Standaardkeuzes voor elk gebied. Een keuze in een gedeelde link gaat voor.',
+  periods: 'Periodes',
+  defaultScore: 'Toestandsscore',
+  defaultRange: 'Periodebalk (tegels, kaart, soorten)',
+  defaultChart: 'Grafieken',
+  defaultStep: 'Stap in grafieken',
+  defaultCompare: 'Zelfde periode, eerdere jaren',
+  forecast: 'Voorspellen',
+  inCharts: 'In grafieken',
 };
 
 export const account = {

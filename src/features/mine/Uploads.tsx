@@ -6,7 +6,7 @@ import { download } from '../../charts/export';
 import TimeChart from '../../charts/TimeChart';
 import { formatDate, formatNumber } from '../../charts/format';
 import { useLocale, useMessages } from '../../app/preferences';
-import { addUpload, removeUpload, uploads, type Upload } from '../../data/local';
+import { addUpload, removeUpload, uploads, useDefaults, type Upload } from '../../data/local';
 import type { Area } from '../../data/types';
 import { Button, ChartFrame, DataTable, SourceInfo } from '../../ui/components';
 import { PeriodPicker, resolvePeriod, usePeriodParam } from '../../ui/PeriodPicker';
@@ -26,15 +26,16 @@ function UploadChart({ item, step }: { item: Upload; step: Step | 'auto' }) {
   const first = firstPoint < HISTORY_START ? firstPoint : HISTORY_START;
   const yesterday = addDays(today(), -1);
   const last = lastPoint > yesterday ? lastPoint : yesterday;
-  // Zonder keuze het laatste jaar met metingen.
-  const period = resolvePeriod(own, first, lastPoint || yesterday, 'year');
+  // Zonder keuze de standaardperiode tot de laatste meting.
+  const fallback = useDefaults().chart;
+  const period = resolvePeriod(own, first, lastPoint || yesterday, fallback);
   const chosen = step === 'auto' ? stepFor(period) : step;
   const buckets = aggregate(within(item.points, period), chosen, 'mean');
   const title = `${item.name}${item.unit ? ` (${item.unit})` : ''}`;
   return (
     <ChartFrame
       title={title}
-      controls={<PeriodPicker value={own} onChange={setOwn} period={period} first={first} last={last} about={title} />}
+      controls={<PeriodPicker value={own} onChange={setOwn} period={period} first={first} last={last} about={title} fallback={fallback} />}
       csv={{ name: item.name, rows: [[t.dash.date, item.name, t.data.source], ...buckets.map((b) => [b.date, +b.value.toFixed(4), t.upload.own])] }}
       table={(
         <div className="tall">

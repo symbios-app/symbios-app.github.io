@@ -9,7 +9,8 @@ import { useLocale, useMessages } from '../../app/preferences';
 import type { Measure, Series, VariableId } from '../../data/types';
 import { SOURCES, VARIABLES } from '../../data/variables';
 import { ChartFrame, DataTable, SourceInfo } from '../../ui/components';
-import { PeriodPicker, resolvePeriod, usePeriodParam } from '../../ui/PeriodPicker';
+import { PeriodPicker, chartRange, resolvePeriod, usePeriodParam } from '../../ui/PeriodPicker';
+import { useDefaults } from '../../data/local';
 import { TONE_OF_VARIABLE } from '../../ui/tones';
 import { addDays } from '../../../shared/dates';
 import { HISTORY_START } from '../../data/live/weather';
@@ -30,10 +31,11 @@ export default function VariableChart({ series, state, measures }: {
   const variable = VARIABLES[series.variable];
   const info = t.variables[series.variable];
   const source = SOURCES[series.source];
-  // Elke grafiek heeft een eigen periode; zonder keuze het laatste jaar.
+  // Elke grafiek heeft een eigen periode; zonder keuze de standaard (een maand- of jaarreeks minstens een jaar of alles).
   const [own, setOwn] = usePeriodParam(`tijd-${series.variable}`);
   const last = addDays(today(), -1);
-  const period = useMemo(() => resolvePeriod(own, HISTORY_START, last, 'year'), [own, last]);
+  const fallback = chartRange(useDefaults().chart, variable.frequency);
+  const period = useMemo(() => resolvePeriod(own, HISTORY_START, last, fallback), [own, last, fallback]);
   const step = variable.frequency === 'year' ? 'year' : usableStep(state.step, period, variable.frequency);
 
   // Maand- en jaarwaarden dragen de eerste dag als datum: de periode ruim genoeg nemen om ze te vangen.
@@ -55,7 +57,7 @@ export default function VariableChart({ series, state, measures }: {
     <ChartFrame
       title={title}
       tone={TONE_OF_VARIABLE[series.variable]}
-      controls={<PeriodPicker value={own} onChange={setOwn} period={period} first={HISTORY_START} last={last} about={title} />}
+      controls={<PeriodPicker value={own} onChange={setOwn} period={period} first={HISTORY_START} last={last} about={title} fallback={fallback} />}
       csv={{
         name: `${series.variable}-${period.from}-${period.to}`,
         rows: [

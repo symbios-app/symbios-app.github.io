@@ -34,11 +34,14 @@ result; there is no AI in the numbers. This document explains per part what happ
 
 ### Water, soil and climate: against earlier years at the same place
 
-- **Groundwater, soil moisture and precipitation deficit:** the window is compared with the same window in earlier
-  years. At least three earlier years are needed.
+- **Groundwater, soil moisture, precipitation deficit and precipitation surplus:** the window is compared with the same
+  window in earlier years. At least three earlier years are needed.
+- **Climate and weather** consists of the precipitation deficit and the precipitation surplus (mean per day; lower is
+  worse). The surplus counts all year: a dry winter recharges the groundwater less. This way the theme also has a
+  score outside the growing season.
 - **Score:** up to half a standard deviation worse counts as 100; at three standard deviations the score is 0.
 - **Spread:** that of a sample, never smaller than a meaningful minimum (groundwater 5 cm, soil moisture 1
-  percentage point, precipitation deficit 10 mm).
+  percentage point, precipitation deficit 10 mm, precipitation surplus 0.3 mm per day).
 - **Season:** the precipitation deficit only counts for a day, week or month in the growing season: April to
   September, in the southern hemisphere October to March.
 

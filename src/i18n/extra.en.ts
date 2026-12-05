@@ -142,6 +142,16 @@ export const settings: typeof nl.settings = {
   preview: (cells, points, fade) =>
     `Preview: ${[cells ? `rectangles with ${fade}% blending` : '', points ? 'points' : ''].filter(Boolean).join(' and ')}`,
   previewCaption: 'Example, not real data.',
+  advanced: 'Advanced',
+  advancedLead: 'Default choices for every place. A choice in a shared link takes precedence.',
+  periods: 'Periods',
+  defaultScore: 'Condition score',
+  defaultRange: 'Period bar (tiles, map, species)',
+  defaultChart: 'Charts',
+  defaultStep: 'Step in charts',
+  defaultCompare: 'Same period, earlier years',
+  forecast: 'Forecast',
+  inCharts: 'In charts',
 };
 
 export const account: typeof nl.account = {
