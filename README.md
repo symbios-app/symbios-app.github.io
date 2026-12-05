@@ -46,6 +46,7 @@ Alle cijfers komen live van open bronnen; er worden geen waarden verzonnen. Zie
 | Grondwaterstand | BRO-peilbuizen (Nederland) | vanaf 2016 | diepte onder maaiveld, per buis |
 | Weer, neerslagtekort, bodemvocht en -temperatuur | Open-Meteo (ERA5) | vanaf 2016 | model, 9 km, middelpunt; niet-commercieel |
 | Ammoniak, NO₂, PM2,5 | Copernicus CAMS via Open-Meteo | vanaf 2022 | model, 11 km |
+| Gemeten NO₂, PM2,5, ammoniak | RIVM Luchtmeetnet (Nederland) | laatste 5 weken | dichtstbijzijnde achtergrondstation ≤ 25 km; niet in de score |
 | pH, CEC, koolstof | ISRIC SoilGrids | momentopname | modelschatting, soms onbereikbaar |
 | Grenzen, zoeken, achtergrondkaart | PDOK | | |
 

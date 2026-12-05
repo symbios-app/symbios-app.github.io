@@ -88,6 +88,7 @@ export const about: typeof nl.about = {
   rows: {
     openmeteo: ['Daily weather (temperature, precipitation, evaporation, humidity, wind), soil temperature and soil moisture down to 1 m (ERA5). Calculated from it: precipitation deficit, precipitation surplus and fire risk (FWI).', 'A model, not a measurement on the spot: the point lies at the centre of the area (large areas up to four points). The archive runs about five days behind; the last days come from the forecast and are marked provisional.'],
     cams: ['Ammonia, nitrogen dioxide and fine particles (PM2.5), as daily means of hourly values.', 'A model: local sources vanish in the average. Runs until yesterday. Ammonia only in Europe.'],
+    luchtmeetnet: ['Measured nitrogen dioxide, fine particles (PM2.5) and ammonia at the nearest background station: daily means over the last five weeks, as a second line next to the model.', 'A measurement at the station, not in the area: only background stations (rural, otherwise urban) up to 25 km outside the area. Does not count in the score. The last days may still be corrected.'],
     bro: ['Groundwater levels per well, converted to depth below ground.', 'Only where there is a well. Some series lag by months; they are shown in the chart but do not count for the score.'],
     gbif: ['Species sightings within the boundary of the area, among others from Waarneming.nl.', 'Follows the observers: busy places seem richer in species. That is why biodiversity does not count in the score.'],
     sentinel2: ['Greenness (NDVI) and canopy moisture (NDMI): the mean over the cloud-free pixels of the area, per ten days, summarised per month. Through the Copernicus Statistical API, without images.', 'Clouds, shadow, snow and water do not count; a month without a cloud-free image is missing. Large areas are viewed more coarsely (up to a few hundred metres per pixel).'],
@@ -99,6 +100,7 @@ export const about: typeof nl.about = {
   facts: {
     openmeteo: ['World', 'From 2016', '± 9 km', 'CC BY 4.0, non-commercial use'],
     cams: ['Europe; elsewhere without ammonia', 'From 2022 (outside Europe mid-2022)', '± 11 km (outside Europe ± 45 km)', 'CC BY 4.0'],
+    luchtmeetnet: ['Netherlands', 'The last five weeks', 'Per station', 'Open data, with attribution'],
     bro: ['Netherlands', 'Differs per well', 'Per well', 'Public domain'],
     gbif: ['World', 'From 2016', 'Per sighting', 'CC0, CC BY or CC BY-NC per dataset'],
     sentinel2: ['World', 'From 2017', '20 m (large areas coarser)', 'Free use with attribution'],

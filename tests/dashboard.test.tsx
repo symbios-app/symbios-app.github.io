@@ -255,6 +255,23 @@ describe('satelliet', () => {
   });
 });
 
+describe('meetstations', () => {
+  it('laadt Luchtmeetnet pas op het tabblad Lucht, als tweede lijn naast het model', { timeout: 60_000 }, async () => {
+    const stations = () => vi.mocked(fetch).mock.calls.filter(([url]) => String(url).includes('api.luchtmeetnet.nl')).length;
+    const before = stations();
+    open(areaPath(pointRef(52.32, 5.13, 1000), 'Bij Almere'));
+    await screen.findByText(SETTLED, {}, wait);
+    expect(stations()).toBe(before);
+    fireEvent.click(screen.getByRole('tab', { name: nl.dash.tabs.air }));
+    // Een legenda per stof met een station dichtbij (hier stikstofdioxide en fijnstof); de bron staat erbij.
+    const label = new RegExp(`^${nl.dash.stationLine('')}`);
+    expect((await screen.findAllByText(label, {}, wait)).length).toBe(2);
+    expect(screen.getAllByText('RIVM Luchtmeetnet').length).toBeGreaterThan(0);
+    expect(stations() - before).toBeGreaterThan(0);
+    expect(stations() - before).toBeLessThanOrEqual(15);
+  });
+});
+
 describe('score per periode', () => {
   it('rekent de score standaard over een week, en over een jaar als je dat kiest', { timeout: 60_000 }, async () => {
     open(areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek'));

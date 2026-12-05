@@ -7,6 +7,7 @@ import { loadWells, loadWellSeries } from '../../data/live/bro';
 import { SourceError } from '../../data/live/http';
 import { ammoniaLevel } from '../../../shared/ammonia';
 import { loadNature, loadPlantBasis } from '../../data/live/gbif';
+import { loadStationAir, type StationAir } from '../../data/live/luchtmeetnet';
 import { loadSatellite } from '../../data/live/satellite';
 import { HISTORY_START, loadAir, loadWeather, series } from '../../data/live/weather';
 import type { Area, Series, VariableId, Well } from '../../data/types';
@@ -27,6 +28,7 @@ export const GROUP_SOURCE: Record<Group, 'openmeteo' | 'cams' | 'gbif' | 'bro' |
 };
 
 const NONE: Series[] = [];
+const NO_STATIONS: StationAir[] = [];
 
 export type Loaded<T> = { data?: T; error?: { status: number | null }; loading: boolean; retry: () => void };
 
@@ -49,13 +51,17 @@ function useGroup<T>(key: string, load: () => Promise<T>): Loaded<T> {
 }
 
 /**
- * `withSatellite`: Sentinel-2 pas laden als iemand ernaar kijkt (een jaar kost processing units van een gedeeld
- * dagquotum). Eenmaal geladen blijft het staan.
+ * Pas laden als iemand ernaar kijkt: `satellite` (Sentinel-2, een jaar kost processing units van een gedeeld dagquotum)
+ * en `stations` (Luchtmeetnet, alleen op de tab Lucht). Eenmaal geladen blijft het staan.
  */
-export function useSources(area: Area, wellId: string, withSatellite = false) {
+export function useSources(area: Area, wellId: string, want: { satellite?: boolean; stations?: boolean } = {}) {
   const day = today();
-  const [satelliteWanted, setSatelliteWanted] = useState(withSatellite);
-  if (withSatellite && !satelliteWanted) setSatelliteWanted(true);
+  const [satelliteWanted, setSatelliteWanted] = useState(!!want.satellite);
+  if (want.satellite && !satelliteWanted) setSatelliteWanted(true);
+  const [stationsWanted, setStationsWanted] = useState(!!want.stations);
+  if (want.stations && !stationsWanted) setStationsWanted(true);
+  // Gemeten bij een meetstation: los van de groepen, telt niet mee in de score.
+  const stations = useGroup(stationsWanted ? `meetnet:${area.ref}` : '', async () => (stationsWanted ? loadStationAir(area, day) : NO_STATIONS));
   // null: de koppeling met Copernicus staat (nog) niet aan.
   const satelliteRaw = useGroup(satelliteWanted ? `satelliet:${area.ref}` : '', async () => (satelliteWanted ? loadSatellite(area, day) : NONE));
   const { data: raw, loading: rawLoading, error: rawError, retry: rawRetry } = satelliteRaw;
@@ -94,7 +100,7 @@ export function useSources(area: Area, wellId: string, withSatellite = false) {
   // Alles voor de score opnieuw laden (na het wissen van de bewaarde antwoorden). Waarnemingen tellen niet mee.
   const reload = () => { weather.retry(); air.retry(); wells.retry(); wellSeries.retry(); };
 
-  return { groups, series: all, wells, well, reload, plants, ammonia, satelliteOff };
+  return { groups, series: all, wells, well, reload, plants, ammonia, satelliteOff, stations };
 }
 
 export type Sources = ReturnType<typeof useSources>;

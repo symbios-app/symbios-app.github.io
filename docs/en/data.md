@@ -13,6 +13,7 @@ responses and guards the costs.
 | Open-Meteo, ERA5(-Land) | Daily weather, soil temperature and soil moisture | World | 2016 | ±9 km | CC BY 4.0 |
 | Open-Meteo, CAMS Europe | Ammonia, nitrogen dioxide, fine particles (PM2.5) | Europe | 2022 | ±11 km | CC BY 4.0 |
 | Open-Meteo, CAMS global | Nitrogen dioxide, fine particles (PM2.5) | Outside Europe | mid-2022 | ±45 km | CC BY 4.0 |
+| RIVM Luchtmeetnet | Measured nitrogen dioxide, fine particles (PM2.5) and ammonia at the nearest background station | Netherlands | last 5 weeks | station | Open data, with attribution |
 | BRO groundwater monitoring | Groundwater levels per well | Netherlands | per well | point | Public domain |
 | GBIF | Species observations (including Waarneming.nl) | World | 2016 | point | CC0, CC BY or CC BY-NC per dataset |
 | Copernicus Sentinel-2 L2A (through the Worker) | Greenness (NDVI) and canopy moisture (NDMI), averaged over the area | World | 2017 | 20 m, large areas coarser | Free use with attribution |
@@ -70,6 +71,12 @@ How the precipitation deficit, the fire risk and the satellite values are calcul
   - For the score only a well in the area or at most 500 m outside it counts.
   - Wells with a recent measurement come first.
 - **Species:** observations within the boundary of the area (a simplified shape).
+- **Air quality stations** (Luchtmeetnet):
+  - Per substance the nearest background station up to 25 km outside the area: rural, otherwise urban. Traffic,
+    industrial and mixed stations (ports, industrial estates) do not count.
+  - Daily mean in Dutch time, only with at least 18 hourly values.
+  - A second line next to the model in the Air charts, per day or week. Does not count in the score: the station
+    measures its own place, not the area.
 
 ## How current
 
@@ -85,6 +92,7 @@ How the precipitation deficit, the fire risk and the satellite values are calcul
   are still shown in the chart.
 - **Satellite** (Sentinel-2): an image every 2–3 days, but no value under clouds. Per month; the current month is
   still filling up. Only loads on the Biodiversity and Analysis tabs.
+- **Stations** (Luchtmeetnet): updated every hour; the last days may still be corrected. Only loads on the Air tab.
 - **Current** means in Symbios: at most a week old. Older values are shown in charts but do not count for tiles,
   score and warnings.
 
@@ -102,6 +110,7 @@ America/New_York in Manhattan).
 | Species (list, map) / species names | 6 to 12 hours / 90 days |
 | Soil map (SoilGrids) | 180 days |
 | Satellite (Sentinel-2), current year / earlier years | 1 day / 90 days (180 days in the Worker) |
+| Stations (Luchtmeetnet), current week / earlier weeks | 1 hour / 30 days |
 | Area boundaries | 30 days |
 | Search results | 7 days |
 
@@ -123,6 +132,7 @@ after about three months, so everything before that goes per calendar year and i
 | Nitrogen dioxide, fine particles | yes (11 km) | yes (11 km) | yes (45 km, from mid-2022) |
 | Ammonia | yes | yes | no |
 | Groundwater | yes (BRO) | no | no |
+| Air quality stations | yes (Luchtmeetnet) | no | no |
 | Species (GBIF) | yes | yes | yes |
 | Greenness and canopy moisture (Sentinel-2) | yes | yes | yes |
 | Soil map (SoilGrids) | yes | yes | yes |

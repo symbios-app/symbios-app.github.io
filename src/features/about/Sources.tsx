@@ -9,6 +9,7 @@ import { ToneChip, type Tone } from '../../ui/tones';
 const LOOK: Record<SourceId, [Tone | null, 'warm' | 'air' | 'water' | 'life' | 'earth' | 'map']> = {
   openmeteo: ['warm', 'warm'],
   cams: ['air', 'air'],
+  luchtmeetnet: ['air', 'air'],
   bro: ['water', 'water'],
   gbif: ['life', 'life'],
   sentinel2: ['life', 'life'],

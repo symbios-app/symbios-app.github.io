@@ -141,8 +141,8 @@ function Dashboard({ area }: { area: Area }) {
   const scoreAs = useScoreAs();
   const [state, change] = useDashboardState();
   const measures = useMeasureItems(area.ref);
-  // Satellietgegevens pas laden op de tabbladen die ze tonen.
-  const sources = useSources(area, state.well, state.tab === 'biodiversity' || state.tab === 'analysis');
+  // Satellietgegevens en stationsmetingen pas laden op de tabbladen die ze tonen.
+  const sources = useSources(area, state.well, { satellite: state.tab === 'biodiversity' || state.tab === 'analysis', stations: state.tab === 'air' });
   const { groups, series, wells, well } = sources;
 
   const last = addDays(today(), -1);
@@ -200,7 +200,10 @@ function Dashboard({ area }: { area: Area }) {
         {variablesOfTheme(theme).map((id) => variableBlock(id, (s) => <VariableTile series={s} period={period} />, '6rem', false))}
       </div>
       <div className="grid chartgrid">
-        {variablesOfTheme(theme).map((id) => variableBlock(id, (s) => <VariableChart series={s} state={state} measures={measures} />, '18rem'))}
+        {variablesOfTheme(theme).map((id) => variableBlock(id, (s) => (
+          <VariableChart series={s} state={state} measures={measures} station={sources.stations.data?.find((m) => m.variable === id)}
+            stationFailed={theme === 'air' && !!sources.stations.error} />
+        ), '18rem'))}
       </div>
       {theme !== 'biodiversity' && compare(dailyVariables(variablesOfTheme(theme)))}
       {MAP_LAYERS[theme] && (

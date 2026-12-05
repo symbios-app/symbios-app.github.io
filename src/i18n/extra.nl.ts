@@ -86,6 +86,7 @@ export const about = {
   rows: {
     openmeteo: ['Dagwaarden van weer (temperatuur, neerslag, verdamping, luchtvochtigheid, wind), bodemtemperatuur en bodemvocht tot 1 m diep (ERA5). Daaruit berekend: neerslagtekort, neerslagoverschot en brandrisico (FWI).', 'Een model, geen meting op de plek: het punt ligt op het middelpunt van het gebied (grote gebieden tot vier punten). Het archief loopt ongeveer vijf dagen achter; de laatste dagen komen uit de verwachting en heten voorlopig.'],
     cams: ['Ammoniak, stikstofdioxide en fijnstof (PM2,5), als daggemiddelde van uurwaarden.', 'Een model: lokale bronnen verdwijnen in het gemiddelde. Loopt tot gisteren. Ammoniak alleen in Europa.'],
+    luchtmeetnet: ['Gemeten stikstofdioxide, fijnstof (PM2,5) en ammoniak bij het dichtstbijzijnde achtergrondstation: daggemiddelden over de laatste vijf weken, als tweede lijn naast het model.', 'Een meting bij het station, niet in het gebied: alleen achtergrondstations (landelijk, anders stedelijk) tot 25 km buiten het gebied. Telt niet mee in de score. De laatste dagen kunnen nog worden gecorrigeerd.'],
     bro: ['Grondwaterstanden per peilbuis, omgerekend naar diepte onder maaiveld.', 'Alleen waar een buis staat. Sommige reeksen lopen maanden achter; die staan in de grafiek, maar tellen niet mee voor de score.'],
     gbif: ['Soortwaarnemingen binnen de grens van het gebied, onder meer van Waarneming.nl.', 'Volgt de waarnemers: drukbezochte plekken lijken soortenrijker. Daarom telt biodiversiteit niet mee in de score.'],
     sentinel2: ['Groenheid (NDVI) en kroonvocht (NDMI): het gemiddelde over de wolkenvrije pixels van het gebied, per tien dagen, samengevat per maand. Via de Copernicus Statistical API, zonder beelden.', 'Wolken, schaduw, sneeuw en water tellen niet mee; een maand zonder wolkenvrije opname ontbreekt. Grote gebieden worden grover bekeken (tot een paar honderd meter per pixel).'],
@@ -98,6 +99,7 @@ export const about = {
   facts: {
     openmeteo: ['Wereld', 'Vanaf 2016', '± 9 km', 'CC BY 4.0, niet-commercieel gebruik'],
     cams: ['Europa; daarbuiten zonder ammoniak', 'Vanaf 2022 (buiten Europa medio 2022)', '± 11 km (buiten Europa ± 45 km)', 'CC BY 4.0'],
+    luchtmeetnet: ['Nederland', 'De laatste vijf weken', 'Per station', 'Open data, met bronvermelding'],
     bro: ['Nederland', 'Verschilt per peilbuis', 'Per peilbuis', 'Publiek domein'],
     gbif: ['Wereld', 'Vanaf 2016', 'Per waarneming', 'CC0, CC BY of CC BY-NC per dataset'],
     sentinel2: ['Wereld', 'Vanaf 2017', '20 m (grote gebieden grover)', 'Vrij gebruik met bronvermelding'],
@@ -105,7 +107,7 @@ export const about = {
     pdok: ['Nederland', null, null, 'CC0 of CC BY per dataset'],
     ellenberg: ['Europa', 'Eén tabel (2023)', 'Per soort', 'CC BY 4.0'],
     osm: ['Wereld', null, null, 'ODbL'],
-  } as Record<'openmeteo' | 'cams' | 'bro' | 'gbif' | 'sentinel2' | 'soilgrids' | 'ellenberg' | 'pdok' | 'osm', [string, string | null, string | null, string]>,
+  } as Record<'openmeteo' | 'cams' | 'luchtmeetnet' | 'bro' | 'gbif' | 'sentinel2' | 'soilgrids' | 'ellenberg' | 'pdok' | 'osm', [string, string | null, string | null, string]>,
   copernicus: 'ERA5 en CAMS zijn Copernicus-gegevens (Copernicus Climate Change Service en Copernicus Atmosphere Monitoring Service), opgehaald via Open-Meteo. Groenheid en kroonvocht bevatten aangepaste Copernicus Sentinel-gegevens (vanaf 2017), opgehaald via de Copernicus Data Space.',
   reliabilityTitle: 'Hoe betrouwbaar',
   reliability: 'Bij elke grafiek en tegel staan de bron, tot welke dag de gegevens lopen en een van drie niveaus:',

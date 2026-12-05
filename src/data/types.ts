@@ -28,7 +28,7 @@ export type VariableId =
   | 'ammonia' | 'nitrogenDioxide' | 'pm25'
   | 'ndvi' | 'ndmi';
 
-export type SourceId = 'openmeteo' | 'cams' | 'bro' | 'gbif' | 'sentinel2' | 'soilgrids' | 'ellenberg' | 'pdok' | 'osm';
+export type SourceId = 'openmeteo' | 'cams' | 'luchtmeetnet' | 'bro' | 'gbif' | 'sentinel2' | 'soilgrids' | 'ellenberg' | 'pdok' | 'osm';
 
 export type Variable = {
   id: VariableId;

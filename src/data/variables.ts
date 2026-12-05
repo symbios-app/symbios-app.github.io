@@ -37,6 +37,7 @@ export const variablesOfTheme = (theme: ThemeId) => VARIABLE_IDS.filter((id) => 
 export const SOURCES: Record<SourceId, { name: string; url: string; licence: string }> = {
   openmeteo: { name: 'Open-Meteo (ERA5)', url: 'https://open-meteo.com/', licence: 'CC BY 4.0, niet-commercieel gebruik' },
   cams: { name: 'Copernicus CAMS via Open-Meteo', url: 'https://open-meteo.com/en/docs/air-quality-api', licence: 'CC BY 4.0' },
+  luchtmeetnet: { name: 'RIVM Luchtmeetnet', url: 'https://www.luchtmeetnet.nl/', licence: 'Open data, met bronvermelding' },
   bro: { name: 'BRO grondwatermonitoring', url: 'https://basisregistratieondergrond.nl/', licence: 'Publiek domein' },
   gbif: { name: 'GBIF (o.a. Waarneming.nl)', url: 'https://www.gbif.org/', licence: 'CC0, CC BY of CC BY-NC per dataset' },
   sentinel2: { name: 'Copernicus Sentinel-2', url: 'https://dataspace.copernicus.eu/', licence: 'Vrij gebruik met bronvermelding (Copernicus)' },

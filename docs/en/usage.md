@@ -98,11 +98,13 @@ Per theme you see:
   - For soil also the pH and CEC map from SoilGrids.
 - For water the **wells** in and around the area. Choose a well to see its series.
 - For soil the **soil properties** from SoilGrids at the place. This is a model estimate, not a measurement.
-- For biodiversity also **greenness and canopy moisture** from Sentinel-2, per month. They only load when you open the
-  tab.
   - Tiles for the top 5 cm: texture (clay, silt and sand, with the texture class), pH, CEC, organic carbon,
     nitrogen, C/N ratio, bulk density and gravel.
   - A soil profile down to 2 m: for each layer the texture as a bar and the main properties.
+- For biodiversity also **greenness and canopy moisture** from Sentinel-2, per month. They only load when you open the
+  tab.
+- For air in the Netherlands also the **measurement at the nearest station** (Luchtmeetnet) as a second line, per day or
+  week over the last five weeks.
 
 Measures per theme:
 

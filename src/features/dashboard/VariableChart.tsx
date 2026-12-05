@@ -5,6 +5,7 @@ import { freshness } from '../../../shared/fresh';
 import TimeChart from '../../charts/TimeChart';
 import { formatDate, formatNumber } from '../../charts/format';
 import { useLocale, useMessages } from '../../app/preferences';
+import type { StationAir } from '../../data/live/luchtmeetnet';
 import type { Measure, Series } from '../../data/types';
 import { SOURCES, VARIABLES } from '../../data/variables';
 import { ChartFrame, DataTable, SourceInfo } from '../../ui/components';
@@ -18,8 +19,9 @@ import { today } from './useSources';
 import { useGuideline } from './references';
 
 
-export default function VariableChart({ series, state, measures }: {
-  series: Series; state: DashboardState; measures: Measure[];
+/** `station`: gemeten bij een meetstation (lucht), als tweede lijn naast het model; telt nergens mee. */
+export default function VariableChart({ series, state, measures, station, stationFailed = false }: {
+  series: Series; state: DashboardState; measures: Measure[]; station?: StationAir; stationFailed?: boolean;
 }) {
   const t = useMessages();
   const locale = useLocale();
@@ -46,6 +48,10 @@ export default function VariableChart({ series, state, measures }: {
   // De komende dagen uit de weersverwachting, als stippellijn achter de metingen: alleen per dag en als de grafiek
   // tot de laatste dag loopt. Een verwachting is geen meting en telt nergens mee.
   const coming = step === 'day' && period.to >= last && series.outlook?.length ? series.outlook : [];
+  // De stationsmeting beslaat alleen de laatste weken: per dag of per week, anders zou een maand half gevuld zijn.
+  const measured = useMemo(() => (station && (step === 'day' || step === 'week') ? aggregate(within(station.points, wide), step, 'mean') : []),
+    [station, step, wide]);
+  const measuredAt = new Map(measured.map((b) => [b.date, b.value]));
   const rows = [
     ...coming.map((p) => ({ date: p.observed_at, value: p.value, min: p.value, max: p.value, n: 1, coming: true })).reverse(),
     ...[...buckets].reverse().map((b) => ({ ...b, coming: false })),
@@ -63,8 +69,10 @@ export default function VariableChart({ series, state, measures }: {
       csv={{
         name: `${series.variable}-${period.from}-${period.to}`,
         rows: [
-          [t.dash.date, variable.aggregate === 'sum' ? t.dash.total : t.dash.average, 'min', 'max', 'n', t.data.source],
-          ...buckets.map((b) => [b.date, +b.value.toFixed(3), +b.min.toFixed(3), +b.max.toFixed(3), b.n, source.name]),
+          [t.dash.date, variable.aggregate === 'sum' ? t.dash.total : t.dash.average, 'min', 'max', 'n', t.data.source,
+            ...(measured.length ? [t.dash.stationLine(station!.name)] : [])],
+          ...buckets.map((b) => [b.date, +b.value.toFixed(3), +b.min.toFixed(3), +b.max.toFixed(3), b.n, source.name,
+            ...(measured.length ? [measuredAt.has(b.date) ? +measuredAt.get(b.date)!.toFixed(3) : ''] : [])]),
           ...coming.map((p) => [p.observed_at, +p.value.toFixed(3), '', '', '', `${source.name} (${t.dash.outlookLine.toLowerCase()})`]),
         ],
       }}
@@ -79,12 +87,23 @@ export default function VariableChart({ series, state, measures }: {
               { key: 'value', label: variable.aggregate === 'sum' ? t.dash.total : t.dash.average, align: 'right', render: (b) => number(b.value) },
               { key: 'min', label: 'Min', align: 'right', render: (b) => number(b.min) },
               { key: 'max', label: 'Max', align: 'right', render: (b) => number(b.max) },
+              ...(measured.length ? [{
+                key: 'station', label: t.dash.stationLine(station!.name), align: 'right' as const,
+                render: (b: { date: string }) => (measuredAt.has(b.date) ? number(measuredAt.get(b.date)!) : ''),
+              }] : []),
             ]}
           />
         </div>
       )}
       footer={(
         <>
+          {measured.length > 0 && (
+            <ul className="legend">
+              <li><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="var(--tone, var(--primary))" strokeWidth="2" /></svg>{t.dash.modelLine} ({source.name})</li>
+              <li><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="var(--series-2)" strokeWidth="2" strokeDasharray="9 3" /></svg>{t.dash.stationLine(station!.name)}</li>
+            </ul>
+          )}
+          {stationFailed && <p className="quiet-note small">{t.dash.stationFailed}</p>}
           {fresh && !fresh.fresh && fresh.latest && <p className="quiet-note small">{t.dash.notCurrentChart(formatDate(fresh.latest, 'day', locale))}</p>}
           <p className="muted small">
             {info.about}
@@ -93,6 +112,12 @@ export default function VariableChart({ series, state, measures }: {
             {series.provisionalFrom && ` ${t.dash.provisional(formatDate(series.provisionalFrom, 'day', locale))}.`}
           </p>
           <SourceInfo source={source.name} url={source.url} updated={series.points.at(-1)?.observed_at} tier={series.confidence_tier} />
+          {measured.length > 0 && (
+            <>
+              <p className="muted small">{t.dash.stationNote(station!.km ? formatNumber(station!.km, 1, locale) : null)}</p>
+              <SourceInfo source={SOURCES.luchtmeetnet.name} url={SOURCES.luchtmeetnet.url} updated={station!.points.at(-1)?.observed_at} tier={2} />
+            </>
+          )}
         </>
       )}
     >
@@ -100,6 +125,10 @@ export default function VariableChart({ series, state, measures }: {
         title={title}
         series={[
           { id: series.variable, label: info.name, points: buckets.map((b) => ({ date: b.date, value: b.value })) },
+          ...(measured.length ? [{
+            id: 'station', label: t.dash.stationLine(station!.name), slot: 2 as const,
+            points: measured.map((b) => ({ date: b.date, value: b.value })),
+          }] : []),
           ...(coming.length ? [{
             id: 'verwachting', label: t.dash.outlookLine, kind: 'forecast' as const,
             points: [...buckets.slice(-1).map((b) => ({ date: b.date, value: b.value })), ...coming.map((p) => ({ date: p.observed_at, value: p.value }))],

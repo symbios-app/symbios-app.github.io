@@ -94,6 +94,19 @@ const satelliteYear = (year: number) => {
   return { year, source: 'Copernicus Sentinel-2 L2A', metres: 20, units: 2, stale: false, intervals };
 };
 
+/** Luchtmeetnet: elk uur van de gevraagde week tot nu, met een dagritme; NO₂ hoger dan fijnstof en ammoniak. */
+export function luchtmeetnet(u: URL) {
+  const formula = u.searchParams.get('formula') ?? 'NO2';
+  const base = ({ NO2: 14, PM25: 7, NH3: 4 } as Record<string, number>)[formula] ?? 5;
+  const end = Math.min(Date.parse(u.searchParams.get('end')!), Date.now());
+  const data = [];
+  for (let at = Date.parse(u.searchParams.get('start')!); at < end; at += 3_600_000) {
+    const start = new Date(at).toISOString().replace('.000Z', '+00:00');
+    data.push({ station_number: u.searchParams.get('station_number'), formula, value: base + (new Date(at).getUTCHours() % 6), timestamp_measured_start: start });
+  }
+  return { pagination: { last_page: 1, current_page: 1 }, data };
+}
+
 export function fakeFetch(url: string, init?: RequestInit): Response {
   // Onze eigen Worker: alle sleutels aanwezig, en Sentinel-2 per jaar.
   if (url === '/api/health') return Response.json({ ok: true, secrets: { WORKER_TOKEN: true, COPERNICUS_CLIENT_ID: true, COPERNICUS_CLIENT_SECRET: true } });
@@ -146,5 +159,6 @@ export function fakeFetch(url: string, init?: RequestInit): Response {
   }
   if (u.pathname.includes('bro-grondwatermonitoring')) return json({ features: [], links: [] });
   if (u.pathname.includes('nationale-parken')) return json({ features: [] });
+  if (u.host === 'api.luchtmeetnet.nl') return json(luchtmeetnet(u));
   return new Response('onbekend', { status: 404 });
 }

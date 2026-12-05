@@ -13,6 +13,7 @@ Worker, die de antwoorden ook bewaart en de kosten bewaakt.
 | Open-Meteo, ERA5(-Land) | Dagwaarden van weer, bodemtemperatuur en bodemvocht | Wereld | 2016 | ±9 km | CC BY 4.0 |
 | Open-Meteo, CAMS Europa | Ammoniak, stikstofdioxide, fijnstof (PM2,5) | Europa | 2022 | ±11 km | CC BY 4.0 |
 | Open-Meteo, CAMS wereld | Stikstofdioxide, fijnstof (PM2,5) | Buiten Europa | medio 2022 | ±45 km | CC BY 4.0 |
+| RIVM Luchtmeetnet | Gemeten stikstofdioxide, fijnstof (PM2,5) en ammoniak bij het dichtstbijzijnde achtergrondstation | Nederland | laatste 5 weken | station | Open data, met bronvermelding |
 | BRO grondwatermonitoring | Grondwaterstanden per peilbuis | Nederland | per buis | punt | Publiek domein |
 | GBIF | Soortwaarnemingen (onder meer Waarneming.nl) | Wereld | 2016 | punt | CC0, CC BY of CC BY-NC per dataset |
 | Copernicus Sentinel-2 L2A (via de Worker) | Groenheid (NDVI) en kroonvocht (NDMI), gemiddeld over het gebied | Wereld | 2017 | 20 m, grote gebieden grover | Vrij gebruik met bronvermelding |
@@ -69,6 +70,12 @@ Hoe het neerslagtekort, het brandrisico en de satellietwaarden berekend worden, 
   - Voor de score telt alleen een buis in het gebied of hoogstens 500 m erbuiten.
   - Buizen met een recente meting gaan voor.
 - **Soorten:** waarnemingen binnen de grens van het gebied (een vereenvoudigde vorm).
+- **Meetstations lucht** (Luchtmeetnet):
+  - Per stof het dichtstbijzijnde achtergrondstation tot 25 km buiten het gebied: landelijk, anders stedelijk.
+    Verkeers- en industriestations en gemengde stations (havens, industrieterreinen) tellen niet mee.
+  - Daggemiddelde in Nederlandse tijd, alleen met minstens 18 uurwaarden.
+  - Een tweede lijn naast het model in de grafieken van Lucht, per dag of week. Telt niet mee in de score: het station
+    meet zijn eigen plek, niet het gebied.
 
 ## Hoe actueel
 
@@ -84,6 +91,8 @@ Hoe het neerslagtekort, het brandrisico en de satellietwaarden berekend worden, 
   score, maar staan wel in de grafiek.
 - **Satelliet** (Sentinel-2): een opname per 2–3 dagen, maar bij bewolking geen waarde. Per maand; de lopende maand
   vult zich nog. Laadt pas op de tabbladen Biodiversiteit en Analyse.
+- **Meetstations** (Luchtmeetnet): elk uur bijgewerkt; de laatste dagen kunnen nog worden gecorrigeerd. Laadt pas op
+  het tabblad Lucht.
 - **Actueel** betekent in Symbios: hoogstens een week oud. Oudere waarden staan in grafieken, maar tellen niet
   voor tegels, score en waarschuwingen.
 
@@ -101,6 +110,7 @@ America/New_York).
 | Soorten (lijst, kaart) / soortnamen | 6 tot 12 uur / 90 dagen |
 | Bodemkaart (SoilGrids) | 180 dagen |
 | Satelliet (Sentinel-2), lopend jaar / eerdere jaren | 1 dag / 90 dagen (in de Worker 180 dagen) |
+| Meetstations (Luchtmeetnet), lopende week / eerdere weken | 1 uur / 30 dagen |
 | Grenzen van gebieden | 30 dagen |
 | Zoekresultaten | 7 dagen |
 
@@ -122,6 +132,7 @@ laatste 3–4 maanden (7 à 9 aanroepen per punt) worden elke dag opnieuw gevraa
 | Stikstofdioxide, fijnstof | ja (11 km) | ja (11 km) | ja (45 km, vanaf medio 2022) |
 | Ammoniak | ja | ja | nee |
 | Grondwater | ja (BRO) | nee | nee |
+| Meetstations lucht | ja (Luchtmeetnet) | nee | nee |
 | Soorten (GBIF) | ja | ja | ja |
 | Groenheid en kroonvocht (Sentinel-2) | ja | ja | ja |
 | Bodemkaart (SoilGrids) | ja | ja | ja |

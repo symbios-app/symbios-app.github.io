@@ -202,7 +202,7 @@ server-kant (Worker, Supabase, cron, auth).
   Bodem: SoilGrids levert in één aanvraag tien eigenschappen op zes diepten tot 2 m (tegels + profiel).
 - **Documentatie**: `docs/nl/` en `docs/en/` (overzicht, gebruik, gegevens, berekeningen, ontwikkelen, api); een test eist
   dezelfde bestanden en hoofdstukken in beide talen en kloppende links. Werk ze bij als een functie verandert.
-- Laatste stand: 298 tests groen, browsercontrole schoon.
+- Laatste stand: 308 tests groen, browsercontrole schoon.
 
 **Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen, beheer). Beheerders staan in
 `public.admins` (met de hand gezet, niet in de repo). Nog handmatig door de
@@ -211,6 +211,9 @@ gebruiker: Auth-URL's, Google-provider en eigen SMTP (zie `docs/decisions/005-gr
 **Satelliet** (`022-satelliet.md`): Sentinel-2 groenheid (NDVI) en kroonvocht (NDMI) per maand via `POST /api/satellite`
 (Worker, Copernicus Statistical API, token alleen in het geheugen, kosten vooraf gereserveerd in `guarded()`; rekenwerk in
 `shared/satellite.ts`). De site laadt het alleen op Biodiversiteit en Analyse, en alleen als `/api/health` de sleutels meldt.
+
+**Meetstations lucht** (`024-luchtmeetnet.md`): op de tab Lucht in Nederland de daggemiddelden van het dichtstbijzijnde
+achtergrondstation van Luchtmeetnet (≤ 25 km, laatste 5 weken) als tweede lijn naast CAMS; telt niet mee in de score.
 
 **Weerarchief in stukken** (`023-archief-in-stukken.md`): definitieve jaren 180 dagen bewaard, alleen de laatste 3–4
 maanden elke dag opnieuw (±7–9 Open-Meteo-aanroepen per punt in plaats van ±285).
