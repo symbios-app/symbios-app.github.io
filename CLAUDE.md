@@ -215,8 +215,7 @@ gebruiker: Auth-URL's, Google-provider en eigen SMTP (zie `docs/decisions/005-gr
 **Weerarchief in stukken** (`023-archief-in-stukken.md`): definitieve jaren 180 dagen bewaard, alleen de laatste 3–4
 maanden elke dag opnieuw (±7–9 Open-Meteo-aanroepen per punt in plaats van ±285).
 
-**Open:** e-mailmeldingen; bronnen via de Worker met gedeelde cache; Waterinfo/waterkwaliteit, KNMI-metingen op het dashboard, Sentinel-1 en Landsat, branden (FIRMS); Vitest
-bijwerken (`npm audit`). De oude tabel `api_snapshots` staat nog in Supabase.
+**Open:** e-mailmeldingen; bronnen via de Worker met gedeelde cache; Waterinfo/waterkwaliteit, KNMI-metingen op het dashboard, Sentinel-1 en Landsat, branden (FIRMS). De oude tabel `api_snapshots` staat nog in Supabase.
 
 De API-testpagina toont de bronnen zonder sleutel, inclusief BGT-bostype (`shared/bgt.ts`:
 `bgtNaarBostype()`), en kan gebieden volgen. De Worker (`worker/app.ts`) heeft `/api/health` en

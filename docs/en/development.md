@@ -60,7 +60,7 @@ scripts/             browsercheck.mjs, livecheck.mjs
   daily limit.
 - **Low memory:**
   - run checks one after another;
-  - Vitest with at most two workers (`--maxWorkers=1 --minWorkers=1` on a tight machine);
+  - Vitest with at most two workers (`--maxWorkers=1` on a tight machine);
   - stop `wrangler dev` after use.
 - **Record decisions:** in `docs/decisions/NNN-title.md` (context, decision, consequences).
 - **Documentation:** update the documentation (`docs/nl/` and `docs/en/`) when a feature changes. Both languages have

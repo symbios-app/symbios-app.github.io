@@ -60,7 +60,7 @@ anders wordt `/` een pad. Worker-secrets voor lokaal gebruik staan in `.dev.vars
   een daglimiet.
 - **Weinig geheugen:**
   - draai controles na elkaar;
-  - Vitest met hoogstens twee werkers (`--maxWorkers=1 --minWorkers=1` op een krappe machine);
+  - Vitest met hoogstens twee werkers (`--maxWorkers=1` op een krappe machine);
   - stop `wrangler dev` na gebruik.
 - **Keuzes vastleggen:** in `docs/decisions/NNN-titel.md` (context, besluit, gevolgen).
 - **Documentatie:** pas de documentatie (`docs/nl/` en `docs/en/`) aan als een functie verandert. Beide talen
