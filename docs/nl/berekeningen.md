@@ -17,9 +17,14 @@ uitkomst; er zit geen AI in de cijfers. Dit document legt per onderdeel uit wat 
 
 ## Toestandsscore
 
-`shared/score.ts`. De score loopt van 0 tot 100. Het is een samenvatting, geen oordeel van een ecoloog.
+`shared/score.ts`. Het is een samenvatting, geen oordeel van een ecoloog.
 
-### Lucht: tegen een advieswaarde
+- **Weergave** (Instellingen): standaard de **echte waarde**. Per thema staat de meetwaarde van de maatstaf die het
+  slechtst scoort, met waarmee hij vergeleken wordt (de grens of gewoonlijk); bovenaan een oordeel (goed, aandacht,
+  slecht) en hoeveel maatstaven goed zijn. Wie wil, kiest een **score van 0 tot 100**. Het oordeel volgt in beide
+  gevallen uit dezelfde score: 70 of meer is goed, onder 45 slecht.
+
+### Lucht en brandrisico: tegen een advieswaarde
 
 - **Advieswaarden:**
   - ammoniak: kritisch niveau (UNECE), voor elk venster. 1 µg/m³ waar korstmossen en mossen een belangrijk deel van de
@@ -27,7 +32,9 @@ uitkomst; er zit geen AI in de cijfers. Dit document legt per onderdeel uit wat 
     20% van de wilde soorten korstmos, mos en vaatplant die de laatste 10 jaar in het gebied gezien zijn (GBIF,
     `shared/ammonia.ts`). Geijkt op 13 plekken: heide en duin 26–39%; stad, dierentuin, botanische tuin,
     kinderboerderij en landbouwgebied 6–19%. Zonder gegevens geldt 3;
-  - stikstofdioxide 10 µg/m³ en PM2,5 5 µg/m³ per jaar: WHO 2021, gezondheid van mensen.
+  - stikstofdioxide 10 µg/m³ en PM2,5 5 µg/m³ per jaar: WHO 2021, gezondheid van mensen;
+  - brandrisico (FWI, bij klimaat en weer) 11,2: de grens tussen laag en matig van EFFIS, voor elk venster. Twee keer
+    die grens (22,4) valt vrijwel samen met de grens hoog (21,3), vier keer (44,8) met zeer hoog.
 - **Score:** schone lucht 100, precies op het advies 70, twee keer het advies 45, vier keer het advies 0, daartussen
   geleidelijk.
 - **Kortere vensters** (dag, week, maand) gaan voor stikstofdioxide en fijnstof tegen een grens die bij de lengte
@@ -40,9 +47,9 @@ uitkomst; er zit geen AI in de cijfers. Dit document legt per onderdeel uit wat 
 
 - **Grondwater, bodemvocht, neerslagtekort en neerslagoverschot:** het venster gaat tegen hetzelfde venster in eerdere
   jaren. Er zijn minstens drie eerdere jaren nodig.
-- **Klimaat en weer** bestaat uit het neerslagtekort en het neerslagoverschot (gemiddeld per dag; lager is slechter).
-  Het overschot telt het hele jaar: een droge winter vult het grondwater minder aan. Zo heeft dit thema ook buiten het
-  groeiseizoen een score.
+- **Water** bestaat uit grondwater en het neerslagoverschot (gemiddeld per dag; lager is slechter). Het overschot vult
+  het grondwater aan en telt het hele jaar, dus water heeft overal een score, ook zonder peilbuis in de buurt.
+- **Klimaat en weer** bestaat uit het neerslagtekort (groeiseizoen) en het brandrisico (het hele jaar).
 - **Score:** tot een halve standaardafwijking slechter telt als 100; bij drie standaardafwijkingen is het 0.
 - **Spreiding:** die van een steekproef, nooit kleiner dan een zinvolle ondergrens (grondwater 5 cm, bodemvocht 1
   procentpunt, neerslagtekort 10 mm, neerslagoverschot 0,3 mm per dag).
@@ -59,7 +66,8 @@ uitkomst; er zit geen AI in de cijfers. Dit document legt per onderdeel uit wat 
 - **Biodiversiteit telt niet mee:** het aantal waarnemingen hangt vooral van waarnemers af.
 - **Trend:** vergelijkt gelijk met gelijk, dus alleen maatstaven die nu en een jaar eerder een oordeel hebben.
 - **Actualiteit** (`shared/fresh.ts`): alleen metingen van hoogstens een week oud tellen. Bij de dagscore telt de
-  laatste dag.
+  laatste dag. Grondwater verandert traag en peilbuismetingen komen vaak weken later binnen: daar telt een meting tot
+  drie maanden oud, met de datum erbij.
 - **Afstand:** alleen bronnen dichtbij genoeg tellen.
   - Een peilbuis mag hoogstens 500 m buiten het gebied staan.
   - Een modelcel moet het gebied dekken of er hoogstens één cel van af liggen.
@@ -197,9 +205,21 @@ minstens 3,5 is.
 
 ## Wat speelt mee
 
-Voor elke maatstaf van de score die niet goed is, zegt het overzicht wat helpt en wat de komende week doet
-(`shared/relations.ts`).
+Voor elke maatstaf van de score die niet goed is, of die slechter wordt, zegt het overzicht wat de volgende periode
+waarschijnlijk brengt en welke oorzaken daarin veranderen (`shared/prospect.ts`, `shared/relations.ts`).
 
+- **Even ver vooruit als de score:** na een dagscore de komende dag, na een weekscore de komende week, na een maand de
+  komende 30 dagen, na een jaar het komende jaar.
+- **De verwachte waarde:**
+  - dag en week: de weersverwachting van Open-Meteo (vandaag en 6 dagen erna; lucht 4–5 dagen), uit dezelfde
+    aanvraag die de laatste dagen aanvult, als die de periode dekt zoals de score een venster dekt (een week: 5 dagen);
+  - anders (maand, jaar, of geen verwachting zoals bij grondwater): de maandvoorspelling (automatische methode, zie
+    [Voorspellen](#voorspellen)), met de gemeten en verwachte dagen van de lopende maand. Elke dag krijgt de
+    voorspelling van zijn maand; een maandsom telt als daggemiddelde.
+  - De verwachting staat los van de metingen: ze telt nergens mee in de score.
+- **Beter of slechter:** de verwachte waarde krijgt dezelfde regel als de score (de grens, of dezelfde dagen in
+  eerdere jaren). Minstens 10 punten verschil of een ander oordeel (goed, aandacht, slecht) is *waarschijnlijk beter*
+  of *waarschijnlijk slechter*. Op de regel staat de waarde nu en verwacht, met de grens of wat gewoon is.
 - **Verbanden:** een vaste lijst uit de natuurkunde en ecologie, elk met een richting en een vertraging. Bijvoorbeeld:
   - neerslagoverschot, neerslag (+) en verdamping (−) → bodemvocht;
   - neerslagoverschot → grondwater (een maand later; meer overschot = ondieper);
@@ -207,26 +227,20 @@ Voor elke maatstaf van de score die niet goed is, zegt het overzicht wat helpt e
   - hoogste temperatuur, luchtvochtigheid, wind en neerslag → brandrisico (de invoer van de FWI);
   - wind en neerslag → stikstofdioxide en fijnstof (verdunning en uitspoeling); wind en temperatuur → ammoniak.
   - Neerslagtekort en -overschot worden uit neerslag en verdamping berekend: die verbanden heten *rekenregel*.
-- **Wat helpt:** uit de richting volgt welke kant de oorzaak op moet. Bodemvocht moet omhoog, dus een hoger overschot
-  helpt; stikstofdioxide moet omlaag, dus meer wind helpt.
 - **Toets op deze plek:** Pearson tussen de maandwaarden van oorzaak en gevolg, zonder seizoen, met de vertraging van
   het verband (minstens 12 maanden).
   - Sterk vanaf |r| = 0,7, matig vanaf 0,4, zwak vanaf 0,2.
   - Op het overzicht telt een oorzaak alleen mee bij minstens een matig verband (|r| ≥ 0,4) in de goede richting
-    (`solid()`); ook een rekenregel moet hier zichtbaar zijn. De tabel in de analyse toont alle verbanden.
-- **Verwachting:** de weersverwachting van Open-Meteo voor vandaag en de 6 dagen erna, uit dezelfde aanvraag die
-  de laatste dagen aanvult (7 dagen terug en 7 vooruit is samen één aanroep).
-  - Neerslag, verdamping en overschot worden opgeteld, het neerslagtekort is de stand aan het eind, de rest wordt
-    gemiddeld.
-  - Dat getal wordt vergeleken met dezelfde 7 kalenderdagen in alle eerdere jaren: een halve standaardafwijking
-    meer is *hoger*, een hele *veel hoger*. Met minder dan drie eerdere jaren wordt met de afgelopen 7 dagen
-    vergeleken. Een kleinste spreiding per meetwaarde (bijvoorbeeld 6 mm neerslag per week) voorkomt dat een klein
-    verschil groot lijkt.
-  - De verwachting staat los van de metingen: ze telt nergens mee in de score of de grafieken.
-- **Conclusie:** elke oorzaak die volgens de verwachting de goede kant op gaat telt mee (+), de verkeerde kant op (−),
-  gewogen naar de toets (een rekenregel telt 1, anders |r|; *veel* telt dubbel). Vanaf +0,5 wordt het waarschijnlijk
-  beter, vanaf −0,5 eerst slechter; daartussen staat er geen label.
-- In de analyse staan alle verbanden in één tabel, met de toets en de verwachting.
+    (`solid()`); ook een rekenregel moet hier zichtbaar zijn.
+- **Wat de oorzaken doen:** de verwachte waarde over de volgende periode tegen de huidige periode, zoals in de grafiek
+  (dus *meer wind dan afgelopen week*, niet *dan gewoonlijk*). Pas bij een verschil van minstens de helft van de gewone
+  spreiding van zo'n periode tussen de jaren, en minstens een kleinste stap per meetwaarde (bijvoorbeeld 0,5 mm
+  neerslag of 2 km/u wind per dag).
+- **Zonder verwachte waarde** (bijvoorbeeld een peilbuis die maanden achterloopt) volgt het label uit de oorzaken:
+  elke oorzaak die de goede kant op gaat telt mee (+), de verkeerde kant op (−), gewogen naar de toets (een rekenregel
+  1, anders |r|). Vanaf +0,4 waarschijnlijk beter, vanaf −0,4 waarschijnlijk slechter.
+- In de analyse staan alle verbanden in één tabel, met de toets en wat de oorzaak de komende week doet ten opzichte
+  van de afgelopen week.
 
 ## De uitleg bij vergelijken
 

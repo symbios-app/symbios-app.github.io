@@ -1,7 +1,7 @@
 // Instellingen: taal, weergave, hoe omgevingskaarten getekend worden en (onder Geavanceerd) de standaardkeuzes
 // die overal gelden. Alles in de eigen browser bewaard.
 import { useId, useState } from 'react';
-import { useMessages, usePreferences, type Theme } from '../../app/preferences';
+import { useMessages, usePreferences, type ScoreAs, type Theme } from '../../app/preferences';
 import { useTitle } from '../../app/useTitle';
 import {
   DEFAULT_MAP_STYLE, DEFAULT_RANGES, DEFAULT_STEPS, FORECAST_METHODS, SCORE_CHOICES, mapStyle, resetDefaults, setDefaults, setMapStyle, useDefaults,
@@ -85,7 +85,7 @@ function Advanced() {
 export default function Settings() {
   const t = useMessages();
   const s = t.settings;
-  const { lang, setLang, theme, setTheme } = usePreferences();
+  const { lang, setLang, theme, setTheme, scoreAs, setScoreAs } = usePreferences();
   const style = mapStyle.use();
   // Geavanceerd staat dicht, behalve als een link er rechtstreeks naartoe wijst.
   const [advanced, setAdvanced] = useState(() => typeof location !== 'undefined' && location.hash === '#geavanceerd');
@@ -106,6 +106,8 @@ export default function Settings() {
             options={[{ value: 'nl', label: 'Nederlands' }, { value: 'en', label: 'English' }]} />
           <Segmented<Theme> label={t.app.theme} value={theme} onChange={setTheme}
             options={[{ value: 'system', label: t.app.themeSystem }, { value: 'light', label: t.app.themeLight }, { value: 'dark', label: t.app.themeDark }]} />
+          <Segmented<ScoreAs> label={s.scoreAs} value={scoreAs} onChange={setScoreAs}
+            options={[{ value: 'value', label: s.scoreAsValue }, { value: 'score', label: s.scoreAsScore }]} />
         </div>
       </section>
 

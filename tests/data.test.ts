@@ -414,14 +414,18 @@ describe('score per dag, week, maand of jaar', () => {
     expect(isStale(years('2026-06-24', [1]), '2026-06-30', 'year')).toBe(false);
     expect(isStale(years('2026-06-28', [1]), '2026-06-30', 'day')).toBe(true);
     expect(isStale(years('2026-06-29', [1]), '2026-06-30', 'day')).toBe(false);
-    const week = health({ groundwater: old }, '2026-06-30', { window: 'week' });
+    const week = health({ soilMoisture: old }, '2026-06-30', { window: 'week' });
     expect(week.indicators).toEqual([]);
-    expect(week.stale).toEqual([{ variable: 'groundwater', until: '2026-06-10' }]);
+    expect(week.stale).toEqual([{ variable: 'soilMoisture', until: '2026-06-10' }]);
     expect(week.short).toEqual([]);
     // Recent gemeten, maar pas twee jaar lang: te weinig om te vergelijken, en dat wordt gemeld.
     expect(health({ groundwater: years('2026-06-30', [1, 1]) }, '2026-06-30', { window: 'week' }).short).toEqual(['groundwater']);
-    expect(health({ groundwater: old }, '2026-06-30', { window: 'year' }).indicators).toEqual([]);
+    expect(health({ soilMoisture: old }, '2026-06-30', { window: 'year' }).indicators).toEqual([]);
     expect(health({ groundwater: years('2026-06-25', [1, 1, 1, 1, 1]) }, '2026-06-30', { window: 'year' }).indicators[0].until).toBe('2026-06-25');
+    // Grondwater verandert traag: een meting tot drie maanden oud telt nog, met de datum erbij.
+    const april = health({ groundwater: years('2026-04-15', [1, 1, 1, 1, 1]) }, '2026-06-30', { window: 'week' });
+    expect(april.indicators[0].until).toBe('2026-04-15');
+    expect(health({ groundwater: years('2026-03-15', [1, 1, 1, 1, 1]) }, '2026-06-30', { window: 'week' }).stale).toHaveLength(1);
   });
 });
 

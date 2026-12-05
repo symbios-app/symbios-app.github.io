@@ -17,9 +17,14 @@ result; there is no AI in the numbers. This document explains per part what happ
 
 ## Condition score
 
-`shared/score.ts`. The score runs from 0 to 100. It is a summary, not an ecologist's judgement.
+`shared/score.ts`. It is a summary, not an ecologist's judgement.
 
-### Air: against a guideline
+- **Display** (Settings): the **real value** by default. Each theme shows the measured value of the measure that scores
+  worst, with what it is compared with (the limit or what is usual); at the top an assessment (good, attention, poor)
+  and how many measures are good. If you prefer, choose a **score from 0 to 100**. In both cases the assessment follows
+  from the same score: 70 or more is good, below 45 poor.
+
+### Air and fire risk: against a guideline
 
 - **Guidelines:**
   - ammonia: critical level (UNECE), for every window. 1 µg/m³ where lichens and mosses are an important part of the
@@ -27,7 +32,9 @@ result; there is no AI in the numbers. This document explains per part what happ
     20% of the wild lichen, moss and vascular plant species seen in the area in the last 10 years (GBIF,
     `shared/ammonia.ts`). Calibrated on 13 places: heath and dunes 26–39%; city, zoo, botanical garden, petting farm
     and farmland 6–19%. Without data 3 applies;
-  - nitrogen dioxide 10 µg/m³ and PM2.5 5 µg/m³ per year: WHO 2021, human health.
+  - nitrogen dioxide 10 µg/m³ and PM2.5 5 µg/m³ per year: WHO 2021, human health;
+  - fire risk (FWI, under climate and weather) 11.2: the EFFIS boundary between low and moderate, for every window.
+    Twice that limit (22.4) almost coincides with the boundary of high (21.3), four times (44.8) with very high.
 - **Score:** clean air 100, exactly at the guideline 70, twice the guideline 45, four times the guideline 0, gradual
   in between.
 - **Shorter windows** (day, week, month) use a limit that suits the length of the average for nitrogen dioxide and
@@ -40,9 +47,9 @@ result; there is no AI in the numbers. This document explains per part what happ
 
 - **Groundwater, soil moisture, precipitation deficit and precipitation surplus:** the window is compared with the same
   window in earlier years. At least three earlier years are needed.
-- **Climate and weather** consists of the precipitation deficit and the precipitation surplus (mean per day; lower is
-  worse). The surplus counts all year: a dry winter recharges the groundwater less. This way the theme also has a
-  score outside the growing season.
+- **Water** consists of groundwater and the precipitation surplus (mean per day; lower is worse). The surplus recharges
+  the groundwater and counts all year, so water has a score everywhere, also without a well nearby.
+- **Climate and weather** consists of the precipitation deficit (growing season) and the fire risk (all year).
 - **Score:** up to half a standard deviation worse counts as 100; at three standard deviations the score is 0.
 - **Spread:** that of a sample, never smaller than a meaningful minimum (groundwater 5 cm, soil moisture 1
   percentage point, precipitation deficit 10 mm, precipitation surplus 0.3 mm per day).
@@ -59,7 +66,8 @@ result; there is no AI in the numbers. This document explains per part what happ
 - **Biodiversity does not count:** the number of observations mainly depends on observers.
 - **Trend:** compares like with like, so only measures that have a judgement now and a year earlier.
 - **Freshness** (`shared/fresh.ts`): only measurements at most a week old count. For the daily score the last day
-  counts.
+  counts. Groundwater changes slowly and well readings often arrive weeks later: there a reading up to three months
+  old counts, with its date.
 - **Distance:** only sources close enough count.
   - A well may be at most 500 m outside the area.
   - A model cell must cover the area or lie at most one cell away.
@@ -198,37 +206,44 @@ cause, and only holds for the conditions in the measuring period.
 
 ## What plays a part
 
-For every measure of the score that is not good, the overview says what helps and what the coming week does
-(`shared/relations.ts`).
+For every measure of the score that is not good, or that gets worse, the overview says what the next period probably
+brings and which causes change in it (`shared/prospect.ts`, `shared/relations.ts`).
 
+- **As far ahead as the score:** after a daily score the next day, after a weekly score the coming week, after a month
+  the coming 30 days, after a year the coming year.
+- **The expected value:**
+  - day and week: the Open-Meteo weather forecast (today and the 6 days after; air 4–5 days), from the same request
+    that fills in the last days, if it covers the period the way the score covers a window (a week: 5 days);
+  - otherwise (month, year, or no forecast as for groundwater): the monthly forecast (automatic method, see
+    [Forecasting](#forecasting)), with the measured and forecast days of the current month. Each day gets the
+    forecast of its month; a monthly total counts as a daily mean.
+  - The forecast is kept apart from the measurements: it never counts in the score.
+- **Better or worse:** the expected value gets the same rule as the score (the limit, or the same days in earlier
+  years). At least 10 points difference or a different assessment (good, attention, poor) is *probably better* or
+  *probably worse*. The line shows the value now and expected, with the limit or what is usual.
 - **Relationships:** a fixed list from physics and ecology, each with a direction and a delay. For example:
   - precipitation surplus, precipitation (+) and evaporation (−) → soil moisture;
   - precipitation surplus → groundwater (a month later; more surplus = shallower);
   - temperature, humidity and wind → evaporation;
-  - maximum temperature, humidity, wind and precipitation → fire risk (the inputs of the FWI);
-  - wind and precipitation → nitrogen dioxide and particulate matter (dilution and washout); wind and temperature →
+  - highest temperature, humidity, wind and precipitation → fire risk (the input of the FWI);
+  - wind and precipitation → nitrogen dioxide and fine particles (dilution and wash-out); wind and temperature →
     ammonia.
-  - The precipitation deficit and surplus are calculated from precipitation and evaporation: those relationships are
+  - Precipitation deficit and surplus are calculated from precipitation and evaporation: those relationships are
     called *formula*.
-- **What helps:** the direction tells which way the cause must go. Soil moisture must go up, so a higher surplus
-  helps; nitrogen dioxide must go down, so more wind helps.
-- **Test at this place:** Pearson between the monthly values of cause and effect, without the season, with the delay
-  of the relationship (at least 12 months).
+- **Test at this place:** Pearson between the monthly values of cause and effect, without the season, with the delay of
+  the relationship (at least 12 months).
   - Strong from |r| = 0.7, moderate from 0.4, weak from 0.2.
   - On the overview a cause only counts with at least a moderate relationship (|r| ≥ 0.4) in the right direction
-    (`solid()`); a formula must also be visible here. The table in the analysis shows all relationships.
-- **Forecast:** Open-Meteo's weather forecast for today and the 6 days after, from the same request that fills in
-  the last days (7 days back and 7 ahead together count as one call).
-  - Precipitation, evaporation and surplus are summed, the precipitation deficit is the value at the end, the rest is
-    averaged.
-  - That number is compared with the same 7 calendar days in all earlier years: half a standard deviation more is
-    *higher*, a whole one *much higher*. With fewer than three earlier years it is compared with the past 7 days. A
-    minimum spread per measure (for example 6 mm of precipitation per week) keeps a small difference from looking big.
-  - The forecast is kept apart from the measurements: it does not count in the score or the charts.
-- **Conclusion:** every cause that the forecast moves the right way counts (+), the wrong way (−), weighted by the
-  test (a formula counts 1, otherwise |r|; *much* counts double). From +0.5 it will probably get better, from −0.5
-  worse first; in between there is no label.
-- The analysis shows all relationships in one table, with the test and the forecast.
+    (`solid()`); a formula must also be visible here.
+- **What the causes do:** the expected value over the next period against the current period, as in the chart (so
+  *more wind than the past week*, not *than usual*). Only with a difference of at least half the usual spread of such
+  a period between years, and at least a smallest step per measure (for example 0.5 mm precipitation or 2 km/h wind
+  per day).
+- **Without an expected value** (for example a well that is months behind) the label follows from the causes: each
+  cause going the right way counts (+), the wrong way (−), weighted by the test (a formula 1, otherwise |r|). From +0.4
+  probably better, from −0.4 probably worse.
+- In the analysis all relationships are in one table, with the test and what the cause does in the coming week
+  compared with the past week.
 
 ## The explanation when comparing
 

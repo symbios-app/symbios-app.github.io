@@ -25,15 +25,30 @@ beforeAll(() => { vi.stubGlobal('fetch', vi.fn(async (url: string) => fakeFetch(
 afterAll(() => vi.unstubAllGlobals());
 afterEach(() => { cleanup(); localStorage.clear(); for (const store of [measures, followed, thresholds, uploads, defaults]) store.reset(); });
 
+/** De score is klaar: bij de echte waarde (standaard) staat er hoeveel maatstaven goed zijn. */
+const SETTLED = /van [0-9]+ maatstaven goed/;
+
 describe('gebiedsdashboard', () => {
   it('toont voor elk punt een score uit de bronnen en meldt wat ontbreekt', { timeout: 60_000 }, async () => {
     open(areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek'));
     expect((await screen.findByRole('heading', { level: 1 }, wait)).textContent).toBe('Proefplek');
-    // Er is hier geen peilbuis: water telt niet mee.
-    await screen.findByText(nl.dash.scoreMissing('water'), {}, wait);
+    // Standaard de echte waarde: een oordeel en hoeveel maatstaven goed zijn.
+    await screen.findByText(SETTLED, {}, wait);
     const table = screen.getAllByRole('region', { name: nl.dash.scoreParts }).at(-1)!;
     expect(within(table).getByText(nl.variables.ammonia.name)).toBeTruthy();
+    // Er is hier geen peilbuis, maar water telt toch mee: met het neerslagoverschot.
     expect(within(table).queryByText(nl.variables.groundwater.name)).toBeNull();
+    expect(within(table).getAllByText(nl.variables.waterBalance.name).length).toBeGreaterThan(0);
+    expect(screen.queryByText(nl.dash.scoreMissing('water'))).toBeNull();
+  });
+
+  it('toont de toestand als score van 0 tot 100 als je dat instelt', { timeout: 60_000 }, async () => {
+    localStorage.setItem('symbios:score-als', 'score');
+    open(areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek'));
+    expect((await screen.findByRole('heading', { name: nl.dash.scoreTitle }, wait))).toBeTruthy();
+    await vi.waitFor(() => expect(document.querySelector('.banner-number')?.textContent).toMatch(/^[0-9]+ [/] 100$/), wait);
+    const table = screen.getAllByRole('region', { name: nl.dash.scoreParts }).at(-1)!;
+    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toContain(nl.dash.partScore);
   });
 
   it('gebruikt 1 µg/m³ voor ammoniak waar veel korstmossen en mossen in het wild groeien', { timeout: 60_000 }, async () => {
@@ -49,7 +64,7 @@ describe('gebiedsdashboard', () => {
     });
     try {
       open(areaPath(pointRef(52.31, 5.12, 1000), 'Heide'));
-      await screen.findByText(nl.dash.scoreMissing('water'), {}, wait);
+      await screen.findByText(SETTLED, {}, wait);
       const table = screen.getAllByRole('region', { name: nl.dash.scoreParts }).at(-1)!;
       expect(within(table).getByText(nl.dash.normOf('1,0 µg/m³'))).toBeTruthy();
       fireEvent.click(screen.getByRole('tab', { name: nl.dash.tabs.species }));
@@ -205,12 +220,12 @@ describe('eigen gegevens en rapport', () => {
 describe('score per periode', () => {
   it('rekent de score standaard over een week, en over een jaar als je dat kiest', { timeout: 60_000 }, async () => {
     open(areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek'));
-    await screen.findByText(nl.dash.scoreMissing('water'), {}, wait);
+    await screen.findByText(SETTLED, {}, wait);
     await screen.findByText(nl.dash.windowNote.week, {}, wait);
     const table = () => screen.getAllByRole('region', { name: nl.dash.scoreParts }).at(-1)!;
     expect(within(table()).getAllByText(nl.dash.windowColumn.week).length).toBeGreaterThan(0);
-    // Klimaat en weer heeft ook buiten het groeiseizoen een score: het neerslagoverschot telt het hele jaar.
-    expect(within(table()).getAllByText(nl.variables.waterBalance.name).length).toBeGreaterThan(0);
+    // Klimaat en weer heeft ook buiten het groeiseizoen een score: het brandrisico telt het hele jaar.
+    expect(within(table()).getAllByText(nl.variables.fireRisk.name).length).toBeGreaterThan(0);
     fireEvent.click(within(screen.getByRole('group', { name: nl.dash.scoreOver })).getByRole('radio', { name: nl.dash.windows.year }));
     await vi.waitFor(() => expect(within(table()).getAllByText(nl.dash.windowColumn.year).length).toBeGreaterThan(0));
     expect(screen.queryByText(nl.dash.windowNote.week)).toBeNull();
@@ -259,7 +274,7 @@ describe('zelfde periode, eerdere jaren', () => {
     // Weergegevens sinds 2016: tien eerdere jaren.
     expect(within(table).getByText(nl.dash.yearsAgo(10))).toBeTruthy();
     expect(within(table).getAllByText('7 / 7').length).toBeGreaterThan(5);
-    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toContain(nl.dash.scoreTitle);
+    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toContain(nl.dash.conditionTitle);
     fireEvent.click(within(section).getByRole('radio', { name: nl.dash.windows.month }));
     expect((await within(section).findAllByText('30 / 30', {}, wait)).length).toBeGreaterThan(5);
   });
@@ -271,7 +286,7 @@ describe('opnieuw berekenen', () => {
     open(`${areaPath(pointRef(52.31, 5.12, 1000), 'Herbereken')}&tab=beheer`);
     const button = await screen.findByRole('button', { name: nl.dash.recalcButton }, wait) as HTMLButtonElement;
     // Eerst de eerste berekening laten afronden.
-    await screen.findByText(nl.dash.scoreMissing('water'), {}, wait);
+    await screen.findByText(SETTLED, {}, wait);
     const before = calls();
     fireEvent.click(button);
     await screen.findByText(new RegExp(nl.dash.recalcDone('.*', '\\d+', '\\d+').replace(/[()]/g, '')), {}, wait);
@@ -359,7 +374,7 @@ describe('wat speelt mee', () => {
   };
   /** Per maand een ander overschot, zodat er na het seizoen iets overblijft om te toetsen. */
   const surplus = (d: string) => ((Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7))) * 7 % 5) - 2;
-  const show = async (soil: (d: string) => number) => {
+  const show = async (soil: (d: string) => number, score = 20) => {
     const { Drivers } = await import('../src/features/dashboard/Relations');
     const { PreferencesProvider: Provider } = await import('../src/app/preferences');
     const now = today();
@@ -368,22 +383,41 @@ describe('wat speelt mee', () => {
       waterBalance: { ...base, variable: 'waterBalance' as const, unit: 'mm', points: daysFrom('2019-01-01', now, surplus), outlook: daysFrom(now, addDays(now, 7), () => 6) },
       soilMoisture: { ...base, variable: 'soilMoisture' as const, unit: '%', points: daysFrom('2019-01-01', now, soil) },
     };
-    const indicator = { id: 'soilMoisture', theme: 'soil' as const, variable: 'soilMoisture', method: 'baseline' as const, value: 18, score: 20, previousScore: null, until: addDays(now, -1), normal: 25, years: 7, deviation: 2.5 };
-    const health = { indicators: [indicator] } as unknown as Parameters<typeof Drivers>[0]['health'];
+    const indicator = { id: 'soilMoisture', theme: 'soil' as const, variable: 'soilMoisture', method: 'baseline' as const, value: 18, score, previousScore: null, until: addDays(now, -1), normal: 25, years: 7, deviation: 2.5 };
+    const health = { indicators: [indicator], window: 'week' } as unknown as Parameters<typeof Drivers>[0]['health'];
     render(<Provider><Drivers health={health} series={series} busy={false} /></Provider>);
   };
 
-  it('zegt kort wat helpt, wat de komende week doet en dat het waarschijnlijk beter wordt', async () => {
+  it('zegt kort wat de oorzaken de komende week doen ten opzichte van afgelopen week, en dat het waarschijnlijk beter wordt', async () => {
     await show((d) => 25 + 2 * surplus(d));
     const block = screen.getByRole('region', { name: nl.relations.title });
-    expect(within(block).getByText(nl.relations.helps(nl.relations.causes.waterBalance.up))).toBeTruthy();
-    expect(block.textContent).toContain(`${nl.relations.week}: neerslagoverschot ${nl.relations.shift.muchHigher}`);
+    // Het nagebootste overschot is de komende week 6 mm per dag: veel meer dan afgelopen week.
+    expect(block.textContent).toContain(`Een hoger neerslagoverschot ${nl.relations.than.week}`);
     expect(within(block).getByText(nl.relations.pill.better)).toBeTruthy();
   });
 
-  it('toont niets als het verband hier niet minstens matig is', async () => {
+  it('kijkt even ver vooruit als de score, met de echte waarde', async () => {
+    const { Drivers } = await import('../src/features/dashboard/Relations');
+    const { PreferencesProvider: Provider } = await import('../src/app/preferences');
+    const now = today();
+    const base = { source: 'cams' as const, resolution_m: 11000, confidence_tier: 3 as const, unit: 'µg/m³' };
+    // Stikstofdioxide nu 30 µg/m³ (boven de daggrens 25), morgen volgens de verwachting 12: beter.
+    const series = { nitrogenDioxide: { ...base, variable: 'nitrogenDioxide' as const, points: daysFrom(addDays(now, -30), now, () => 30), outlook: daysFrom(now, addDays(now, 4), () => 12) } };
+    const indicator = { id: 'nitrogenDioxide', theme: 'air' as const, variable: 'nitrogenDioxide', method: 'norm' as const, value: 30, score: 64, previousScore: null, until: addDays(now, -1), reference: 25 };
+    const health = { indicators: [indicator], window: 'day' } as unknown as Parameters<typeof Drivers>[0]['health'];
+    render(<Provider><Drivers health={health} series={series} busy={false} /></Provider>);
+    const block = screen.getByRole('region', { name: nl.relations.title });
+    expect(block.textContent).toContain(`${nl.relations.now} 30,0 µg/m³ → komende dag ≈ 12,0 µg/m³ (${nl.relations.limit} 25,0 µg/m³)`);
+    expect(within(block).getByText(nl.relations.pill.better)).toBeTruthy();
+  });
+
+  it('noemt geen oorzaak als het verband hier niet minstens matig is, en niets als alles goed blijft', async () => {
     // Bodemvocht dat niets met het overschot te maken heeft.
-    await show((d) => 25 + Math.sin(Number(d.slice(8, 10)) * 1.3));
+    const unrelated = (d: string) => 25 + Math.sin(Number(d.slice(8, 10)) * 1.3);
+    await show(unrelated);
+    expect(screen.getByRole('region', { name: nl.relations.title }).textContent).not.toContain(nl.relations.than.week);
+    cleanup();
+    await show(unrelated, 95);
     expect(screen.queryByRole('region', { name: nl.relations.title })).toBeNull();
   });
 });

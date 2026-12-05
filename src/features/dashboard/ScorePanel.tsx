@@ -1,6 +1,6 @@
 import { THEME_WEIGHTS, closeEnough, type Health, type IndicatorResult, type Placement } from '../../../shared/score';
 import { formatDate, formatNumber } from '../../charts/format';
-import { useLocale, useMessages } from '../../app/preferences';
+import { useLocale, useMessages, useScoreAs } from '../../app/preferences';
 import type { Series, VariableId } from '../../data/types';
 import { VARIABLES } from '../../data/variables';
 import { DataTable, Spinner, StatusBadge, statusOfScore } from '../../ui/components';
@@ -11,6 +11,7 @@ export default function ScorePanel({ health, series, busy = false }: { health: H
   const t = useMessages();
   const d = t.dash;
   const locale = useLocale();
+  const scoreAs = useScoreAs();
   const value = (i: IndicatorResult, v: number) => {
     const variable = VARIABLES[i.variable as VariableId];
     return `${formatNumber(v, variable.digits, locale)} ${variable.unit}`;
@@ -28,7 +29,7 @@ export default function ScorePanel({ health, series, busy = false }: { health: H
       <h2 id="opbouw">{d.scoreParts}</h2>
       <p className="muted">{d.scoreExplain}</p>
       {busy && <div className="panel-busy"><Spinner label={d.scoreBusy} /><span aria-hidden="true">{d.scoreBusy}…</span></div>}
-      {!busy && health.limited && health.average !== null && <p>{d.scoreLimited(String(Math.round(health.average)))}</p>}
+      {!busy && scoreAs === 'score' && health.limited && health.average !== null && <p>{d.scoreLimited(String(Math.round(health.average)))}</p>}
       {health.window !== 'year' && <p className="muted">{d.windowNote[health.window]}</p>}
       {!busy && health.offSeason.length > 0 && (
         <p>{d.seasonNote(health.offSeason.map((v) => t.variables[v as VariableId].name.toLowerCase()).join(', '))}</p>
@@ -76,7 +77,10 @@ export default function ScorePanel({ health, series, busy = false }: { health: H
                 ? d.normOf(value(i, i.reference ?? guidelineOf(i.variable as VariableId)!.max!))
                 : d.baselineOf(value(i, i.normal!), i.years!)),
             },
-            { key: 'score', label: d.partScore, align: 'right', render: (i) => <StatusBadge status={statusOfScore(i.score)} label={String(Math.round(i.score))} /> },
+            {
+              key: 'score', label: scoreAs === 'score' ? d.partScore : d.partStatus, align: 'right',
+              render: (i) => <StatusBadge status={statusOfScore(i.score)} label={scoreAs === 'score' ? String(Math.round(i.score)) : undefined} />,
+            },
           ]}
         />
       )}

@@ -5,7 +5,7 @@ import { addDays } from '../../../shared/dates';
 import { CAMS_EUROPE, NETHERLANDS, overlaps } from '../../../shared/region';
 import { SCORE_WINDOWS, STATION_MAX_KM, type ScoreTheme } from '../../../shared/score';
 import { formatDate, formatNumber } from '../../charts/format';
-import { useLocale, useMessages } from '../../app/preferences';
+import { useLocale, useMessages, useScoreAs } from '../../app/preferences';
 import { useAsync } from '../../app/useAsync';
 import { useTitle } from '../../app/useTitle';
 import { areaPath, resolveArea } from '../../data/areas';
@@ -16,7 +16,7 @@ import { useAccountError } from '../account/Owner';
 import type { Area, Series, SpeciesRecord, ThemeId, VariableId } from '../../data/types';
 import { SOURCES, THEMES, VARIABLES, variablesOfTheme } from '../../data/variables';
 import {
-  Button, EmptyState, ErrorState, Loading, Segmented, Select, Spinner, StaffGauge, StatusBadge, Tabs, TrendLabel, statusOfScore,
+  Button, EmptyState, ErrorState, Loading, Segmented, Select, Spinner, StatusBadge, Tabs, statusOfScore,
 } from '../../ui/components';
 import AreaShape from '../areas/AreaShape';
 import AnalysisTab from './AnalysisTab';
@@ -29,6 +29,7 @@ import YearCompare, { dailyVariables, type YearCompareState } from './YearCompar
 import MapSection, { WellLegend } from './MapSection';
 import ScorePanel from './ScorePanel';
 import SoilCard from './SoilCard';
+import { ConditionHeadline, ThemeValue } from './Condition';
 import { Drivers } from './Relations';
 import SourceState from './SourceState';
 import SpeciesTab from './SpeciesTab';
@@ -136,6 +137,7 @@ function Actions({ area }: { area: Area }) {
 function Dashboard({ area }: { area: Area }) {
   const t = useMessages();
   const locale = useLocale();
+  const scoreAs = useScoreAs();
   const [state, change] = useDashboardState();
   const measures = useMeasureItems(area.ref);
   const sources = useSources(area, state.well);
@@ -239,6 +241,8 @@ function Dashboard({ area }: { area: Area }) {
                   <>
                     {pending(id as ScoreTheme) ? (
                       <span className="kpi-busy"><Spinner />{t.dash.scoreBusyShort}…</span>
+                    ) : scoreAs === 'value' ? (
+                      <ThemeValue indicators={health.indicators.filter((i) => i.theme === id)} score={value} />
                     ) : (
                       <>
                         <span className="kpi-value">{value ?? '–'}<small>/ 100</small></span>
@@ -253,7 +257,7 @@ function Dashboard({ area }: { area: Area }) {
         </div>
       </section>
 
-      <Drivers health={health} series={series} busy={!settled} />
+      <Drivers health={health} series={series} busy={!settled} references={references} latitude={area.centre.lat} />
       <MapSection area={area} period={period} wells={wells.data?.wells} nearby={wells.data?.nearby} selected={well?.id} onWell={choose} />
       <ScorePanel health={health} series={series} busy={!settled} />
       {compare(dailyVariables(Object.keys(VARIABLES) as VariableId[]), true)}
@@ -290,25 +294,15 @@ function Dashboard({ area }: { area: Area }) {
           <Actions area={area} />
         </div>
         <div className="banner-score" data-status={settled ? statusOfScore(score) : 'unknown'}>
-          <h2>{t.dash.scoreTitle}</h2>
+          <h2>{scoreAs === 'score' ? t.dash.scoreTitle : t.dash.conditionTitle}</h2>
           <Segmented
             label={t.dash.scoreOver}
             value={state.window}
             onChange={(window) => change({ window })}
             options={SCORE_WINDOWS.map((value) => ({ value, label: t.dash.windows[value] }))}
           />
-          {!settled ? (
-            <div className="score-busy"><Spinner size="l" label={t.dash.scoreBusy} /><span aria-hidden="true">{t.dash.scoreBusy}…</span></div>
-          ) : (
-            <>
-              <p className="banner-number num">{score ?? '–'}<small> / 100</small></p>
-              <div className="row">
-                <StatusBadge status={statusOfScore(score)} />
-                {score !== null && health.trend && <TrendLabel trend={health.trend} detail={diff === null ? undefined : `${diff > 0 ? '+' : ''}${diff}`} />}
-              </div>
-            </>
-          )}
-          <StaffGauge score={score} />
+          <ConditionHeadline health={health} score={score} diff={diff} busy={!settled}
+            spinner={<div className="score-busy"><Spinner size="l" label={t.dash.scoreBusy} /><span aria-hidden="true">{t.dash.scoreBusy}…</span></div>} />
           {settled && (
             <p className="small">
               {score === null ? t.dash.scorePending : noData.length ? t.dash.scoreMissing(noData.map((m) => t.themes[m].toLowerCase()).join(', ')) : ''}

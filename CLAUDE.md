@@ -81,7 +81,7 @@ docs/                SPEC.md, beslissingen (docs/decisions/*.md), documentatie i
 - Coördinaten intern altijd **WGS84 (EPSG:4326)**; RD New (EPSG:28992) alleen bij import omzetten.
 - Drempelregels, FWI, regressie en trendanalyse zijn **deterministische pure functies** met tests.
   AI wordt alleen gebruikt voor de uitlegknop, en het resultaat wordt gecachet.
-- Geheimen (service role key, FIRMS MAP_KEY, Copernicus-client, AI-key) alleen als Worker-secret
+- Geheimen (WORKER_TOKEN, FIRMS MAP_KEY, Copernicus-client, AI-key) alleen als Worker-secret
   (`wrangler secret put`) of GitHub-secret. **Nooit** in `VITE_`-variabelen of in de repo.
 - Elke Supabase-tabel heeft RLS aan en expliciete `grant`s (zie skill supabase-migratie).
 - Vermeld bronnen/attributie in de UI waar licenties dat vragen (Copernicus, NASA, PDOK, ISRIC, GBIF).
@@ -169,7 +169,7 @@ server-kant (Worker, Supabase, cron, auth).
   NO₂/PM2,5 tegen een grens geschaald naar de vensterlengte (`referenceFor`), ammoniak 1 of 3 µg/m³ per plek uit de wilde
   korstmossen en mossen in GBIF (`shared/ammonia.ts`, `018-ammoniak-per-plek.md`; grafieken en tegels via `useGuideline`); neerslagtekort
   alleen in het groeiseizoen; ondergrens voor de spreiding; trend alleen over maatstaven die er een jaar eerder ook
-  waren. Klimaat en weer = neerslagtekort (groeiseizoen) + neerslagoverschot (hele jaar). Zolang een bron laadt tonen alle scorevlakken een laadcirkel; een uitgevallen bron wordt apart gemeld.
+  waren. Water = grondwater (meting tot 92 dagen oud) + neerslagoverschot; klimaat en weer = neerslagtekort (groeiseizoen) + brandrisico (FWI tegen 11,2, hele jaar). **Weergave standaard de echte waarde** (per thema de slechtste maatstaf met grens of gewoonlijk; oordeel en "x van y goed"), 0–100 als instelling (`useScoreAs`, `Condition.tsx`; `021-score-en-vooruitkijken.md`). Zolang een bron laadt tonen alle scorevlakken een laadcirkel; een uitgevallen bron wordt apart gemeld.
 - **Eigen gegevens**: zonder account in `localStorage`; met account (Supabase Auth, optioneel) in Supabase,
   persoonlijk of gedeeld met een groep, live bijgewerkt via Realtime (`src/data/items.ts`, `src/data/remote/`,
   `docs/decisions/005-groepen.md`). Uploads blijven in de browser.
@@ -180,8 +180,10 @@ server-kant (Worker, Supabase, cron, auth).
   (`src/ui/PeriodPicker.tsx`, URL `tijd-<variabele>`). Zonder keuze in de URL gelden de standaardkeuzes uit Instellingen →
   Geavanceerd (`defaults` in `src/data/local.ts`; score, periodebalk en grafieken standaard een week, zie `015-standaard-een-week.md`).
   De periodebalk bepaalt tegels, kaart en soorten.
-- **Wat speelt mee** (overzicht, onder de thema's): kort lijstje, één regel per maatstaf die aandacht vraagt: wat helpt, wat de
-  komende week doet, label beter/slechter. Alleen verbanden die hier minstens matig zijn (`solid()`, |r| ≥ 0,4); niets te melden =
+- **Wat speelt mee** (overzicht, onder de thema's): kort lijstje, één regel per maatstaf die aandacht vraagt of slechter wordt:
+  nu → verwacht over **dezelfde lengte als het scorevenster** (`shared/prospect.ts`: weersverwachting voor dag/week, anders de
+  maandvoorspelling; beoordeeld als de score), welke oorzaken veranderen **ten opzichte van de huidige periode** (zoals de
+  grafiek), label beter/slechter. Alleen verbanden die hier minstens matig zijn (`solid()`, |r| ≥ 0,4); niets te melden =
   geen blok. In de analyse alle verbanden in een tabel. **Houd teksten kort**: de gebruiker wil geen uitleg die niets toevoegt. De verwachting komt uit dezelfde
   Open-Meteo-aanvraag die de laatste dagen aanvult (`past_days=7&forecast_days=7`, één aanroep) en staat los in `Series.outlook`;
   lucht (CAMS) 4–5 dagen in dezelfde aanvraag als de metingen. In grafieken per dag als stippellijn; nooit in de score.
@@ -212,8 +214,9 @@ bijwerken (`npm audit`). De oude tabel `api_snapshots` staat nog in Supabase.
 
 De API-testpagina toont de bronnen zonder sleutel, inclusief BGT-bostype (`shared/bgt.ts`:
 `bgtNaarBostype()`), en kan gebieden volgen. De Worker (`worker/app.ts`) heeft `/api/health` en
-`/api/knmi/*` via `guarded()`; nog niet tegen echte KNMI-antwoorden getest. KNMI wacht op de secrets
-`KNMI_EDR_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`.
+`/api/knmi/*` via `guarded()`; nog niet tegen echte KNMI-antwoorden getest. De Worker praat met de budgetbewaking via
+de publishable key plus een eigen sleutel `WORKER_TOKEN` (geen service role; `020-worker-toegang.md`). Die sleutel zet de
+gebruiker met `node scripts/worker-token.mjs`; de KNMI- en Copernicus-secrets staan er al.
 
 ## Commando's
 

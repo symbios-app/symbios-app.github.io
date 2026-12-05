@@ -151,6 +151,7 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 .banner-score h2 { font-size: 0.875rem; color: var(--text-muted); font-weight: 600; letter-spacing: -0.01em; }
 .banner-number { font-size: clamp(3.5rem, 3rem + 2vw, 4.75rem); font-weight: 700; letter-spacing: -0.05em; line-height: 0.95; margin-top: var(--s2); }
 .banner-number small { font-size: var(--text-m); font-weight: 500; color: var(--text-muted); letter-spacing: -0.01em; }
+.banner-number.banner-word { font-size: clamp(2.25rem, 2rem + 1.5vw, 3.25rem); letter-spacing: -0.03em; }
 .banner .banner-shape { position: absolute; z-index: 0; right: 24rem; top: 50%; translate: 0 -50%; opacity: 0.75; pointer-events: none; display: none; }
 .banner-shape .shape path { fill: none; stroke: var(--line); stroke-width: 1.5; }
 @media (min-width: 62rem) {

@@ -61,20 +61,21 @@ gisteren loopt, staat de verwachting voor de komende dagen erachter als stippell
 ### Overzicht
 
 - **Waarschuwingen** die je zelf hebt ingesteld en die nu overschreden worden.
-- **Thema's:** biodiversiteit, water, bodem, klimaat en weer, lucht en stikstof. Elk met een score van 0 tot 100
-  en een status (goed, matig, slecht). Klik op een thema om naar het tabblad te gaan.
-- **Wat speelt mee:** een kort lijstje, één regel per maatstaf die aandacht vraagt (bijvoorbeeld te weinig bodemvocht):
-  - wat helpt (bijvoorbeeld een hoger neerslagoverschot);
-  - wat de weersverwachting de komende week met die oorzaak doet, vergeleken met gewoonlijk (groen als het helpt, rood
-    als het tegenwerkt);
-  - een label *Waarschijnlijk beter* of *Eerst slechter*.
-  - Alleen verbanden die in de gegevens van de plek minstens matig samenhangen (|r| ≥ 0,4) tellen mee. Is er niets te
+- **Thema's:** biodiversiteit, water, bodem, klimaat en weer, lucht en stikstof. Elk met de echte meetwaarde van de
+  maatstaf die het slechtst scoort (met de grens of wat gewoon is) en een status (goed, aandacht, slecht); onder
+  Instellingen kun je in plaats daarvan een score van 0 tot 100 kiezen. Klik op een thema om naar het tabblad te gaan.
+- **Wat speelt mee:** een kort lijstje, één regel per maatstaf die aandacht vraagt of slechter wordt:
+  - de waarde nu en wat ze de volgende periode waarschijnlijk is, even ver vooruit als de score (dag, week, maand of
+    jaar), met de grens of wat gewoon is;
+  - welke oorzaken in die periode veranderen ten opzichte van de huidige, zoals in de grafiek (groen als het helpt,
+    rood als het tegenwerkt);
+  - een label *Waarschijnlijk beter* of *Waarschijnlijk slechter*.
+  - Alleen oorzaken die in de gegevens van de plek minstens matig samenhangen (|r| ≥ 0,4) tellen mee. Is er niets te
     melden, dan staat het blok er niet.
-  - Een maatstaf die nu goed is maar waar de komende week tegenwerkt, staat er ook.
   - Zie [Berekeningen](berekeningen.md#wat-speelt-mee).
 - **Kaart** met de grens van de plek, peilbuizen en soortwaarnemingen (donkergeel).
-- **Toestandsscore:** het totaal, de verandering ten opzichte van een jaar eerder, en per onderdeel de waarde en de
-  score.
+- **Toestand:** het oordeel en hoeveel maatstaven goed zijn (of het getal van 0 tot 100), de verandering ten opzichte
+  van een jaar eerder, en per onderdeel de waarde, waarmee die vergeleken wordt en het oordeel.
   - Kies het venster: dag, week (standaard), maand of jaar.
   - Zolang een bron nog laadt, tonen alle scorevlakken een laadcirkel.
   - Valt een bron uit, dan staat dat er apart bij.
@@ -238,6 +239,7 @@ Op `/instellingen`, bewaard in deze browser:
 
 - **Taal:** Nederlands of Engels.
 - **Weergave:** licht, donker of automatisch.
+- **Toestand tonen als:** echte waarde (standaard) of een score van 0 tot 100.
 - **Omgevingskaarten:** rechthoeken, punten of beide, en hoeveel de cellen in elkaar overlopen (vervaging).
 - **Geavanceerd** (knop onderaan): de standaardkeuzes voor elk gebied.
   - Periodes: toestandsscore, periodebalk, grafieken, stap in grafieken en "zelfde periode, eerdere jaren"; standaard

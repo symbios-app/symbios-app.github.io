@@ -80,6 +80,8 @@ export type Indicator = {
   sparse?: boolean;
   /** Alleen zinvol in deze maanden (bv. neerslagtekort: groeiseizoen); een jaarvenster telt altijd. */
   season?: [from: number, to: number];
+  /** Hoe ver (dagen) de nieuwste meting achter mag liggen, als dat langer is dan MAX_LAG (traag veranderend). */
+  maxLag?: number;
 } & (
   | {
     method: 'norm';
@@ -103,14 +105,19 @@ export const INDICATORS: Indicator[] = [
   // WHO-advieswaarden 2021 (gezondheid van mensen): jaargemiddeld NO₂ 10 en PM2,5 5 µg/m³, 24-uursgemiddeld 25 en 15.
   { id: 'nitrogenDioxide', theme: 'air', variable: 'nitrogenDioxide', summary: 'mean', method: 'norm', reference: { max: 10 }, short: { days: 1, max: 25 } },
   { id: 'pm25', theme: 'air', variable: 'pm25', summary: 'mean', method: 'norm', reference: { max: 5 }, short: { days: 1, max: 15 } },
-  // Grondwater in m onder maaiveld (hoger = droger), bodemvocht in volumeprocent, neerslagtekort in mm.
-  { id: 'groundwater', theme: 'water', variable: 'groundwater', summary: 'mean', method: 'baseline', worse: 'higher', sparse: true, minSpread: 0.05 },
+  // Grondwater in m onder maaiveld (hoger = droger), bodemvocht in volumeprocent, neerslagtekort in mm. Grondwater
+  // verandert traag en peilbuismetingen komen vaak weken later binnen: een meting tot drie maanden oud telt nog.
+  { id: 'groundwater', theme: 'water', variable: 'groundwater', summary: 'mean', method: 'baseline', worse: 'higher', sparse: true, minSpread: 0.05, maxLag: 92 },
+  // Het neerslagoverschot (neerslag min verdamping, mm per dag) vult het grondwater aan, het hele jaar. Zo heeft water
+  // overal een score, ook zonder peilbuis in de buurt.
+  { id: 'waterBalance', theme: 'water', variable: 'waterBalance', summary: 'mean', method: 'baseline', worse: 'lower', minSpread: 0.3 },
   { id: 'soilMoisture', theme: 'soil', variable: 'soilMoisture', summary: 'mean', method: 'baseline', worse: 'lower', minSpread: 1 },
   // Het neerslagtekort loopt alleen in het groeiseizoen op (april–september) en staat daarbuiten op 0.
   { id: 'droughtDeficit', theme: 'climate', variable: 'droughtDeficit', summary: 'max', method: 'baseline', worse: 'higher', season: [4, 9], minSpread: 10 },
-  // Het neerslagoverschot (neerslag min verdamping, mm per dag) telt het hele jaar: een droge winter vult het grondwater
-  // minder aan. Zo heeft klimaat en weer ook buiten het groeiseizoen een score.
-  { id: 'waterBalance', theme: 'climate', variable: 'waterBalance', summary: 'mean', method: 'baseline', worse: 'lower', minSpread: 0.3 },
+  // Brandgevaar (FWI) tegen de EFFIS-klassen: tot 11,2 laag (goed), tot ±21,3 matig, daarboven hoog. Op de
+  // normschaal valt 2× (22,4) vrijwel samen met de grens hoog en 4× (44,8) met zeer hoog. Telt het hele jaar, zodat
+  // klimaat en weer ook buiten het groeiseizoen een score heeft.
+  { id: 'fireRisk', theme: 'climate', variable: 'fireRisk', summary: 'mean', method: 'norm', reference: { max: 11.2 } },
 ];
 
 /**
@@ -163,6 +170,22 @@ export function samePeriodValues(points: Dated[], until: string, window: ScoreWi
   return out;
 }
 
+/** Hetzelfde venster in eerdere jaren (zonder dit jaar), nieuwste eerst; voor een venster dat nog moet komen. */
+export function earlierValues(points: Dated[], end: string, window: ScoreWindow, summary: Summary, sparse = false) {
+  const usable = points.filter((p) => p.status !== 'suspect');
+  const out: number[] = [];
+  if (!usable.length) return out;
+  const first = usable[0].observed_at;
+  for (let i = 1; i <= 40; i++) {
+    const last = addYears(end, -i);
+    const after = addDays(last, -WINDOW_DAYS[window]);
+    if (after < addDays(first, window === 'year' ? -45 : -1)) break;
+    const inside = usable.filter((p) => p.observed_at > after && p.observed_at <= last);
+    if (covered(inside, window, sparse)) out.push(summarise(inside.map((p) => p.value), summary));
+  }
+  return out;
+}
+
 /** Jaarvensters terug vanaf `until`; alleen jaren die (bijna) volledig gemeten zijn. */
 export const yearlyValues = (points: Dated[], until: string, summary: 'mean' | 'max') => samePeriodValues(points, until, 'year', summary);
 
@@ -184,17 +207,22 @@ export type IndicatorResult = {
   deviation?: number;
 };
 
-const MIN_BASELINE_YEARS = 3;
+export const MIN_BASELINE_YEARS = 3;
 
 /** Tot een halve standaardafwijking slechter is gewoon (100); bij 3 is de score 0. */
 export const deviationScore = (worse: number) => Math.max(0, Math.min(100, 100 - Math.max(0, worse - 0.5) * 40));
 
 /** Spreiding van een steekproef (n − 1): met maar drie tot tien jaren is dat de eerlijke schatting. */
-function spreadOf(values: number[], normal: number) {
+export function spreadOf(values: number[], normal: number) {
   return values.length > 1 ? Math.sqrt(values.reduce((a, v) => a + (v - normal) ** 2, 0) / (values.length - 1)) : 0;
 }
 
-function against(value: number, history: number[], worse: 'higher' | 'lower', minSpread: number) {
+/** Hoe een venster wordt samengevat: een jaar volgens de maatstaf, kortere vensters gemiddeld (of de laatste stand). */
+export const summaryFor = (indicator: Indicator, window: ScoreWindow): Summary =>
+  (window === 'year' ? indicator.summary : indicator.summary === 'max' ? 'last' : 'mean');
+
+/** Een waarde tegen dezelfde periode in eerdere jaren: gewoonlijk, hoeveel standaardafwijkingen slechter, en de score. */
+export function against(value: number, history: number[], worse: 'higher' | 'lower', minSpread: number) {
   const normal = mean(history)!;
   // Bij een heel stabiele historie zou elk verschil enorm lijken; reken minstens met 5% van het gemiddelde en
   // met de kleinste zinvolle spreiding van de maatstaf (bv. 10 mm neerslagtekort).
@@ -220,9 +248,9 @@ function usable(points: Dated[]) {
 }
 
 /** Loopt de nieuwste meting te ver achter voor dit venster? */
-export function isStale(points: Dated[], until: string, window: ScoreWindow) {
+export function isStale(points: Dated[], until: string, window: ScoreWindow, maxLag = 0) {
   const latest = usable(points).at(-1)?.observed_at;
-  return latest !== undefined && latest < addDays(until, -MAX_LAG[window]);
+  return latest !== undefined && latest < addDays(until, -Math.max(MAX_LAG[window], maxLag));
 }
 
 /**
@@ -243,10 +271,10 @@ const windowEnd = (points: Dated[], until: string) => {
 
 export function judge(indicator: Indicator, raw: Dated[], until: string, window: ScoreWindow = 'year', latitude = 0): IndicatorResult | null {
   const points = usable(raw);
-  if (points.length === 0 || isStale(points, until, window)) return null;
+  if (points.length === 0 || isStale(points, until, window, indicator.maxLag)) return null;
   const end = windowEnd(points, until);
   if (outOfSeason(indicator, end, window, latitude)) return null;
-  const summary: Summary = window === 'year' ? indicator.summary : indicator.summary === 'max' ? 'last' : 'mean';
+  const summary = summaryFor(indicator, window);
   const years = samePeriodValues(points, end, window, summary, indicator.sparse);
   if (!years.length) return null;
   const rule = ruleFor(indicator, window);
@@ -305,15 +333,19 @@ export type HealthOptions = {
   references?: Partial<Record<string, number>>;
 };
 
+/** De maatstaf met een eigen jaargrens voor deze plek (ammoniak: 1 of 3 µg/m³, zie shared/ammonia.ts). */
+export function withReference(indicator: Indicator, references?: Partial<Record<string, number>>): Indicator {
+  const own = references?.[indicator.variable];
+  return indicator.method === 'norm' && own !== undefined ? { ...indicator, reference: { ...indicator.reference, max: own } } : indicator;
+}
+
 /** `series` bevat per variabele de punten die er zijn; wat ontbreekt telt niet mee en wordt gemeld. */
 export function health(series: Record<string, Dated[] | undefined>, until: string, options: HealthOptions = {}): Health {
   const far = options.far ?? {};
   const window = options.window ?? 'year';
   const indicators = INDICATORS.flatMap((indicator) => {
     const usable = series[indicator.variable] && far[indicator.variable] === undefined;
-    const own = options.references?.[indicator.variable];
-    const rule = indicator.method === 'norm' && own !== undefined ? { ...indicator, reference: { ...indicator.reference, max: own } } : indicator;
-    const result = usable ? judge(rule, series[indicator.variable]!, until, window, options.latitude) : null;
+    const result = usable ? judge(withReference(indicator, options.references), series[indicator.variable]!, until, window, options.latitude) : null;
     return result ? [result] : [];
   });
   // Per thema het gemiddelde van de maatstaven; daarna gewogen over de thema's die er zijn.
@@ -336,7 +368,7 @@ export function health(series: Record<string, Dated[] | undefined>, until: strin
   const status = INDICATORS.map((i) => {
     const points = series[i.variable] ? usable(series[i.variable]!) : [];
     const present = points.length > 0 && far[i.variable] === undefined;
-    const stale = present && isStale(points, until, window);
+    const stale = present && isStale(points, until, window, i.maxLag);
     const judged = indicators.some((r) => r.id === i.id);
     const season = present && !stale && !judged && outOfSeason(i, windowEnd(points, until), window, options.latitude);
     return { i, points, present, stale, judged, season };

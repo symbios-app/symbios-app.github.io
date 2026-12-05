@@ -1,4 +1,5 @@
 // Afdrukbaar rapport van één gebied; "opslaan als PDF" doet de browser.
+import { useMemo } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { aggregate, usableStep, within } from '../../../shared/aggregate';
 import { addDays } from '../../../shared/dates';
@@ -12,9 +13,10 @@ import { loadSpecies } from '../../data/live/gbif';
 import { useMeasureItems } from '../../data/items';
 import type { Area, VariableId } from '../../data/types';
 import { SOURCES, VARIABLES } from '../../data/variables';
-import { Button, DataTable, ErrorState, Loading, Spinner, StaffGauge, StatusBadge, statusOfScore } from '../../ui/components';
+import { Button, DataTable, ErrorState, Loading, Spinner } from '../../ui/components';
 import { PeriodPicker, resolvePeriod, usePeriodParam } from '../../ui/PeriodPicker';
 import { HISTORY_START } from '../../data/live/weather';
+import { ConditionHeadline } from '../dashboard/Condition';
 import ScorePanel from '../dashboard/ScorePanel';
 import { today, useSources } from '../dashboard/useSources';
 import { useHealth } from '../dashboard/useHealth';
@@ -37,13 +39,15 @@ function Report({ area }: { area: Area }) {
   const r = t.report;
   const locale = useLocale();
   const { lang } = usePreferences();
-  const { series, groups } = useSources(area, '');
+  const sources = useSources(area, '');
+  const { series, groups } = sources;
   const measures = useMeasureItems(area.ref);
   const until = addDays(today(), -1);
   const species = useAsync(`rapport-soorten:${area.ref}`, () => loadSpecies(area, addDays(until, -364), until));
-  const health = useHealth(series, until, 'year', area.centre.lat);
-  // De score rekent zolang weer, lucht of water nog laadt.
-  const busy = [groups.weather, groups.air, groups.water].some((g) => g.loading || (g.data === undefined && !g.error));
+  const references = useMemo(() => ({ ammonia: sources.ammonia.max }), [sources.ammonia.max]);
+  const health = useHealth(series, until, 'year', area.centre.lat, references);
+  // De score rekent zolang weer, lucht of water nog laadt (en de soorten, die bepalen de grens voor ammoniak).
+  const busy = [groups.weather, groups.air, groups.water].some((g) => g.loading || (g.data === undefined && !g.error)) || sources.plants.loading;
   const score = health.score === null || busy ? null : Math.round(health.score);
   const waiting = busy || Object.values(groups).some((g) => g.loading && g.data === undefined && !g.error) || (!species.data && !species.error);
   // Standaard de laatste vijf jaar; de keuze staat in de URL en de data komen mee op papier.
@@ -65,15 +69,8 @@ function Report({ area }: { area: Area }) {
       <section className="section" aria-labelledby="r-score">
         <h2 id="r-score">{r.score}</h2>
         <div className="report-score">
-          {busy ? (
-            <div className="score-busy"><Spinner size="l" label={t.dash.scoreBusy} /><span aria-hidden="true">{t.dash.scoreBusy}…</span></div>
-          ) : (
-            <>
-              <p className="banner-number num">{score ?? '–'}<small> / 100</small></p>
-              <StatusBadge status={statusOfScore(score)} />
-            </>
-          )}
-          <StaffGauge score={score} />
+          <ConditionHeadline health={health} score={score} diff={null} busy={busy}
+            spinner={<div className="score-busy"><Spinner size="l" label={t.dash.scoreBusy} /><span aria-hidden="true">{t.dash.scoreBusy}…</span></div>} />
         </div>
         <p className="small">{r.disclaimer}</p>
       </section>

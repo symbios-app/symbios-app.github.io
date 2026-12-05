@@ -6,7 +6,7 @@ import { freshness } from '../../../shared/fresh';
 import { health, SCORE_WINDOWS, WINDOW_DAYS, type ScoreWindow } from '../../../shared/score';
 import TimeChart from '../../charts/TimeChart';
 import { formatDate, formatNumber } from '../../charts/format';
-import { useLocale, useMessages } from '../../app/preferences';
+import { useLocale, useMessages, useScoreAs } from '../../app/preferences';
 import type { Series, VariableId } from '../../data/types';
 import { SOURCES, VARIABLES } from '../../data/variables';
 import { usePlaceReferences } from './references';
@@ -29,6 +29,10 @@ export default function YearCompare({ series, options, state, onChange, withScor
 }) {
   const t = useMessages();
   const d = t.dash;
+  const scoreAs = useScoreAs();
+  // Echte waarde: per jaar het oordeel (goed, aandacht, slecht); score: het getal.
+  const scoreLabel = scoreAs === 'score' ? d.scoreTitle : d.conditionTitle;
+  const scoreText = (score: number | null | undefined) => (score === null || score === undefined ? null : scoreAs === 'score' ? Math.round(score) : t.status[statusOfScore(score)]);
   const locale = useLocale();
   const available = options.filter((id) => series[id]?.points.length);
   const variable = (available as string[]).includes(state.variable) ? (state.variable as VariableId) : available[0];
@@ -85,9 +89,9 @@ export default function YearCompare({ series, options, state, onChange, withScor
         csv={{
           name: `${variable}-${state.window}-${end}`,
           rows: [
-            [d.yearRow, d.from, d.to, info.aggregate === 'sum' ? d.total : d.average, d.yearDiff, d.yearDays, ...(withScore ? [d.scoreTitle] : []), t.data.source],
+            [d.yearRow, d.from, d.to, info.aggregate === 'sum' ? d.total : d.average, d.yearDiff, d.yearDays, ...(withScore ? [scoreLabel] : []), t.data.source],
             ...rows.map((r, i) => [label(r.back), r.from, r.to, r.value === null ? null : +r.value.toFixed(3), r.diff === null ? null : +r.diff.toFixed(3), r.days,
-              ...(withScore ? [scores[i] === null || scores[i] === undefined ? null : Math.round(scores[i]!)] : []), SOURCES[chosen.source].name]),
+              ...(withScore ? [scoreText(scores[i])] : []), SOURCES[chosen.source].name]),
           ],
         }}
         table={(
@@ -102,10 +106,10 @@ export default function YearCompare({ series, options, state, onChange, withScor
               { key: 'diff', label: d.yearDiff, align: 'right', render: (r) => signed(r.diff) },
               { key: 'days', label: d.yearDays, align: 'right', render: (r) => `${r.days} / ${days}` },
               ...(withScore ? [{
-                key: 'score', label: d.scoreTitle, align: 'right' as const,
+                key: 'score', label: scoreLabel, align: 'right' as const,
                 render: (r: (typeof rows)[number]) => {
                   const score = scores[r.back];
-                  return score === null || score === undefined ? '–' : <StatusBadge status={statusOfScore(score)} label={String(Math.round(score))} />;
+                  return score === null || score === undefined ? '–' : <StatusBadge status={statusOfScore(score)} label={scoreAs === 'score' ? String(Math.round(score)) : undefined} />;
                 },
               }] : []),
             ]}

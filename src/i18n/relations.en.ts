@@ -4,8 +4,14 @@ import { lowerFirst } from './case';
 export const relations: typeof nl.relations = {
   title: 'What plays a part',
   helps: (causes) => `Helps: ${causes}`,
-  week: 'Coming week',
-  pill: { better: 'Probably better', worse: 'Worse first' },
+  pill: { better: 'Probably better', worse: 'Probably worse' },
+  now: 'Now',
+  scoreNow: 'Score now',
+  usual: 'usually',
+  limit: 'limit',
+  next: { day: 'Next day', week: 'Coming week', month: 'Coming month', year: 'Coming year' },
+  than: { day: 'than the last day', week: 'than the past week', month: 'than the past month', year: 'than the past year' },
+  weekMove: { up: 'Higher than the past week', down: 'Lower than the past week', same: 'As the past week' },
   causes: {
     waterBalance: { up: 'a higher precipitation surplus', down: 'a lower precipitation surplus' },
     precipitation: { up: 'more precipitation', down: 'less precipitation' },
@@ -18,14 +24,6 @@ export const relations: typeof nl.relations = {
     wind: { up: 'more wind', down: 'less wind' },
   },
   definition: 'Formula',
-  shift: {
-    muchHigher: 'much higher than usual', higher: 'higher than usual', usual: 'as usual',
-    lower: 'lower than usual', muchLower: 'much lower than usual',
-  },
-  shiftRecent: {
-    muchHigher: 'much higher than in the past days', higher: 'higher than in the past days', usual: 'as in the past days',
-    lower: 'lower than in the past days', muchLower: 'much lower than in the past days',
-  },
   effect: { helps: 'Helps', worsens: 'Works against it', none: '' },
   tableTitle: 'All relationships',
   cause: 'Cause',
@@ -34,7 +32,6 @@ export const relations: typeof nl.relations = {
   move: { up: 'rises', down: 'falls' },
   moveOf: { groundwater: { up: 'sinks (deeper)', down: 'comes up' } },
   here: 'Here',
-  next: 'Coming week',
   strength: { strong: 'Strong', moderate: 'Moderate', weak: 'Weak', none: 'Not visible' },
   against: 'Reversed',
 };
