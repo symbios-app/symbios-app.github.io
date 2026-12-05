@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from './dates';
 import type { Month } from './monthly';
-import { LINKS, driversOf, evidence, expectation, needed, outlookOf, type Dated, type Link } from './relations';
+import { LINKS, driversOf, evidence, expectation, needed, outlookOf, solid, type Dated, type Driver, type Link } from './relations';
 
 const months = (values: number[], start = 2018): Month[] => values.map((value, i) => ({
   month: `${start + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`, value,
@@ -98,6 +98,18 @@ describe('oorzaken en wat de komende dagen doen', () => {
   it('waarschuwt als de verwachting de verkeerde kant op gaat', () => {
     const dry = { ...wet, next: -20, shift: 'muchLower' as const };
     expect(expectation(driversOf('soilMoisture', m, { waterBalance: dry, precipitation: dry }))).toBe('worse');
+  });
+
+  it('laat alleen oorzaken met minstens een matig verband in dezelfde richting meetellen', () => {
+    const link: Link = { cause: 'waterBalance', effect: 'soilMoisture', sign: 1, lag: 0, kind: 'process' };
+    const of = (r: number, strength: 'none' | 'weak' | 'moderate' | 'strong', agrees = true): Driver =>
+      ({ link, needed: 'up', evidence: { r, n: 60, strength, agrees }, outlook: null, effect: null });
+    expect(solid(of(0.75, 'strong'))).toBe(true);
+    expect(solid(of(0.45, 'moderate'))).toBe(true);
+    expect(solid(of(0.3, 'weak'))).toBe(false);
+    expect(solid(of(-0.6, 'moderate', false))).toBe(false);
+    expect(solid({ ...of(0.8, 'strong'), evidence: null })).toBe(false);
+    expect(solid({ ...of(0.8, 'strong'), needed: null })).toBe(false);
   });
 
   it('zegt niets zonder verwachting', () => {

@@ -176,8 +176,9 @@ server-kant (Worker, Supabase, cron, auth).
   schuiven, opnieuw bij een andere meetwaarde, een ander moment of nieuwere modeltijd.
 - Alle keuzes (tab, periode, analyse, vergelijking) staan in de URL. Elke grafiek kan een eigen periode hebben
   (`src/ui/PeriodPicker.tsx`, URL `tijd-<variabele>`); zonder keuze het laatste jaar. De periodebalk bepaalt tegels, kaart en soorten.
-- **Wat speelt mee** (overzicht, onder de thema's): per maatstaf die niet goed scoort wat helpt, hoe sterk dat hier is en wat de
-  weersverwachting voor de komende 7 dagen doet; in de analyse alle verbanden in een tabel. De verwachting komt uit dezelfde
+- **Wat speelt mee** (overzicht, onder de thema's): kort lijstje, één regel per maatstaf die aandacht vraagt: wat helpt, wat de
+  komende week doet, label beter/slechter. Alleen verbanden die hier minstens matig zijn (`solid()`, |r| ≥ 0,4); niets te melden =
+  geen blok. In de analyse alle verbanden in een tabel. **Houd teksten kort**: de gebruiker wil geen uitleg die niets toevoegt. De verwachting komt uit dezelfde
   Open-Meteo-aanvraag die de laatste dagen aanvult (`past_days=7&forecast_days=7`, één aanroep) en staat los in `Series.outlook`.
 - **Datums**: nooit een jaar van twee cijfers ("dec 26" leek 26 december); weken als "30 nov – 6 dec 2026"; losse labels met
   hoofdletter (`src/charts/format.ts`). "Vandaag" is de kalenderdag van de kijker (`localToday`), niet die in UTC.
@@ -194,7 +195,7 @@ server-kant (Worker, Supabase, cron, auth).
   Bodem: SoilGrids levert in één aanvraag tien eigenschappen op zes diepten tot 2 m (tegels + profiel).
 - **Documentatie**: `docs/nl/` en `docs/en/` (overzicht, gebruik, gegevens, berekeningen, ontwikkelen, api); een test eist
   dezelfde bestanden en hoofdstukken in beide talen en kloppende links. Werk ze bij als een functie verandert.
-- Laatste stand: 247 tests groen, browsercontrole schoon.
+- Laatste stand: 249 tests groen, browsercontrole schoon.
 
 **Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen). Nog handmatig door de
 gebruiker: Auth-URL's, Google-provider en eigen SMTP (zie `docs/decisions/005-groepen.md`).

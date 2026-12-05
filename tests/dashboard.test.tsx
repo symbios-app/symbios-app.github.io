@@ -80,7 +80,7 @@ describe('analyse en vergelijken', () => {
   it('voorspelt met een methode uit de URL en zegt waarom het soms niet kan', { timeout: 60_000 }, async () => {
     // Standaard: automatisch, met de toets, het aandeel van de methoden en de verwachte fout per maand.
     open(`${areaPath(pointRef(52.3, 5.11, 1000))}?tab=analyse&v=temperature&horizon=6`);
-    await screen.findByText(/Getoetst op \d+ eerdere momenten/, {}, wait);
+    await screen.findByText(/Bij de toets \(\d+ eerdere momenten\)/, {}, wait);
     expect((screen.getByLabelText(nl.analysis.method) as HTMLSelectElement).value).toBe('auto');
     expect(screen.getByText(/Nu: Seizoen en nawerking/)).toBeTruthy();
     const frame = screen.getByRole('heading', { level: 3, name: /: Automatisch \(nauwkeurigst\)$/ }).closest('figure')!;
@@ -90,7 +90,7 @@ describe('analyse en vergelijken', () => {
     cleanup();
 
     open(`${areaPath(pointRef(52.3, 5.11, 1000))}?tab=analyse&v=temperature&methode=holtWinters&horizon=6`);
-    await screen.findByText(/Getoetst op \d+ eerdere momenten/, {}, wait);
+    await screen.findByText(/Bij de toets \(\d+ eerdere momenten\)/, {}, wait);
     expect((screen.getByLabelText(nl.analysis.method) as HTMLSelectElement).value).toBe('holtWinters');
     // Ammoniak is er hier pas sinds 2024: te kort voor Holt-Winters.
     fireEvent.change(screen.getByLabelText(nl.analysis.variable), { target: { value: 'ammonia' } });
@@ -113,7 +113,7 @@ describe('analyse en vergelijken', () => {
     // Nieuwe meetwaarden staan in de lijst, ook het berekende brandrisico.
     expect(within(select).getByRole('option', { name: nl.variables.fireRisk.name })).toBeTruthy();
     expect(within(select).getByRole('option', { name: nl.variables.deepSoilMoisture.name })).toBeTruthy();
-    await screen.findByText(/Getoetst op \d+ eerdere momenten/, {}, wait);
+    await screen.findByText(/Bij de toets \(\d+ eerdere momenten\)/, {}, wait);
     expect(screen.getByText(`${nl.analysis.computed} (80%)`, { selector: '.legend li' })).toBeTruthy();
   });
 
@@ -299,28 +299,39 @@ describe('een eigen periode per grafiek', () => {
 });
 
 describe('wat speelt mee', () => {
-  it('zegt bij te weinig bodemvocht wat helpt en dat de natte week dat waarschijnlijk oplost', async () => {
+  const daysFrom = (from: string, to: string, value: (d: string) => number) => {
+    const out = [];
+    for (let d = from; d < to; d = addDays(d, 1)) out.push({ observed_at: d, value: value(d) });
+    return out;
+  };
+  /** Per maand een ander overschot, zodat er na het seizoen iets overblijft om te toetsen. */
+  const surplus = (d: string) => ((Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7))) * 7 % 5) - 2;
+  const show = async (soil: (d: string) => number) => {
     const { Drivers } = await import('../src/features/dashboard/Relations');
     const { PreferencesProvider: Provider } = await import('../src/app/preferences');
-    const daysFrom = (from: string, to: string, value: (d: string) => number) => {
-      const out = [];
-      for (let d = from; d < to; d = addDays(d, 1)) out.push({ observed_at: d, value: value(d) });
-      return out;
-    };
     const now = today();
     const base = { source: 'openmeteo' as const, resolution_m: 9000, confidence_tier: 3 as const };
     const series = {
-      waterBalance: { ...base, variable: 'waterBalance' as const, unit: 'mm', points: daysFrom('2019-01-01', now, () => 1), outlook: daysFrom(now, addDays(now, 7), () => 6) },
-      soilMoisture: { ...base, variable: 'soilMoisture' as const, unit: '%', points: daysFrom('2019-01-01', now, () => 25) },
+      waterBalance: { ...base, variable: 'waterBalance' as const, unit: 'mm', points: daysFrom('2019-01-01', now, surplus), outlook: daysFrom(now, addDays(now, 7), () => 6) },
+      soilMoisture: { ...base, variable: 'soilMoisture' as const, unit: '%', points: daysFrom('2019-01-01', now, soil) },
     };
     const indicator = { id: 'soilMoisture', theme: 'soil' as const, variable: 'soilMoisture', method: 'baseline' as const, value: 18, score: 20, previousScore: null, until: addDays(now, -1), normal: 25, years: 7, deviation: 2.5 };
     const health = { indicators: [indicator] } as unknown as Parameters<typeof Drivers>[0]['health'];
     render(<Provider><Drivers health={health} series={series} busy={false} /></Provider>);
-    expect(screen.getByText(nl.relations.remedy(nl.variables.soilMoisture.name, nl.relations.causes.waterBalance.up))).toBeTruthy();
-    const text = document.body.textContent!;
-    expect(text).toContain(`${nl.relations.outlook(7, '+42 mm')}, ${nl.relations.shift.muchHigher}`);
-    expect(text).toContain(nl.relations.effect.helps);
-    expect(screen.getByText(nl.relations.expect.better(nl.variables.soilMoisture.name))).toBeTruthy();
+  };
+
+  it('zegt kort wat helpt, wat de komende week doet en dat het waarschijnlijk beter wordt', async () => {
+    await show((d) => 25 + 2 * surplus(d));
+    const block = screen.getByRole('region', { name: nl.relations.title });
+    expect(within(block).getByText(nl.relations.helps(nl.relations.causes.waterBalance.up))).toBeTruthy();
+    expect(block.textContent).toContain(`${nl.relations.week}: neerslagoverschot ${nl.relations.shift.muchHigher}`);
+    expect(within(block).getByText(nl.relations.pill.better)).toBeTruthy();
+  });
+
+  it('toont niets als het verband hier niet minstens matig is', async () => {
+    // Bodemvocht dat niets met het overschot te maken heeft.
+    await show((d) => 25 + Math.sin(Number(d.slice(8, 10)) * 1.3));
+    expect(screen.queryByRole('region', { name: nl.relations.title })).toBeNull();
   });
 });
 

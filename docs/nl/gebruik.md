@@ -61,14 +61,14 @@ alleen voor die grafiek. De periodebalk bepaalt de tegels, de kaart en de soorte
 - **Waarschuwingen** die je zelf hebt ingesteld en die nu overschreden worden.
 - **Thema's:** biodiversiteit, water, bodem, klimaat en weer, lucht en stikstof. Elk met een score van 0 tot 100
   en een status (goed, matig, slecht). Klik op een thema om naar het tabblad te gaan.
-- **Wat speelt mee:** voor elke maatstaf die niet goed scoort (bijvoorbeeld te weinig bodemvocht) en waarvoor een oorzaak
-  in de gegevens van de plek terug te zien is:
-  - wat hem meestal beter maakt (bijvoorbeeld een hoger neerslagoverschot) en waarom;
-  - hoe sterk dat verband in de gegevens van deze plek terug te zien is;
-  - wat de weersverwachting voor de komende 7 dagen over die oorzaak zegt, vergeleken met gewoonlijk, en of dat helpt
-    of tegenwerkt;
-  - de conclusie: wordt het de komende dagen waarschijnlijk beter of slechter?
-  - Een maatstaf die nu goed is maar waar de komende week tegenwerkt, staat er ook, met een waarschuwing.
+- **Wat speelt mee:** een kort lijstje, één regel per maatstaf die aandacht vraagt (bijvoorbeeld te weinig bodemvocht):
+  - wat helpt (bijvoorbeeld een hoger neerslagoverschot);
+  - wat de weersverwachting de komende week met die oorzaak doet, vergeleken met gewoonlijk (groen als het helpt, rood
+    als het tegenwerkt);
+  - een label *Waarschijnlijk beter* of *Eerst slechter*.
+  - Alleen verbanden die in de gegevens van de plek minstens matig samenhangen (|r| ≥ 0,4) tellen mee. Is er niets te
+    melden, dan staat het blok er niet.
+  - Een maatstaf die nu goed is maar waar de komende week tegenwerkt, staat er ook.
   - Zie [Berekeningen](berekeningen.md#wat-speelt-mee).
 - **Kaart** met de grens van de plek, peilbuizen en soortwaarnemingen (donkergeel).
 - **Toestandsscore:** het totaal, de verandering ten opzichte van een jaar eerder, en per onderdeel de waarde en de

@@ -61,14 +61,14 @@ chart. The period bar sets the tiles, the map and the species.
 - **Warnings** that you set yourself and that are currently exceeded.
 - **Themes:** biodiversity, water, soil, climate and weather, air and nitrogen. Each has a score from 0 to 100 and a
   status (good, fair, poor). Click a theme to go to its tab.
-- **What plays a part:** for every measure that does not score well (for example too little soil moisture) and for which
-  a cause shows in the data of the place:
-  - what usually improves it (for example a higher precipitation surplus) and why;
-  - how strongly that relationship shows in the data of this place;
-  - what the weather forecast for the next 7 days says about that cause, compared with usual, and whether that helps
-    or works against it;
-  - the conclusion: will it probably get better or worse in the coming days?
-  - A measure that is fine now but that the coming week works against is shown too, with a warning.
+- **What plays a part:** a short list, one line per measure that needs attention (for example too little soil moisture):
+  - what helps (for example a higher precipitation surplus);
+  - what the weather forecast for the coming week does to that cause, compared with usual (green when it helps, red
+    when it works against it);
+  - a label *Probably better* or *Worse first*.
+  - Only relationships that are at least moderate in the data of the place (|r| ≥ 0.4) count. With nothing to report,
+    the block is not shown.
+  - A measure that is fine now but that the coming week works against is shown too.
   - See [Calculations](calculations.md#what-plays-a-part).
 - **Map** with the boundary of the place, wells and species observations (dark yellow).
 - **Condition score:** the total, the change compared with a year earlier, and per part the value and the score.

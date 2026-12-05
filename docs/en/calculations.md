@@ -186,8 +186,9 @@ For every measure of the score that is not good, the overview says what helps an
   helps; nitrogen dioxide must go down, so more wind helps.
 - **Test at this place:** Pearson between the monthly values of cause and effect, without the season, with the delay
   of the relationship (at least 12 months).
-  - Strong from |r| = 0.7, clear from 0.4, weak from 0.2.
-  - If the data here point the other way, that is shown and the relationship does not count in the conclusion.
+  - Strong from |r| = 0.7, moderate from 0.4, weak from 0.2.
+  - On the overview a cause only counts with at least a moderate relationship (|r| ≥ 0.4) in the right direction
+    (`solid()`); a formula must also be visible here. The table in the analysis shows all relationships.
 - **Forecast:** Open-Meteo's weather forecast for today and the 6 days after, from the same request that fills in
   the last days (7 days back and 7 ahead together count as one call).
   - Precipitation, evaporation and surplus are summed, the precipitation deficit is the value at the end, the rest is
@@ -197,8 +198,8 @@ For every measure of the score that is not good, the overview says what helps an
     minimum spread per measure (for example 6 mm of precipitation per week) keeps a small difference from looking big.
   - The forecast is kept apart from the measurements: it does not count in the score or the charts.
 - **Conclusion:** every cause that the forecast moves the right way counts (+), the wrong way (−), weighted by the
-  test (a formula counts 1, a relationship without a test 0.3, otherwise |r|; *much* counts double). From +0.5 it will
-  probably get better, from −0.5 worse; in between no clear change.
+  test (a formula counts 1, otherwise |r|; *much* counts double). From +0.5 it will probably get better, from −0.5
+  worse first; in between there is no label.
 - The analysis shows all relationships in one table, with the test and the forecast.
 
 ## The explanation when comparing

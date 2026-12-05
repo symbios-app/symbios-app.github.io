@@ -201,6 +201,15 @@ function weight(driver: Driver) {
   return driver.evidence.agrees ? Math.abs(driver.evidence.r) : 0;
 }
 
+/**
+ * Telt deze oorzaak mee op het overzicht? Alleen als ze iets uitmaakt voor de natuur en het verband in de gegevens
+ * van deze plek minstens matig is (|r| ≥ 0,4) en dezelfde kant op wijst. Ook een rekenregel moet hier zichtbaar zijn.
+ */
+export function solid(driver: Driver): boolean {
+  const e = driver.evidence;
+  return driver.needed !== null && e !== null && e.agrees && (e.strength === 'moderate' || e.strength === 'strong');
+}
+
 export type Expectation = 'better' | 'worse' | 'mixed' | null;
 
 /**

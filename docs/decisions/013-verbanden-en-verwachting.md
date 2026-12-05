@@ -33,6 +33,14 @@ dagen haalde Symbios niet op: alleen de laatste dagen die het ERA5-archief nog n
 - **Waar:** op het overzicht onder de thema's ("Wat speelt mee"): een kaart per maatstaf die niet goed scoort, en voor
   een goede maatstaf waar de komende week tegenwerkt. In de analyse alle verbanden in één tabel.
 
+## Bijgesteld (5-12-2026)
+
+- Het blok was te uitgebreid. Nu een kort lijstje: één regel per maatstaf met wat helpt, wat de komende week doet en
+  een label (waarschijnlijk beter / eerst slechter). Uitleg per verband en de toetsgetallen staan alleen nog in de
+  tabel in de analyse.
+- Alleen verbanden die op de plek minstens matig samenhangen (|r| ≥ 0,4, goede richting) tellen mee (`solid()`).
+  Zonder zo'n verband geen regel, en zonder regels geen blok.
+
 ## Gevolgen
 
 - Geen extra aanroepen naar Open-Meteo; wel wordt het weer eenmalig opnieuw opgehaald door de nieuwe cachesleutel.

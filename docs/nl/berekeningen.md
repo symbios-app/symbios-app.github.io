@@ -185,8 +185,9 @@ Voor elke maatstaf van de score die niet goed is, zegt het overzicht wat helpt e
   helpt; stikstofdioxide moet omlaag, dus meer wind helpt.
 - **Toets op deze plek:** Pearson tussen de maandwaarden van oorzaak en gevolg, zonder seizoen, met de vertraging van
   het verband (minstens 12 maanden).
-  - Sterk vanaf |r| = 0,7, duidelijk vanaf 0,4, zwak vanaf 0,2.
-  - Wijst de samenhang hier de andere kant op, dan staat dat erbij en telt het verband niet mee in de conclusie.
+  - Sterk vanaf |r| = 0,7, matig vanaf 0,4, zwak vanaf 0,2.
+  - Op het overzicht telt een oorzaak alleen mee bij minstens een matig verband (|r| ≥ 0,4) in de goede richting
+    (`solid()`); ook een rekenregel moet hier zichtbaar zijn. De tabel in de analyse toont alle verbanden.
 - **Verwachting:** de weersverwachting van Open-Meteo voor vandaag en de 6 dagen erna, uit dezelfde aanvraag die
   de laatste dagen aanvult (7 dagen terug en 7 vooruit is samen één aanroep).
   - Neerslag, verdamping en overschot worden opgeteld, het neerslagtekort is de stand aan het eind, de rest wordt
@@ -197,8 +198,8 @@ Voor elke maatstaf van de score die niet goed is, zegt het overzicht wat helpt e
     verschil groot lijkt.
   - De verwachting staat los van de metingen: ze telt nergens mee in de score of de grafieken.
 - **Conclusie:** elke oorzaak die volgens de verwachting de goede kant op gaat telt mee (+), de verkeerde kant op (−),
-  gewogen naar de toets (een rekenregel telt 1, een verband zonder toets 0,3, anders |r|; *veel* telt dubbel). Vanaf
-  +0,5 wordt het waarschijnlijk beter, vanaf −0,5 slechter; daartussen geen duidelijke verandering.
+  gewogen naar de toets (een rekenregel telt 1, anders |r|; *veel* telt dubbel). Vanaf +0,5 wordt het waarschijnlijk
+  beter, vanaf −0,5 eerst slechter; daartussen staat er geen label.
 - In de analyse staan alle verbanden in één tabel, met de toets en de verwachting.
 
 ## De uitleg bij vergelijken
