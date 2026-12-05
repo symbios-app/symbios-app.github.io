@@ -87,7 +87,8 @@ result; there is no AI in the numbers. This document explains per part what happ
 
 ## Forecasting
 
-`shared/forecast.ts`, with the background in `docs/decisions/008-voorspellen.md`. Forecasts work on complete months.
+`shared/forecast.ts`, with the background in `docs/decisions/008-voorspellen.md` and `014-lopende-maand.md`. Forecasts
+work on complete months; of the current month, the days already measured count.
 
 ### Methods
 
@@ -102,6 +103,20 @@ result; there is no AI in the numbers. This document explains per part what happ
   - starts from season and persistence;
   - another method only counts per month ahead where it was clearly (at least 25%) better in the test.
 
+### The current month
+
+- **What:** the first forecast month has usually begun. The days already measured (up to yesterday) count
+  (`partialMonths` in `shared/monthly.ts`, `nowcast` in `shared/forecast.ts`).
+- **Comparing:** those days are compared with the same first days of that calendar month in earlier years, and the
+  previous month with its calendar month, both in standard deviations.
+- **How much:** follows from the series itself, by least squares on the earlier months (at least 12). For groundwater
+  and the precipitation deficit half a month says almost everything, for precipitation less.
+- **After that:** every method continues from that estimate. Its uncertainty carries on as long as the series has a
+  memory.
+- **Sum:** for a sum (precipitation, evaporation, surplus) the current month only counts when all days so far are
+  there.
+- **Test:** at every earlier moment as many days of that month count as now, so the test and the band are right.
+
 ### The test
 
 - **Set-up:** each method forecasts from up to 48 earlier moments, using only the data of that time, and is compared
@@ -111,6 +126,8 @@ result; there is no AI in the numbers. This document explains per part what happ
   - how much better or worse that is than the calendar-month mean.
 - **On 16 real series:** the error was 18% smaller than with the earlier default, and 42 to 57% smaller for
   groundwater.
+- **Counting the current month** made the error in the first month 33% smaller on average, on 73 real series (KNMI
+  and BRO, see `014-lopende-maand.md`).
 
 ### The band
 

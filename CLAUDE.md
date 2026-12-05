@@ -158,7 +158,7 @@ server-kant (Worker, Supabase, cron, auth).
   `/auth/terug`, `/groep/:code` (uitnodiging), `/bronnen` (per bron wat, waar, periode, licentie, meetwaarden; `/methodologie` verwijst door), `/documentatie[/:pagina]` (docs/nl of docs/en), `/developers`,
   `/developers/componenten`, `/developers/api-test` (`/apitest` verwijst door via `public/_redirects`).
 - **Rekenwerk in `shared/`** (met tests): `score.ts` (lucht tegen advieswaarden, water/bodem/droogte
-  tegen eerdere jaren), `aggregate.ts`, `monthly.ts`, `forecast.ts` (standaard "automatisch": seizoen en nawerking, aangevuld met trend/Holt-Winters waar die bij de toets duidelijk beter waren; toets op tot 48 eerdere momenten, band geijkt op die toets; zie `docs/decisions/008-voorspellen.md`), `fwi.ts` (brandrisico), `reconstruct.ts` (eerdere maanden berekenen uit een verband, zie `009-meer-reeksen-en-terugrekenen.md`),
+  tegen eerdere jaren), `aggregate.ts`, `monthly.ts`, `forecast.ts` (standaard "automatisch": seizoen en nawerking, aangevuld met trend/Holt-Winters waar die bij de toets duidelijk beter waren; toets op tot 48 eerdere momenten, band geijkt op die toets; zie `docs/decisions/008-voorspellen.md`; de dagen van de lopende maand tellen mee via `nowcast`, zie `014-lopende-maand.md`), `fwi.ts` (brandrisico), `reconstruct.ts` (eerdere maanden berekenen uit een verband, zie `009-meer-reeksen-en-terugrekenen.md`),
   `analysis.ts` (afwijkingen, correlaties), `contrast.ts` (uitleg bij vergelijken: dalen/pieken/timing/samenhang,
   tekst per soort meetwaarde in `src/features/compare/explain.ts`), `region.ts`, `csv.ts` (upload), `threshold.ts`, `geo.ts`,
   `soil.ts` (textuurklasse USDA, C/N), `relations.ts` (24 vaste verbanden tussen meetwaarden, toets op de plek, weekverwachting
@@ -195,7 +195,7 @@ server-kant (Worker, Supabase, cron, auth).
   Bodem: SoilGrids levert in één aanvraag tien eigenschappen op zes diepten tot 2 m (tegels + profiel).
 - **Documentatie**: `docs/nl/` en `docs/en/` (overzicht, gebruik, gegevens, berekeningen, ontwikkelen, api); een test eist
   dezelfde bestanden en hoofdstukken in beide talen en kloppende links. Werk ze bij als een functie verandert.
-- Laatste stand: 249 tests groen, browsercontrole schoon.
+- Laatste stand: 251 tests groen, browsercontrole schoon.
 
 **Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen). Nog handmatig door de
 gebruiker: Auth-URL's, Google-provider en eigen SMTP (zie `docs/decisions/005-groepen.md`).

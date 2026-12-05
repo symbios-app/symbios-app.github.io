@@ -135,7 +135,8 @@ gewone naam is.
     - hoe ver vooruit (3 tot 24 maanden);
     - hoe breed de band is (80% of 95%).
   - Je ziet:
-    - de voorspelling met band;
+    - de voorspelling met band; de dagen van de lopende maand die al gemeten zijn tellen mee, dus de eerste maand is
+      het nauwkeurigst;
     - per maand vooruit de verwachte fout;
     - hoe nauwkeurig de methode bij de toets was, en of dat beter is dan het gemiddelde van de kalendermaand.
   - Heeft een reeks minder dan 24 maanden, dan rekent Symbios eerdere maanden terug uit het verband met weer, bodem

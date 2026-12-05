@@ -134,7 +134,8 @@ common name.
     - how far ahead (3 to 24 months);
     - how wide the band is (80% or 95%).
   - You see:
-    - the forecast with its band;
+    - the forecast with its band; the days of the current month already measured count, so the first month is the
+      most accurate;
     - the expected error per month ahead;
     - how accurate the method was in the test, and whether that beats the calendar-month mean.
   - If a series has fewer than 24 months, Symbios calculates earlier months from the relationship with weather, soil

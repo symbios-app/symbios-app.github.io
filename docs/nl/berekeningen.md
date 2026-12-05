@@ -87,8 +87,8 @@ uitkomst; er zit geen AI in de cijfers. Dit document legt per onderdeel uit wat 
 
 ## Voorspellen
 
-`shared/forecast.ts`, met de achtergrond in `docs/decisions/008-voorspellen.md`. Voorspellingen werken op afgeronde
-maanden.
+`shared/forecast.ts`, met de achtergrond in `docs/decisions/008-voorspellen.md` en `014-lopende-maand.md`. Voorspellingen
+werken op afgeronde maanden; van de lopende maand tellen de dagen mee die al gemeten zijn.
 
 ### Methoden
 
@@ -104,6 +104,19 @@ maanden.
   - gaat uit van seizoen en nawerking;
   - een andere methode telt per maand vooruit alleen mee als ze bij de toets duidelijk (minstens 25%) beter was.
 
+### De lopende maand
+
+- **Wat:** de eerste voorspelde maand is meestal al begonnen. De dagen die er al van gemeten zijn (tot gisteren)
+  tellen mee (`partialMonths` in `shared/monthly.ts`, `nowcast` in `shared/forecast.ts`).
+- **Vergelijken:** die dagen worden vergeleken met dezelfde eerste dagen van die kalendermaand in eerdere jaren, en
+  de vorige maand met zijn kalendermaand, beide in spreidingen.
+- **Hoe zwaar:** volgt uit de reeks zelf, met kleinste kwadraten op de eerdere maanden (minstens 12). Bij grondwater
+  en neerslagtekort zegt een halve maand bijna alles, bij neerslag minder.
+- **Daarna:** elke methode rekent verder vanaf die schatting. De onzekerheid ervan werkt door zolang de reeks een
+  geheugen heeft.
+- **Som:** bij een som (neerslag, verdamping, overschot) telt de lopende maand alleen als alle dagen tot nu er zijn.
+- **Toets:** op elk eerder moment telt evenveel dagen van die maand mee als nu, zodat de toets en de band kloppen.
+
 ### De toets
 
 - **Opzet:** elke methode voorspelt op tot 48 eerdere momenten, met alleen de gegevens van toen, en wordt vergeleken
@@ -113,6 +126,8 @@ maanden.
   - hoeveel beter of slechter dat is dan het gemiddelde van de kalendermaand.
 - **Op 16 echte reeksen:** de fout was 18% kleiner dan met de vroegere standaard, en bij grondwater 42 tot 57%
   kleiner.
+- **De lopende maand meetellen** maakte de fout in de eerste maand gemiddeld 33% kleiner, op 73 echte reeksen (KNMI
+  en BRO, zie `014-lopende-maand.md`).
 
 ### De band
 

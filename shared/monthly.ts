@@ -33,3 +33,33 @@ export function monthly(points: RawPoint[], method: Method, today: string, frequ
 export const monthIndex = (month: string) => Number(month.slice(5, 7)) - 1;
 export const monthStart = (month: string) => `${month}-01`;
 export const monthEnd = (month: string) => addDays(`${nextMonth(month)}-01`, -1);
+
+/**
+ * De lopende maand is de maand na de laatste van `months`; daarvan zijn vaak al dagen gemeten. Per maand van
+ * `months`, en als laatste voor de lopende maand, het gemiddelde of de som over dezelfde eerste dagen als die
+ * nu bekend zijn. Zo valt "1–14 december" te vergelijken met 1–14 december in eerdere jaren. null zonder metingen
+ * in de lopende maand. Bij een som moeten alle dagen er zijn; anders telt die maand niet.
+ */
+export function partialMonths(points: RawPoint[], method: Method, months: Month[], today: string): (number | null)[] | null {
+  if (!months.length) return null;
+  const current = nextMonth(months.at(-1)!.month);
+  const day = (p: RawPoint) => Number(p.observed_at.slice(8, 10));
+  const usable = points.filter((p) => p.status !== 'suspect' && p.observed_at < today);
+  const known = usable.filter((p) => p.observed_at.startsWith(current));
+  if (!known.length) return null;
+  const last = Math.max(...known.map(day));
+  const groups = new Map<string, { total: number; n: number }>();
+  for (const p of usable) {
+    if (day(p) > last) continue;
+    const g = groups.get(p.observed_at.slice(0, 7)) ?? { total: 0, n: 0 };
+    g.total += p.value;
+    g.n++;
+    groups.set(p.observed_at.slice(0, 7), g);
+  }
+  const value = (month: string) => {
+    const g = groups.get(month);
+    if (!g || (method === 'sum' && g.n < last)) return null;
+    return method === 'sum' ? g.total : g.total / g.n;
+  };
+  return [...months.map((m) => value(m.month)), value(current)];
+}

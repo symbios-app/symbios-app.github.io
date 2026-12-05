@@ -231,6 +231,98 @@ function holtWinters(series: Month[], horizon: number): Core {
 
 const CORES: Record<Model, (series: Month[], horizon: number) => Core> = { seasonalAnomaly, seasonalTrend, holtWinters, movingAverage, linear };
 
+/** Zoveel eerdere maanden met een deel en een hele waarde zijn minstens nodig om de lopende maand te schatten. */
+const NOWCAST_FROM = 12;
+
+/**
+ * Per kalendermaand gemiddelde en spreiding (gekrompen naar de gezamenlijke), alleen uit de maanden in `use`, en
+ * daarmee de afwijking van elke waarde in spreidingen.
+ */
+function standardise(values: (number | null)[], months: string[], use: boolean[]) {
+  const groups = Array.from({ length: SEASON }, () => [] as number[]);
+  values.forEach((v, i) => { if (v !== null && use[i]) groups[monthIndex(months[i])].push(v); });
+  const all = groups.flat();
+  const overall = all.length ? average(all) : 0;
+  const mean = groups.map((g) => (g.length ? average(g) : overall));
+  const residual = groups.flatMap((g, k) => g.map((v) => v - mean[k]));
+  const pooled = spread(residual, SEASON);
+  const sd = groups.map((g, k) => {
+    const ss = g.reduce((a, v) => a + (v - mean[k]) ** 2, 0);
+    if (g.length >= 3 && ss < 1e-12) return 0;
+    return Math.sqrt((ss + SHRINK * pooled ** 2) / (Math.max(0, g.length - 1) + SHRINK));
+  });
+  const z = values.map((v, i) => {
+    if (v === null) return null;
+    const k = monthIndex(months[i]);
+    return sd[k] ? (v - mean[k]) / sd[k] : 0;
+  });
+  return { mean, sd, z };
+}
+
+type Now = { value: number; sd: number; carry: number };
+
+/**
+ * De lopende maand schatten uit de dagen die er al van gemeten zijn: hoe die dagen afwijken van dezelfde dagen in
+ * eerdere jaren, en hoe de vorige maand afweek. Hoe zwaar elk telt volgt uit de reeks zelf (kleinste kwadraten op
+ * de eerdere maanden): bij temperatuur zegt een halve maand veel, bij neerslag minder.
+ */
+export function nowcast(series: Month[], partial: (number | null)[]): Now | null {
+  const o = series.length;
+  if (partial[o] == null) return null;
+  const months = [...series.map((m) => m.month), monthAhead(series, 0)];
+  const values = [...series.map((m) => m.value), null];
+  // Beide over dezelfde eerdere maanden, anders scheeft een trend de vergelijking (en de lopende maand telt niet mee).
+  const both = months.map((_, i) => i < o && values[i] !== null && partial[i] != null);
+  const full = standardise(values, months, both);
+  const part = standardise(partial.slice(0, o + 1), months, both);
+  const zPart = part.z[o]!;
+  const zLast = full.z[o - 1] ?? null;
+  // Met de vorige maand erbij als die er is, anders alleen het deel van de maand.
+  const rows: [number, number, number][] = [];
+  for (let i = 1; i < o; i++) {
+    const y = full.z[i];
+    const p = part.z[i];
+    const before = full.z[i - 1];
+    if (y === null || p === null || (zLast !== null && before === null)) continue;
+    rows.push([y, p, zLast === null ? 0 : before!]);
+  }
+  if (rows.length < NOWCAST_FROM) return null;
+  let spp = 0; let spb = 0; let sbb = 0; let syp = 0; let syb = 0;
+  for (const [y, p, b] of rows) { spp += p * p; spb += p * b; sbb += b * b; syp += y * p; syb += y * b; }
+  const det = spp * sbb - spb * spb;
+  const [bp, bb] = zLast !== null && det > 1e-9 ? [(syp * sbb - syb * spb) / det, (syb * spp - syp * spb) / det] : [spp ? syp / spp : 0, 0];
+  const used = zLast !== null ? 2 : 1;
+  const ssr = rows.reduce((a, [y, p, b]) => a + (y - bp * p - bb * b) ** 2, 0);
+  const sigma = Math.sqrt(ssr / Math.max(1, rows.length - used));
+  // Nawerking van de maand op de maanden erna: de correlatie tussen opeenvolgende maanden.
+  let xy = 0; let xx = 0; let yy = 0;
+  for (let i = 1; i < o; i++) {
+    const [a, b] = [full.z[i - 1], full.z[i]];
+    if (a === null || b === null) continue;
+    xy += a * b; xx += a * a; yy += b * b;
+  }
+  const k = monthIndex(months[o]);
+  return {
+    value: full.mean[k] + full.sd[k] * (bp * zPart + bb * (zLast ?? 0)),
+    sd: full.sd[k] * sigma * Math.sqrt(1 + used / rows.length),
+    carry: xx && yy ? Math.max(0, Math.min(0.97, xy / Math.sqrt(xx * yy))) : 0,
+  };
+}
+
+/**
+ * Een methode, met de lopende maand erbij als daarvan al dagen bekend zijn (`partial`, zie partialMonths): die maand
+ * komt uit nowcast, en de methode rekent verder vanaf die schatting. Haar onzekerheid werkt door zolang de reeks
+ * een geheugen heeft.
+ */
+function predict(model: Model, series: Month[], horizon: number, partial?: (number | null)[] | null): Core {
+  const now = partial ? nowcast(series, partial) : null;
+  if (!now) return CORES[model](series, horizon);
+  const first = { value: now.value, sd: now.sd };
+  if (horizon <= 1) return [first].slice(0, horizon);
+  const rest = CORES[model]([...series, { month: monthAhead(series, 0), value: now.value }], horizon - 1);
+  return [first, ...rest.map((p, h) => ({ value: p.value, sd: Math.hypot(p.sd, now.sd * now.carry ** (h + 1)) }))];
+}
+
 /** Het gemiddelde van elke kalendermaand: de maatstaf waartegen een voorspelling iets moet toevoegen. */
 function climatology(series: Month[], horizon: number) {
   const groups = Array.from({ length: SEASON }, () => [] as number[]);
@@ -265,10 +357,11 @@ type Trial = { value: number; sd: number; truth: number | null }[];
  * Op elk toetsmoment met alleen de gegevens tot dan vooruit voorspellen. Getoetst wordt alleen tegen echte
  * metingen (`measured`), niet tegen berekende maanden.
  */
-function trials(series: Month[], model: Model, origins: number[], horizon: number, clamp: (v: number) => number, measured?: boolean[]): Trial[] {
+function trials(series: Month[], model: Model, origins: number[], horizon: number, clamp: (v: number) => number, options: ForecastOptions): Trial[] {
+  const { measured, partial } = options;
   return origins.map((o) => {
     const train = series.slice(0, o);
-    return CORES[model](train, Math.min(horizon, series.length - o))
+    return predict(model, train, Math.min(horizon, series.length - o), partial?.slice(0, o + 1))
       .map(({ value, sd }, h) => ({ value: clamp(value), sd, truth: measured && !measured[o + h] ? null : series[o + h].value }));
   });
 }
@@ -322,6 +415,11 @@ export type ForecastOptions = {
   measured?: boolean[];
   /** Extra onzekerheid van berekende maanden (hun toetsfout), voor als de band niet op metingen te ijken is. */
   extraSd?: number;
+  /**
+   * De lopende maand (de maand na de reeks): per maand van de reeks en als laatste voor de lopende maand de waarde
+   * over dezelfde eerste dagen als die nu bekend zijn (zie partialMonths in shared/monthly.ts).
+   */
+  partial?: (number | null)[] | null;
 };
 
 export function forecast(
@@ -336,12 +434,12 @@ export function forecast(
   const fitting = CANDIDATES.filter((m) => known - MIN_MONTHS[m] >= WEIGH_FROM);
   const models: Model[] = method !== 'auto' ? [method] : fitting.length ? fitting : ['seasonalAnomaly'];
   const origins = originsFor(series, Math.max(...models.map((m) => MIN_MONTHS[m])));
-  const runs = models.map((m) => trials(series, m, origins, horizon, clamp, options.measured));
+  const runs = models.map((m) => trials(series, m, origins, horizon, clamp, options));
 
   // Gewichten en de voorspelling van elke methode met alle metingen.
   const weighed = models.length > 1 && origins.length >= WEIGH_FROM;
   const weights = weighed ? weigh(runs, horizon) : Array.from({ length: horizon }, () => models.map((_, m) => (m === 0 ? 1 : 0)));
-  const cores = models.map((m) => CORES[m](series, horizon));
+  const cores = models.map((m) => predict(m, series, horizon, options.partial));
   const combined = cores[0].map((_, h) => mix(cores.map((c) => c[h]), weights[h]));
 
   // De toets van wat je te zien krijgt: de combinatie, met gewichten zonder het getoetste moment zelf.

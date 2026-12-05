@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { anomalies, pairs, pearson, ranks, spearman, strength } from '../shared/analysis';
 import { MIN_MONTHS, decompose, forecast, regression, type Forecast, type ForecastMethod } from '../shared/forecast';
-import { monthly, nextMonth, type Month } from '../shared/monthly';
+import { monthly, nextMonth, partialMonths, type Month } from '../shared/monthly';
+import { addDays } from '../shared/dates';
 
 /** Maandreeks vanaf januari 2018: trend + seizoen + een kleine, vaste rimpel. */
 const make = (n: number, trend = 0.1, amplitude = 5, ripple = 0.2): Month[] => Array.from({ length: n }, (_, i) => ({
@@ -20,6 +21,21 @@ describe('maandreeksen', () => {
     expect(nextMonth('2026-01', -13)).toBe('2024-12');
   });
 
+  it('vergelijkt de lopende maand met dezelfde eerste dagen in eerdere jaren', () => {
+    // Waarde = dag van de maand: de eerste 10 dagen tellen op tot 55.
+    const points = Array.from({ length: 100 }, (_, i) => addDays('2025-01-01', i))
+      .filter((d) => d < '2025-04-11' && d !== '2025-02-03')
+      .map((observed_at) => ({ observed_at, value: Number(observed_at.slice(8, 10)) }));
+    const months = monthly(points, 'mean', '2025-04-11');
+    expect(months.map((m) => m.month)).toEqual(['2025-01', '2025-02', '2025-03']);
+    // Bij een som moeten alle dagen er zijn (3 februari ontbreekt), bij een gemiddelde niet.
+    expect(partialMonths(points, 'sum', months, '2025-04-11')).toEqual([55, null, 55, 55]);
+    expect(partialMonths(points, 'mean', months, '2025-04-11')).toEqual([5.5, 52 / 9, 5.5, 5.5]);
+    // Vandaag telt niet mee, en zonder metingen in de lopende maand is er niets.
+    expect(partialMonths(points, 'sum', months, '2025-04-10')!.at(-1)).toBe(45);
+    expect(partialMonths(points, 'sum', months, '2025-04-01')).toBeNull();
+  });
+
   it('gebruikt ook tweewekelijkse metingen voor een gemiddelde', () => {
     const points = ['2026-01-01', '2026-01-15', '2026-02-01', '2026-02-15'].map((observed_at) => ({ observed_at, value: 2 }));
     expect(monthly(points, 'mean', '2026-05-01')).toHaveLength(2);
@@ -28,6 +44,38 @@ describe('maandreeksen', () => {
 
 describe('voorspellen', () => {
   const run = (series: Month[], method: ForecastMethod, horizon = 12) => forecast(series, method, horizon, 95) as Forecast;
+
+  it('laat de dagen die van de lopende maand al gemeten zijn meetellen', () => {
+    // Dagwaarden met per maand een eigen, onvoorspelbare verschuiving: de eerste helft van de maand verraadt die.
+    let seed = 7;
+    const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5; };
+    let shift = 0;
+    let wobble = 0;
+    const points = Array.from({ length: 9 * 365 }, (_, i) => {
+      const observed_at = addDays('2017-01-01', i);
+      if (observed_at.endsWith('-01')) shift = random() * 8;
+      wobble = 0.7 * wobble + random() * 2;
+      return { observed_at, value: 10 + 8 * Math.sin((2 * Math.PI * i) / 365.25) + shift + wobble };
+    });
+    const errors = { without: [] as number[], with: [] as number[] };
+    const widths = { without: [] as number[], with: [] as number[] };
+    for (const month of ['2025-03', '2025-04', '2025-05', '2025-06', '2025-07', '2025-08']) {
+      const today = `${month}-16`;
+      const months = monthly(points, 'mean', today);
+      const inMonth = points.filter((p) => p.observed_at.startsWith(month));
+      const truth = inMonth.reduce((a, p) => a + p.value, 0) / inMonth.length;
+      const plain = forecast(months, 'seasonalAnomaly', 3, 80) as Forecast;
+      const now = forecast(months, 'seasonalAnomaly', 3, 80, undefined, { partial: partialMonths(points, 'mean', months, today) }) as Forecast;
+      expect(now.points[0].month).toBe(month);
+      errors.without.push(Math.abs(plain.points[0].value - truth));
+      errors.with.push(Math.abs(now.points[0].value - truth));
+      widths.without.push(plain.points[0].high - plain.points[0].low);
+      widths.with.push(now.points[0].high - now.points[0].low);
+    }
+    const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
+    expect(mean(errors.with)).toBeLessThan(0.5 * mean(errors.without));
+    expect(mean(widths.with)).toBeLessThan(0.7 * mean(widths.without));
+  });
 
   it('vindt de rechte lijn terug', () => {
     const fit = regression([0, 1, 2, 3], [1, 3, 5, 7]);
