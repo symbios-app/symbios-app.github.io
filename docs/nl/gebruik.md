@@ -239,6 +239,18 @@ Op `/instellingen`, bewaard in deze browser:
   - In grafieken: advieswaarden en maatregelen tonen.
   - Een keuze in een gedeelde link gaat voor; zonder keuze in de link geldt de standaard van wie kijkt.
 
+## Beheer
+
+Op `/beheer`, alleen voor beheerders (de link staat dan onderaan de pagina):
+
+- **Gebruikers en groepen:** aantallen gebruikers (en hoeveel deze week actief), groepen, gevolgde gebieden,
+  maatregelen en waarschuwingen.
+- **API-gebruik:** per bron hoeveel aanroepen vandaag en deze minuut, tegen de grens, en of de bron aan staat of
+  geblokkeerd is.
+- **Opslag:** hoe vol de database is, per tabel de grootte en hoe lang rijen bewaard blijven.
+- **Grenzen aanpassen:** per bron per minuut en per dag, of uitzetten; de opslaggrenzen (opruimen en alleen-lezen,
+  hoogstens 480 MB).
+
 ## Overige pagina's
 
 - **Bronnen** (`/bronnen`): per bron wat Symbios ermee doet, waar en hoe fijn ze geldt, over welke periode, de

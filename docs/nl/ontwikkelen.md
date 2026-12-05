@@ -121,6 +121,9 @@ paar tegelijk, plus een cache met een vaste bewaartijd per soort gegeven (zie [G
 - **Accounts:** e-mail (eenmalige link) en Google. Groepen werken met een uitnodigingscode.
 - **Nog handmatig door de beheerder:** de Auth-URL's, de Google-provider en eigen SMTP (zie
   `docs/decisions/005-groepen.md`).
+- **Beheerders** staan in `public.admins`. Die rij zet je met de hand in de SQL Editor, niet in een migratie:
+  `insert into public.admins (user_id) select id from auth.users where email = '…';`. De beheerfuncties
+  (`admin_overview`, `admin_set_quota`, `admin_set_storage`) controleren zelf `is_admin()`.
 
 ## Toegankelijkheid en ontwerp
 

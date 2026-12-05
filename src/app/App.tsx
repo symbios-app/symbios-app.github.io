@@ -19,6 +19,7 @@ const Sources = lazy(() => import('../features/about/Sources'));
 const Developers = lazy(() => import('../features/developers/Developers'));
 const Components = lazy(() => import('../features/developers/Components'));
 const Docs = lazy(() => import('../features/docs/Docs'));
+const Admin = lazy(() => import('../features/admin/Admin'));
 
 export default function App() {
   const { pathname } = useLocation();
@@ -44,6 +45,7 @@ export default function App() {
             <Route path="/documentatie/:page" element={<Docs />} />
             <Route path="/developers" element={<Developers />} />
             <Route path="/developers/componenten" element={<Components />} />
+            <Route path="/beheer" element={<Admin />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>

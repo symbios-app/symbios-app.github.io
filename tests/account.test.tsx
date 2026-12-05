@@ -124,3 +124,37 @@ describe('account', () => {
     expect(followed.get()).toEqual([]);
   });
 });
+
+describe('beheer', () => {
+  it('toont het paneel alleen aan een beheerder', { timeout: 60_000 }, async () => {
+    open('/beheer');
+    await screen.findByText(nl.admin.noAccess, {}, wait);
+    expect(screen.queryByRole('link', { name: nl.admin.title })).toBeNull();
+  });
+
+  it('toont gebruik, opslag en aantallen, en past grenzen aan binnen wat mag', { timeout: 60_000 }, async () => {
+    fake.makeAdmin('anna');
+    open('/beheer');
+    await screen.findByRole('heading', { name: nl.admin.api }, wait);
+    // De link staat in de voet, alleen voor beheerders.
+    expect(screen.getByRole('link', { name: nl.admin.title })).toBeTruthy();
+    expect(screen.getByText(nl.admin.activeWeek(2))).toBeTruthy();
+    const table = screen.getByRole('table', { name: nl.admin.api });
+    expect(within(table).getByText('140 / 5.000')).toBeTruthy();
+
+    // Grenzen van Open-Meteo lager zetten.
+    const form = screen.getByRole('form', { name: nl.admin.editQuota });
+    fireEvent.change(within(form).getByLabelText(nl.admin.source), { target: { value: 'open-meteo' } });
+    fireEvent.change(within(form).getByLabelText(nl.admin.perDay), { target: { value: '4000' } });
+    fireEvent.click(within(form).getByRole('button', { name: nl.admin.save }));
+    await waitFor(() => expect(fake.quota.find((q) => q.source === 'open-meteo')!.max_per_day).toBe(4000), wait);
+    await waitFor(() => expect(within(screen.getByRole('table', { name: nl.admin.api })).getByText('140 / 4.000')).toBeTruthy(), wait);
+
+    // Een opslaggrens boven 480 MB weigert de database; de pagina zegt wat wel mag.
+    const storage = screen.getByRole('form', { name: nl.admin.storage });
+    fireEvent.change(within(storage).getByLabelText(nl.admin.hardLimit), { target: { value: '600' } });
+    fireEvent.submit(storage);
+    expect(await screen.findByText(nl.admin.invalid, {}, wait)).toBeTruthy();
+    expect(fake.storage.hard_limit_mb).toBe(400);
+  });
+});

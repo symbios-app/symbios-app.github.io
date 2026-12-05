@@ -13,6 +13,13 @@ export function createFakeSupabase() {
   const authListeners: ((event: string, session: unknown) => void)[] = [];
   let listeners: Listener[] = [];
   const sent: string[] = [];
+  // Beheer: wie beheerder is, de grenzen per bron en de opslaggrenzen (zoals supabase/migrations/20261205120000_beheer.sql).
+  const admins = new Set<string>();
+  const quota = [
+    { source: 'gbif', enabled: true, max_per_minute: 30, max_per_day: 2000, minute_used: 0, day_used: 12, blocked_until: null, errors: 0, official_limit: 'Fair use' },
+    { source: 'open-meteo', enabled: true, max_per_minute: 300, max_per_day: 5000, minute_used: 2, day_used: 140, blocked_until: null, errors: 0, official_limit: '10.000/dag' },
+  ];
+  const storage = { size_mb: 12.7, soft_limit_mb: 300, hard_limit_mb: 400, frozen: false, checked_at: null };
 
   const session = () => (current ? { user: { id: current, email: users.get(current) ?? null } } : null);
   const memberOf = (user: string | null, group: unknown) => tables.group_members.some((m) => m.group_id === group && m.user_id === user);
@@ -76,6 +83,35 @@ export function createFakeSupabase() {
       return { data: invite ? tables.groups.find((g) => g.id === invite.group_id)?.name ?? null : null, error: null };
     }
     if (!user) return { data: null, error: { message: 'Niet ingelogd', code: '42501' } };
+    if (name === 'is_admin') return { data: admins.has(user), error: null };
+    if (name.startsWith('admin_') && !admins.has(user)) return { data: null, error: { message: 'Geen beheerder', code: '42501' } };
+    const invalid = { data: null, error: { message: 'Ongeldige grens', code: '22023' } };
+    if (name === 'admin_overview') {
+      return {
+        data: {
+          quota: structuredClone(quota), storage: { ...storage },
+          tables: Object.entries(tables).map(([table, rows]) => ({ name: table, mb: 0.02, rows: rows.length, keep_days: null })),
+          counts: {
+            users: users.size, active_week: users.size, groups: tables.groups.length, members: tables.group_members.length,
+            follows: tables.follows.length, measures: tables.measures.length, thresholds: tables.thresholds.length,
+          },
+        },
+        error: null,
+      };
+    }
+    if (name === 'admin_set_quota') {
+      const a = args as unknown as { p_source: string; p_per_minute: number; p_per_day: number; p_enabled: boolean };
+      const row = quota.find((q) => q.source === a.p_source);
+      if (!row || a.p_per_minute < 1 || a.p_per_day < 1 || a.p_per_minute > 5000 || a.p_per_day > 100000 || a.p_per_minute > a.p_per_day) return invalid;
+      Object.assign(row, { max_per_minute: a.p_per_minute, max_per_day: a.p_per_day, enabled: a.p_enabled });
+      return { data: null, error: null };
+    }
+    if (name === 'admin_set_storage') {
+      const a = args as unknown as { p_soft_mb: number; p_hard_mb: number };
+      if (a.p_soft_mb < 50 || a.p_hard_mb > 480 || a.p_soft_mb >= a.p_hard_mb) return invalid;
+      Object.assign(storage, { soft_limit_mb: a.p_soft_mb, hard_limit_mb: a.p_hard_mb });
+      return { data: null, error: null };
+    }
     if (name === 'create_group') {
       const group = { id: id(), name: args.p_name, created_by: user };
       tables.groups.push(group);
@@ -129,6 +165,10 @@ export function createFakeSupabase() {
     tables,
     /** Een gebruiker die bestaat (met e-mail). */
     addUser: (userId: string, email: string) => users.set(userId, email),
+    /** Deze gebruiker beheerder maken (in de echte database met de hand, via SQL). */
+    makeAdmin: (userId: string) => admins.add(userId),
+    quota,
+    storage,
     /** Als deze gebruiker ingelogd zijn (zonder authenticatiemelding). */
     signInAs: (userId: string | null) => { current = userId; },
     /** Iets doen namens een andere gebruiker (bv. een ander groepslid), daarna terug. */

@@ -83,6 +83,7 @@ function useScrolled() {
 
 export default function Layout({ children }: { children: ReactNode }) {
   const t = useMessages();
+  const { admin } = account.use();
   const { pathname } = useLocation();
   const main = useRef<HTMLElement>(null);
   const previous = useRef(pathname);
@@ -147,6 +148,7 @@ export default function Layout({ children }: { children: ReactNode }) {
                 {links.slice(3).map(([to, label]) => <li key={to}><Link to={to}>{label}</Link></li>)}
                 <li><Link to="/documentatie">{t.nav.docs}</Link></li>
                 <li><Link to="/instellingen">{t.settings.title}</Link></li>
+                {admin && <li><Link to="/beheer">{t.admin.title}</Link></li>}
               </ul>
             </div>
             <div>

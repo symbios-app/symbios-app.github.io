@@ -121,6 +121,9 @@ time, plus a cache with a fixed retention per kind of data (see [Data](data.md))
 - **Accounts:** email (one-time link) and Google. Groups work with an invitation code.
 - **Still manual for the administrator:** the Auth URLs, the Google provider and own SMTP (see
   `docs/decisions/005-groepen.md`).
+- **Admins** are in `public.admins`. You add that row by hand in the SQL Editor, not in a migration:
+  `insert into public.admins (user_id) select id from auth.users where email = '…';`. The admin functions
+  (`admin_overview`, `admin_set_quota`, `admin_set_storage`) check `is_admin()` themselves.
 
 ## Accessibility and design
 

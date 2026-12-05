@@ -238,6 +238,18 @@ On `/instellingen`, stored in this browser:
   - In charts: show reference values and measures.
   - A choice in a shared link takes precedence; without one, the viewer's default applies.
 
+## Admin
+
+On `/beheer`, for admins only (the link is then at the bottom of the page):
+
+- **Users and groups:** numbers of users (and how many were active this week), groups, followed places, measures and
+  warnings.
+- **API usage:** per source how many calls today and this minute, against the limit, and whether the source is on or
+  blocked.
+- **Storage:** how full the database is, per table its size and how long rows are kept.
+- **Changing limits:** per source per minute and per day, or switched off; the storage limits (clean up and
+  read-only, at most 480 MB).
+
 ## Other pages
 
 - **Sources** (`/bronnen`): for each source what Symbios does with it, where and how finely it applies, which period it

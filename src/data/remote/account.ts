@@ -23,10 +23,12 @@ export type AccountState = {
   follows: RemoteFollow[];
   thresholds: RemoteThreshold[];
   measures: RemoteMeasure[];
+  /** Beheerder (public.admins)? Alleen om de link en de pagina te tonen; de database controleert het zelf. */
+  admin: boolean;
   error: string | null;
 };
 
-const EMPTY: AccountState = { status: 'off', user: null, groups: [], follows: [], thresholds: [], measures: [], error: null };
+const EMPTY: AccountState = { status: 'off', user: null, groups: [], follows: [], thresholds: [], measures: [], admin: false, error: null };
 let state = EMPTY;
 const listeners = new Set<() => void>();
 function set(part: Partial<AccountState>) {
@@ -69,7 +71,7 @@ export class AccountError extends Error {}
 function check<T>(result: { data?: T; error: { message: string; code?: string } | null }): T {
   if (result.error) {
     const code = result.error.code;
-    throw new AccountError(code === '54000' ? 'limit' : code === 'P0002' ? 'invite' : code === '42501' ? 'denied' : result.error.message);
+    throw new AccountError(code === '54000' ? 'limit' : code === 'P0002' ? 'invite' : code === '42501' ? 'denied' : code === '22023' ? 'invalid' : result.error.message);
   }
   return result.data as T;
 }
@@ -95,6 +97,14 @@ async function loadTable(table: Table) {
 }
 const loadAll = () => Promise.all([loadGroups(), loadTable('follows'), loadTable('thresholds'), loadTable('measures')]);
 
+async function loadAdmin() {
+  try {
+    return (await db!.rpc('is_admin')).data === true;
+  } catch {
+    return false;
+  }
+}
+
 /** Meerdere meldingen kort na elkaar samen afhandelen. */
 function soon(key: string, run: () => Promise<unknown>) {
   clearTimeout(pending.get(key));
@@ -114,7 +124,7 @@ async function apply(session: Session | null) {
   currentUser = user.id;
   set({ status: 'loading', user: { id: user.id, email: user.email ?? null }, error: null });
   await loadAll();
-  set({ status: 'in' });
+  set({ status: 'in', admin: await loadAdmin() });
   // Realtime: alleen rijen die deze gebruiker mag zien komen binnen (dezelfde RLS). Bij elke wijziging opnieuw lezen.
   channel = db!.channel(`symbios-${user.id}`);
   for (const table of ['follows', 'thresholds', 'measures'] as const) {
@@ -234,6 +244,27 @@ export async function moveRemote(table: Table, id: string, groupId: string | nul
 }
 
 /** Alleen voor tests: alles terug naar af. */
+// ─── Beheer (supabase/migrations/20261205120000_beheer.sql): elke functie controleert zelf of je beheerder bent.
+export type QuotaRow = {
+  source: string; enabled: boolean; max_per_minute: number; max_per_day: number; minute_used: number; day_used: number;
+  blocked_until: string | null; errors: number; official_limit: string | null;
+};
+export type Overview = {
+  quota: QuotaRow[];
+  storage: { size_mb: number; soft_limit_mb: number; hard_limit_mb: number; frozen: boolean; checked_at: string | null };
+  tables: { name: string; mb: number; rows: number; keep_days: number | null }[];
+  counts: { users: number; active_week: number; groups: number; members: number; follows: number; measures: number; thresholds: number };
+};
+export async function adminOverview() {
+  return check(await (await client()).rpc('admin_overview')) as Overview;
+}
+export async function adminSetQuota(source: string, perMinute: number, perDay: number, enabled: boolean) {
+  check(await (await client()).rpc('admin_set_quota', { p_source: source, p_per_minute: perMinute, p_per_day: perDay, p_enabled: enabled }));
+}
+export async function adminSetStorage(softMb: number, hardMb: number) {
+  check(await (await client()).rpc('admin_set_storage', { p_soft_mb: softMb, p_hard_mb: hardMb }));
+}
+
 export function resetAccountForTests() {
   started = null;
   db = null;
