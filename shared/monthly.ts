@@ -40,6 +40,18 @@ export const monthEnd = (month: string) => addDays(`${nextMonth(month)}-01`, -1)
  * nu bekend zijn. Zo valt "1–14 december" te vergelijken met 1–14 december in eerdere jaren. null zonder metingen
  * in de lopende maand. Bij een som moeten alle dagen er zijn; anders telt die maand niet.
  */
+/**
+ * Zoals partialMonths, met de verwachte dagen van de lopende maand erbij (uit de weersverwachting, vanaf vandaag).
+ * Null als er geen verwachte dagen in die maand vallen.
+ */
+export function partialAhead(points: RawPoint[], outlook: RawPoint[], method: Method, months: Month[], today: string) {
+  if (!months.length) return null;
+  const current = nextMonth(months.at(-1)!.month);
+  const coming = outlook.filter((p) => p.observed_at >= today && p.observed_at.startsWith(current));
+  if (!coming.length) return null;
+  return partialMonths([...points.filter((p) => p.observed_at < today), ...coming], method, months, addDays(coming.at(-1)!.observed_at, 1));
+}
+
 export function partialMonths(points: RawPoint[], method: Method, months: Month[], today: string): (number | null)[] | null {
   if (!months.length) return null;
   const current = nextMonth(months.at(-1)!.month);

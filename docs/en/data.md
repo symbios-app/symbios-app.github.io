@@ -65,10 +65,12 @@ How the precipitation deficit and the fire risk are calculated is explained in [
 
 - **The weather archive (ERA5)** lags about five days.
   - The last days come from Open-Meteo's forecast and are called *provisional*.
-  - The same request returns the forecast for the next 7 days. It is only used under "What plays a part" and is kept
-    apart from the measurements.
+  - The same request returns the forecast for the next 7 days. It is kept apart from the measurements and does not
+    count for the score. You see it as a dotted line in the charts; it is also used under "What plays a part" and to
+    forecast the current month.
   - Deep soil moisture only comes from the archive.
-- **Air quality** runs up to yesterday.
+- **Air quality** runs up to yesterday. The same request returns the CAMS forecast for the next 4–5 days (ammonia 4,
+  nitrogen dioxide and fine particles 5), kept apart in the same way.
 - **Wells** are sometimes read by hand. Some series lag by months; they then do not count for the score, but they
   are still shown in the chart.
 - **Current** means in Symbios: at most a week old. Older values are shown in charts but do not count for tiles,

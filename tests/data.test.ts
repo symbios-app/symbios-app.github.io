@@ -509,7 +509,7 @@ describe('opnieuw berekenen', () => {
   it('noemt de sleutels van de score-bronnen van een plek en remt tot 10 minuten', async () => {
     const area = { ref: 'punt~52.1,5.2,1000', centre: { lat: 52.1, lon: 5.2 }, ha: 314, polygons: [], bbox: [[52, 5], [52.2, 5.4]] } as unknown as Parameters<typeof scorePrefixes>[0];
     expect(scorePrefixes(area, [{ gld: 'GLD1' }])).toEqual([
-      'weer4:latitude=52.10&longitude=5.20:', 'lucht2:latitude=52.10&longitude=5.20:', 'putten2:punt~52.1,5.2,1000', 'reeks:GLD1',
+      'weer4:latitude=52.10&longitude=5.20:', 'lucht3:latitude=52.10&longitude=5.20:', 'putten2:punt~52.1,5.2,1000', 'reeks:GLD1',
     ]);
     const now = Date.parse('2026-11-30T12:00:00Z');
     expect(await recalculate(area, [], now)).toBe(true);

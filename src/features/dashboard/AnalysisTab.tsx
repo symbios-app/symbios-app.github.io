@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 import { anomalies, pairs, pearson, spearman, strength } from '../../../shared/analysis';
 import { MIN_MONTHS, forecast, type Forecast, type ForecastMethod, type Level, type Model } from '../../../shared/forecast';
-import { monthStart, monthly, partialMonths, type Month } from '../../../shared/monthly';
+import { monthStart, monthly, partialAhead, partialMonths, type Month } from '../../../shared/monthly';
 import type { Method, RawPoint } from '../../../shared/aggregate';
 import { MIN_OVERLAP, MIN_R2, rebuild, relate } from '../../../shared/reconstruct';
 import Scatter from '../../charts/Scatter';
@@ -33,6 +33,8 @@ type Choice = {
   id: string; name: string; unit: string; digits: number; months: Month[]; own: boolean;
   /** De dagwaarden, om de lopende maand mee te laten tellen in de voorspelling. */
   points: RawPoint[]; aggregate: Method;
+  /** De komende dagen uit de weersverwachting, als die er zijn. */
+  outlook: RawPoint[];
   /** Ondergrens van de voorspelling (de meeste meetwaarden kunnen niet onder nul). */
   floor?: number;
   source: { name: string; url?: string; updated?: string; tier: 1 | 2 | 3 };
@@ -65,14 +67,14 @@ export default function AnalysisTab({ series, areaRef }: { series: Partial<Recor
       const s = series[id]!;
       return {
         id, name: t.variables[id].name, unit: VARIABLES[id].unit, digits: VARIABLES[id].digits, months: monthlyOf(s), own: false,
-        points: s.points, aggregate: VARIABLES[id].aggregate,
+        points: s.points, outlook: s.outlook ?? [], aggregate: VARIABLES[id].aggregate,
         floor: SIGNED.includes(id) ? undefined : 0,
         source: { name: SOURCES[s.source].name, url: SOURCES[s.source].url, updated: s.points.at(-1)?.observed_at, tier: s.confidence_tier },
       };
     }),
     ...stored.filter((u) => u.ref === areaRef && u.points.length).map((u) => ({
       id: OWN + u.id, name: u.name, unit: u.unit, digits: 2, months: monthly(u.points, 'mean', today()), own: true,
-      points: u.points, aggregate: 'mean' as const,
+      points: u.points, outlook: [], aggregate: 'mean' as const,
       source: { name: t.upload.own, updated: u.points.at(-1)?.observed_at, tier: 2 as const },
     })),
   ], [series, stored, areaRef, t]);
@@ -109,11 +111,13 @@ export default function AnalysisTab({ series, areaRef }: { series: Partial<Recor
   const training = full.slice(-keep);
   const measuredMask = rebuilt?.computed.slice(-keep).map((c) => !c);
   // De dagen die van de lopende maand al gemeten zijn, tellen mee voor die maand.
+  // En de dagen die de weersverwachting voor de rest van die maand geeft.
   const partial = chosen && training.length ? partialMonths(chosen.points, chosen.aggregate, training, today()) : null;
-  const trainingKey = `${variable}:${training[0]?.month}:${training.length}:${rebuilt ? 'berekend' : ''}:${partial?.at(-1) ?? ''}`;
+  const ahead = chosen && training.length ? partialAhead(chosen.points, chosen.outlook, chosen.aggregate, training, today()) : null;
+  const trainingKey = `${variable}:${training[0]?.month}:${training.length}:${rebuilt ? 'berekend' : ''}:${partial?.at(-1) ?? ''}:${ahead?.at(-1) ?? ''}`;
   const result = useMemo(
     () => (training.length ? forecast(training, method, Number(horizon), Number(level) as Level, chosen?.floor,
-      { partial, ...(rebuilt && relation && relation !== 'tooFew' ? { measured: measuredMask, extraSd: relation.rmse } : {}) }) : 'tooShort'),
+      { partial, ahead, ...(rebuilt && relation && relation !== 'tooFew' ? { measured: measuredMask, extraSd: relation.rmse } : {}) }) : 'tooShort'),
     // `training` is een nieuw stuk van dezelfde reeks; `trainingKey` zegt wanneer het echt verandert.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [trainingKey, method, horizon, level],

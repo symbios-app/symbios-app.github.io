@@ -314,8 +314,14 @@ export function nowcast(series: Month[], partial: (number | null)[]): Now | null
  * komt uit nowcast, en de methode rekent verder vanaf die schatting. Haar onzekerheid werkt door zolang de reeks
  * een geheugen heeft.
  */
-function predict(model: Model, series: Month[], horizon: number, partial?: (number | null)[] | null): Core {
-  const now = partial ? nowcast(series, partial) : null;
+function predict(model: Model, series: Month[], horizon: number, partial?: (number | null)[] | null, ahead?: (number | null)[] | null): Core {
+  const measured = partial ? nowcast(series, partial) : null;
+  const expected = ahead ? nowcast(series, ahead) : null;
+  // Met de weersverwachting: de schatting daaruit, maar de onzekerheid tussen die met en zonder de verwachte dagen in
+  // (een verwachting is geen meting; zo viel bij de toets weer ±80% binnen de 80%-band).
+  const now = expected
+    ? { ...expected, sd: (expected.sd + (measured?.sd ?? CORES[model](series, 1)[0].sd)) / 2 }
+    : measured;
   if (!now) return CORES[model](series, horizon);
   const first = { value: now.value, sd: now.sd };
   if (horizon <= 1) return [first].slice(0, horizon);
@@ -420,6 +426,11 @@ export type ForecastOptions = {
    * over dezelfde eerste dagen als die nu bekend zijn (zie partialMonths in shared/monthly.ts).
    */
   partial?: (number | null)[] | null;
+  /**
+   * Zoals `partial`, met de verwachte dagen van de lopende maand erbij (zie partialAhead). Alleen voor de voorspelling
+   * zelf: voor eerdere momenten zijn geen verwachtingen bewaard, dus de toets rekent zonder.
+   */
+  ahead?: (number | null)[] | null;
 };
 
 export function forecast(
@@ -439,7 +450,7 @@ export function forecast(
   // Gewichten en de voorspelling van elke methode met alle metingen.
   const weighed = models.length > 1 && origins.length >= WEIGH_FROM;
   const weights = weighed ? weigh(runs, horizon) : Array.from({ length: horizon }, () => models.map((_, m) => (m === 0 ? 1 : 0)));
-  const cores = models.map((m) => predict(m, series, horizon, options.partial));
+  const cores = models.map((m) => predict(m, series, horizon, options.partial, options.ahead));
   const combined = cores[0].map((_, h) => mix(cores.map((c) => c[h]), weights[h]));
 
   // De toets van wat je te zien krijgt: de combinatie, met gewichten zonder het getoetste moment zelf.

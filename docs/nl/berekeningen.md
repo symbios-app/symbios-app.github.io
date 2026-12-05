@@ -119,6 +119,10 @@ werken op afgeronde maanden; van de lopende maand tellen de dagen mee die al gem
   geheugen heeft.
 - **Som:** bij een som (neerslag, verdamping, overschot) telt de lopende maand alleen als alle dagen tot nu er zijn.
 - **Toets:** op elk eerder moment telt evenveel dagen van die maand mee als nu, zodat de toets en de band kloppen.
+- **Weersverwachting:** de verwachte dagen van die maand (weer tot 7, lucht tot 5 dagen) tellen ook mee voor de
+  schatting (`partialAhead`). Een verwachting is geen meting: de band krijgt de gemiddelde breedte van die met en
+  zonder die dagen. De toets rekent zonder, want van eerdere momenten zijn geen verwachtingen bewaard. Zie
+  `docs/decisions/016-weersverwachting-in-voorspelling.md`.
 
 ### De toets
 

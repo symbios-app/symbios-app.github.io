@@ -50,7 +50,7 @@ De fout staat hieronder als deel van de fout van het gemiddelde van de kalenderm
   - bij de lange reeksen slechter (0,915 → 0,925), en bij verdamping zelfs 1,13 voor de slechtste reeks.
   - Niet betrouwbaar genoeg.
 - **De weersverwachting voor de komende 7 dagen** als extra dagen: niet te toetsen op het verleden zonder bewaarde
-  verwachtingen, dus niet toegevoegd.
+  verwachtingen, dus niet toegevoegd. Later wel, met de bewaarde verwachtingen van Open-Meteo: zie `016-weersverwachting-in-voorspelling.md`.
 
 ## Gevolgen
 

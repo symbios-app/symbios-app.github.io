@@ -269,6 +269,8 @@ describe('een eigen periode per grafiek', () => {
     const about = (id: 'temperature' | 'precipitation', unit: string) => `${nl.dash.period} (${nl.variables[id].name} (${unit}))`;
     const select = await screen.findByLabelText(about('temperature', '°C'), {}, wait) as HTMLSelectElement;
     expect(select.value).toBe('week');
+    // De komende week uit de weersverwachting staat er als stippellijn achter.
+    expect(select.closest('.chartframe')!.querySelector('.chart-forecast')).not.toBeNull();
     // "Zoals de periodebalk" bestaat niet meer.
     expect([...select.options].map((o) => o.value)).not.toContain('');
     fireEvent.change(select, { target: { value: 'custom' } });

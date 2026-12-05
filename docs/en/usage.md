@@ -55,7 +55,8 @@ and **share a link**. Below them are the period bar and the tabs.
 
 Each chart also has its own period button, set to a week by default (a monthly series to a year). A different choice
 there only applies to that chart. The period bar sets the tiles, the map and the species. The defaults can be changed
-under [Settings](#settings) → Advanced.
+under [Settings](#settings) → Advanced. A daily chart that runs up to yesterday shows the forecast for the coming
+days behind it as a dotted line (weather 7 days, air 4–5).
 
 ### Overview
 

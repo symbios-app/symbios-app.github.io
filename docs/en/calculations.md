@@ -119,6 +119,10 @@ work on complete months; of the current month, the days already measured count.
 - **Sum:** for a sum (precipitation, evaporation, surplus) the current month only counts when all days so far are
   there.
 - **Test:** at every earlier moment as many days of that month count as now, so the test and the band are right.
+- **Weather forecast:** the forecast days of that month (weather up to 7, air up to 5 days) also count for the
+  estimate (`partialAhead`). A forecast is not a measurement: the band gets the mean width of the band with and
+  without those days. The test runs without them, because no forecasts were kept for earlier moments. See
+  `docs/decisions/016-weersverwachting-in-voorspelling.md`.
 
 ### The test
 

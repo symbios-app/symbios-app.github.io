@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { anomalies, pairs, pearson, ranks, spearman, strength } from '../shared/analysis';
 import { MIN_MONTHS, decompose, forecast, regression, type Forecast, type ForecastMethod } from '../shared/forecast';
-import { monthly, nextMonth, partialMonths, type Month } from '../shared/monthly';
+import { monthly, nextMonth, partialAhead, partialMonths, type Month } from '../shared/monthly';
 import { addDays } from '../shared/dates';
 
 /** Maandreeks vanaf januari 2018: trend + seizoen + een kleine, vaste rimpel. */
@@ -34,6 +34,11 @@ describe('maandreeksen', () => {
     // Vandaag telt niet mee, en zonder metingen in de lopende maand is er niets.
     expect(partialMonths(points, 'sum', months, '2025-04-10')!.at(-1)).toBe(45);
     expect(partialMonths(points, 'sum', months, '2025-04-01')).toBeNull();
+    // Met de verwachte dagen van april erbij (11–17); die van vóór vandaag en uit mei tellen niet.
+    const outlook = ['2025-04-09', '2025-04-11', '2025-04-12', '2025-04-13', '2025-04-14', '2025-04-15', '2025-04-16', '2025-04-17', '2025-05-01']
+      .map((observed_at) => ({ observed_at, value: observed_at === '2025-04-09' ? 99 : Number(observed_at.slice(8, 10)) }));
+    expect(partialAhead(points, outlook, 'sum', months, '2025-04-11')).toEqual([153, null, 153, 153]);
+    expect(partialAhead(points, outlook.slice(-1), 'sum', months, '2025-04-11')).toBeNull();
   });
 
   it('gebruikt ook tweewekelijkse metingen voor een gemiddelde', () => {
@@ -45,18 +50,23 @@ describe('maandreeksen', () => {
 describe('voorspellen', () => {
   const run = (series: Month[], method: ForecastMethod, horizon = 12) => forecast(series, method, horizon, 95) as Forecast;
 
-  it('laat de dagen die van de lopende maand al gemeten zijn meetellen', () => {
-    // Dagwaarden met per maand een eigen, onvoorspelbare verschuiving: de eerste helft van de maand verraadt die.
+  // Dagwaarden met per maand een eigen, onvoorspelbare verschuiving: de eerste helft van de maand verraadt die.
+  const wobbly = () => {
     let seed = 7;
     const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5; };
     let shift = 0;
     let wobble = 0;
-    const points = Array.from({ length: 9 * 365 }, (_, i) => {
+    return Array.from({ length: 9 * 365 }, (_, i) => {
       const observed_at = addDays('2017-01-01', i);
       if (observed_at.endsWith('-01')) shift = random() * 8;
       wobble = 0.7 * wobble + random() * 2;
       return { observed_at, value: 10 + 8 * Math.sin((2 * Math.PI * i) / 365.25) + shift + wobble };
     });
+  };
+  const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
+
+  it('laat de dagen die van de lopende maand al gemeten zijn meetellen', () => {
+    const points = wobbly();
     const errors = { without: [] as number[], with: [] as number[] };
     const widths = { without: [] as number[], with: [] as number[] };
     for (const month of ['2025-03', '2025-04', '2025-05', '2025-06', '2025-07', '2025-08']) {
@@ -72,9 +82,34 @@ describe('voorspellen', () => {
       widths.without.push(plain.points[0].high - plain.points[0].low);
       widths.with.push(now.points[0].high - now.points[0].low);
     }
-    const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
     expect(mean(errors.with)).toBeLessThan(0.5 * mean(errors.without));
     expect(mean(widths.with)).toBeLessThan(0.7 * mean(widths.without));
+  });
+
+  it('neemt de verwachte dagen mee, met een band tussen die met en zonder die dagen in', () => {
+    const points = wobbly();
+    const errors = { measured: [] as number[], ahead: [] as number[] };
+    for (const month of ['2025-03', '2025-04', '2025-05', '2025-06', '2025-07', '2025-08']) {
+      const today = `${month}-09`;
+      const months = monthly(points, 'mean', today);
+      const seen = points.filter((p) => p.observed_at < today);
+      // Een verwachting voor de komende week met een kleine fout.
+      const outlook = points.filter((p) => p.observed_at >= today && p.observed_at < `${month}-16`).map((p, i) => ({ ...p, value: p.value + (i % 2 ? 0.5 : -0.5) }));
+      const inMonth = points.filter((p) => p.observed_at.startsWith(month));
+      const truth = mean(inMonth.map((p) => p.value));
+      const partial = partialMonths(seen, 'mean', months, today);
+      const measured = forecast(months, 'seasonalAnomaly', 3, 80, undefined, { partial }) as Forecast;
+      const ahead = forecast(months, 'seasonalAnomaly', 3, 80, undefined, { partial, ahead: partialAhead(seen, outlook, 'mean', months, today) }) as Forecast;
+      const asIfMeasured = forecast(months, 'seasonalAnomaly', 3, 80, undefined, { partial: partialMonths([...seen, ...outlook], 'mean', months, `${month}-16`) }) as Forecast;
+      errors.measured.push(Math.abs(measured.points[0].value - truth));
+      errors.ahead.push(Math.abs(ahead.points[0].value - truth));
+      const width = (f: Forecast) => f.points[0].high - f.points[0].low;
+      expect(width(ahead)).toBeLessThan(width(measured));
+      expect(width(ahead)).toBeGreaterThan(width(asIfMeasured));
+      // De toets kan niet met verwachtingen: die blijft gelijk.
+      expect(ahead.evaluation).toEqual(measured.evaluation);
+    }
+    expect(mean(errors.ahead)).toBeLessThan(0.8 * mean(errors.measured));
   });
 
   it('vindt de rechte lijn terug', () => {

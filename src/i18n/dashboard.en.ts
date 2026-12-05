@@ -44,6 +44,7 @@ export const dash: typeof nl.dash = {
   step: 'Per',
   steps: { auto: 'Automatic', day: 'Day', week: 'Week', month: 'Month', year: 'Year' },
   showMeasures: 'Show measures',
+  outlookLine: 'Forecast',
   showReference: 'Show guideline value',
   average: 'Mean',
   total: 'Total',

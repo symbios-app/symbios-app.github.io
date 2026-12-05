@@ -48,6 +48,13 @@ export default function VariableChart({ series, state, measures }: {
   const marks = state.measures
     ? measures.filter((m) => m.date >= period.from && m.date <= period.to).map((m) => ({ date: m.date, label: t.measureKinds[m.kind] }))
     : [];
+  // De komende dagen uit de weersverwachting, als stippellijn achter de metingen: alleen per dag en als de grafiek
+  // tot de laatste dag loopt. Een verwachting is geen meting en telt nergens mee.
+  const coming = step === 'day' && period.to >= last && series.outlook?.length ? series.outlook : [];
+  const rows = [
+    ...coming.map((p) => ({ date: p.observed_at, value: p.value, min: p.value, max: p.value, n: 1, coming: true })).reverse(),
+    ...[...buckets].reverse().map((b) => ({ ...b, coming: false })),
+  ];
   const guideline = guidelineOf(series.variable);
   const title = `${info.name}${series.unit ? ` (${series.unit})` : ''}`;
   const number = (v: number) => formatNumber(v, variable.digits, locale);
@@ -63,16 +70,17 @@ export default function VariableChart({ series, state, measures }: {
         rows: [
           [t.dash.date, variable.aggregate === 'sum' ? t.dash.total : t.dash.average, 'min', 'max', 'n', t.data.source],
           ...buckets.map((b) => [b.date, +b.value.toFixed(3), +b.min.toFixed(3), +b.max.toFixed(3), b.n, source.name]),
+          ...coming.map((p) => [p.observed_at, +p.value.toFixed(3), '', '', '', `${source.name} (${t.dash.outlookLine.toLowerCase()})`]),
         ],
       }}
       table={(
         <div className="tall">
           <DataTable
             caption={title}
-            rows={[...buckets].reverse()}
+            rows={rows}
             rowKey={(b) => b.date}
             columns={[
-              { key: 'date', label: t.dash.date, render: (b) => formatDate(b.date, step, locale) },
+              { key: 'date', label: t.dash.date, render: (b) => (b.coming ? `${formatDate(b.date, step, locale)} (${t.dash.outlookLine.toLowerCase()})` : formatDate(b.date, step, locale)) },
               { key: 'value', label: variable.aggregate === 'sum' ? t.dash.total : t.dash.average, align: 'right', render: (b) => number(b.value) },
               { key: 'min', label: 'Min', align: 'right', render: (b) => number(b.min) },
               { key: 'max', label: 'Max', align: 'right', render: (b) => number(b.max) },
@@ -95,7 +103,13 @@ export default function VariableChart({ series, state, measures }: {
     >
       <TimeChart
         title={title}
-        series={[{ id: series.variable, label: info.name, points: buckets.map((b) => ({ date: b.date, value: b.value })) }]}
+        series={[
+          { id: series.variable, label: info.name, points: buckets.map((b) => ({ date: b.date, value: b.value })) },
+          ...(coming.length ? [{
+            id: 'verwachting', label: t.dash.outlookLine, kind: 'forecast' as const,
+            points: [...buckets.slice(-1).map((b) => ({ date: b.date, value: b.value })), ...coming.map((p) => ({ date: p.observed_at, value: p.value }))],
+          }] : []),
+        ]}
         step={step}
         unit={series.unit}
         digits={variable.digits}

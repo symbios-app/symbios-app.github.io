@@ -43,6 +43,7 @@ export const dash = {
   steps: { auto: 'Automatisch', day: 'Dag', week: 'Week', month: 'Maand', year: 'Jaar' },
   showMeasures: 'Maatregelen tonen',
   showReference: 'Advieswaarde tonen',
+  outlookLine: 'Verwachting',
   average: 'Gemiddelde',
   total: 'Totaal',
   date: 'Datum',

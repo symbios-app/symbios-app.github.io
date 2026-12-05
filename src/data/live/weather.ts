@@ -194,18 +194,23 @@ export function dailyMean(times: string[], values: (number | null)[]): Point[] {
   return [...days].flatMap(([observed_at, { sum, n }]) => (n >= 18 ? [{ observed_at, value: +(sum / n).toFixed(2) }] : []));
 }
 
+/** Cachesleutel van de luchtkwaliteit; hoger bij een andere vorm van het antwoord. */
+export const AIR_KEY = 'lucht3';
+/** CAMS verwacht 4–5 dagen vooruit; in dezelfde aanvraag als de metingen. */
+const AIR_AHEAD = 4;
+
 export function loadAir(area: Area, today: string) {
   const until = addDays(today, -1);
   const at = gridPoints(modelPoints(area));
-  return cached(`lucht2:${at}:${until}`, DAY, async () => {
+  return cached(`${AIR_KEY}:${at}:${until}`, DAY, async () => {
     const list = asList(await getJson('air',
-      `https://air-quality-api.open-meteo.com/v1/air-quality?${at}&start_date=${AIR_START}&end_date=${until}`
+      `https://air-quality-api.open-meteo.com/v1/air-quality?${at}&start_date=${AIR_START}&end_date=${addDays(today, AIR_AHEAD)}`
       + '&hourly=ammonia,nitrogen_dioxide,pm2_5&timezone=auto', { timeout: 90_000 }));
     const where = placementOf(area, list);
     return averageSeries(list.map(({ hourly: h }) => [
       series('ammonia', dailyMean(h.time, h.ammonia)),
       series('nitrogenDioxide', dailyMean(h.time, h.nitrogen_dioxide)),
       series('pm25', dailyMean(h.time, h.pm2_5)),
-    ])).map((s) => ({ ...s, where }));
+    ])).map((s) => splitOutlook({ ...s, where }, today));
   });
 }

@@ -55,7 +55,8 @@ openen en een **link te delen**. Daaronder de periodebalk en de tabbladen.
 
 Elke grafiek heeft daarnaast een eigen periodeknop, standaard op een week (een maandreeks op een jaar). Kies je daar
 iets anders, dan geldt dat alleen voor die grafiek. De periodebalk bepaalt de tegels, de kaart en de soorten. De
-standaarden zijn aan te passen onder [Instellingen](#instellingen) → Geavanceerd.
+standaarden zijn aan te passen onder [Instellingen](#instellingen) → Geavanceerd. Bij een grafiek per dag die tot
+gisteren loopt, staat de verwachting voor de komende dagen erachter als stippellijn (weer 7 dagen, lucht 4–5).
 
 ### Overzicht
 

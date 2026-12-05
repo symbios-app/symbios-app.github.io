@@ -65,10 +65,12 @@ Hoe het neerslagtekort en het brandrisico berekend worden, staat in [Berekeninge
 
 - **Het weerarchief (ERA5)** loopt ongeveer vijf dagen achter.
   - De laatste dagen komen uit de verwachting van Open-Meteo en heten *voorlopig*.
-  - Dezelfde aanvraag levert de verwachting voor de komende 7 dagen. Die wordt alleen gebruikt bij "Wat speelt mee" en
-    staat los van de metingen.
+  - Dezelfde aanvraag levert de verwachting voor de komende 7 dagen. Die staat los van de metingen en telt niet mee
+    voor de score. Je ziet haar als stippellijn in de grafieken; verder gebruikt bij "Wat speelt mee" en bij het
+    voorspellen van de lopende maand.
   - Bodemvocht diep komt alleen uit het archief.
-- **Luchtkwaliteit** loopt tot gisteren.
+- **Luchtkwaliteit** loopt tot gisteren. Dezelfde aanvraag levert de verwachting van CAMS voor de komende 4–5 dagen
+  (ammoniak 4, stikstofdioxide en fijnstof 5), op dezelfde manier apart gehouden.
 - **Peilbuizen** worden soms met de hand gemeten. Sommige reeksen lopen maanden achter en tellen dan niet mee voor de
   score, maar staan wel in de grafiek.
 - **Actueel** betekent in Symbios: hoogstens een week oud. Oudere waarden staan in grafieken, maar tellen niet
