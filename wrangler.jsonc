@@ -12,6 +12,11 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
   },
+  // Openbare Supabase-gegevens (dezelfde als in src/data/remote/config.ts). Geheimen staan hier nooit.
+  "vars": {
+    "SUPABASE_URL": "https://frbrjiavwqdskowobhlu.supabase.co",
+    "SUPABASE_KEY": "sb_publishable_g9O0qLabv5Patjlr53Jl-g_g8M4KYGw"
+  },
   "observability": {
     "enabled": true
   }

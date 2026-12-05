@@ -106,17 +106,16 @@ export function gridKey(prefix: string, lat: number, lon: number, cellDeg: numbe
   return `${prefix}:${snap(lat)}:${snap(lon)}`;
 }
 
-/** Productie-implementatie op Supabase (PostgREST RPC). Alleen met de service role key gebruiken. */
-export function supabaseGuardStore(supabaseUrl: string, serviceRoleKey: string): GuardStore {
+/**
+ * Productie-implementatie op Supabase (PostgREST RPC): de publishable key plus de eigen sleutel van de Worker
+ * (WORKER_TOKEN). De database controleert die sleutel; zie docs/decisions/020-worker-toegang.md.
+ */
+export function supabaseGuardStore(supabaseUrl: string, publishableKey: string, token: string, request: typeof fetch = fetch): GuardStore {
   const rpc = async (fn: string, body: Record<string, unknown>) => {
-    const res = await fetch(`${supabaseUrl}/rest/v1/rpc/${fn}`, {
+    const res = await request(`${supabaseUrl}/rest/v1/rpc/${fn}`, {
       method: 'POST',
-      headers: {
-        apikey: serviceRoleKey,
-        Authorization: `Bearer ${serviceRoleKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(body),
+      headers: { apikey: publishableKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_token: token, ...body }),
     });
     if (!res.ok) throw new Error(`${fn} faalde: HTTP ${res.status}`);
     return res;
@@ -124,13 +123,13 @@ export function supabaseGuardStore(supabaseUrl: string, serviceRoleKey: string):
 
   return {
     async begin(key, source, cost) {
-      const res = await rpc('guard_begin', { p_key: key, p_source: source, p_cost: cost });
+      const res = await rpc('worker_guard_begin', { p_key: key, p_source: source, p_cost: cost });
       const rows = (await res.json()) as Array<{ value: unknown; fresh: boolean; granted: boolean }>;
       const row = rows[0] ?? { value: null, fresh: false, granted: false };
       return { value: row.value ?? null, fresh: Boolean(row.fresh), granted: Boolean(row.granted) };
     },
     async finish(key, source, status, value, ttlSeconds) {
-      await rpc('guard_finish', {
+      await rpc('worker_guard_finish', {
         p_key: key,
         p_source: source,
         p_status: status,

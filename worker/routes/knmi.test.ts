@@ -119,12 +119,12 @@ describe('/api/knmi', () => {
     expect((await get('/api/knmi/wms?layer=../geheim')).status).toBe(400);
   });
 
-  it('weigert zonder Supabase-secrets (fail closed) en houdt /api/health werkend', async () => {
+  it('weigert zonder WORKER_TOKEN (fail closed) en houdt /api/health werkend', async () => {
     const app = createApp();
     const env = { KNMI_EDR_KEY: 'x' } as never;
     expect((await app.request('/api/knmi/stations', {}, env)).status).toBe(503);
     const health = (await (await app.request('/api/health', {}, env)).json()) as any;
-    expect(health.secrets).toMatchObject({ KNMI_EDR_KEY: true, SUPABASE_URL: false });
+    expect(health.secrets).toMatchObject({ KNMI_EDR_KEY: true, WORKER_TOKEN: false });
     expect((await app.request('/api/onbekend', {}, env)).status).toBe(404);
   });
 });

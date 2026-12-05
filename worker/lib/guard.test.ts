@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { guarded, gridKey, type GuardStore } from './guard';
+import { guarded, gridKey, supabaseGuardStore, type GuardStore } from './guard';
 
 /** Nep-database die het gedrag van guard_begin/guard_finish nabootst. */
 function memoryStore(quota: number, initial?: { value: unknown; fresh: boolean }) {
@@ -108,5 +108,28 @@ describe('gridKey', () => {
   it('weigert onzin-coördinaten', () => {
     expect(() => gridKey('om', 200, 4, 0.1)).toThrow(RangeError);
     expect(() => gridKey('om', NaN, 4, 0.1)).toThrow(RangeError);
+  });
+});
+
+describe('supabaseGuardStore', () => {
+  it('stuurt de eigen sleutel mee naar de worker-functies, met alleen de publishable key', async () => {
+    const calls: Array<{ url: string; headers: Record<string, string>; body: Record<string, unknown> }> = [];
+    const request = (async (url: string, init: RequestInit) => {
+      calls.push({ url, headers: init.headers as Record<string, string>, body: JSON.parse(String(init.body)) });
+      return new Response(url.endsWith('worker_guard_begin') ? JSON.stringify([{ value: null, fresh: false, granted: true }]) : '', { status: 200 });
+    }) as unknown as typeof fetch;
+    const store = supabaseGuardStore('https://db.example', 'sb_publishable_x', 'geheim', request);
+    expect(await store.begin('k', 'copernicus-sh', 2)).toEqual({ value: null, fresh: false, granted: true });
+    await store.finish('k', 'copernicus-sh', 200, { a: 1 }, 60);
+    expect(calls.map((c) => c.url)).toEqual(['https://db.example/rest/v1/rpc/worker_guard_begin', 'https://db.example/rest/v1/rpc/worker_guard_finish']);
+    expect(calls[0].body).toEqual({ p_token: 'geheim', p_key: 'k', p_source: 'copernicus-sh', p_cost: 2 });
+    expect(calls[0].headers).toEqual({ apikey: 'sb_publishable_x', 'Content-Type': 'application/json' });
+  });
+
+  it('faalt dicht als de database weigert', async () => {
+    const request = (async () => new Response('{"code":"42501"}', { status: 403 })) as unknown as typeof fetch;
+    const store = supabaseGuardStore('https://db.example', 'k', 'fout', request);
+    const result = await guarded(store, opts(async () => okResponse({ t: 1 })));
+    expect(result).toEqual({ state: 'unavailable', value: null, reason: 'store' });
   });
 });

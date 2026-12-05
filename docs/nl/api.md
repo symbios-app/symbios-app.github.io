@@ -13,8 +13,8 @@ budgetbewaking en worden gecachet.
 | `GET /api/knmi/daily?station=…&from=2026-10-01&to=2026-10-31` | Dagwaarden van een station | 30 dagen |
 | `GET /api/knmi/wms?layer=neerslag` | KNMI-kaartlaag (neerslag) | 1 dag |
 
-De KNMI-routes werken pas als de Worker-secrets `KNMI_EDR_KEY`, `SUPABASE_URL` en `SUPABASE_SERVICE_ROLE_KEY` zijn
-ingesteld.
+De KNMI-routes werken pas als de Worker-secrets `KNMI_EDR_KEY` en `WORKER_TOKEN` zijn ingesteld (de eigen sleutel
+van de Worker voor de budgetbewaking, zie `docs/decisions/020-worker-toegang.md`).
 
 ## Adressen van de site
 

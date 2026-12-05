@@ -13,8 +13,8 @@ budget guard and are cached.
 | `GET /api/knmi/daily?station=…&from=2026-10-01&to=2026-10-31` | Daily values of a station | 30 days |
 | `GET /api/knmi/wms?layer=neerslag` | KNMI map layer (precipitation) | 1 day |
 
-The KNMI routes only work once the Worker secrets `KNMI_EDR_KEY`, `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are
-set.
+The KNMI routes only work once the Worker secrets `KNMI_EDR_KEY` and `WORKER_TOKEN` are set (the Worker's own key for
+the budget guard, see `docs/decisions/020-worker-toegang.md`).
 
 ## Site addresses
 

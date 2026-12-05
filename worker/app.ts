@@ -9,13 +9,20 @@ export interface Env {
   KNMI_WMS_KEY?: string;
   COPERNICUS_CLIENT_ID?: string;
   COPERNICUS_CLIENT_SECRET?: string;
+  /** Openbaar (wrangler.jsonc, vars). */
   SUPABASE_URL?: string;
-  SUPABASE_SERVICE_ROLE_KEY?: string;
+  SUPABASE_KEY?: string;
+  /** Eigen sleutel van de Worker voor de budgetbewaking (scripts/worker-token.mjs). */
+  WORKER_TOKEN?: string;
 }
 
-const SECRET_NAMES = [
-  'KNMI_EDR_KEY', 'KNMI_WMS_KEY', 'COPERNICUS_CLIENT_ID', 'COPERNICUS_CLIENT_SECRET', 'SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY',
-] as const;
+const SECRET_NAMES = ['KNMI_EDR_KEY', 'KNMI_WMS_KEY', 'COPERNICUS_CLIENT_ID', 'COPERNICUS_CLIENT_SECRET', 'WORKER_TOKEN'] as const;
+
+/** De budgetbewaking, of dicht als die niet is ingesteld. */
+export function storeFor(env: Env | undefined): GuardStore {
+  return env?.SUPABASE_URL && env.SUPABASE_KEY && env.WORKER_TOKEN
+    ? supabaseGuardStore(env.SUPABASE_URL, env.SUPABASE_KEY, env.WORKER_TOKEN) : closedStore;
+}
 
 /** Zonder Supabase-secrets mag er niets extern worden aangeroepen (fail closed). */
 const closedStore: GuardStore = {
@@ -35,8 +42,7 @@ export function createApp(overrides: Partial<KnmiDeps> = {}) {
   app.use('/api/knmi/*', async (c, next) => {
     const env = c.env ?? ({} as Env);
     c.set('knmi', {
-      store: env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY
-        ? supabaseGuardStore(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY) : closedStore,
+      store: storeFor(env),
       edrKey: env.KNMI_EDR_KEY,
       wmsKey: env.KNMI_WMS_KEY,
       fetch: (input, init) => fetch(input, init),
