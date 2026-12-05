@@ -67,6 +67,10 @@ describe('gebiedsdashboard', () => {
     // Weinig korstmossen en mossen: de grens van hogere planten; een vogel brengt geen grens mee.
     expect(screen.getByText(new RegExp(nl.dash.ammoniaHere(3, 2, 67, '2017').slice(0, 40).replace(/[()]/g, '.')))).toBeTruthy();
     expect(screen.getByRole('columnheader', { name: nl.dash.ammoniaColumn })).toBeTruthy();
+    // Wat de planten zeggen: heideplanten wijzen op sterk zuur; de bodemkaart geeft hier geen pH.
+    const signals = (await screen.findByRole('heading', { name: nl.dash.plantSignals.title }, wait)).closest('section')!;
+    expect(await within(signals as HTMLElement).findByText(new RegExp(nl.dash.plantSignals.reaction.veryAcid), {}, wait)).toBeTruthy();
+    expect(within(signals as HTMLElement).getByText(/van 15 wilde plantensoorten/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('tab', { name: nl.dash.tabs.management }));
     fireEvent.change(screen.getByLabelText(nl.dash.measureDate), { target: { value: '2024-07-01' } });

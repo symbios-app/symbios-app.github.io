@@ -1,4 +1,5 @@
 // Nagebootste antwoorden in de vorm van de echte bronnen. ALLEEN voor tests: de site zelf verzint niets.
+import { readFileSync } from 'node:fs';
 import { addDays, localToday } from '../shared/dates';
 
 export const TODAY = localToday();
@@ -75,7 +76,14 @@ const current = (u: URL) => {
   };
 };
 
+/** Heideplanten (echte namen, zoals GBIF ze teruggeeft) voor de Ellenberg-waarden. */
+export const HEATH = ['Calluna vulgaris (L.) Hull', 'Erica tetralix L.', 'Molinia caerulea (L.) Moench', 'Empetrum nigrum L.', 'Vaccinium myrtillus L.',
+  'Vaccinium vitis-idaea L.', 'Deschampsia flexuosa (L.) Trin.', 'Genista anglica L.', 'Drosera rotundifolia L.', 'Narthecium ossifragum (L.) Huds.',
+  'Eriophorum angustifolium Honck.', 'Juncus squarrosus L.', 'Potentilla erecta (L.) Raeusch.', 'Carex pilulifera L.', 'Festuca ovina L.'];
+
 export function fakeFetch(url: string): Response {
+  // Eigen bestanden van de site (zoals /data/ellenberg.json) komen uit public/.
+  if (url.startsWith('/')) return new Response(readFileSync(`public${url}`, 'utf8'), { headers: { 'Content-Type': 'application/json' } });
   const u = new URL(url);
   const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });
   if (u.host === 'archive-api.open-meteo.com') return json(perPoint(u, archive));
@@ -105,6 +113,9 @@ export function fakeFetch(url: string): Response {
   if (u.pathname === '/v1/occurrence/search') {
     // Niets gehouden of gekweekt op de proefplek.
     if (u.searchParams.has('degreeOfEstablishment')) return json({ count: 0, results: [], facets: [] });
+    if (u.searchParams.get('facet') === 'scientificName') {
+      return json({ count: 300, results: [], facets: [{ field: 'SCIENTIFIC_NAME', counts: HEATH.map((name) => ({ name, count: 20 })) }] });
+    }
     return json({
       count: 12,
       results: [{ speciesKey: 1, species: 'Botaurus stellaris', class: 'Aves', eventDate: addDays(TODAY, -3), decimalLatitude: 52.3, decimalLongitude: 5.11 }],

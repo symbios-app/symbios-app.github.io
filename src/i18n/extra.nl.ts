@@ -90,6 +90,7 @@ export const about = {
     gbif: ['Soortwaarnemingen binnen de grens van het gebied, onder meer van Waarneming.nl.', 'Volgt de waarnemers: drukbezochte plekken lijken soortenrijker. Daarom telt biodiversiteit niet mee in de score.'],
     soilgrids: ['Zuurgraad, buffercapaciteit (CEC), organische koolstof, stikstof, textuur (klei, silt, zand), dichtheid en grind, op zes diepten tot 2 m. Daaruit berekend: textuurklasse en C/N-verhouding.', 'Een modelschatting zonder verloop in de tijd, geen meting. Regelmatig onbereikbaar.'],
     pdok: ['Grenzen van Natura 2000 en nationale parken, zoeken op naam en adres, en de achtergrondkaart.', 'Grenzen zijn voor de weergave vereenvoudigd.'],
+    ellenberg: ['Wat de planten zeggen over vocht, zuurgraad en voedselrijkdom: per soort een waarde, gemiddeld over de wilde vaatplanten van een gebied.', 'Een vaste tabel, geen meting. Hangt af van welke planten er gemeld zijn.'],
     osm: ['Achtergrondkaart en zoeken naar plaatsen en adressen buiten Nederland (Photon van komoot).', 'Kaartgegevens © OpenStreetMap-bijdragers. Zoeken alleen bij redelijk gebruik.'],
   },
   /** Waar, periode, resolutie (null: niet van toepassing) en licentie. */
@@ -100,8 +101,9 @@ export const about = {
     gbif: ['Wereld', 'Vanaf 2016', 'Per waarneming', 'CC0, CC BY of CC BY-NC per dataset'],
     soilgrids: ['Wereld', 'Eén schatting, geen reeks', '250 m', 'CC BY 4.0'],
     pdok: ['Nederland', null, null, 'CC0 of CC BY per dataset'],
+    ellenberg: ['Europa', 'Eén tabel (2023)', 'Per soort', 'CC BY 4.0'],
     osm: ['Wereld', null, null, 'ODbL'],
-  } as Record<'openmeteo' | 'cams' | 'bro' | 'gbif' | 'soilgrids' | 'pdok' | 'osm', [string, string | null, string | null, string]>,
+  } as Record<'openmeteo' | 'cams' | 'bro' | 'gbif' | 'soilgrids' | 'ellenberg' | 'pdok' | 'osm', [string, string | null, string | null, string]>,
   copernicus: 'ERA5 en CAMS zijn Copernicus-gegevens (Copernicus Climate Change Service en Copernicus Atmosphere Monitoring Service), opgehaald via Open-Meteo.',
   reliabilityTitle: 'Hoe betrouwbaar',
   reliability: 'Bij elke grafiek en tegel staan de bron, tot welke dag de gegevens lopen en een van drie niveaus:',

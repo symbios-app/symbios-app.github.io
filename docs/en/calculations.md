@@ -292,3 +292,20 @@ The lows and peaks give one pattern (b against a):
   - is set from the first data for a combination of area, measure, moment and model time;
   - then stays the same when zooming and panning, and values outside it get the colour of the end;
   - another measure, another moment or newer data set the scale again.
+
+## What the plants say
+
+- **Values:** Ellenberg values for Europe by Tichý et al. (2023), CC BY 4.0: moisture (1–12), acidity (1–9) and
+  nutrients (1–9) per species. Converted with `scripts/ellenberg.mjs` to `public/data/ellenberg.json`. Indifferent
+  species (x) do not count.
+- **Species:** the wild vascular plants of the last 10 years in the area (GBIF, by name). Matched on genus and species,
+  otherwise via the aggregate (aggr.).
+- **Mean:** over the species with a value, unweighted; at least 10 species.
+- **Comparing**, in rough classes (`shared/ellenberg.ts`):
+  - acidity with the pH of the top 15 cm of the soil map: plants < 2.5 / 4.5 / 6.5 / 7.5 next to pH < 4.5 / 5.5 /
+    6.5 / 7.5 (very acid, acid, moderately acid, neutral, calcareous);
+  - moisture with the mean groundwater level of the last year (well nearby): plants < 4.5 / 6.5 / 8.5 next to deeper
+    than 1.4 / 0.8 / 0.4 m (dry, fresh, moist, wet);
+  - nutrients: the plants only (no measurement).
+- **Fits:** at most one class apart. Both sides are rough: the soil map is a model at 250 m, the species depend on what
+  was reported.

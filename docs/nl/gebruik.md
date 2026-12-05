@@ -123,7 +123,10 @@ De soorten die in de gekozen periode in het gebied zijn waargenomen (GBIF):
 - de 25 meest gemelde, te filteren per groep (vogels, zoogdieren, reptielen en amfibieën, insecten, planten,
   korstmossen en mossen, paddenstoelen), met het aantal waarnemingen als balk en de ammoniakgrens die de soort met
   zich meebrengt (korstmos en mos 1, andere planten 3, dieren geen);
-- wanneer welke soort te zien is (per maand).
+- wanneer welke soort te zien is (per maand);
+- wat de planten zeggen: het gemiddelde van de Ellenberg-waarden voor vocht, zuurgraad en voedselrijkdom van de wilde
+  vaatplanten (laatste 10 jaar), naast de grondwaterstand (peilbuis dichtbij) en de pH van de bodemkaart, met "past"
+  of "wijkt af" (zie [Berekeningen](berekeningen.md#wat-de-planten-zeggen)).
 
 Alleen wilde waarnemingen tellen: niet wat in een dierentuin, botanische tuin of kinderboerderij gehouden of gekweekt
 wordt. Soorten en waarnemingen hebben overal dezelfde kleur: donkergeel.

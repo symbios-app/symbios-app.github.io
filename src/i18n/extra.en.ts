@@ -92,6 +92,7 @@ export const about: typeof nl.about = {
     gbif: ['Species sightings within the boundary of the area, among others from Waarneming.nl.', 'Follows the observers: busy places seem richer in species. That is why biodiversity does not count in the score.'],
     soilgrids: ['Acidity, buffer capacity (CEC), organic carbon, nitrogen, texture (clay, silt, sand), bulk density and gravel, at six depths down to 2 m. Calculated from it: texture class and C/N ratio.', 'A model estimate without change over time, not a measurement. Often unreachable.'],
     pdok: ['Boundaries of Natura 2000 and national parks, search by name and address, and the background map.', 'Boundaries are simplified for display.'],
+    ellenberg: ['What the plants say about moisture, acidity and nutrients: a value per species, averaged over the wild vascular plants of an area.', 'A fixed table, not a measurement. Depends on which plants were reported.'],
     osm: ['Background map and searching places and addresses outside the Netherlands (Photon by komoot).', 'Map data © OpenStreetMap contributors. Search only with fair use.'],
   },
   facts: {
@@ -101,6 +102,7 @@ export const about: typeof nl.about = {
     gbif: ['World', 'From 2016', 'Per sighting', 'CC0, CC BY or CC BY-NC per dataset'],
     soilgrids: ['World', 'One estimate, no series', '250 m', 'CC BY 4.0'],
     pdok: ['Netherlands', null, null, 'CC0 or CC BY per dataset'],
+    ellenberg: ['Europe', 'One table (2023)', 'Per species', 'CC BY 4.0'],
     osm: ['World', null, null, 'ODbL'],
   },
   copernicus: 'ERA5 and CAMS are Copernicus data (Copernicus Climate Change Service and Copernicus Atmosphere Monitoring Service), retrieved through Open-Meteo.',

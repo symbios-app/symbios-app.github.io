@@ -5,12 +5,13 @@ import { formatNumber } from '../../charts/format';
 import { useLocale, useMessages, usePreferences } from '../../app/preferences';
 import { useAsync } from '../../app/useAsync';
 import { GROUP_QUERY, gbifLink, loadSeason, loadSpecies, type SpeciesList } from '../../data/live/gbif';
-import type { Area, SpeciesRow } from '../../data/types';
+import type { Area, Series, SpeciesRow } from '../../data/types';
 import { SOURCES } from '../../data/variables';
 import { DataTable, EmptyState, ErrorState, KpiTile, Loading, Select, SourceInfo } from '../../ui/components';
 import { toneStyle } from '../../ui/tones';
 import { upperFirst } from '../../i18n';
 import { monthName, peakMonth } from './species';
+import PlantSignals from './PlantSignals';
 
 const SEASON_ROWS = 12;
 
@@ -65,7 +66,7 @@ function Season({ area, rows, name }: { area: Area; rows: SpeciesRow[]; name: (r
 /** Welke grens voor ammoniak een soort met zich meebrengt: korstmossen en mossen 1, andere planten 3, dieren geen. */
 const levelOf = (row: SpeciesRow) => (row.group === 'mosses' ? AMMONIA_SENSITIVE : row.group === 'plants' ? AMMONIA_PLANTS : null);
 
-export default function SpeciesTab({ area, period, ammonia }: { area: Area; period: Period; ammonia?: AmmoniaLevel }) {
+export default function SpeciesTab({ area, period, ammonia, groundwater }: { area: Area; period: Period; ammonia?: AmmoniaLevel; groundwater?: Series }) {
   const t = useMessages();
   const locale = useLocale();
   const { lang } = usePreferences();
@@ -139,6 +140,8 @@ export default function SpeciesTab({ area, period, ammonia }: { area: Area; peri
         <p className="small"><a href={gbifLink(area)} target="_blank" rel="noreferrer">{t.dash.onGbif}</a></p>
         <SourceInfo source={SOURCES.gbif.name} url={SOURCES.gbif.url} tier={2} />
       </section>
+
+      <PlantSignals area={area} groundwater={groundwater} />
 
       {shown.length > 0 && (
         <section className="section" aria-labelledby="seizoen">

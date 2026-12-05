@@ -27,7 +27,7 @@ export type VariableId =
   | 'temperature' | 'maxTemperature' | 'precipitation' | 'evaporation' | 'droughtDeficit' | 'humidity' | 'wind' | 'fireRisk'
   | 'ammonia' | 'nitrogenDioxide' | 'pm25';
 
-export type SourceId = 'openmeteo' | 'cams' | 'bro' | 'gbif' | 'soilgrids' | 'pdok' | 'osm';
+export type SourceId = 'openmeteo' | 'cams' | 'bro' | 'gbif' | 'soilgrids' | 'ellenberg' | 'pdok' | 'osm';
 
 export type Variable = {
   id: VariableId;

@@ -291,3 +291,20 @@ Uit dalen en pieken volgt één patroon (b tegenover a):
   - wordt bepaald uit de eerste gegevens voor een combinatie van gebied, meetwaarde, moment en modeltijd;
   - blijft daarna gelijk bij inzoomen en schuiven, en waarden erbuiten krijgen de kleur van het uiteinde;
   - een andere meetwaarde, een ander moment of nieuwere gegevens bepalen de schaal opnieuw.
+
+## Wat de planten zeggen
+
+- **Waarden:** Ellenberg-waarden voor Europa van Tichý e.a. (2023), CC BY 4.0: vocht (1–12), zuurgraad (1–9) en
+  voedselrijkdom (1–9) per soort. Omgezet met `scripts/ellenberg.mjs` naar `public/data/ellenberg.json`.
+  Onverschillige soorten (x) tellen niet mee.
+- **Soorten:** de wilde vaatplanten van de laatste 10 jaar in het gebied (GBIF, op naam). Gekoppeld op geslacht en
+  soort, anders via de groep (aggr.).
+- **Gemiddelde:** over de soorten met een waarde, zonder weging; minstens 10 soorten.
+- **Vergelijken**, in ruwe klassen (`shared/ellenberg.ts`):
+  - zuurgraad met de pH van de bovenste 15 cm van de bodemkaart: planten < 2,5 / 4,5 / 6,5 / 7,5 naast pH < 4,5 /
+    5,5 / 6,5 / 7,5 (sterk zuur, zuur, matig zuur, neutraal, kalkrijk);
+  - vocht met de gemiddelde grondwaterstand van het laatste jaar (peilbuis dichtbij): planten < 4,5 / 6,5 / 8,5 naast
+    dieper dan 1,4 / 0,8 / 0,4 m (droog, frisvochtig, vochtig, nat);
+  - voedselrijkdom: alleen de planten (geen meting).
+- **Past:** hoogstens één klasse verschil. Beide kanten zijn ruw: de bodemkaart is een model op 250 m, de soorten
+  hangen af van wat er gemeld is.

@@ -263,7 +263,7 @@ function Dashboard({ area }: { area: Area }) {
   const content = {
     overview: () => overview,
     biodiversity: () => themeContent('biodiversity'),
-    species: () => <SpeciesTab area={area} period={period} ammonia={sources.ammonia} />,
+    species: () => <SpeciesTab area={area} period={period} ammonia={sources.ammonia} groundwater={series.groundwater} />,
     water: () => themeContent('water'),
     soil: () => themeContent('soil'),
     climate: () => themeContent('climate'),

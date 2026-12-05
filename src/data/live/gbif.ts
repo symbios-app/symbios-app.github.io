@@ -45,13 +45,26 @@ export function withoutTame(all: Count[], tame: Count[]): Count[] {
   return all.map((c) => ({ name: c.name, count: c.count - (minus.get(c.name) ?? 0) })).filter((c) => c.count > 0).sort((a, b) => b.count - a.count);
 }
 
-/** Alle soorten met hun aantal wilde waarnemingen, over zoveel pagina's als nodig. `first` is de eerste pagina al. */
-async function speciesCounts(area: Area, query: string, first?: Search, tame?: Search | null): Promise<Count[]> {
-  const page = (offset: number) => search(area, `${query}&limit=0&facet=speciesKey&facetLimit=${PAGE}&facetOffset=${offset}`);
-  const all = [...facet(first ?? await page(0), 'SPECIES_KEY')];
-  for (let offset = PAGE; all.length === offset && offset < MAX_PAGES * PAGE; offset += PAGE) all.push(...facet(await page(offset), 'SPECIES_KEY'));
-  const minus = tame !== undefined ? tame : await tameFor(area, query, 'facet=speciesKey');
-  return withoutTame(all, facet(minus, 'SPECIES_KEY'));
+const FIELD = { speciesKey: 'SPECIES_KEY', scientificName: 'SCIENTIFIC_NAME' } as const;
+
+/**
+ * Alle waarden van een facet (soortsleutels of namen) met hun aantal wilde waarnemingen, over zoveel pagina's als
+ * nodig. `first` is de eerste pagina al.
+ */
+async function allCounts(area: Area, query: string, by: keyof typeof FIELD, first?: Search, tame?: Search | null): Promise<Count[]> {
+  const page = (offset: number) => search(area, `${query}&limit=0&facet=${by}&facetLimit=${PAGE}&facetOffset=${offset}`);
+  const all = [...facet(first ?? await page(0), FIELD[by])];
+  for (let offset = PAGE; all.length === offset && offset < MAX_PAGES * PAGE; offset += PAGE) all.push(...facet(await page(offset), FIELD[by]));
+  const minus = tame !== undefined ? tame : await tameFor(area, query, `facet=${by}`);
+  return withoutTame(all, facet(minus, FIELD[by]));
+}
+const speciesCounts = (area: Area, query: string, first?: Search, tame?: Search | null) => allCounts(area, query, 'speciesKey', first, tame);
+
+/** De namen van de wilde vaatplanten van de laatste tien jaar, voor de Ellenberg-waarden (shared/ellenberg.ts). */
+export function loadPlantNames(area: Area, today: string): Promise<string[]> {
+  const year = Number(today.slice(0, 4));
+  return cached(`gbif-plantnamen:${area.ref}:${year}`, 30 * DAY, async () =>
+    (await allCounts(area, `year=${year - 9},${year}&taxonKey=${VASCULAR_PHYLUM}`, 'scientificName')).map((c) => c.name));
 }
 
 export function yearPoints(year: number, result: Search, currentMonth: string, species: number, tame: Search | null = null): { months: Point[]; species: number } {

@@ -122,7 +122,10 @@ The species observed in the area in the chosen period (GBIF):
 - the 25 most reported, filterable by group (birds, mammals, reptiles and amphibians, insects, plants, lichens and
   mosses, fungi), with the number of observations as a bar and the ammonia limit the species brings (lichen and moss
   1, other plants 3, animals none);
-- when each species can be seen (per month).
+- when each species can be seen (per month);
+- what the plants say: the mean Ellenberg values for moisture, acidity and nutrients of the wild vascular plants (last
+  10 years), next to the groundwater level (well nearby) and the pH of the soil map, with "fits" or "differs" (see
+  [Calculations](calculations.md#what-the-plants-say)).
 
 Only wild observations count: not what is kept or grown in a zoo, botanical garden or petting farm. Species and
 observations have the same colour everywhere: dark yellow.

@@ -12,6 +12,7 @@ const LOOK: Record<SourceId, [Tone | null, 'warm' | 'air' | 'water' | 'life' | '
   bro: ['water', 'water'],
   gbif: ['life', 'life'],
   soilgrids: ['earth', 'earth'],
+  ellenberg: ['life', 'life'],
   pdok: [null, 'map'],
   osm: [null, 'map'],
 };

@@ -161,7 +161,8 @@ server-kant (Worker, Supabase, cron, auth).
   tegen eerdere jaren), `aggregate.ts`, `monthly.ts`, `forecast.ts` (standaard "automatisch": seizoen en nawerking, aangevuld met trend/Holt-Winters waar die bij de toets duidelijk beter waren; toets op tot 48 eerdere momenten, band geijkt op die toets; zie `docs/decisions/008-voorspellen.md`; de dagen van de lopende maand tellen mee via `nowcast`, zie `014-lopende-maand.md`, ook de verwachte dagen via `partialAhead`, zie `016-weersverwachting-in-voorspelling.md`), `fwi.ts` (brandrisico), `reconstruct.ts` (eerdere maanden berekenen uit een verband, zie `009-meer-reeksen-en-terugrekenen.md`),
   `analysis.ts` (afwijkingen, correlaties), `contrast.ts` (uitleg bij vergelijken: dalen/pieken/timing/samenhang,
   tekst per soort meetwaarde in `src/features/compare/explain.ts`), `region.ts`, `csv.ts` (upload), `threshold.ts`, `geo.ts`,
-  `soil.ts` (textuurklasse USDA, C/N), `relations.ts` (24 vaste verbanden tussen meetwaarden, toets op de plek, weekverwachting
+  `soil.ts` (textuurklasse USDA, C/N), `ammonia.ts` (kritisch niveau per plek), `ellenberg.ts` (wat de planten zeggen:
+  Ellenberg-waarden van Tichý e.a. 2023 in `public/data/ellenberg.json`, gemaakt met `scripts/ellenberg.mjs`; zie `019-ellenberg.md`), `relations.ts` (24 vaste verbanden tussen meetwaarden, toets op de plek, weekverwachting
   tegen gewoonlijk, conclusie beter/slechter; zie `013-verbanden-en-verwachting.md`).
 - **Score**: alleen bronnen dichtbij genoeg (peilbuis ≤ 500 m buiten het gebied, modelcel ≤ 1 cel) en alleen
   actuele metingen (`shared/fresh.ts`: hoogstens een week oud, dagscore de laatste dag); per dag/week/maand/jaar.
@@ -199,7 +200,7 @@ server-kant (Worker, Supabase, cron, auth).
   Bodem: SoilGrids levert in één aanvraag tien eigenschappen op zes diepten tot 2 m (tegels + profiel).
 - **Documentatie**: `docs/nl/` en `docs/en/` (overzicht, gebruik, gegevens, berekeningen, ontwikkelen, api); een test eist
   dezelfde bestanden en hoofdstukken in beide talen en kloppende links. Werk ze bij als een functie verandert.
-- Laatste stand: 262 tests groen, browsercontrole schoon.
+- Laatste stand: 266 tests groen, browsercontrole schoon.
 
 **Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen, beheer). Beheerders staan in
 `public.admins` (met de hand gezet, niet in de repo). Nog handmatig door de
