@@ -118,11 +118,15 @@ Meetwaarden per thema:
 De soorten die in de gekozen periode in het gebied zijn waargenomen (GBIF):
 
 - het totaal aantal waarnemingen en soorten;
+- het kritische niveau voor ammoniak op deze plek (1 of 3 µg/m³) en waarom: hoeveel soorten korstmos en mos er in het
+  wild gezien zijn (zie [Berekeningen](berekeningen.md#toestandsscore));
 - de 25 meest gemelde, te filteren per groep (vogels, zoogdieren, reptielen en amfibieën, insecten, planten,
-  paddenstoelen), met het aantal waarnemingen als balk;
+  korstmossen en mossen, paddenstoelen), met het aantal waarnemingen als balk en de ammoniakgrens die de soort met
+  zich meebrengt (korstmos en mos 1, andere planten 3, dieren geen);
 - wanneer welke soort te zien is (per maand).
 
-Soorten en waarnemingen hebben overal dezelfde kleur: donkergeel.
+Alleen wilde waarnemingen tellen: niet wat in een dierentuin, botanische tuin of kinderboerderij gehouden of gekweekt
+wordt. Soorten en waarnemingen hebben overal dezelfde kleur: donkergeel.
 
 Namen zijn Nederlands in de Nederlandse weergave en Engels in de Engelse, met de wetenschappelijke naam als er geen
 gewone naam is.

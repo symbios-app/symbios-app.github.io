@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AMMONIA_PLANTS, AMMONIA_SENSITIVE, type AmmoniaLevel } from '../../../shared/ammonia';
 import type { Period } from '../../../shared/aggregate';
 import { formatNumber } from '../../charts/format';
 import { useLocale, useMessages, usePreferences } from '../../app/preferences';
@@ -61,7 +62,10 @@ function Season({ area, rows, name }: { area: Area; rows: SpeciesRow[]; name: (r
   );
 }
 
-export default function SpeciesTab({ area, period }: { area: Area; period: Period }) {
+/** Welke grens voor ammoniak een soort met zich meebrengt: korstmossen en mossen 1, andere planten 3, dieren geen. */
+const levelOf = (row: SpeciesRow) => (row.group === 'mosses' ? AMMONIA_SENSITIVE : row.group === 'plants' ? AMMONIA_PLANTS : null);
+
+export default function SpeciesTab({ area, period, ammonia }: { area: Area; period: Period; ammonia?: AmmoniaLevel }) {
   const t = useMessages();
   const locale = useLocale();
   const { lang } = usePreferences();
@@ -88,6 +92,11 @@ export default function SpeciesTab({ area, period }: { area: Area; period: Perio
             options={[{ value: '', label: t.dash.allGroups }, ...groups.map((g) => ({ value: g, label: t.speciesGroups[g] }))]}
           />
         </div>
+        {ammonia?.basis && (
+          <p className="small">
+            {t.dash.ammoniaHere(ammonia.max, ammonia.basis.lichens + ammonia.basis.mosses, Math.round((ammonia.share ?? 0) * 100), ammonia.basis.since.slice(0, 4))}
+          </p>
+        )}
         {error && <ErrorState message={t.data.sourceError(SOURCES.gbif.name, null)} onRetry={retry} />}
         {!data && !error && <div className="loadingbox" role="status"><span className="muted small">{t.data.loadingFrom(SOURCES.gbif.name)}</span><Loading lines={8} /></div>}
         {data && !data.rows.length && <EmptyState title={t.dash.speciesTitle}>{t.dash.noSpecies}</EmptyState>}
@@ -113,6 +122,7 @@ export default function SpeciesTab({ area, period }: { area: Area; period: Perio
               ),
             },
             { key: 'group', label: t.dash.group, render: (r) => t.speciesGroups[r.group] },
+            { key: 'ammonia', label: t.dash.ammoniaColumn, align: 'right', render: (r) => { const max = levelOf(r); return max === null ? '–' : `${max} µg/m³`; } },
             {
               key: 'records', label: t.dash.records, align: 'right',
               render: (r) => (

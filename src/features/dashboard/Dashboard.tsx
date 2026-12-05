@@ -32,6 +32,7 @@ import SoilCard from './SoilCard';
 import { Drivers } from './Relations';
 import SourceState from './SourceState';
 import SpeciesTab from './SpeciesTab';
+import { PlaceReferencesContext } from './references';
 import VariableChart from './VariableChart';
 import VariableTile from './VariableTile';
 import { TAB_IDS, useDashboardState, type StepChoice } from './useDashboardState';
@@ -142,13 +143,15 @@ function Dashboard({ area }: { area: Area }) {
 
   const last = addDays(today(), -1);
   const period = useMemo(() => periodOf(state.range, HISTORY_START, last, state.from, state.to), [state.range, state.from, state.to, last]);
-  const health = useHealth(series, last, state.window, area.centre.lat);
+  const references = useMemo(() => ({ ammonia: sources.ammonia.max }), [sources.ammonia.max]);
+  const health = useHealth(series, last, state.window, area.centre.lat, references);
 
   // Biodiversiteit telt niet mee in de score en hoeft er dus niet op te wachten.
   // Welke bron hoort bij welk thema van de score; een thema rekent nog zolang zijn bron laadt.
   const pending = (theme: ScoreTheme) => {
     const group = groups[SCORE_GROUP[theme]];
-    return group.loading || (group.data === undefined && !group.error);
+    // Lucht wacht ook op de soorten: die bepalen de grens voor ammoniak.
+    return group.loading || (group.data === undefined && !group.error) || (theme === 'air' && sources.plants.loading);
   };
   const failed = (theme: ScoreTheme) => !!groups[SCORE_GROUP[theme]].error && groups[SCORE_GROUP[theme]].data === undefined;
   const settled = SCORE_THEMES.every((theme) => !pending(theme));
@@ -260,7 +263,7 @@ function Dashboard({ area }: { area: Area }) {
   const content = {
     overview: () => overview,
     biodiversity: () => themeContent('biodiversity'),
-    species: () => <SpeciesTab area={area} period={period} />,
+    species: () => <SpeciesTab area={area} period={period} ammonia={sources.ammonia} />,
     water: () => themeContent('water'),
     soil: () => themeContent('soil'),
     climate: () => themeContent('climate'),
@@ -277,6 +280,7 @@ function Dashboard({ area }: { area: Area }) {
   }[state.tab]();
 
   return (
+    <PlaceReferencesContext.Provider value={references}>
     <div className="page dashboard">
       <header className="banner">
         <div className="banner-text">
@@ -357,5 +361,6 @@ function Dashboard({ area }: { area: Area }) {
         </div>
       </Tabs>
     </div>
+    </PlaceReferencesContext.Provider>
   );
 }

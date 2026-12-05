@@ -31,7 +31,7 @@ export const measureKinds: typeof nl.measureKinds = {
   mowing: 'Mowing', sodCutting: 'Sod cutting', rewetting: 'Rewetting', grazing: 'Start of grazing', thinning: 'Thinning', other: 'Other',
 };
 export const speciesGroups: typeof nl.speciesGroups = {
-  birds: 'Birds', mammals: 'Mammals', reptiles: 'Reptiles and amphibians', insects: 'Insects', plants: 'Plants', fungi: 'Fungi', other: 'Other',
+  birds: 'Birds', mammals: 'Mammals', reptiles: 'Reptiles and amphibians', insects: 'Insects', plants: 'Plants', mosses: 'Lichens and mosses', fungi: 'Fungi', other: 'Other',
 };
 
 export const dash: typeof nl.dash = {
@@ -193,6 +193,10 @@ export const dash: typeof nl.dash = {
   speciesTitle: 'Most observed species',
   species: 'Species',
   speciesTotal: 'Species',
+  ammoniaColumn: 'Ammonia limit',
+  ammoniaHere: (max, mosses, share, since) => (max === 1
+    ? `Ammonia: critical level 1 µg/m³, because lichens and mosses are a large part of the plants here (${mosses} species, ${share}%, in the wild since ${since}).`
+    : `Ammonia: critical level 3 µg/m³ (higher plants). Lichens and mosses: ${mosses} species, ${share}% (in the wild since ${since}).`),
   records: 'Observations',
   peak: 'Peak month',
   noSpecies: 'No observations in this period. Choose a longer period or a larger area.',

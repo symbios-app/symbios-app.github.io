@@ -36,11 +36,37 @@ describe('gebiedsdashboard', () => {
     expect(within(table).queryByText(nl.variables.groundwater.name)).toBeNull();
   });
 
-  it('opent een Natura 2000-gebied met soorten en een eigen maatregel', { timeout: 60_000 }, async () => {
+  it('gebruikt 1 µg/m³ voor ammoniak waar veel korstmossen en mossen in het wild groeien', { timeout: 60_000 }, async () => {
+    // 30 soorten korstmos (naast 1 mos uit de gewone nabootsing) en 40 vaatplanten: 31 van 71 = 44%.
+    const many = (n: number) => ({ count: n, results: [], facets: [{ field: 'SPECIES_KEY', counts: Array.from({ length: n }, (_, i) => ({ name: String(1000 + i), count: 1 })) }] });
+    vi.mocked(fetch).mockImplementation(async (url) => {
+      const u = String(url);
+      if (u.includes('/occurrence/search') && !u.includes('degreeOfEstablishment')) {
+        if (u.includes('taxonKey=180&')) return new Response(JSON.stringify(many(30)));
+        if (u.includes('taxonKey=7707728')) return new Response(JSON.stringify(many(40)));
+      }
+      return fakeFetch(u);
+    });
+    try {
+      open(areaPath(pointRef(52.31, 5.12, 1000), 'Heide'));
+      await screen.findByText(nl.dash.scoreMissing('water'), {}, wait);
+      const table = screen.getAllByRole('region', { name: nl.dash.scoreParts }).at(-1)!;
+      expect(within(table).getByText(nl.dash.normOf('1,0 µg/m³'))).toBeTruthy();
+      fireEvent.click(screen.getByRole('tab', { name: nl.dash.tabs.species }));
+      await screen.findByText(nl.dash.ammoniaHere(1, 31, 44, String(Number(today().slice(0, 4)) - 9)), {}, wait);
+    } finally {
+      vi.mocked(fetch).mockImplementation(async (url) => fakeFetch(String(url)));
+    }
+  });
+
+    it('opent een Natura 2000-gebied met soorten en een eigen maatregel', { timeout: 60_000 }, async () => {
     open(areaPath(naturaRef('Naardermeer')));
     expect((await screen.findByRole('heading', { level: 1 }, wait)).textContent).toBe('Naardermeer');
     fireEvent.click(screen.getByRole('tab', { name: nl.dash.tabs.species }));
     expect((await screen.findAllByText('Roerdomp', {}, wait)).length).toBeGreaterThan(0);
+    // Weinig korstmossen en mossen: de grens van hogere planten; een vogel brengt geen grens mee.
+    expect(screen.getByText(new RegExp(nl.dash.ammoniaHere(3, 2, 67, '2017').slice(0, 40).replace(/[()]/g, '.')))).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: nl.dash.ammoniaColumn })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('tab', { name: nl.dash.tabs.management }));
     fireEvent.change(screen.getByLabelText(nl.dash.measureDate), { target: { value: '2024-07-01' } });

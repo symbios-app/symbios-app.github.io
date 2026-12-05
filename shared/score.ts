@@ -299,7 +299,11 @@ export type Health = {
   window: ScoreWindow;
 };
 
-export type HealthOptions = { far?: Partial<Record<string, number>>; window?: ScoreWindow; /** Breedtegraad van het gebied (seizoenen). */ latitude?: number };
+export type HealthOptions = {
+  far?: Partial<Record<string, number>>; window?: ScoreWindow; /** Breedtegraad van het gebied (seizoenen). */ latitude?: number;
+  /** Een andere jaargrens voor een norm op deze plek (ammoniak: 1 of 3 µg/m³, zie shared/ammonia.ts). */
+  references?: Partial<Record<string, number>>;
+};
 
 /** `series` bevat per variabele de punten die er zijn; wat ontbreekt telt niet mee en wordt gemeld. */
 export function health(series: Record<string, Dated[] | undefined>, until: string, options: HealthOptions = {}): Health {
@@ -307,7 +311,9 @@ export function health(series: Record<string, Dated[] | undefined>, until: strin
   const window = options.window ?? 'year';
   const indicators = INDICATORS.flatMap((indicator) => {
     const usable = series[indicator.variable] && far[indicator.variable] === undefined;
-    const result = usable ? judge(indicator, series[indicator.variable]!, until, window, options.latitude) : null;
+    const own = options.references?.[indicator.variable];
+    const rule = indicator.method === 'norm' && own !== undefined ? { ...indicator, reference: { ...indicator.reference, max: own } } : indicator;
+    const result = usable ? judge(rule, series[indicator.variable]!, until, window, options.latitude) : null;
     return result ? [result] : [];
   });
   // Per thema het gemiddelde van de maatstaven; daarna gewogen over de thema's die er zijn.

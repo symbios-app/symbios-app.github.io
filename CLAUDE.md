@@ -165,7 +165,8 @@ server-kant (Worker, Supabase, cron, auth).
   tegen gewoonlijk, conclusie beter/slechter; zie `013-verbanden-en-verwachting.md`).
 - **Score**: alleen bronnen dichtbij genoeg (peilbuis ≤ 500 m buiten het gebied, modelcel ≤ 1 cel) en alleen
   actuele metingen (`shared/fresh.ts`: hoogstens een week oud, dagscore de laatste dag); per dag/week/maand/jaar.
-  NO₂/PM2,5 tegen een grens geschaald naar de vensterlengte (`referenceFor`), ammoniak altijd 3 µg/m³; neerslagtekort
+  NO₂/PM2,5 tegen een grens geschaald naar de vensterlengte (`referenceFor`), ammoniak 1 of 3 µg/m³ per plek uit de wilde
+  korstmossen en mossen in GBIF (`shared/ammonia.ts`, `018-ammoniak-per-plek.md`; grafieken en tegels via `useGuideline`); neerslagtekort
   alleen in het groeiseizoen; ondergrens voor de spreiding; trend alleen over maatstaven die er een jaar eerder ook
   waren. Klimaat en weer = neerslagtekort (groeiseizoen) + neerslagoverschot (hele jaar). Zolang een bron laadt tonen alle scorevlakken een laadcirkel; een uitgevallen bron wordt apart gemeld.
 - **Eigen gegevens**: zonder account in `localStorage`; met account (Supabase Auth, optioneel) in Supabase,
@@ -198,7 +199,7 @@ server-kant (Worker, Supabase, cron, auth).
   Bodem: SoilGrids levert in één aanvraag tien eigenschappen op zes diepten tot 2 m (tegels + profiel).
 - **Documentatie**: `docs/nl/` en `docs/en/` (overzicht, gebruik, gegevens, berekeningen, ontwikkelen, api); een test eist
   dezelfde bestanden en hoofdstukken in beide talen en kloppende links. Werk ze bij als een functie verandert.
-- Laatste stand: 258 tests groen, browsercontrole schoon.
+- Laatste stand: 262 tests groen, browsercontrole schoon.
 
 **Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen, beheer). Beheerders staan in
 `public.admins` (met de hand gezet, niet in de repo). Nog handmatig door de

@@ -103,6 +103,8 @@ export function fakeFetch(url: string): Response {
       : { canonicalName: 'Botaurus stellaris', class: 'Aves', kingdom: 'Animalia' });
   }
   if (u.pathname === '/v1/occurrence/search') {
+    // Niets gehouden of gekweekt op de proefplek.
+    if (u.searchParams.has('degreeOfEstablishment')) return json({ count: 0, results: [], facets: [] });
     return json({
       count: 12,
       results: [{ speciesKey: 1, species: 'Botaurus stellaris', class: 'Aves', eventDate: addDays(TODAY, -3), decimalLatitude: 52.3, decimalLongitude: 5.11 }],

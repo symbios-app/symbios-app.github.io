@@ -4,7 +4,7 @@ import { useLocale, useMessages } from '../../app/preferences';
 import type { Series, VariableId } from '../../data/types';
 import { VARIABLES } from '../../data/variables';
 import { DataTable, Spinner, StatusBadge, statusOfScore } from '../../ui/components';
-import { guidelineOf } from './VariableChart';
+import { guidelineOf } from './references';
 
 /** Per maatstaf wat gemeten is, waar, waarmee vergeleken wordt en wat dat oplevert. */
 export default function ScorePanel({ health, series, busy = false }: { health: Health; series: Partial<Record<VariableId, Series>>; busy?: boolean }) {

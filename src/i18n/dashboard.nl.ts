@@ -29,7 +29,7 @@ export const measureKinds = {
   mowing: 'Maaien', sodCutting: 'Plaggen', rewetting: 'Vernatten', grazing: 'Begrazing starten', thinning: 'Dunnen', other: 'Anders',
 };
 export const speciesGroups = {
-  birds: 'Vogels', mammals: 'Zoogdieren', reptiles: 'Reptielen en amfibieën', insects: 'Insecten', plants: 'Planten', fungi: 'Paddenstoelen', other: 'Overig',
+  birds: 'Vogels', mammals: 'Zoogdieren', reptiles: 'Reptielen en amfibieën', insects: 'Insecten', plants: 'Planten', mosses: 'Korstmossen en mossen', fungi: 'Paddenstoelen', other: 'Overig',
 };
 
 export const dash = {
@@ -191,6 +191,10 @@ export const dash = {
   speciesTitle: 'Meest waargenomen soorten',
   species: 'Soort',
   speciesTotal: 'Soorten',
+  ammoniaColumn: 'Ammoniakgrens',
+  ammoniaHere: (max: number, mosses: number, share: number, since: string) => max === 1
+    ? `Ammoniak: kritisch niveau 1 µg/m³, want korstmossen en mossen zijn hier een groot deel van de planten (${mosses} soorten, ${share}%, in het wild sinds ${since}).`
+    : `Ammoniak: kritisch niveau 3 µg/m³ (hogere planten). Korstmossen en mossen: ${mosses} soorten, ${share}% (in het wild sinds ${since}).`,
   records: 'Waarnemingen',
   peak: 'Piekmaand',
   noSpecies: 'Geen waarnemingen in deze periode. Kies een langere periode of een groter gebied.',

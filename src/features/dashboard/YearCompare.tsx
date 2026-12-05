@@ -9,6 +9,7 @@ import { formatDate, formatNumber } from '../../charts/format';
 import { useLocale, useMessages } from '../../app/preferences';
 import type { Series, VariableId } from '../../data/types';
 import { SOURCES, VARIABLES } from '../../data/variables';
+import { usePlaceReferences } from './references';
 import { ChartFrame, DataTable, Segmented, Select, SourceInfo, StatusBadge, statusOfScore } from '../../ui/components';
 import { scoreInput } from './useHealth';
 import { today } from './useSources';
@@ -44,15 +45,16 @@ export default function YearCompare({ series, options, state, onChange, withScor
   );
 
   // De toestandsscore van elk jaar over hetzelfde venster (met de gegevens die er toen waren).
+  const references = usePlaceReferences();
   const scores = useMemo(() => {
     if (!withScore || !rows.length) return [];
-    const { points, options: scoreOptions } = scoreInput(series, latitude);
+    const { points, options: scoreOptions } = scoreInput(series, latitude, references);
     return rows.map((r) => {
       const until = r.to;
       const upTo = Object.fromEntries(Object.entries(points).map(([id, p]) => [id, p.filter((x) => x.observed_at <= until)]));
       return health(upTo, until, { ...scoreOptions, window: state.window }).score;
     });
-  }, [withScore, rows, series, state.window, latitude]);
+  }, [withScore, rows, series, state.window, latitude, references]);
 
   if (!variable || !chosen || !info) return null;
   const name = t.variables[variable].name;

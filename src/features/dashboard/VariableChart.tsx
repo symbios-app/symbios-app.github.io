@@ -2,11 +2,10 @@
 import { useMemo } from 'react';
 import { aggregate, usableStep, within } from '../../../shared/aggregate';
 import { freshness } from '../../../shared/fresh';
-import { INDICATORS } from '../../../shared/score';
 import TimeChart from '../../charts/TimeChart';
 import { formatDate, formatNumber } from '../../charts/format';
 import { useLocale, useMessages } from '../../app/preferences';
-import type { Measure, Series, VariableId } from '../../data/types';
+import type { Measure, Series } from '../../data/types';
 import { SOURCES, VARIABLES } from '../../data/variables';
 import { ChartFrame, DataTable, SourceInfo } from '../../ui/components';
 import { PeriodPicker, chartRange, resolvePeriod, usePeriodParam } from '../../ui/PeriodPicker';
@@ -16,12 +15,8 @@ import { addDays } from '../../../shared/dates';
 import { HISTORY_START } from '../../data/live/weather';
 import type { DashboardState } from './useDashboardState';
 import { today } from './useSources';
+import { useGuideline } from './references';
 
-/** De advies- of kritische waarde van een variabele, als die er is. */
-export function guidelineOf(variable: VariableId) {
-  const indicator = INDICATORS.find((i) => i.variable === variable);
-  return indicator?.method === 'norm' ? indicator.reference : null;
-}
 
 export default function VariableChart({ series, state, measures }: {
   series: Series; state: DashboardState; measures: Measure[];
@@ -55,7 +50,7 @@ export default function VariableChart({ series, state, measures }: {
     ...coming.map((p) => ({ date: p.observed_at, value: p.value, min: p.value, max: p.value, n: 1, coming: true })).reverse(),
     ...[...buckets].reverse().map((b) => ({ ...b, coming: false })),
   ];
-  const guideline = guidelineOf(series.variable);
+  const guideline = useGuideline(series.variable);
   const title = `${info.name}${series.unit ? ` (${series.unit})` : ''}`;
   const number = (v: number) => formatNumber(v, variable.digits, locale);
   const fresh = variable.frequency === 'day' ? freshness(series.points, today()) : null;

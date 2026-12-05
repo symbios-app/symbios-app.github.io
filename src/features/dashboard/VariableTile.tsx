@@ -9,7 +9,7 @@ import type { Series } from '../../data/types';
 import { VARIABLES } from '../../data/variables';
 import { KpiTile, statusOfScore, type Trend } from '../../ui/components';
 import { TONE_OF_VARIABLE } from '../../ui/tones';
-import { guidelineOf } from './VariableChart';
+import { useGuideline } from './references';
 import { today } from './useSources';
 
 /** Samenvatting van een meetwaarde in de periode, vergeleken met de even lange periode ervoor. */
@@ -49,7 +49,7 @@ export default function VariableTile({ series, period }: { series: Series; perio
   // Het lijntje breekt bij gaten (meer dan 2,5 stappen zonder meting), net als de grote grafiek.
   const buckets = current ? aggregate(yearly ? series.points : within(series.points, period), step, variable.aggregate) : [];
   const spark = buckets.flatMap((b, i) => (i > 0 && daysBetween(buckets[i - 1].date, b.date) > stepDays(step) * 2.5 ? [null, b.value] : [b.value]));
-  const guideline = guidelineOf(series.variable);
+  const guideline = useGuideline(series.variable);
 
   return (
     <KpiTile

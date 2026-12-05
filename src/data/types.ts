@@ -64,7 +64,7 @@ export type Series = {
 
 export type Well = { id: string; lat: number; lon: number; ground: number; gld: string; first: string; last: string; /** km buiten het gebied, 0 = erin */ km: number };
 
-export type SpeciesGroup = 'birds' | 'mammals' | 'reptiles' | 'insects' | 'plants' | 'fungi' | 'other';
+export type SpeciesGroup = 'birds' | 'mammals' | 'reptiles' | 'insects' | 'plants' | 'mosses' | 'fungi' | 'other';
 
 export type SpeciesRow = {
   key: number;

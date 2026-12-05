@@ -22,7 +22,11 @@ uitkomst; er zit geen AI in de cijfers. Dit document legt per onderdeel uit wat 
 ### Lucht: tegen een advieswaarde
 
 - **Advieswaarden:**
-  - ammoniak 3 µg/m³: kritisch niveau voor planten (UNECE), geldt voor elk venster;
+  - ammoniak: kritisch niveau (UNECE), voor elk venster. 1 µg/m³ waar korstmossen en mossen een belangrijk deel van de
+    planten zijn, anders 3 µg/m³ (hogere planten). "Belangrijk deel": minstens 20 soorten korstmos en mos, en minstens
+    20% van de wilde soorten korstmos, mos en vaatplant die de laatste 10 jaar in het gebied gezien zijn (GBIF,
+    `shared/ammonia.ts`). Geijkt op 13 plekken: heide en duin 26–39%; stad, dierentuin, botanische tuin,
+    kinderboerderij en landbouwgebied 6–19%. Zonder gegevens geldt 3;
   - stikstofdioxide 10 µg/m³ en PM2,5 5 µg/m³ per jaar: WHO 2021, gezondheid van mensen.
 - **Score:** schone lucht 100, precies op het advies 70, twee keer het advies 45, vier keer het advies 0, daartussen
   geleidelijk.

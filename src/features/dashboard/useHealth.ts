@@ -3,19 +3,21 @@ import { closeEnough, health, type Dated, type HealthOptions, type ScoreWindow }
 import type { Series, VariableId } from '../../data/types';
 
 /** Reeksen naar de invoer van de score: de punten, wat te ver van het gebied gemeten is en de breedtegraad. */
-export function scoreInput(series: Partial<Record<VariableId, Series>>, latitude?: number) {
+export function scoreInput(series: Partial<Record<VariableId, Series>>, latitude?: number, references?: HealthOptions['references']) {
   const points: Record<string, Dated[]> = {};
   const far: Record<string, number> = {};
   for (const [id, s] of Object.entries(series) as [VariableId, Series][]) {
     points[id] = s.points;
     if (!closeEnough(s.where, s.resolution_m) && s.where?.km != null) far[id] = s.where.km;
   }
-  return { points, options: { far, latitude } satisfies HealthOptions };
+  return { points, options: { far, latitude, references } satisfies HealthOptions };
 }
 
-export function useHealth(series: Partial<Record<VariableId, Series>>, until: string, window: ScoreWindow = 'year', latitude?: number) {
+export function useHealth(
+  series: Partial<Record<VariableId, Series>>, until: string, window: ScoreWindow = 'year', latitude?: number, references?: HealthOptions['references'],
+) {
   return useMemo(() => {
-    const { points, options } = scoreInput(series, latitude);
+    const { points, options } = scoreInput(series, latitude, references);
     return health(points, until, { ...options, window });
-  }, [series, until, window, latitude]);
+  }, [series, until, window, latitude, references]);
 }

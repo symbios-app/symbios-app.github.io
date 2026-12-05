@@ -5,7 +5,8 @@ import { localToday } from '../../../shared/dates';
 import { useAsync } from '../../app/useAsync';
 import { loadWells, loadWellSeries } from '../../data/live/bro';
 import { SourceError } from '../../data/live/http';
-import { loadNature } from '../../data/live/gbif';
+import { ammoniaLevel } from '../../../shared/ammonia';
+import { loadNature, loadPlantBasis } from '../../data/live/gbif';
 import { HISTORY_START, loadAir, loadWeather, series } from '../../data/live/weather';
 import type { Area, Series, VariableId, Well } from '../../data/types';
 
@@ -47,6 +48,9 @@ export function useSources(area: Area, wellId: string) {
   const air = useGroup(`lucht:${area.ref}`, () => loadAir(area, day));
   const nature = useGroup(`natuur:${area.ref}`, () => loadNature(area, day));
   const wells = useGroup(`putten:${area.ref}`, () => loadWells(area, day));
+  // Welke soorten er in het wild groeien bepaalt het kritische niveau voor ammoniak; zonder antwoord geldt 3 µg/m³.
+  const plants = useGroup(`planten:${area.ref}`, () => loadPlantBasis(area, day));
+  const ammonia = useMemo(() => ammoniaLevel(plants.data), [plants.data]);
   const well: Well | undefined = wells.data?.wells.find((w) => w.id === wellId) ?? wells.data?.wells[0];
   const wellSeries = useGroup(`reeks:${well?.gld ?? ''}`, async () => (well ? loadWellSeries(well, HISTORY_START) : []));
 
@@ -69,7 +73,7 @@ export function useSources(area: Area, wellId: string) {
   // Alles voor de score opnieuw laden (na het wissen van de bewaarde antwoorden). Waarnemingen tellen niet mee.
   const reload = () => { weather.retry(); air.retry(); wells.retry(); wellSeries.retry(); };
 
-  return { groups, series: all, wells, well, reload };
+  return { groups, series: all, wells, well, reload, plants, ammonia };
 }
 
 export type Sources = ReturnType<typeof useSources>;

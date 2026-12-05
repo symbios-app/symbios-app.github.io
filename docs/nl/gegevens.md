@@ -47,6 +47,10 @@ Bij elke grafiek en tegel staan de bron, tot welke dag de gegevens lopen en een 
 | Waarnemingen | aantal | GBIF | Per maand in het gebied |
 | Soorten | aantal | GBIF | Per jaar in het gebied |
 
+GBIF: alleen wilde waarnemingen. Levende collecties (dierentuin, botanische tuin) en fossielen vallen weg
+(`basisOfRecord`); wat gehouden, gekweekt, beheerd of uitgezet is (`degreeOfEstablishment`) wordt apart geteld en
+afgetrokken. Soorten worden per 1.000 opgehaald (`facetOffset`): GBIF geeft er niet meer per aanvraag.
+
 Hoe het neerslagtekort en het brandrisico berekend worden, staat in [Berekeningen](berekeningen.md).
 
 ## Waar de waarden vandaan komen

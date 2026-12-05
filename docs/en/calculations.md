@@ -22,7 +22,11 @@ result; there is no AI in the numbers. This document explains per part what happ
 ### Air: against a guideline
 
 - **Guidelines:**
-  - ammonia 3 µg/m³: critical level for plants (UNECE), applies to every window;
+  - ammonia: critical level (UNECE), for every window. 1 µg/m³ where lichens and mosses are an important part of the
+    plants, otherwise 3 µg/m³ (higher plants). "Important part": at least 20 species of lichen and moss, and at least
+    20% of the wild lichen, moss and vascular plant species seen in the area in the last 10 years (GBIF,
+    `shared/ammonia.ts`). Calibrated on 13 places: heath and dunes 26–39%; city, zoo, botanical garden, petting farm
+    and farmland 6–19%. Without data 3 applies;
   - nitrogen dioxide 10 µg/m³ and PM2.5 5 µg/m³ per year: WHO 2021, human health.
 - **Score:** clean air 100, exactly at the guideline 70, twice the guideline 45, four times the guideline 0, gradual
   in between.

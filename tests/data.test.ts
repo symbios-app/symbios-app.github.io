@@ -9,7 +9,7 @@ import { INDICATORS, closeEnough, covered, health, isStale, judge, referenceFor,
 import { distanceToArea, samplePoints, type Polygon } from '../shared/geo';
 import { areaPath, circle, drawnRef, parsePlaces, pointRef, resolveArea, toPolygons, UnknownArea } from '../src/data/areas';
 import { joinWells, parseSeriesCsv, rankWells } from '../src/data/live/bro';
-import { dutchName, geometryQuery, groupOf, parseRecords, yearPoints } from '../src/data/live/gbif';
+import { dutchName, geometryQuery, groupOf, parseRecords, withoutTame, yearPoints } from '../src/data/live/gbif';
 import { parseSoil } from '../src/data/live/soil';
 import { averageSeries, dailyMean, droughtDeficit, fillRecent, parseArchive, placementOf, series as makeSeries } from '../src/data/live/weather';
 import { matchAreas } from '../src/features/explore/PlaceSearch';
@@ -184,9 +184,16 @@ describe('bronnen lezen', () => {
     const result = { count: 3, results: [], facets: [
       { field: 'MONTH', counts: [{ name: '2', count: 3 }] }, { field: 'SPECIES_KEY', counts: [{ name: '1', count: 2 }, { name: '2', count: 1 }] },
     ] };
-    const parsed = yearPoints(2026, result, '2026-03');
+    const parsed = yearPoints(2026, result, '2026-03', 2);
     expect(parsed.months.map((p) => p.value)).toEqual([0, 3, 0]);
     expect(parsed.species).toBe(2);
+    // Wat gehouden of gekweekt is gaat eraf.
+    const tame = { count: 1, results: [], facets: [{ field: 'MONTH', counts: [{ name: '2', count: 1 }] }] };
+    expect(yearPoints(2026, result, '2026-03', 2, tame).months.map((p) => p.value)).toEqual([0, 2, 0]);
+    expect(withoutTame([{ name: '1', count: 2 }, { name: '2', count: 5 }], [{ name: '1', count: 2 }, { name: '2', count: 1 }])).toEqual([{ name: '2', count: 4 }]);
+    expect(groupOf({ kingdom: 'Fungi', class: 'Lecanoromycetes' })).toBe('mosses');
+    expect(groupOf({ kingdom: 'Plantae', phylum: 'Bryophyta' })).toBe('mosses');
+    expect(parseRecords([{ speciesKey: 1, species: 'X', eventDate: '2026-01-02', decimalLatitude: 1, decimalLongitude: 2, degreeOfEstablishment: 'cultivated' }])).toHaveLength(0);
     expect([groupOf({ class: 'Aves' }), groupOf({ kingdom: 'Fungi' }), groupOf({})]).toEqual(['birds', 'fungi', 'other']);
     expect(dutchName([{ language: 'nld', vernacularName: 'ree' }, { language: 'eng', vernacularName: 'roe' }, { language: 'nld', vernacularName: 'Ree' }])).toBe('Ree');
     expect(parseRecords([{ speciesKey: 1, species: 'X', eventDate: '2026-01-02T10:00', decimalLatitude: 1, decimalLongitude: 2 }, {}])).toHaveLength(1);

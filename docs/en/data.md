@@ -47,6 +47,10 @@ Every chart and tile shows the source, up to which day the data runs and a confi
 | Observations | count | GBIF | Per month in the area |
 | Species | count | GBIF | Per year in the area |
 
+GBIF: only wild observations. Living collections (zoo, botanical garden) and fossils are left out (`basisOfRecord`);
+what is kept, cultivated, managed or released (`degreeOfEstablishment`) is counted separately and subtracted. Species
+are fetched 1,000 at a time (`facetOffset`): GBIF returns no more per request.
+
 How the precipitation deficit and the fire risk are calculated is explained in [Calculations](calculations.md).
 
 ## Where the values come from

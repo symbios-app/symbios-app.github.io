@@ -117,11 +117,15 @@ Measures per theme:
 The species observed in the area in the chosen period (GBIF):
 
 - the total number of observations and species;
-- the 25 most reported, filterable by group (birds, mammals, reptiles and amphibians, insects, plants, fungi), with the
-  number of observations as a bar;
+- the critical level for ammonia at this place (1 or 3 µg/m³) and why: how many species of lichen and moss were seen in
+  the wild (see [Calculations](calculations.md#condition-score));
+- the 25 most reported, filterable by group (birds, mammals, reptiles and amphibians, insects, plants, lichens and
+  mosses, fungi), with the number of observations as a bar and the ammonia limit the species brings (lichen and moss
+  1, other plants 3, animals none);
 - when each species can be seen (per month).
 
-Species and observations have the same colour everywhere: dark yellow.
+Only wild observations count: not what is kept or grown in a zoo, botanical garden or petting farm. Species and
+observations have the same colour everywhere: dark yellow.
 
 Names are in Dutch in the Dutch view and in English in the English view, with the scientific name when there is no
 common name.
