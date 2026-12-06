@@ -36,6 +36,7 @@ import SpeciesTab from './SpeciesTab';
 import { PlaceReferencesContext } from './references';
 import VariableChart from './VariableChart';
 import VariableTile from './VariableTile';
+import { DryTile, FrostTile } from './ClimateTiles';
 import { TAB_IDS, useDashboardState, type StepChoice } from './useDashboardState';
 import { GROUP_OF, GROUP_SOURCE, today, useSources } from './useSources';
 import { useHealth } from './useHealth';
@@ -141,8 +142,10 @@ function Dashboard({ area }: { area: Area }) {
   const scoreAs = useScoreAs();
   const [state, change] = useDashboardState();
   const measures = useMeasureItems(area.ref);
-  // Satellietgegevens en stationsmetingen pas laden op de tabbladen die ze tonen.
-  const sources = useSources(area, state.well, { satellite: state.tab === 'biodiversity' || state.tab === 'analysis', stations: state.tab === 'air' });
+  // Satellietgegevens, stationsmetingen en vorst en zon pas laden op de tabbladen die ze tonen.
+  const sources = useSources(area, state.well, {
+    satellite: state.tab === 'biodiversity' || state.tab === 'analysis', stations: state.tab === 'air', climate: state.tab === 'climate',
+  });
   const { groups, series, wells, well } = sources;
 
   const last = addDays(today(), -1);
@@ -198,6 +201,12 @@ function Dashboard({ area }: { area: Area }) {
       )}
       <div className="grid grid-4">
         {variablesOfTheme(theme).map((id) => variableBlock(id, (s) => <VariableTile series={s} period={period} />, '6rem', false))}
+        {theme === 'climate' && (
+          <>
+            {variableBlock('minTemperature', (s) => <FrostTile series={s} period={period} />, '6rem', false)}
+            {variableBlock('precipitation', (s) => <DryTile series={s} period={period} />, '6rem', false)}
+          </>
+        )}
       </div>
       <div className="grid chartgrid">
         {variablesOfTheme(theme).map((id) => variableBlock(id, (s) => (

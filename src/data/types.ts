@@ -24,7 +24,8 @@ export type VariableId =
   | 'observations' | 'speciesCount'
   | 'groundwater' | 'waterBalance'
   | 'soilMoisture' | 'deepSoilMoisture' | 'soilTemperature'
-  | 'temperature' | 'maxTemperature' | 'precipitation' | 'evaporation' | 'droughtDeficit' | 'humidity' | 'wind' | 'fireRisk'
+  | 'temperature' | 'maxTemperature' | 'minTemperature' | 'precipitation' | 'evaporation' | 'droughtDeficit' | 'humidity' | 'wind'
+  | 'sunshine' | 'fireRisk'
   | 'ammonia' | 'nitrogenDioxide' | 'pm25'
   | 'ndvi' | 'ndmi';
 

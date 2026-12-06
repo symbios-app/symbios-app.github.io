@@ -18,6 +18,7 @@ export function formatNumber(value: number, digits: number, locale: string, sign
 const UNITS: Record<string, { nl: [string, string]; en: [string, string] }> = {
   'm -mv': { nl: ['m -mv', 'm onder maaiveld'], en: ['m below ground', 'm below ground'] },
   'km/u': { nl: ['km/u', 'km/u'], en: ['km/h', 'km/h'] },
+  uur: { nl: ['uur', 'uur'], en: ['h', 'hours'] },
 };
 
 export function unitText(unit: string, locale: string, long = false) {

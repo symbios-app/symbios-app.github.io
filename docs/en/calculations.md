@@ -80,6 +80,17 @@ result; there is no AI in the numbers. This document explains per part what happ
   - Outside the growing season it is 0.
   - The growing season follows the hemisphere: northern 1 April – 30 September, southern 1 October – 31 March.
 
+## Frost and dry spells
+
+- **Frost day:** the lowest temperature of the day (2 m) is below 0 °C. The tile counts the frost days in the chosen
+  period, over the days with a value.
+- **Dry day:** less than 1 mm of precipitation. The longest dry spell is the largest number of dry days in a row; a
+  missing day breaks the run.
+- **Usual:** the same calendar period in earlier years (since 2016), the median. Only years with at least 90% of the
+  days count, and there must be at least three. For a period longer than a year it is not shown.
+- **Sunshine:** hours per day from ERA5 (Open-Meteo derives it from the radiation); not a measurement.
+- Calculations in `shared/climate.ts`.
+
 ## Fire risk (FWI)
 
 `shared/fwi.ts`: the Canadian Fire Weather Index (Van Wagner 1987), as used by EFFIS.

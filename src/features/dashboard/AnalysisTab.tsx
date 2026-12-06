@@ -19,7 +19,7 @@ import { ChartFrame, DataTable, EmptyState, Select, SourceInfo } from '../../ui/
 import { PeriodPicker, resolvePeriod, usePeriodParam } from '../../ui/PeriodPicker';
 import { addDays } from '../../../shared/dates';
 import { HISTORY_START } from '../../data/live/weather';
-import { today } from './useSources';
+import { onlyOnClimateTab, today } from './useSources';
 import { monthlyOf } from './months';
 import { RelationTable } from './Relations';
 import { lowerFirst, upperFirst } from '../../i18n';
@@ -44,7 +44,7 @@ type Choice = {
 /** De band van voorspelde en berekende maanden: vast 95%. */
 const LEVEL = 95;
 const OWN = 'eigen-';
-const SIGNED: VariableId[] = ['temperature', 'soilTemperature', 'maxTemperature', 'waterBalance'];
+const SIGNED: VariableId[] = ['temperature', 'soilTemperature', 'maxTemperature', 'minTemperature', 'waterBalance'];
 /** Waarnemingen hangen vooral van waarnemers af: geen verklaring voor iets anders. */
 const NOT_A_DRIVER: string[] = ['observations', 'speciesCount'];
 
@@ -67,7 +67,7 @@ export default function AnalysisTab({ series, areaRef }: { series: Partial<Recor
   const locale = useLocale();
   const stored = uploads.use();
   const choices = useMemo<Choice[]>(() => [
-    ...VARIABLE_IDS.filter((id) => VARIABLES[id].frequency !== 'year' && (series[id]?.points.length ?? 0) > 0).map((id) => {
+    ...VARIABLE_IDS.filter((id) => VARIABLES[id].frequency !== 'year' && !onlyOnClimateTab(id) && (series[id]?.points.length ?? 0) > 0).map((id) => {
       const s = series[id]!;
       return {
         id, name: t.variables[id].name, unit: VARIABLES[id].unit, digits: VARIABLES[id].digits, months: monthlyOf(s), own: false,

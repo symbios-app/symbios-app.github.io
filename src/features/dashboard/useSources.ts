@@ -9,23 +9,29 @@ import { ammoniaLevel } from '../../../shared/ammonia';
 import { loadNature, loadPlantBasis } from '../../data/live/gbif';
 import { loadStationAir, type StationAir } from '../../data/live/luchtmeetnet';
 import { loadSatellite } from '../../data/live/satellite';
-import { HISTORY_START, loadAir, loadWeather, series } from '../../data/live/weather';
+import { HISTORY_START, loadAir, loadClimate, loadWeather, series } from '../../data/live/weather';
 import type { Area, Series, VariableId, Well } from '../../data/types';
 
 export const today = () => localToday();
 
-export type Group = 'weather' | 'air' | 'nature' | 'water' | 'satellite';
+export type Group = 'weather' | 'climate' | 'air' | 'nature' | 'water' | 'satellite';
 export const GROUP_OF: Record<VariableId, Group> = {
   temperature: 'weather', precipitation: 'weather', droughtDeficit: 'weather', soilTemperature: 'weather', soilMoisture: 'weather',
-  maxTemperature: 'weather', evaporation: 'weather', humidity: 'weather', wind: 'weather', fireRisk: 'weather', waterBalance: 'weather', deepSoilMoisture: 'weather',
+  maxTemperature: 'weather', minTemperature: 'climate', sunshine: 'climate', evaporation: 'weather', humidity: 'weather', wind: 'weather', fireRisk: 'weather', waterBalance: 'weather', deepSoilMoisture: 'weather',
   ammonia: 'air', nitrogenDioxide: 'air', pm25: 'air',
   observations: 'nature', speciesCount: 'nature',
   groundwater: 'water',
   ndvi: 'satellite', ndmi: 'satellite',
 };
 export const GROUP_SOURCE: Record<Group, 'openmeteo' | 'cams' | 'gbif' | 'bro' | 'sentinel2'> = {
-  weather: 'openmeteo', air: 'cams', nature: 'gbif', water: 'bro', satellite: 'sentinel2',
+  weather: 'openmeteo', climate: 'openmeteo', air: 'cams', nature: 'gbif', water: 'bro', satellite: 'sentinel2',
 };
+
+/**
+ * Alleen op het tabblad Klimaat en weer geladen (vorst en zon). Analyse en grenzen laten ze weg, zodat hun uitkomst niet
+ * afhangt van welke tab eerst open was.
+ */
+export const onlyOnClimateTab = (id: VariableId) => GROUP_OF[id] === 'climate';
 
 const NONE: Series[] = [];
 const NO_STATIONS: StationAir[] = [];
@@ -51,11 +57,14 @@ function useGroup<T>(key: string, load: () => Promise<T>): Loaded<T> {
 }
 
 /**
- * Pas laden als iemand ernaar kijkt: `satellite` (Sentinel-2, een jaar kost processing units van een gedeeld dagquotum)
- * en `stations` (Luchtmeetnet, alleen op de tab Lucht). Eenmaal geladen blijft het staan.
+ * Pas laden als iemand ernaar kijkt: `satellite` (Sentinel-2, een jaar kost processing units van een gedeeld dagquotum),
+ * `stations` (Luchtmeetnet, alleen op de tab Lucht) en `climate` (vorst en zon: een tweede Open-Meteo-aanvraag, alleen op
+ * Klimaat en weer). Eenmaal geladen blijft het staan.
  */
-export function useSources(area: Area, wellId: string, want: { satellite?: boolean; stations?: boolean } = {}) {
+export function useSources(area: Area, wellId: string, want: { satellite?: boolean; stations?: boolean; climate?: boolean } = {}) {
   const day = today();
+  const [climateWanted, setClimateWanted] = useState(!!want.climate);
+  if (want.climate && !climateWanted) setClimateWanted(true);
   const [satelliteWanted, setSatelliteWanted] = useState(!!want.satellite);
   if (want.satellite && !satelliteWanted) setSatelliteWanted(true);
   const [stationsWanted, setStationsWanted] = useState(!!want.stations);
@@ -72,6 +81,11 @@ export function useSources(area: Area, wellId: string, want: { satellite?: boole
     data: !satelliteWanted || raw === null ? NONE : raw,
   }), [raw, rawLoading, rawError, rawRetry, satelliteWanted]);
   const weather = useGroup(`weer:${area.ref}`, () => loadWeather(area, day));
+  // Vorst en zon pas na het weer: samen zouden ze bij een nieuwe plek de minuutgrens van Open-Meteo (600) raken.
+  const climateNow = climateWanted && !weather.loading;
+  const climateRaw = useGroup(climateNow ? `klimaat:${area.ref}` : '', async () => (climateNow ? loadClimate(area, day) : NONE));
+  const climate = useMemo<Loaded<Series[]>>(() => (climateWanted && !climateNow ? { ...climateRaw, loading: true, data: undefined } : climateRaw),
+    [climateRaw, climateWanted, climateNow]);
   const air = useGroup(`lucht:${area.ref}`, () => loadAir(area, day));
   const nature = useGroup(`natuur:${area.ref}`, () => loadNature(area, day));
   const wells = useGroup(`putten:${area.ref}`, () => loadWells(area, day));
@@ -90,12 +104,12 @@ export function useSources(area: Area, wellId: string, want: { satellite?: boole
       : undefined,
   }), [wells, well, wellSeries]);
 
-  const groups: Record<Group, Loaded<Series[]>> = { weather, air, nature, water, satellite };
+  const groups: Record<Group, Loaded<Series[]>> = { weather, climate, air, nature, water, satellite };
   const all = useMemo(() => {
     const out: Partial<Record<VariableId, Series>> = {};
-    for (const group of [weather.data, air.data, nature.data, water.data, satellite.data]) for (const s of group ?? []) out[s.variable] = s;
+    for (const group of [weather.data, climate.data, air.data, nature.data, water.data, satellite.data]) for (const s of group ?? []) out[s.variable] = s;
     return out;
-  }, [weather.data, air.data, nature.data, water.data, satellite.data]);
+  }, [weather.data, climate.data, air.data, nature.data, water.data, satellite.data]);
 
   // Alles voor de score opnieuw laden (na het wissen van de bewaarde antwoorden). Waarnemingen tellen niet mee.
   const reload = () => { weather.retry(); air.retry(); wells.retry(); wellSeries.retry(); };

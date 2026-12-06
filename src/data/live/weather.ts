@@ -1,4 +1,5 @@
 // Weer en bodem (ERA5 via Open-Meteo) en lucht (CAMS via Open-Meteo) op het middelpunt van een gebied.
+import { secondsToHours } from '../../../shared/climate';
 import { addDays } from '../../../shared/dates';
 import { fireIndex } from '../../../shared/fwi';
 import { distanceToArea, samplePoints } from '../../../shared/geo';
@@ -118,16 +119,18 @@ const ARCHIVE_ONLY: VariableId[] = ['soilMoisture', 'soilTemperature', 'deepSoil
  * Het ERA5-archief loopt ±5 dagen achter (die dagen zijn null). Vul ze aan uit de verwachting van
  * Open-Meteo; geeft de eerste aangevulde dag terug, of null.
  */
-export function fillRecent(daily: any, recent: any): string | null { // eslint-disable-line @typescript-eslint/no-explicit-any
+export function fillRecent(daily: any, recent: any, keys: readonly string[] = RECENT): string | null { // eslint-disable-line @typescript-eslint/no-explicit-any
   if (!recent?.time) return null;
+  // Het eerste veld bepaalt of een dag er is.
+  const probe = keys[0];
   let last = daily.time.length - 1;
-  while (last >= 0 && daily.temperature_2m_mean[last] == null) last--;
+  while (last >= 0 && daily[probe][last] == null) last--;
   const byDate = new Map<string, number>(recent.time.map((d: string, i: number) => [d, i]));
   let first: string | null = null;
   for (let i = last + 1; i < daily.time.length; i++) {
     const j = byDate.get(daily.time[i]);
-    if (j === undefined || recent.temperature_2m_mean?.[j] == null) continue;
-    for (const key of RECENT) if (daily[key]) daily[key][i] = recent[key]?.[j] ?? null;
+    if (j === undefined || recent[probe]?.[j] == null) continue;
+    for (const key of keys) if (daily[key]) daily[key][i] = recent[key]?.[j] ?? null;
     first ??= daily.time[i];
   }
   return first;
@@ -137,13 +140,13 @@ export function fillRecent(daily: any, recent: any): string | null { // eslint-d
  * Zet de komende dagen uit de verwachting achter het archief, zodat brandrisico en neerslagtekort doorlopen. Ze worden
  * daarna weer afgesplitst (`splitOutlook`): een verwachting is geen meting.
  */
-export function appendOutlook(daily: any, recent: any, today: string) { // eslint-disable-line @typescript-eslint/no-explicit-any
+export function appendOutlook(daily: any, recent: any, today: string, fields: readonly string[] = DAILY, keys: readonly string[] = RECENT) { // eslint-disable-line @typescript-eslint/no-explicit-any
   if (!recent?.time) return;
   const known = new Set<string>(daily.time);
   recent.time.forEach((date: string, j: number) => {
-    if (date < today || known.has(date) || recent.temperature_2m_mean?.[j] == null) return;
+    if (date < today || known.has(date) || recent[keys[0]]?.[j] == null) return;
     daily.time.push(date);
-    for (const key of DAILY) if (daily[key]) daily[key].push(RECENT.includes(key as (typeof RECENT)[number]) ? recent[key]?.[j] ?? null : null);
+    for (const key of fields) if (daily[key]) daily[key].push(keys.includes(key) ? recent[key]?.[j] ?? null : null);
   });
 }
 
@@ -182,35 +185,62 @@ export function archiveParts(today: string): ArchivePart[] {
 const FROZEN_TTL = 180 * DAY;
 
 /** De dagreeksen van de stukken per punt achter elkaar. */
-export function joinDaily(parts: any[][]): any[] { // eslint-disable-line @typescript-eslint/no-explicit-any
+export function joinDaily(parts: any[][], fields: readonly string[] = DAILY): any[] { // eslint-disable-line @typescript-eslint/no-explicit-any
   return parts[0].map((first, i) => {
     const daily: Record<string, unknown[]> = {};
-    for (const key of ['time', ...DAILY]) daily[key] = parts.flatMap((p) => p[i]?.daily?.[key] ?? p[i]?.daily?.time.map(() => null) ?? []);
+    for (const key of ['time', ...fields]) daily[key] = parts.flatMap((p) => p[i]?.daily?.[key] ?? p[i]?.daily?.time.map(() => null) ?? []);
     return { ...first, daily };
   });
 }
 
-const archiveUrl = (at: string, part: ArchivePart) => `https://archive-api.open-meteo.com/v1/archive?${at}&start_date=${part.from}&end_date=${part.to}`
-  + `&daily=${DAILY.join(',')}&timezone=auto`;
+const archiveUrl = (at: string, part: ArchivePart, fields: readonly string[]) => `https://archive-api.open-meteo.com/v1/archive?${at}`
+  + `&start_date=${part.from}&end_date=${part.to}&daily=${fields.join(',')}&timezone=auto`;
+
+/**
+ * Dagvelden van het archief in stukken (zie archiveParts), aangevuld met de laatste dagen en de komende week uit de
+ * verwachting. `fields` is wat het archief levert, `recent` wat de verwachting in dezelfde betekenis heeft.
+ */
+async function loadDaily(area: Area, today: string, request: { fields: readonly string[]; recent: readonly string[]; frozenKey: string },
+  parse: (json: any) => Series[], archiveOnly: VariableId[] = []) { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const at = gridPoints(modelPoints(area));
+  const { fields, recent: keys, frozenKey } = request;
+  const parts = await Promise.all(archiveParts(today).map((part) => (part.frozen
+    ? cached(`${frozenKey}:${at}:${part.from}:${part.to}`, FROZEN_TTL, async () => asList(await getJson('openmeteo', archiveUrl(at, part, fields), { timeout: 120_000 })))
+    : getJson('openmeteo', archiveUrl(at, part, fields), { timeout: 120_000 }).then(asList))));
+  const archive = joinDaily(parts, fields);
+  // De laatste dagen en de komende week uit de verwachting; lukt dat niet, dan alleen het archief.
+  const recent = await getJson('openmeteo', `https://api.open-meteo.com/v1/forecast?${at}&past_days=7&forecast_days=${OUTLOOK_DAYS}`
+    + `&daily=${keys.join(',')}&timezone=auto`, { retries: 1 }).then(asList, () => []);
+  const filled = archive.map((a, i) => fillRecent(a.daily, recent[i]?.daily, keys)).filter(Boolean).sort();
+  archive.forEach((a, i) => appendOutlook(a.daily, recent[i]?.daily, today, fields, keys));
+  const where = placementOf(area, archive);
+  return averageSeries(archive.map(parse)).map((s) => splitOutlook({
+    ...s, where, ...(filled[0] && !archiveOnly.includes(s.variable) ? { provisionalFrom: filled[0]! } : {}),
+  }, today));
+}
 
 export function loadWeather(area: Area, today: string) {
   const until = addDays(today, -1);
-  const at = gridPoints(modelPoints(area));
-  return cached(`${WEATHER_KEY}:${at}:${until}`, 12 * HOUR, async () => {
-    const parts = await Promise.all(archiveParts(today).map((part) => (part.frozen
-      ? cached(`era5:${at}:${part.from}:${part.to}`, FROZEN_TTL, async () => asList(await getJson('openmeteo', archiveUrl(at, part), { timeout: 120_000 })))
-      : getJson('openmeteo', archiveUrl(at, part), { timeout: 120_000 }).then(asList))));
-    const archive = joinDaily(parts);
-    // De laatste dagen en de komende week uit de verwachting; lukt dat niet, dan alleen het archief.
-    const recent = await getJson('openmeteo', `https://api.open-meteo.com/v1/forecast?${at}&past_days=7&forecast_days=${OUTLOOK_DAYS}`
-      + `&daily=${RECENT.join(',')}&timezone=auto`, { retries: 1 }).then(asList, () => []);
-    const filled = archive.map((a, i) => fillRecent(a.daily, recent[i]?.daily)).filter(Boolean).sort();
-    archive.forEach((a, i) => appendOutlook(a.daily, recent[i]?.daily, today));
-    const where = placementOf(area, archive);
-    return averageSeries(archive.map(parseArchive)).map((s) => splitOutlook({
-      ...s, where, ...(filled[0] && !ARCHIVE_ONLY.includes(s.variable) ? { provisionalFrom: filled[0]! } : {}),
-    }, today));
-  });
+  return cached(`${WEATHER_KEY}:${gridPoints(modelPoints(area))}:${until}`, 12 * HOUR,
+    () => loadDaily(area, today, { fields: DAILY, recent: RECENT, frozenKey: 'era5' }, parseArchive, ARCHIVE_ONLY));
+}
+
+/** Vorst en zon: een eigen aanvraag, die pas laadt op het tabblad Klimaat en weer (028). Archief en verwachting hebben beide velden. */
+const CLIMATE = ['temperature_2m_min', 'sunshine_duration'] as const;
+export const CLIMATE_KEY = 'klimaat1';
+
+export function parseClimate(json: any): Series[] { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const d = json.daily;
+  return [
+    series('minTemperature', toPoints(d.time, d.temperature_2m_min)),
+    series('sunshine', toPoints(d.time, d.sunshine_duration, secondsToHours)),
+  ];
+}
+
+export function loadClimate(area: Area, today: string) {
+  const until = addDays(today, -1);
+  return cached(`${CLIMATE_KEY}:${gridPoints(modelPoints(area))}:${until}`, 12 * HOUR,
+    () => loadDaily(area, today, { fields: CLIMATE, recent: CLIMATE, frozenKey: 'era5-klimaat' }, parseClimate));
 }
 
 /** Uurwaarden naar daggemiddelden; een dag telt bij minstens 18 uren. */

@@ -17,6 +17,8 @@ export const TONE_OF_VARIABLE: Record<VariableId, Tone> = {
   soilTemperature: 'earth',
   temperature: 'warm',
   maxTemperature: 'warm',
+  minTemperature: 'warm',
+  sunshine: 'warm',
   droughtDeficit: 'dry',
   evaporation: 'dry',
   fireRisk: 'dry',

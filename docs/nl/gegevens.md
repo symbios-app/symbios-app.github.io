@@ -44,11 +44,13 @@ Bij elke grafiek staat de bron met wat voor gegevens het zijn ("Bron: metingen �
 | Bodemtemperatuur | °C | ERA5 | 0–7 cm, daggemiddelde |
 | Luchttemperatuur | °C | ERA5 | 2 m, daggemiddelde |
 | Hoogste temperatuur | °C | ERA5 | 2 m, dagmaximum |
+| Laagste temperatuur | °C | ERA5 | 2 m, dagminimum (eigen aanvraag, alleen op Klimaat en weer) |
 | Neerslag | mm | ERA5 | Dagsom |
 | Verdamping | mm | ERA5 | Referentie-gewasverdamping (FAO ET₀), dagsom |
 | Neerslagtekort | mm | Berekend | Verdamping min neerslag, opgeteld over het groeiseizoen |
 | Luchtvochtigheid | % | ERA5 | 2 m, daggemiddelde |
 | Wind | km/u | ERA5 | 10 m, hoogste uurwaarde van de dag |
+| Zonneschijn | uur | ERA5 | Uren zon per dag, uit de straling (idem) |
 | Brandrisico (FWI) | index | Berekend | Canadese Fire Weather Index uit het weer |
 | Ammoniak | µg/m³ | CAMS | Daggemiddelde van uurwaarden (minstens 18 uur) |
 | Stikstofdioxide | µg/m³ | CAMS | Idem |
@@ -109,6 +111,7 @@ America/New_York).
 | Gegevens | Bewaard |
 | --- | --- |
 | Weer en bodem (ERA5): de laatste 3–4 maanden / eerdere stukken | 12 uur / 180 dagen |
+| Vorst en zon (ERA5), op dezelfde manier | 12 uur / 180 dagen |
 | Luchtkwaliteit | 1 dag |
 | Omgevingskaart nu / een dag in het verleden | 30 minuten / 30 dagen |
 | Peilbuizen in een gebied / reeks van een buis | 7 dagen / 1 dag |

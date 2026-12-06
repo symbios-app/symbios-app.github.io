@@ -5,12 +5,12 @@ import type { VariableId } from '../../data/types';
 import type { Messages } from '../../i18n';
 
 /** Soorten meetwaarden met dezelfde uitleg: wat een hoge of lage waarde betekent en waar het verschil vandaan komt. */
-export type Kind = 'soilWater' | 'depth' | 'rain' | 'dry' | 'warm' | 'air' | 'humid' | 'wind' | 'count' | 'green';
+export type Kind = 'soilWater' | 'depth' | 'rain' | 'dry' | 'warm' | 'air' | 'humid' | 'wind' | 'sun' | 'count' | 'green';
 
 export const KIND_OF: Record<VariableId, Kind> = {
   soilMoisture: 'soilWater', deepSoilMoisture: 'soilWater', groundwater: 'depth',
   precipitation: 'rain', waterBalance: 'rain', droughtDeficit: 'dry', evaporation: 'dry', fireRisk: 'dry',
-  temperature: 'warm', maxTemperature: 'warm', soilTemperature: 'warm',
+  temperature: 'warm', maxTemperature: 'warm', minTemperature: 'warm', soilTemperature: 'warm', sunshine: 'sun',
   ammonia: 'air', nitrogenDioxide: 'air', pm25: 'air', humidity: 'humid', wind: 'wind',
   observations: 'count', speciesCount: 'count', ndvi: 'green', ndmi: 'green',
 };

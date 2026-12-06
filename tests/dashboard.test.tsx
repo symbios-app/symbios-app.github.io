@@ -286,6 +286,41 @@ describe('satelliet', () => {
   });
 });
 
+describe('vorst en zon', () => {
+  it('laadt pas op het tabblad Klimaat en weer, met vorstdagen en de langste droge periode', { timeout: 60_000 }, async () => {
+    const climate = () => vi.mocked(fetch).mock.calls.filter(([url]) => String(url).includes('sunshine_duration')).length;
+    const before = climate();
+    open(areaPath(pointRef(52.33, 5.14, 1000), 'Vorst'));
+    await screen.findByText(SETTLED, {}, wait);
+    expect(climate()).toBe(before);
+    fireEvent.click(screen.getByRole('tab', { name: nl.dash.tabs.climate }));
+    expect((await screen.findAllByText(nl.dash.frostDays, {}, wait)).length).toBe(1);
+    expect(screen.getByText(nl.dash.dryRun)).toBeTruthy();
+    expect(screen.getAllByText(nl.variables.minTemperature.name).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(nl.variables.sunshine.name).length).toBeGreaterThan(0);
+    // Archief in stukken (per jaar) plus één verwachting.
+    expect(climate() - before).toBeGreaterThan(1);
+    // Niet in de analyse: die hangt niet af van welke tab eerst open was.
+    fireEvent.click(screen.getByRole('tab', { name: nl.dash.tabs.analysis }));
+    expect((await screen.findAllByRole('option', { name: nl.variables.temperature.name }, wait)).length).toBeGreaterThan(0);
+    expect(screen.queryAllByRole('option', { name: nl.variables.sunshine.name })).toEqual([]);
+  });
+});
+
+describe('vorst en zon na het weer', () => {
+  it('vraagt vorst en zon pas als het weer binnen is (minuutgrens van Open-Meteo)', { timeout: 60_000 }, async () => {
+    const start = vi.mocked(fetch).mock.calls.length;
+    open(`${areaPath(pointRef(52.335, 5.145, 1000), 'Volgorde')}&tab=klimaat`);
+    await screen.findAllByText(nl.dash.frostDays, {}, wait);
+    const urls = vi.mocked(fetch).mock.calls.slice(start).map(([url]) => String(url));
+    const weather = urls.flatMap((u, i) => (u.includes('open-meteo.com') && u.includes('temperature_2m_mean') ? [i] : []));
+    const climate = urls.flatMap((u, i) => (u.includes('sunshine_duration') ? [i] : []));
+    expect(weather.length).toBeGreaterThan(0);
+    expect(climate.length).toBeGreaterThan(0);
+    expect(Math.min(...climate)).toBeGreaterThan(Math.max(...weather));
+  });
+});
+
 describe('meetstations', () => {
   it('laadt Luchtmeetnet pas op het tabblad Lucht, als tweede lijn naast het model', { timeout: 60_000 }, async () => {
     const stations = () => vi.mocked(fetch).mock.calls.filter(([url]) => String(url).includes('api.luchtmeetnet.nl')).length;

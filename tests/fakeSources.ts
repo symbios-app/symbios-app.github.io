@@ -29,6 +29,9 @@ const archive = (u: URL) => {
       relative_humidity_2m_min: time.map((d) => wave(d, 60, 15)),
       relative_humidity_2m_mean: time.map((d) => wave(d, 80, 8)),
       wind_speed_10m_max: time.map(() => 18),
+      // Vorst en zon (een eigen aanvraag op het tabblad Klimaat en weer): 's winters onder nul, zon in seconden.
+      temperature_2m_min: time.map((d) => wave(d, 6, 7)),
+      sunshine_duration: time.map((d) => wave(d, 18_000, 12_000)),
     },
   };
 };
@@ -48,6 +51,9 @@ const outlook = (u: URL) => {
       relative_humidity_2m_min: time.map((d) => wave(d, 60, 15)),
       relative_humidity_2m_mean: time.map((d) => wave(d, 80, 8)),
       wind_speed_10m_max: time.map(() => 18),
+      // Vorst en zon (een eigen aanvraag op het tabblad Klimaat en weer): 's winters onder nul, zon in seconden.
+      temperature_2m_min: time.map((d) => wave(d, 6, 7)),
+      sunshine_duration: time.map((d) => wave(d, 18_000, 12_000)),
     },
   };
 };

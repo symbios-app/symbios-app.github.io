@@ -115,10 +115,14 @@ Measures per theme:
 - **Water:** groundwater level (m below ground), precipitation surplus.
 - **Soil:** soil moisture (0–7 cm), deep soil moisture (28–100 cm), soil temperature.
 - **Climate and weather:**
-  - air temperature, highest temperature;
+  - air temperature, highest and lowest temperature;
   - precipitation, evaporation, precipitation deficit;
-  - humidity, wind;
-  - fire risk (FWI).
+  - humidity, wind, sunshine (hours);
+  - fire risk (FWI);
+  - tiles **Frost days** and **Longest dry spell** over the chosen period, with what is usual and (for frost) how many
+    frost days are expected next week. They do not count in the score.
+  - Lowest temperature and sunshine only load on this tab (a second request to Open-Meteo); they are not in the
+    analysis and not in the warnings.
 - **Air:** ammonia, nitrogen dioxide, fine particles (PM2.5).
 - **Biodiversity:** observations per month and species per year (GBIF).
 

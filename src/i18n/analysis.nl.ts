@@ -232,6 +232,20 @@ export const compare = {
           narrower: (b: string) => `${b} is gelijkmatiger: zee of water in de buurt dempt de verschillen.`,
         },
       },
+      sun: {
+        low: 'de donkerste maanden', high: 'de zonnigste maanden',
+        years: 'Op dezelfde plek komt dit door het weer van die jaren: meer of minder bewolking.',
+        places: {
+          up: (b: string) => `Bij ${b} schijnt de zon het hele jaar meer: zuidelijker of minder bewolkt, bijvoorbeeld aan de kust.`,
+          down: (b: string) => `Bij ${b} schijnt de zon het hele jaar minder: noordelijker of vaker bewolkt.`,
+          peaksUp: (b: string) => `De winters zijn even donker, maar ${b} krijgt in de zomer meer zon: meer verdamping en meer kans op droogte.`,
+          peaksDown: (b: string) => `De winters zijn even donker, maar ${b} krijgt in de zomer minder zon: vaker bewolkt.`,
+          lowsUp: (b: string) => `De zomers zijn even zonnig, maar ${b} krijgt in de winter meer zon: zuidelijker, met langere winterdagen.`,
+          lowsDown: (b: string) => `De zomers zijn even zonnig, maar ${b} krijgt in de winter minder zon: noordelijker, met kortere winterdagen.`,
+          wider: (b: string) => `Bij ${b} is het verschil tussen zomer en winter groter: verder van de evenaar.`,
+          narrower: (b: string) => `Bij ${b} is de zon gelijkmatiger over het jaar verdeeld: dichter bij de evenaar.`,
+        },
+      },
       wind: {
         low: 'de rustigste maanden', high: 'de winderigste maanden',
         years: 'Op dezelfde plek komt dit door het weer van die jaren.',

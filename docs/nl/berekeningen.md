@@ -80,6 +80,17 @@ uitkomst; er zit geen AI in de cijfers. Dit document legt per onderdeel uit wat 
   - Buiten het groeiseizoen staat het op 0.
   - Het groeiseizoen volgt het halfrond: noordelijk 1 april – 30 september, zuidelijk 1 oktober – 31 maart.
 
+## Vorst en droge periodes
+
+- **Vorstdag:** de laagste temperatuur van de dag (2 m) is onder 0 °C. De tegel telt de vorstdagen in de gekozen
+  periode, over de dagen met een waarde.
+- **Droge dag:** minder dan 1 mm neerslag. De langste droge periode is het grootste aantal droge dagen op rij; een
+  ontbrekende dag breekt de reeks.
+- **Gewoonlijk:** dezelfde kalenderperiode in eerdere jaren (sinds 2016), de mediaan. Alleen jaren met minstens 90%
+  van de dagen tellen mee, en er moeten er minstens drie zijn. Bij een periode langer dan een jaar staat het er niet.
+- **Zonneschijn:** uren per dag uit ERA5 (Open-Meteo rekent dat uit de straling); geen meting.
+- Rekenwerk in `shared/climate.ts`.
+
 ## Brandrisico (FWI)
 
 `shared/fwi.ts`: de Canadese Fire Weather Index (Van Wagner 1987), zoals EFFIS die gebruikt.

@@ -115,10 +115,14 @@ Meetwaarden per thema:
 - **Water:** grondwaterstand (m onder maaiveld), neerslagoverschot.
 - **Bodem:** bodemvocht (0–7 cm), bodemvocht diep (28–100 cm), bodemtemperatuur.
 - **Klimaat en weer:**
-  - temperatuur, hoogste temperatuur;
+  - temperatuur, hoogste en laagste temperatuur;
   - neerslag, verdamping, neerslagtekort;
-  - luchtvochtigheid, wind;
-  - brandrisico (FWI).
+  - luchtvochtigheid, wind, zonneschijn (uren);
+  - brandrisico (FWI);
+  - tegels **Vorstdagen** en **Langste droge periode** over de gekozen periode, met wat gewoonlijk is en (bij vorst)
+    hoeveel vorstdagen de komende week verwacht worden. Ze tellen niet mee in de score.
+  - Laagste temperatuur en zonneschijn laden pas op dit tabblad (een tweede aanvraag bij Open-Meteo); ze staan niet in
+    de analyse en niet bij de waarschuwingen.
 - **Lucht:** ammoniak, stikstofdioxide, fijnstof (PM2,5).
 - **Biodiversiteit:** waarnemingen per maand en soorten per jaar (GBIF).
 

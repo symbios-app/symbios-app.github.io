@@ -44,11 +44,13 @@ Every chart shows the source with the kind of data ("Source: measurements – BR
 | Soil temperature | °C | ERA5 | 0–7 cm, daily mean |
 | Air temperature | °C | ERA5 | 2 m, daily mean |
 | Highest temperature | °C | ERA5 | 2 m, daily maximum |
+| Lowest temperature | °C | ERA5 | 2 m, daily minimum (own request, only on Climate and weather) |
 | Precipitation | mm | ERA5 | Daily total |
 | Evaporation | mm | ERA5 | Reference evapotranspiration (FAO ET₀), daily total |
 | Precipitation deficit | mm | Calculated | Evaporation minus precipitation, summed over the growing season |
 | Humidity | % | ERA5 | 2 m, daily mean |
 | Wind | km/h | ERA5 | 10 m, highest hourly value of the day |
+| Sunshine | hours | ERA5 | Hours of sun per day, from the radiation (same) |
 | Fire risk (FWI) | index | Calculated | Canadian Fire Weather Index from the weather |
 | Ammonia | µg/m³ | CAMS | Daily mean of hourly values (at least 18 hours) |
 | Nitrogen dioxide | µg/m³ | CAMS | Same |
@@ -109,6 +111,7 @@ America/New_York in Manhattan).
 | Data | Kept |
 | --- | --- |
 | Weather and soil (ERA5): the last 3–4 months / earlier parts | 12 hours / 180 days |
+| Frost and sun (ERA5), the same way | 12 hours / 180 days |
 | Air quality | 1 day |
 | Environment map now / a day in the past | 30 minutes / 30 days |
 | Wells in an area / series of a well | 7 days / 1 day |

@@ -11,7 +11,7 @@ import { areaPath, circle, drawnRef, parsePlaces, pointRef, resolveArea, toPolyg
 import { joinWells, parseSeriesCsv, rankWells } from '../src/data/live/bro';
 import { dutchName, geometryQuery, groupOf, parseRecords, withoutTame, yearPoints } from '../src/data/live/gbif';
 import { parseSoil } from '../src/data/live/soil';
-import { archiveParts, averageSeries, dailyMean, droughtDeficit, fillRecent, joinDaily, parseArchive, placementOf, series as makeSeries } from '../src/data/live/weather';
+import { appendOutlook, archiveParts, averageSeries, dailyMean, droughtDeficit, fillRecent, joinDaily, parseArchive, parseClimate, placementOf, series as makeSeries } from '../src/data/live/weather';
 import { matchAreas } from '../src/features/explore/PlaceSearch';
 import { gridAround, gridForView, parseDay, parseNow } from '../src/data/live/grid';
 import { cached, clearCacheFor, getJson, SourceError } from '../src/data/live/http';
@@ -335,6 +335,19 @@ describe('dichtbij genoeg', () => {
     for (let i = 1; i < parts.length; i++) expect(parts[i].from).toBe(addDays(parts[i - 1].to, 1));
     // Begin januari is het vorige jaar nog niet definitief.
     expect(archiveParts('2027-01-10').at(-1)).toEqual({ from: '2026-10-01', to: '2027-01-09', frozen: false });
+  });
+
+  it('vorst en zon: eigen velden, aangevuld uit de verwachting, zon in uren', () => {
+    const fields = ['temperature_2m_min', 'sunshine_duration'];
+    const daily = { time: ['2026-12-01', '2026-12-02'], temperature_2m_min: [-1.5, null], sunshine_duration: [7200, null] };
+    const recent = { time: ['2026-12-02', '2026-12-03'], temperature_2m_min: [0.4, -2], sunshine_duration: [0, 3600] };
+    expect(fillRecent(daily, recent, fields)).toBe('2026-12-02');
+    appendOutlook(daily, recent, '2026-12-03', fields, fields);
+    expect(daily.temperature_2m_min).toEqual([-1.5, 0.4, -2]);
+    const [min, sun] = parseClimate({ daily });
+    expect(min.variable).toBe('minTemperature');
+    expect(sun.points.map((p) => p.value)).toEqual([2, 0, 1]);
+    expect(sun.unit).toBe('uur');
   });
 
   it('zet de stukken per punt achter elkaar, ook als een veld in een stuk ontbreekt', () => {

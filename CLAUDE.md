@@ -205,8 +205,9 @@ server-kant (Worker, Supabase, cron, auth).
   `scripts/grond-svg.mjs`, niet met de hand bewerken. Verder zoals apple.com (`007-apple-ontwerp.md`): rustige vlakken, kleur per onderwerp (`src/ui/tones.tsx`),
   zwevende glazen tabbladen in drie groepen (Overzicht | thema's | Analyse en Beheer), rustige effecten; bediening zoals iOS
   (`006-ios-ontwerp.md`). Soorten en waarnemingen zijn donkergeel (toon `bloom`).
-- **Meetwaarden**: 17 reeksen (ERA5: tien dagvelden in één aanvraag; daaruit ook neerslagtekort, neerslagoverschot en
-  brandrisico/FWI), plus eigen uploads in de Analyse-tab. Te korte reeksen (< 24 maanden) worden teruggerekend uit het
+- **Meetwaarden**: 19 reeksen (ERA5: tien dagvelden in één aanvraag; daaruit ook neerslagtekort, neerslagoverschot en
+  brandrisico/FWI. Laagste temperatuur en zonneschijn in een tweede aanvraag die pas laadt op Klimaat en weer, met tegels
+  vorstdagen en langste droge periode, `shared/climate.ts`, 028), plus eigen uploads in de Analyse-tab. Te korte reeksen (< 24 maanden) worden teruggerekend uit het
   sterkste verband met weer/bodem/lucht, alleen bij een eerlijke toets met R² ≥ 0,5. Geen pH-reeks zonder eigen metingen.
   Bodem: SoilGrids levert in één aanvraag tien eigenschappen op zes diepten tot 2 m (tegels + profiel).
 - **Documentatie**: `docs/nl/` en `docs/en/` (overzicht, gebruik, gegevens, berekeningen, ontwikkelen, api); een test eist
@@ -215,7 +216,7 @@ server-kant (Worker, Supabase, cron, auth).
   `src/charts/format.ts` (komma in NL, punt in EN, `%` direct erachter); `TimeChart` vraagt een astitel (`yLabel`); tijdas
   alleen maandnamen (jaar bij januari als > 12 maanden, dagen onder 62 dagen); band vast 95%; afwijkingen vanaf z 2 met
   "Hoe bijzonder"; bronregel "Bron: metingen – BRO".
-- Laatste stand: 344 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers).
+- Laatste stand: 353 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers).
 
 **Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen, beheer, minste rechten, Realtime-kanalen). Beheerders staan in
 `public.admins` (met de hand gezet, niet in de repo). Nog handmatig door de

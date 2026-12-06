@@ -237,6 +237,20 @@ export const compare: typeof nl.compare = {
           narrower: (b) => `${b} is more even: sea or water nearby dampens the differences.`,
         },
       },
+      sun: {
+        low: 'the darkest months', high: 'the sunniest months',
+        years: 'At the same place this comes from the weather of those years: more or less cloud.',
+        places: {
+          up: (b) => `${b} gets more sun all year: further south or less cloudy, for example on the coast.`,
+          down: (b) => `${b} gets less sun all year: further north or more often cloudy.`,
+          peaksUp: (b) => `The winters are equally dark, but ${b} gets more sun in summer: more evaporation and more chance of drought.`,
+          peaksDown: (b) => `The winters are equally dark, but ${b} gets less sun in summer: more often cloudy.`,
+          lowsUp: (b) => `The summers are equally sunny, but ${b} gets more sun in winter: further south, with longer winter days.`,
+          lowsDown: (b) => `The summers are equally sunny, but ${b} gets less sun in winter: further north, with shorter winter days.`,
+          wider: (b) => `At ${b} the difference between summer and winter is larger: further from the equator.`,
+          narrower: (b) => `At ${b} the sun is spread more evenly over the year: closer to the equator.`,
+        },
+      },
       wind: {
         low: 'the calmest months', high: 'the windiest months',
         years: 'At the same place this comes from the weather of those years.',

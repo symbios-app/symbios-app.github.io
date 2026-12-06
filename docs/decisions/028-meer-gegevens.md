@@ -30,6 +30,23 @@ vanuit de browser werkt. Wat geen bron heeft, komt er niet in.
 - **Mislukte tegels** (Terrascope gaf soms 503 "No available server") worden nog twee keer opgevraagd. Lukt het
   daarna nog niet, dan meldt de kaart dat de bron niet alle tegels levert.
 
+**Stap 2 – vorst, zon en droge periodes:**
+
+- **Laagste temperatuur** (`temperature_2m_min`) en **zonneschijn** (`sunshine_duration`, omgerekend naar uren) uit ERA5.
+  - Ze komen in een eigen aanvraag (`loadClimate`), met dezelfde opdeling in stukken als het weer (023).
+  - Die laadt pas op het tabblad Klimaat en weer (`want.climate`): het archief tot 2016 kost per punt ±285 aanroepen
+    van de daglimiet van Open-Meteo, die de gebruiker deelt.
+  - Ze wachten tot het weer binnen is. Samen raakten ze bij een nieuwe plek de minuutgrens van 600 (een 429 bij de
+    controle).
+- Analyse en waarschuwingen laten deze twee reeksen weg (`onlyOnClimateTab`). Anders zou hun uitkomst afhangen van
+  welke tab eerst open was.
+- **Tegels:**
+  - Vorstdagen (minimum < 0 °C) en de langste droge periode (< 1 mm op rij), over de gekozen periode;
+  - met "gewoonlijk": de mediaan van dezelfde kalenderperiode in eerdere jaren (`shared/climate.ts`);
+  - niet in de score.
+- **Weggelaten:** straling (`shortwave_radiation_sum`) volgt bijna één op één de zonneschijn en kwam er daarom niet
+  bij.
+
 **Bewust niet** (geen open bron die werkt, of geen kaartdienst):
 
 - Copernicus HRL bladtype en boomkroonbedekking: de EEA-kaartdienst gaf 503;

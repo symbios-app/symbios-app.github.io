@@ -11,8 +11,9 @@ import { OwnerSelect, OwnerTag, ShareSelect, useAccountError } from '../account/
 import type { Area, Series, VariableId } from '../../data/types';
 import { VARIABLES, VARIABLE_IDS } from '../../data/variables';
 import { Button, Select, StatusBadge } from '../../ui/components';
+import { onlyOnClimateTab } from '../dashboard/useSources';
 
-export const LIMITABLE = VARIABLE_IDS.filter((id) => VARIABLES[id].frequency !== 'year');
+export const LIMITABLE = VARIABLE_IDS.filter((id) => VARIABLES[id].frequency !== 'year' && !onlyOnClimateTab(id));
 
 export function useRuleText() {
   const t = useMessages();

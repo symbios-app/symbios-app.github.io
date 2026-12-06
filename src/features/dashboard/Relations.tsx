@@ -25,7 +25,7 @@ import { today } from './useSources';
 
 type All = Partial<Record<VariableId, Series>>;
 /** Kan onder nul (geen ondergrens voor de voorspelling). */
-const SIGNED: VariableId[] = ['temperature', 'soilTemperature', 'maxTemperature', 'waterBalance'];
+const SIGNED: VariableId[] = ['temperature', 'soilTemperature', 'maxTemperature', 'minTemperature', 'waterBalance'];
 /** Kleinste verandering die telt, per dag in de eenheid van de reeks (het neerslagtekort als stand). */
 const MIN_STEP: Partial<Record<VariableId, number>> = {
   precipitation: 0.5, evaporation: 0.2, waterBalance: 0.5, droughtDeficit: 5, temperature: 1, maxTemperature: 1,
