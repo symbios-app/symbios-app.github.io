@@ -1,3 +1,4 @@
+import { upperFirst } from './case';
 export const analysis = {
   variable: 'Meetwaarde',
   forecastTitle: 'Voorspelling',
@@ -20,7 +21,8 @@ export const analysis = {
   base: 'Basisperiode',
   years: (n: number) => `Laatste ${n} jaar`,
   allData: 'Alle metingen',
-  confidence: 'Zekerheid van de band',
+  band: 'Band: met 95% kans valt de echte waarde hierbinnen. Hij is zo breed dat bij de toets op eerdere maanden 95% van de metingen erbinnen viel.',
+  bandComputed: 'Band bij berekende maanden: met 95% kans lag de echte waarde hierbinnen.',
   measured: 'Gemeten',
   predicted: 'Voorspeld',
   lower: 'Ondergrens',
@@ -49,6 +51,10 @@ export const analysis = {
   anomalyText: 'Maanden die sterk afwijken van wat in die kalendermaand gewoon is, in de grafiek met een ruit.',
   noAnomalies: 'Geen ongebruikelijke maanden gevonden.',
   normal: 'Gewoonlijk',
+  deviation: 'Afwijking',
+  howUnusual: 'Hoe bijzonder',
+  unusual: { unusual: 'ongewoon', very: 'zeer ongewoon', extreme: 'extreem' },
+  unusualInfo: 'Afwijking: het verschil met wat in die kalendermaand gewoon is (de middelste waarde over alle jaren). Hoe bijzonder: hoe groot die afwijking is tegenover de gewone schommeling. Vanaf 2 keer zo groot is een maand zeer ongewoon, vanaf 3 keer extreem.',
   correlationTitle: 'Verbanden',
   correlationText: 'Een samenhang toont niet dat het een het ander veroorzaakt.',
   first: 'Eerst (x)',
@@ -57,12 +63,20 @@ export const analysis = {
   noLag: 'Zelfde maand',
   lagMonths: (n: number) => `${n} ${n === 1 ? 'maand' : 'maanden'} later`,
   deseason: 'Seizoen eruit halen',
-  pearson: 'Pearson (rechtlijnig)',
-  spearman: 'Spearman (op volgorde)',
+  question: (x: string, y: string, later: string) => `Hangen ${x} en ${y}${later ? ` ${later}` : ''} samen?`,
+  pearson: 'Verband',
+  spearman: 'Zelfde richting',
   pairs: 'Aantal maanden',
+  statsNote: 'Verband (r): hoe goed een rechte lijn door de punten past. Zelfde richting (ρ): of hogere waarden samengaan met hogere (of lagere) waarden, ook als dat niet rechtlijnig is. Beide lopen van 0 (geen) tot 1 of −1 (perfect).',
   strength: { none: 'geen verband van betekenis', weak: 'zwak verband', moderate: 'matig verband', strong: 'sterk verband' },
+  strengthWord: { none: 'geen', weak: 'zwak', moderate: 'matig', strong: 'sterk' },
   direction: { up: 'samen op', down: 'tegengesteld' },
-  deviationOf: (what: string) => `Afwijking: ${what}`,
+  deviationOf: (what: string, unit: string) => `${what}, afwijking van gewoon${unit ? ` (${unit})` : ''}`,
+  fitLine: 'Lijn: de best passende rechte lijn door de punten',
+  ways: { higher: 'hoger', lower: 'lager', deeper: 'dieper', shallower: 'minder diep' },
+  conclusion: ({ x, y, later, xUp, yWay, usual, strength, pct }: Conclusion) => (strength === 'none'
+    ? `${upperFirst(the(x))} zegt hier (bijna) niets over ${the(y)}${later ? ` ${later}` : ''}: geen verband van betekenis.`
+    : `Als ${the(x)} ${xUp} is${usual ? ' dan gewoon' : ''}, is ${the(y)}${later ? ` ${later}` : ''} meestal ${yWay}${usual ? ' dan gewoon' : ''}. Het verband is ${strength}: ${the(x)} verklaart ongeveer ${pct}% van de verschillen in ${the(y)}.`),
   tooFewPairs: 'Te weinig gezamenlijke maanden (minstens 12) om iets te zeggen.',
 };
 
@@ -264,6 +278,13 @@ export const compare = {
     },
   },
 };
+
+/** Wat in de conclusie onder het spreidingsdiagram komt. */
+export type Conclusion = { x: string; y: string; later: string; xUp: string; yWay: string; usual: boolean; strength: string; pct: number };
+// Een meetwaarde met lidwoord in een zin: "de neerslag", "het bodemvocht", "het aantal waarnemingen". Eigen reeksen krijgen "de".
+const HET = ['bodemvocht', 'neerslagtekort', 'neerslagoverschot', 'brandrisico', 'fijnstof', 'kroonvocht'];
+const COUNTS = ['waarnemingen', 'soorten'];
+const the = (name: string) => (COUNTS.some((w) => name.startsWith(w)) ? `het aantal ${name}` : `${HET.some((w) => name.startsWith(w)) ? 'het' : 'de'} ${name}`);
 
 /** De getallen en woorden die in een patroonzin komen. */
 export type Facts = { a: string; b: string; low: string; high: string; la: string; lb: string; pa: string; pb: string; ma: string; mb: string; size: string };

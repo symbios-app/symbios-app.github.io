@@ -1,12 +1,12 @@
 // Eigen SVG-tijdreeksgrafiek: lijn of staven, referentiegebied, voorspelling met band, gemarkeerde
 // afwijkingen en maatregelen. Aanwijzen of de pijltjestoetsen tonen de waarden op een datum.
 import { scaleLinear, scaleUtc } from 'd3-scale';
-import { area, line } from 'd3-shape';
+import { area, curveMonotoneX, line } from 'd3-shape';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { stepDays, type Step } from '../../shared/aggregate';
 import { daysBetween, toTime } from '../../shared/dates';
 import { useLocale, useMessages } from '../app/preferences';
-import { formatDate, formatNumber, formatTick } from './format';
+import { formatAxisValue, formatDate, formatValue, tickDigits, timeTicks } from './format';
 
 export type ChartPoint = { date: string; value: number; low?: number; high?: number };
 export type ChartSeries = {
@@ -22,10 +22,14 @@ export type Mark = { date: string; label: string };
 
 type Props = {
   title: string;
+  /** Astitel links: grootheid en eenheid voluit, bv. "Temperatuur (°C)" (zie `axisTitle`). Verplicht, zodat hij nooit ontbreekt. */
+  yLabel: string;
   series: ChartSeries[];
   step: Step;
   unit: string;
   digits: number;
+  /** De dagen waarvan er gegevens zijn; een week aan de rand wordt daartoe ingekort ("3 – 6 dec", niet "30 nov – 6 dec"). */
+  within?: { from?: string; to?: string };
   type?: 'line' | 'bar';
   reference?: { min?: number; max?: number } | null;
   marks?: Mark[];
@@ -33,7 +37,9 @@ type Props = {
   height?: number;
 };
 
-const MARGIN = { top: 14, right: 14, bottom: 26, left: 48 };
+const MARGIN = { top: 14, right: 14, bottom: 26 };
+/** Ruimte voor de astitel links van de getallen. */
+const TITLE_SPACE = 22;
 
 function useWidth() {
   const ref = useRef<HTMLDivElement>(null);
@@ -48,7 +54,14 @@ function useWidth() {
   return [ref, width] as const;
 }
 
-export default function TimeChart({ title, series, step, unit, digits, type = 'line', reference, marks = [], anomalies = [], height = 260 }: Props) {
+/** De gewone afstand tussen twee punten in dagen (de mediaan), om een echt gat van een gewone tussenpoos te onderscheiden. */
+function typicalSpacing(points: ChartPoint[]) {
+  if (points.length < 3) return 0;
+  const gaps = points.slice(1).map((p, i) => daysBetween(points[i].date, p.date)).sort((a, b) => a - b);
+  return gaps[gaps.length >> 1];
+}
+
+export default function TimeChart({ title, yLabel, series, step, unit, digits, within, type = 'line', reference, marks = [], anomalies = [], height = 260 }: Props) {
   const t = useMessages();
   const locale = useLocale();
   const [ref, width] = useWidth();
@@ -60,43 +73,61 @@ export default function TimeChart({ title, series, step, unit, digits, type = 'l
 
   if (!dates.length) return <p className="muted chart-empty">{t.chart.empty}</p>;
 
-  const innerWidth = width - MARGIN.left - MARGIN.right;
   const innerHeight = height - MARGIN.top - MARGIN.bottom;
   const values = series.flatMap((s) => s.points.flatMap((p) => [p.value, p.low ?? p.value, p.high ?? p.value]));
   let min = Math.min(...values);
   let max = Math.max(...values);
   if (type === 'bar') min = Math.min(0, min);
-  if (min === max) { min -= 1; max += 1; }
+  // Eén waarde (bv. één peilbuismeting in een week): een kleine marge rond die waarde, niet ±1 in elke eenheid.
+  if (min === max) { const spread = min === 0 ? 1 : Math.abs(min) * 0.25; min -= spread; max += spread; }
   const pad = (max - min) * 0.08;
 
   const first = toTime(dates[0]);
   const last = toTime(dates.at(-1)!);
   const half = (stepDays(step) * 86_400_000) / 2;
+  const y = scaleLinear().domain([type === 'bar' ? min : min - pad, max + pad]).nice(5).range([innerHeight, 0]);
+  const yTicks = y.ticks(5);
+  const yDigits = tickDigits(yTicks);
+  const yLabels = yTicks.map((tick) => formatAxisValue(tick, unit, yDigits, locale));
+  // De getallen links bepalen hoe breed de marge moet zijn (ongeveer 6,3 px per teken bij 11 px).
+  const left = TITLE_SPACE + 10 + Math.ceil(Math.max(2, ...yLabels.map((l) => l.length)) * 6.3);
+  const innerWidth = width - left - MARGIN.right;
   const x = scaleUtc()
     .domain(first === last || type === 'bar' ? [first - half, last + half] : [first, last])
     .range([0, innerWidth]);
-  const y = scaleLinear().domain([type === 'bar' ? min : min - pad, max + pad]).nice(5).range([innerHeight, 0]);
   const at = (date: string) => x(toTime(date));
 
-  // Een gat in de reeks onderbreekt de lijn, in plaats van er een rechte streep overheen te trekken.
-  const gap = stepDays(step) * 2.5;
-  const segments = (points: ChartPoint[]) => points.reduce<ChartPoint[][]>((out, p) => {
-    const previous = out.at(-1)?.at(-1);
-    if (previous && daysBetween(previous.date, p.date) <= gap) out.at(-1)!.push(p);
-    else out.push([p]);
-    return out;
-  }, []);
+  // Een gat in de reeks onderbreekt de lijn, in plaats van er een rechte streep overheen te trekken. Een gat is langer dan
+  // 2,5 keer de gewone afstand tussen twee metingen: bij een peilbuis die om de twee weken gemeten wordt dus ruim een
+  // maand, bij dagwaarden ruim twee dagen.
+  const segments = (points: ChartPoint[]) => {
+    const gap = Math.max(stepDays(step), typicalSpacing(points)) * 2.5;
+    return points.reduce<ChartPoint[][]>((out, p) => {
+      const previous = out.at(-1)?.at(-1);
+      if (previous && daysBetween(previous.date, p.date) <= gap) out.at(-1)!.push(p);
+      else out.push([p]);
+      return out;
+    }, []);
+  };
 
-  const path = line<ChartPoint>().x((p) => at(p.date)).y((p) => y(p.value));
-  const band = area<ChartPoint>().x((p) => at(p.date)).y0((p) => y(p.low ?? p.value)).y1((p) => y(p.high ?? p.value));
+  // Een vloeiende lijn die nooit voorbij de punten uitschiet (monotoon tussen elk paar punten).
+  const path = line<ChartPoint>().x((p) => at(p.date)).y((p) => y(p.value)).curve(curveMonotoneX);
+  const band = area<ChartPoint>().x((p) => at(p.date)).y0((p) => y(p.low ?? p.value)).y1((p) => y(p.high ?? p.value)).curve(curveMonotoneX);
   // Eén gemeten reeks krijgt een zacht verloop eronder (zoals in Apple Gezondheid); bij meer reeksen niet.
-  const fill = area<ChartPoint>().x((p) => at(p.date)).y0(innerHeight).y1((p) => y(p.value));
+  const fill = area<ChartPoint>().x((p) => at(p.date)).y0(innerHeight).y1((p) => y(p.value)).curve(curveMonotoneX);
+  // Zijn er weinig punten (zoals metingen van een peilbuis), dan blijven ze als stip zichtbaar op de lijn.
+  const dotted = (points: ChartPoint[]) => points.length <= innerWidth / 10;
   const fillId = `${clip}-vlak`;
   const barWidth = Math.max(1, Math.min(28, (innerWidth / Math.max(1, (last - first) / (half * 2) + 1)) - 2));
 
-  const yTicks = y.ticks(5);
-  const xTicks = x.ticks(Math.max(2, Math.floor(innerWidth / 96)));
-  const span = daysBetween(dates[0], dates.at(-1)!);
+  const [domainFrom, domainTo] = x.domain().map((d) => d.getTime());
+  const room = Math.max(2, Math.floor(innerWidth / 72));
+  // Jaarstaven dragen het jaar; al het andere maanden (of dagen bij minder dan twee maanden).
+  const xTicks = step === 'year'
+    ? dates.filter((_, i) => i % Math.ceil(dates.length / room) === 0).map((d) => ({ time: toTime(d), label: d.slice(0, 4) }))
+    : timeTicks(domainFrom, domainTo, room, locale);
+  const value = (v: number) => formatValue(v, unit, digits, locale);
+  const when = (d: string) => formatDate(d, step, locale, within);
 
   const move = (e: PointerEvent<SVGRectElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
@@ -122,8 +153,8 @@ export default function TimeChart({ title, series, step, unit, digits, type = 'l
   });
   const mark = date === null ? undefined : marks.find((m) => Math.abs(daysBetween(m.date, date)) <= stepDays(step) / 2);
   const readout = date === null ? '' : [
-    formatDate(date, step, locale),
-    ...rows.map(({ s, point }) => `${s.label}: ${formatNumber(point.value, digits, locale)} ${unit}`),
+    when(date),
+    ...rows.map(({ s, point }) => `${s.label}: ${value(point.value)}`),
   ].join('. ');
 
   return (
@@ -139,7 +170,7 @@ export default function TimeChart({ title, series, step, unit, digits, type = 'l
         onBlur={() => setActive(null)}
       >
         <clipPath id={clip}><rect width={innerWidth} height={innerHeight} /></clipPath>
-        <g transform={`translate(${MARGIN.left},${MARGIN.top})`}>
+        <g transform={`translate(${left},${MARGIN.top})`}>
           {reference && (reference.min !== undefined || reference.max !== undefined) && (
             <rect
               className="chart-reference"
@@ -149,14 +180,15 @@ export default function TimeChart({ title, series, step, unit, digits, type = 'l
               height={Math.max(0, y(reference.min ?? y.domain()[0]) - y(reference.max ?? y.domain()[1]))}
             />
           )}
-          {yTicks.map((tick) => (
+          {yTicks.map((tick, i) => (
             <g key={tick} transform={`translate(0,${y(tick)})`}>
               <line className="chart-grid" x2={innerWidth} />
-              <text className="chart-tick" x={-8} dy="0.32em" textAnchor="end">{tick.toLocaleString(locale)}</text>
+              <text className="chart-tick" x={-8} dy="0.32em" textAnchor="end">{yLabels[i]}</text>
             </g>
           ))}
-          {xTicks.map((tick, i) => (
-            <text key={tick.getTime()} className="chart-tick" x={x(tick)} y={innerHeight + 18} textAnchor="middle">{formatTick(tick, span, i === 0, locale)}</text>
+          <text className="chart-axis-title" transform={`translate(${12 - left},${innerHeight / 2}) rotate(-90)`} dy="0.32em" textAnchor="middle">{yLabel}</text>
+          {xTicks.map((tick) => (
+            <text key={tick.time} className="chart-tick" x={x(tick.time)} y={innerHeight + 18} textAnchor="middle">{tick.label}</text>
           ))}
 
           <g clipPath={`url(#${clip})`}>
@@ -204,14 +236,17 @@ export default function TimeChart({ title, series, step, unit, digits, type = 'l
                   {s.points.some((p) => p.low !== undefined) && <path className="chart-band" d={band(s.points) ?? ''} />}
                   {segments(s.points).map((part) => (part.length > 1
                     ? <path key={part[0].date} className="chart-line" d={path(part) ?? ''} />
-                    : <circle key={part[0].date} className="chart-dot" cx={at(part[0].date)} cy={y(part[0].value)} r={2.5} />))}
+                    : <circle key={part[0].date} className="chart-dot" cx={at(part[0].date)} cy={y(part[0].value)} r={3.5} />))}
+                  {dotted(s.points) && (s.kind ?? 'measured') === 'measured' && s.points.map((p) => (
+                    <circle key={`stip-${p.date}`} className="chart-dot chart-dot-on" cx={at(p.date)} cy={y(p.value)} r={3.5} />
+                  ))}
                 </g>
               );
             })}
 
             {anomalies.map((p) => (
               <path key={p.date} className="chart-anomaly" d="M0 -6L6 0L0 6L-6 0Z" transform={`translate(${at(p.date)},${y(p.value)})`}>
-                <title>{`${t.chart.anomaly}: ${formatDate(p.date, step, locale)}, ${formatNumber(p.value, digits, locale)} ${unit}`}</title>
+                <title>{`${t.chart.anomaly}: ${when(p.date)}, ${value(p.value)}`}</title>
               </path>
             ))}
           </g>
@@ -236,15 +271,15 @@ export default function TimeChart({ title, series, step, unit, digits, type = 'l
       </svg>
 
       {date !== null && (
-        <div className="chart-tooltip" style={{ left: `${Math.min(Math.max(MARGIN.left + at(date), 90), width - 90)}px` }}>
-          <strong>{formatDate(date, step, locale)}</strong>
+        <div className="chart-tooltip" style={{ left: `${Math.min(Math.max(left + at(date), 90), width - 90)}px` }}>
+          <strong>{when(date)}</strong>
           {rows.map(({ s, point }) => (
             <div key={s.id}>
               <i className={`chart-key chart-slot-${s.slot ?? 0}`} />
               <span>{s.label}</span>
-              <b className="num">{formatNumber(point.value, digits, locale)} {unit}</b>
+              <b className="num">{value(point.value)}</b>
               {(s.kind === 'forecast' || s.kind === 'computed') && point.low !== undefined && (
-                <small className="num">{formatNumber(point.low, digits, locale)} – {formatNumber(point.high!, digits, locale)}</small>
+                <small className="num">{value(point.low)} – {value(point.high!)}</small>
               )}
             </div>
           ))}

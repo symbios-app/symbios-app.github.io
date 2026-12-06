@@ -2,7 +2,7 @@
 import { useState, type FormEvent } from 'react';
 import { addDays } from '../../../shared/dates';
 import { windowMean } from '../../../shared/score';
-import { formatDate, formatNumber } from '../../charts/format';
+import { formatDate, formatNumber, unitText } from '../../charts/format';
 import { useLocale, useMessages } from '../../app/preferences';
 import { addMeasureItem, removeMeasureItem, shareMeasure, type MeasureItem } from '../../data/items';
 import type { MeasureKind, Series, VariableId } from '../../data/types';
@@ -105,7 +105,7 @@ export default function ManagementTab({ areaRef, measures, series }: { areaRef: 
               rows={rows}
               rowKey={(r) => r.series.variable}
               columns={[
-                { key: 'name', label: t.dash.variable, render: (r) => `${t.variables[r.series.variable].name}${r.series.unit ? ` (${r.series.unit})` : ''}` },
+                { key: 'name', label: t.dash.variable, render: (r) => `${t.variables[r.series.variable].name}${r.series.unit ? ` (${unitText(r.series.unit, locale)})` : ''}` },
                 { key: 'before', label: t.dash.before, align: 'right', render: (r) => formatNumber(r.before, VARIABLES[r.series.variable].digits, locale) },
                 { key: 'after', label: t.dash.after, align: 'right', render: (r) => formatNumber(r.after, VARIABLES[r.series.variable].digits, locale) },
                 { key: 'change', label: t.dash.change, align: 'right', render: (r) => `${r.after > r.before ? '+' : ''}${formatNumber(r.after - r.before, VARIABLES[r.series.variable].digits, locale)}` },

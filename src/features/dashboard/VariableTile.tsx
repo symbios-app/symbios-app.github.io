@@ -3,7 +3,7 @@ import { daysBetween } from '../../../shared/dates';
 import { freshness } from '../../../shared/fresh';
 import { mean, trendOf, valueScore } from '../../../shared/score';
 import Sparkline from '../../charts/Sparkline';
-import { formatDate, formatNumber } from '../../charts/format';
+import { differenceUnit, formatDate, formatNumber, formatValue, unitText } from '../../charts/format';
 import { useLocale, useMessages } from '../../app/preferences';
 import type { Series } from '../../data/types';
 import { VARIABLES } from '../../data/variables';
@@ -50,14 +50,19 @@ export default function VariableTile({ series, period }: { series: Series; perio
   const buckets = current ? aggregate(yearly ? series.points : within(series.points, period), step, variable.aggregate) : [];
   const spark = buckets.flatMap((b, i) => (i > 0 && daysBetween(buckets[i - 1].date, b.date) > stepDays(step) * 2.5 ? [null, b.value] : [b.value]));
   const guideline = useGuideline(series.variable);
+  // De grondwaterstand staat als diepte onder maaiveld: een groter getal is een lager grondwater. Het trendlabel gaat over
+  // het grondwater zelf ("Daalt -0,08 m" als het dieper wegzakt), anders leest "Stijgt" als nattere grond.
+  const depth = series.unit === 'm -mv';
+  const shownTrend: Trend | undefined = depth && trend ? ({ up: 'down', down: 'up', flat: 'flat' } as const)[trend] : trend;
+  const shownChange = depth && change !== null ? -change : change;
 
   return (
     <KpiTile
       label={yearly && latest ? `${t.variables[series.variable].name} (${latest.observed_at.slice(0, 4)})` : t.variables[series.variable].name}
       value={value === null ? '–' : formatNumber(value, variable.digits, locale)}
-      unit={series.unit}
-      trend={trend}
-      trendDetail={trend && change !== null ? `${change > 0 ? '+' : ''}${formatNumber(change, variable.digits, locale)}` : undefined}
+      unit={unitText(series.unit, locale)}
+      trend={shownTrend}
+      trendDetail={shownTrend && shownChange !== null ? formatValue(shownChange, differenceUnit(series.unit), variable.digits, locale, { sign: true }) : undefined}
       status={guideline && value !== null ? statusOfScore(valueScore(value, guideline)) : undefined}
       tone={TONE_OF_VARIABLE[series.variable]}
     >

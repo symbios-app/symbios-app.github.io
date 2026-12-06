@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anomalies, pairs, pearson, ranks, spearman, strength } from '../shared/analysis';
+import { anomalies, pairs, pearson, ranks, spearman, strength, unusualness } from '../shared/analysis';
 import { MIN_MONTHS, decompose, forecast, regression, type Forecast, type ForecastMethod } from '../shared/forecast';
 import { monthly, nextMonth, partialAhead, partialMonths, type Month } from '../shared/monthly';
 import { addDays } from '../shared/dates';
@@ -242,12 +242,17 @@ describe('nauwkeurig voorspellen', () => {
 
 describe('afwijkingen en verbanden', () => {
   it('markeert alleen wat voor die maand ongewoon is', () => {
-    const series = make(72, 0, 5, 0.3);
+    // Seizoen plus gelijkmatige ruis (geen uitschieters), en één maand die er ver boven ligt.
+    const series = make(72, 0, 5, 0).map((m, i) => ({ ...m, value: m.value! + 0.4 * (((i * 0.618034) % 1) - 0.5) }));
     series[40] = { ...series[40], value: series[40].value! + 8 };
     const found = anomalies(series);
     expect(found.map((a) => a.month)).toEqual([series[40].month]);
-    expect(found[0].score).toBeGreaterThan(3.5);
+    expect(unusualness(found[0].score)).toBe('extreme');
     expect(anomalies(series.slice(0, 12))).toEqual([]);
+  });
+
+  it('noemt in gewone woorden hoe bijzonder een maand is', () => {
+    expect([3, -3.4, 2, -2.9, 1.9].map(unusualness)).toEqual(['extreme', 'extreme', 'very', 'very', 'unusual']);
   });
 
   it('rekent correlaties en vertraging', () => {

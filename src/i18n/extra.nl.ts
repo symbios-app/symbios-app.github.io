@@ -110,7 +110,7 @@ export const about = {
   } as Record<'openmeteo' | 'cams' | 'luchtmeetnet' | 'bro' | 'gbif' | 'sentinel2' | 'soilgrids' | 'ellenberg' | 'pdok' | 'osm', [string, string | null, string | null, string]>,
   copernicus: 'ERA5 en CAMS zijn Copernicus-gegevens (Copernicus Climate Change Service en Copernicus Atmosphere Monitoring Service), opgehaald via Open-Meteo. Groenheid en kroonvocht bevatten aangepaste Copernicus Sentinel-gegevens (vanaf 2017), opgehaald via de Copernicus Data Space.',
   reliabilityTitle: 'Hoe betrouwbaar',
-  reliability: 'Bij elke grafiek en tegel staan de bron, tot welke dag de gegevens lopen en een van drie niveaus:',
+  reliability: 'Elke bron valt in een van drie niveaus:',
   methodTitle: 'Hoe Symbios ermee rekent',
   methodLead: 'Alle berekeningen zijn vaste regels met tests, geen AI. De uitleg staat in de documentatie.',
   method: [

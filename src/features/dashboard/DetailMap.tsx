@@ -46,7 +46,7 @@ export default function DetailMap({ area, wells, selected, records, onWell }: {
       const fresh = well.last >= recent;
       const label = `${t.dash.well} ${well.id}, ${lowerFirst(t.dash.lastMeasured(formatDate(well.last, 'day', locale)))}${fresh ? '' : ` (${t.dash.notCurrent})`}`;
       const chosen = well.id === selected;
-      L.circleMarker([well.lat, well.lon], { radius: chosen ? 9 : 6, weight: 2, fillOpacity: 1, className: `map-well${chosen ? ' on' : ''}${fresh ? '' : ' old'}` })
+      L.circleMarker([well.lat, well.lon], { radius: chosen ? 10 : fresh ? 8 : 5, weight: fresh || chosen ? 2.5 : 1.5, fillOpacity: fresh || chosen ? 1 : 0.28, className: `map-well${chosen ? ' on' : ''}${fresh ? '' : ' old'}` })
         .on('click', () => onWell(well.id)).bindTooltip(escapeHtml(label)).addTo(group);
     }
   }, [records, wells, selected, locale, t, area, onWell]);

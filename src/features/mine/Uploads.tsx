@@ -4,7 +4,7 @@ import { aggregate, stepFor, within, type Step } from '../../../shared/aggregate
 import { readMeasurements, type CsvResult } from '../../../shared/csv';
 import { download } from '../../charts/export';
 import TimeChart from '../../charts/TimeChart';
-import { formatDate, formatNumber } from '../../charts/format';
+import { axisTitle, formatDate, formatValue, unitText } from '../../charts/format';
 import { useLocale, useMessages } from '../../app/preferences';
 import { addUpload, removeUpload, uploads, useDefaults, type Upload } from '../../data/local';
 import type { Area } from '../../data/types';
@@ -31,7 +31,7 @@ function UploadChart({ item, step }: { item: Upload; step: Step | 'auto' }) {
   const period = resolvePeriod(own, first, lastPoint || yesterday, fallback);
   const chosen = step === 'auto' ? stepFor(period) : step;
   const buckets = aggregate(within(item.points, period), chosen, 'mean');
-  const title = `${item.name}${item.unit ? ` (${item.unit})` : ''}`;
+  const title = `${item.name}${item.unit ? ` (${unitText(item.unit, locale)})` : ''}`;
   return (
     <ChartFrame
       title={title}
@@ -42,18 +42,18 @@ function UploadChart({ item, step }: { item: Upload; step: Step | 'auto' }) {
           <DataTable caption={title} rows={[...buckets].reverse()} rowKey={(b) => b.date}
             columns={[
               { key: 'date', label: t.dash.date, render: (b) => formatDate(b.date, chosen, locale) },
-              { key: 'value', label: t.dash.average, align: 'right', render: (b) => formatNumber(b.value, 2, locale) },
+              { key: 'value', label: t.dash.average, align: 'right', render: (b) => formatValue(b.value, item.unit, 2, locale) },
             ]} />
         </div>
       )}
       footer={(
         <div className="row">
-          <SourceInfo source={t.upload.own} updated={item.points.at(-1)?.observed_at} tier={2} />
+          <SourceInfo updated={item.points.at(-1)?.observed_at} kind="own" />
           <Button variant="ghost" aria-label={t.upload.remove(item.name)} onClick={() => removeUpload(item.id)}>{t.mine.remove}</Button>
         </div>
       )}
     >
-      <TimeChart title={title} series={[{ id: item.id, label: item.name, points: buckets.map((b) => ({ date: b.date, value: b.value })) }]} step={chosen} unit={item.unit} digits={2} />
+      <TimeChart title={title} yLabel={axisTitle(item.name, item.unit, locale)} series={[{ id: item.id, label: item.name, points: buckets.map((b) => ({ date: b.date, value: b.value })) }]} step={chosen} unit={item.unit} digits={2} />
     </ChartFrame>
   );
 }

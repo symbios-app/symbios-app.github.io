@@ -105,6 +105,11 @@
   --soil-card-ink: #1b1d3a;
   --soil-card-muted: #5f5246;
   --soil-card-edge: rgb(255 255 255 / 0.9);
+  /* Het slotvlak ligt in het grondwater: in het licht hetzelfde papier, in het donker donkerblauw (zie hieronder). */
+  --water-card: var(--soil-card);
+  --water-card-ink: var(--soil-card-ink);
+  --water-card-muted: var(--soil-card-muted);
+  --water-card-edge: var(--soil-card-edge);
   --roots-ink: 1;
 
   /* Kleur per onderwerp, zoals de categorieën in Apple Gezondheid. Lijnen en vlakken halen ≥ 3 : 1 op hun
@@ -190,6 +195,11 @@
     --soil-card-ink: #f4ece2;
     --soil-card-muted: #cdbba6;
     --soil-card-edge: rgb(255 236 214 / 0.08);
+    /* Donkerblauw in het water: tekst 9,6 : 1, gedempte tekst 6,7 : 1. */
+    --water-card: #1f3d59;
+    --water-card-ink: #f4ece2;
+    --water-card-muted: #b9cbd9;
+    --water-card-edge: rgb(190 225 250 / 0.12);
     --roots-ink: 0.72;
     --aura-3: rgb(240 220 160 / 0.05);
   }
@@ -253,6 +263,10 @@
   --soil-card-ink: #f4ece2;
   --soil-card-muted: #cdbba6;
   --soil-card-edge: rgb(255 236 214 / 0.08);
+  --water-card: #1f3d59;
+  --water-card-ink: #f4ece2;
+  --water-card-muted: #b9cbd9;
+  --water-card-edge: rgb(190 225 250 / 0.12);
   --roots-ink: 0.72;
   --aura-3: rgb(240 220 160 / 0.05);
 }

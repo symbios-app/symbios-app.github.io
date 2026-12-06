@@ -58,6 +58,10 @@ there only applies to that chart. The period bar sets the tiles, the map and the
 under [Settings](#settings) → Advanced. A daily chart that runs up to yesterday shows the forecast for the coming
 days behind it as a dotted line (weather 7 days, air 4–5).
 
+Every chart has an axis title on the left with the quantity and unit ("Groundwater level (m below ground)"). The time
+axis shows months ("Jan", "Feb"; the year at January when the chart covers more than 12 months), and days ("30 Nov")
+when it covers less than two months. Next to the period button it says which days or months the chart really shows.
+
 ### Overview
 
 - **Warnings** that you set yourself and that are currently exceeded.
@@ -122,8 +126,9 @@ The species observed in the area in the chosen period (GBIF):
 - the total number of observations and species;
 - the critical level for ammonia at this place (1 or 3 µg/m³) and why: how many species of lichen and moss were seen in
   the wild (see [Calculations](calculations.md#condition-score));
-- the 25 most reported, filterable by group (birds, mammals, reptiles and amphibians, insects, plants, lichens and
-  mosses, fungi), with the number of observations as a bar and the ammonia limit the species brings (lichen and moss
+- the 25 most reported, filterable with chips per group (one or more at a time, or "All": birds, mammals, reptiles
+  and amphibians, insects, plants, lichens and mosses, fungi) and sortable by the number of observations (click the
+  column header), with the number of observations as a bar and the ammonia limit the species brings (lichen and moss
   1, other plants 3, animals none);
 - when each species can be seen (per month);
 - what the plants say: the mean Ellenberg values for moisture, acidity and nutrients of the wild vascular plants (last
@@ -143,8 +148,8 @@ common name.
   - Set:
     - the method (automatic by default);
     - how much of the past to use (3 years, 5 years or all);
-    - how far ahead (3 to 24 months);
-    - how wide the band is (80% or 95%).
+    - how far ahead (3 to 24 months).
+  - The band is always 95%: the real value falls inside it with 95% probability.
   - You see:
     - the forecast with its band; the days of the current month already measured count, so the first month is the
       most accurate;
@@ -155,8 +160,11 @@ common name.
     - This only happens if that relationship passes a fair test.
     - Calculated months are dotted and labelled "Calculated".
     - See [Calculations](calculations.md#calculating-earlier-months).
-- **Anomalies:** months that were unusually high or low for that time of year.
-- **Relationships:** two measures against each other, with Pearson and Spearman.
+- **Anomalies:** months that were unusually high or low for that time of year, with the deviation in the unit of the
+  measure and how unusual the month was (very unusual or extreme).
+- **Relationships:** two measures against each other, titled as a question ("Are precipitation and groundwater level
+  related?"), with how strong the relationship is (r and ρ), the number of months, a trend line and one sentence as
+  conclusion.
   - You can choose a delay (0 to 6 months) and remove the season.
   - A relationship is not proof of a cause.
 - **All relationships:** every relationship Symbios knows (for example precipitation surplus → soil moisture), with
@@ -245,7 +253,7 @@ On `/instellingen`, stored in this browser:
 - **Advanced** (button at the bottom): the default choices for every place.
   - Periods: condition score, period bar, charts, step in charts and "same period, earlier years"; all a week by
     default.
-  - Forecast: method, how far ahead, base period and confidence of the band.
+  - Forecast: method, how far ahead and base period.
   - In charts: show reference values and measures.
   - A choice in a shared link takes precedence; without one, the viewer's default applies.
 

@@ -17,11 +17,23 @@ export function seasonalNorm(series: Month[]) {
 
 export type Anomaly = { month: string; value: number; normal: number; score: number };
 
+/** Ongebruikelijke maanden: vanaf 2 keer de gewone schommeling. */
+export const ANOMALY_THRESHOLD = 2;
+
+/**
+ * Hoe bijzonder een maand is, in gewone woorden: |z| ≥ 3 extreem, ≥ 2 zeer ongewoon, daaronder ongewoon. Met de drempel
+ * van 2 staan in de tabel alleen zeer ongewone en extreme maanden.
+ */
+export function unusualness(score: number): 'unusual' | 'very' | 'extreme' {
+  const size = Math.abs(score);
+  return size >= 3 ? 'extreme' : size >= 2 ? 'very' : 'unusual';
+}
+
 /**
  * Robuuste z-score van het verschil met de gebruikelijke waarde voor die maand: mediaan en mediane
  * absolute afwijking, zodat de uitschieters zelf de maatstaf niet oprekken.
  */
-export function anomalies(series: Month[], threshold = 3.5): Anomaly[] {
+export function anomalies(series: Month[], threshold = ANOMALY_THRESHOLD): Anomaly[] {
   const norm = seasonalNorm(series);
   const residuals = series.flatMap((m) => {
     const normal = norm[monthIndex(m.month)];

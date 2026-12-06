@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 import { RANGE_IDS, choiceText, parseChoice, periodOf, type Period, type PeriodChoice, type RangeId } from '../../shared/aggregate';
-import { formatDate } from '../charts/format';
+import { spanText } from '../charts/format';
 import { useLocale, useMessages } from '../app/preferences';
 
 const ORDER: RangeId[] = ['week', 'month', 'year', '5year', 'all'];
@@ -37,7 +37,7 @@ export function resolvePeriod(choice: PeriodChoice | null, first: string, last: 
   return typeof fallback === 'string' ? periodOf(fallback, first, last) : fallback;
 }
 
-export function PeriodPicker({ value, onChange, period, first, last, about, ranges = RANGE_IDS, fallback = 'year' }: {
+export function PeriodPicker({ value, onChange, period, first, last, about, ranges = RANGE_IDS, fallback = 'year', shown }: {
   /** `null` = de standaard (`fallback`). */
   value: PeriodChoice | null;
   onChange: (choice: PeriodChoice | null) => void;
@@ -50,6 +50,8 @@ export function PeriodPicker({ value, onChange, period, first, last, about, rang
   ranges?: RangeId[];
   /** De lengte die geldt als er niets gekozen is (standaard een jaar). */
   fallback?: RangeId;
+  /** Wat de grafiek echt toont (van de eerste tot de laatste waarde, zie `spanText`); anders de gekozen periode. */
+  shown?: string;
 }) {
   const t = useMessages();
   const locale = useLocale();
@@ -83,7 +85,7 @@ export function PeriodPicker({ value, onChange, period, first, last, about, rang
           </label>
         </>
       ) : (
-        <span className="muted small num">{formatDate(period.from, 'day', locale)} – {formatDate(period.to, 'day', locale)}</span>
+        <span className="muted small num">{shown ?? spanText(period.from, period.to, 'day', locale)}</span>
       )}
     </div>
   );

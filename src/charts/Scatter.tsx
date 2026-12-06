@@ -1,43 +1,62 @@
-// Spreidingsdiagram van twee meetwaarden, met de best passende rechte lijn.
+// Spreidingsdiagram van twee meetwaarden, met de best passende rechte lijn. De assen dragen grootheid en eenheid voluit,
+// de getallen hun korte eenheid.
 import { scaleLinear } from 'd3-scale';
 import { regression } from '../../shared/forecast';
 import { useLocale } from '../app/preferences';
-import { formatDate } from './format';
+import { formatAxisValue, formatDate, formatValue, tickDigits } from './format';
 
 const W = 560;
 const H = 360;
-const M = { top: 10, right: 12, bottom: 44, left: 56 };
 
-export default function Scatter({ points, xLabel, yLabel }: {
-  points: { month: string; x: number; y: number }[]; xLabel: string; yLabel: string;
+export default function Scatter({ points, xLabel, yLabel, xUnit, yUnit, digits = 2 }: {
+  points: { month: string; x: number; y: number }[];
+  /** Astitels met eenheid, bv. "Neerslag (mm)". */
+  xLabel: string; yLabel: string;
+  xUnit: string; yUnit: string;
+  /** Decimalen in de tooltip van een punt. */
+  digits?: number;
 }) {
   const locale = useLocale();
   const xs = points.map((p) => p.x);
   const ys = points.map((p) => p.y);
-  const x = scaleLinear().domain([Math.min(...xs), Math.max(...xs)]).nice(5).range([M.left, W - M.right]);
-  const y = scaleLinear().domain([Math.min(...ys), Math.max(...ys)]).nice(5).range([H - M.bottom, M.top]);
+  const yScale = scaleLinear().domain([Math.min(...ys), Math.max(...ys)]).nice(5);
+  const yTicks = yScale.ticks(5);
+  const yLabels = yTicks.map((tick) => formatAxisValue(tick, yUnit, tickDigits(yTicks), locale));
+  // De marge links groeit mee met de langste waarde, plus ruimte voor de astitel.
+  const xScale = scaleLinear().domain([Math.min(...xs), Math.max(...xs)]).nice(5);
+  const xTicks = xScale.ticks(6);
+  const xLabels = xTicks.map((tick) => formatAxisValue(tick, xUnit, tickDigits(xTicks), locale));
+  // Links ruimte voor de langste waarde en de astitel; rechts voor de helft van het laatste getal op de x-as.
+  const M = {
+    top: 10, bottom: 46,
+    left: 32 + Math.ceil(Math.max(2, ...yLabels.map((l) => l.length)) * 6.3),
+    right: Math.max(14, Math.ceil((xLabels.at(-1)?.length ?? 0) * 3.3) + 4),
+  };
+  const x = xScale.range([M.left, W - M.right]);
+  const y = yScale.range([H - M.bottom, M.top]);
   const fit = regression(xs, ys);
   const [from, to] = x.domain();
-  const number = (v: number) => v.toLocaleString(locale, { maximumFractionDigits: 2 });
   return (
     <div className="chart">
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${xLabel} / ${yLabel}`}>
-        {y.ticks(5).map((tick) => (
+        {yTicks.map((tick, i) => (
           <g key={tick}>
             <line className="chart-grid" x1={M.left} x2={W - M.right} y1={y(tick)} y2={y(tick)} />
-            <text className="chart-tick" x={M.left - 8} y={y(tick)} dy="0.32em" textAnchor="end">{number(tick)}</text>
+            <text className="chart-tick" x={M.left - 8} y={y(tick)} dy="0.32em" textAnchor="end">{yLabels[i]}</text>
           </g>
         ))}
-        {x.ticks(6).map((tick) => <text key={tick} className="chart-tick" x={x(tick)} y={H - M.bottom + 18} textAnchor="middle">{number(tick)}</text>)}
-        <text className="chart-tick" x={(M.left + W - M.right) / 2} y={H - 6} textAnchor="middle">{xLabel}</text>
-        <text className="chart-tick" transform={`translate(12,${(H - M.bottom) / 2}) rotate(-90)`} textAnchor="middle">{yLabel}</text>
+        {xTicks.map((tick, i) => (
+          <text key={tick} className="chart-tick" x={x(tick)} y={H - M.bottom + 18} textAnchor="middle">{xLabels[i]}</text>
+        ))}
+        <text className="chart-axis-title" x={(M.left + W - M.right) / 2} y={H - 8} textAnchor="middle">{xLabel}</text>
+        <text className="chart-axis-title" transform={`translate(12,${(H - M.bottom + M.top) / 2}) rotate(-90)`} dy="0.32em" textAnchor="middle">{yLabel}</text>
         <clipPath id="scatter-clip"><rect x={M.left} y={M.top} width={W - M.left - M.right} height={H - M.top - M.bottom} /></clipPath>
-        <line className="chart-fit" clipPath="url(#scatter-clip)" x1={x(from)} y1={y(fit.intercept + fit.slope * from)} x2={x(to)} y2={y(fit.intercept + fit.slope * to)} />
         {points.map((p) => (
-          <circle key={p.month} className="chart-point" cx={x(p.x)} cy={y(p.y)} r={3.5}>
-            <title>{`${formatDate(`${p.month}-01`, 'month', locale)}: ${number(p.x)} / ${number(p.y)}`}</title>
+          <circle key={p.month} className="chart-point" cx={x(p.x)} cy={y(p.y)} r={4}>
+            <title>{`${formatDate(`${p.month}-01`, 'month', locale)}: ${formatValue(p.x, xUnit, digits, locale)}, ${formatValue(p.y, yUnit, digits, locale)}`}</title>
           </circle>
         ))}
+        <line className="chart-fit" clipPath="url(#scatter-clip)" x1={x(from)} y1={y(fit.intercept + fit.slope * from)} x2={x(to)} y2={y(fit.intercept + fit.slope * to)} />
       </svg>
     </div>
   );

@@ -97,6 +97,8 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 }
 .stratum :is(.arealinks small, .features .muted, .closing p) { color: var(--soil-card-muted); }
 .stratum .arealinks a::after { border-color: var(--soil-card-muted); }
+/* Het slotvlak ligt in het grondwater en neemt daar de kleur van het water aan. */
+.stratum .closing { --soil-card: var(--water-card); --soil-card-ink: var(--water-card-ink); --soil-card-muted: var(--water-card-muted); --soil-card-edge: var(--water-card-edge); }
 /* Een peilschaal langs de rand op brede schermen. */
 @media (min-width: 84rem) {
   .underground::after {
@@ -279,7 +281,9 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 .map path.map-boundary { fill: var(--primary); fill-opacity: 0.1; stroke: var(--primary); stroke-width: 2.5; }
 .map path.map-corner { fill: var(--accent); stroke: var(--on-accent); stroke-width: 1.5; }
 .map-observation { fill: var(--tone-bloom); stroke: var(--surface); }
-.map path.map-well, .legend-well { fill: var(--series-1); stroke: var(--surface); }
+/* Peilbuizen: blauw met een donkerblauwe rand, goed te zien op de grijze kaart en naast de gebiedsgrens. Zonder recente
+   meting kleiner en doorschijnend met een gestippelde rand, in dezelfde kleur (geen wit of grijs). */
+.map path.map-well, .legend-well { fill: var(--tone-water); fill-opacity: 1; stroke: color-mix(in srgb, var(--tone-water) 45%, #000); stroke-width: 2.5; }
 .map path.map-well.on { fill: var(--accent); stroke: var(--on-accent); }
 
 .mapgrid { display: grid; gap: var(--s4); grid-template-columns: minmax(0, 1fr); align-items: start; }
@@ -336,6 +340,11 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 .legend-line { stroke: var(--primary); stroke-width: 2; }
 .legend-line.dashed { stroke-dasharray: 5 5; }
 .legend-line.dotted { stroke: var(--series-2); stroke-dasharray: 1.5 4; stroke-width: 2.5; stroke-linecap: round; }
+.legend-band { fill: var(--tone, var(--primary)); opacity: 0.16; }
+.legend-band.computed { fill: var(--series-2); opacity: 0.12; }
+.correlation { display: grid; gap: var(--s3); }
+.correlation h3 { font-size: var(--text-l, 1.125rem); letter-spacing: -0.016em; }
+.stats-line dd small { font-size: var(--text-s); font-weight: 500; color: var(--text-muted); }
 .chart-point { fill: var(--primary); opacity: 0.65; }
 .chart-fit { stroke: var(--earth); stroke-width: 2; stroke-dasharray: 6 4; }
 .stats-line { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s7); margin: 0; }
@@ -357,7 +366,6 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 .chips .key { width: 18px; height: 3px; }
 .chips .button { min-height: 2rem; padding-inline: var(--s3); }
 .compare-add { display: grid; gap: var(--s3); max-width: 34rem; grid-template-columns: minmax(0, 1fr); }
-.explain { max-width: 46rem; }
 .explain p { margin: 0 0 var(--s2); line-height: 1.55; }
 .explain-part + .explain-part { margin-top: var(--s4); padding-top: var(--s4); border-top: 1px solid var(--line-soft); }
 .explain-part h3 { margin: 0 0 var(--s2); }
@@ -369,7 +377,7 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 .rules li + li::before { content: ''; position: absolute; top: 0; left: var(--s4); right: 0; border-top: 0.5px solid var(--line); }
 .rules li > .button { margin-left: auto; }
 .input.file { padding-block: var(--s2); max-width: 18rem; }
-.prose { display: grid; gap: var(--s3); margin: 0; padding-left: 1.2rem; max-width: 72ch; }
+.prose { display: grid; gap: var(--s3); margin: 0; padding-left: 1.2rem; }
 .report { max-width: 56rem; }
 .report-score { display: grid; gap: var(--s2); max-width: 22rem; }
 
@@ -398,8 +406,10 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 
 /* Geen actuele meting: duidelijk, niet schreeuwerig. */
 .quiet-note { margin: 0; padding: var(--s1) var(--s3); border-left: 3px solid var(--line-strong); color: var(--text-muted); }
-.map path.map-well.old, .legend-well.old { fill: var(--surface); stroke: var(--text-muted); stroke-dasharray: 3 2; }
-.well-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); }
+.map path.map-well.old, .legend-well.old { fill: var(--tone-water); fill-opacity: 0.28; stroke: var(--tone-water); stroke-width: 1.5; stroke-dasharray: 3 2; }
+.map path.map-well.old.on { fill: var(--accent); fill-opacity: 1; stroke: var(--on-accent); stroke-width: 2.5; stroke-dasharray: none; }
+.well-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s5); }
+.well-legend > span { display: inline-flex; align-items: center; gap: var(--s2); }
 
 /* Volgen met groepen, en eigenaar-labels */
 .follow-menu { position: relative; }

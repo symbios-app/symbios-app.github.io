@@ -111,7 +111,7 @@ export const about: typeof nl.about = {
   },
   copernicus: 'ERA5 and CAMS are Copernicus data (Copernicus Climate Change Service and Copernicus Atmosphere Monitoring Service), retrieved through Open-Meteo. Greenness and canopy moisture contain modified Copernicus Sentinel data (from 2017), retrieved through the Copernicus Data Space.',
   reliabilityTitle: 'How reliable',
-  reliability: 'Every chart and tile shows the source, the last day with data and one of three levels:',
+  reliability: 'Every source falls into one of three levels:',
   methodTitle: 'How Symbios calculates with it',
   methodLead: 'All calculations are fixed rules with tests, not AI. The documentation explains them.',
   method: [

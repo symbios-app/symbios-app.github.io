@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { aggregate, usableStep, within } from '../../../shared/aggregate';
 import { freshness } from '../../../shared/fresh';
 import TimeChart from '../../charts/TimeChart';
-import { formatDate, formatNumber } from '../../charts/format';
+import { formatDate, formatNumber, formatValue, spanText, unitText, variableAxis } from '../../charts/format';
 import { useLocale, useMessages } from '../../app/preferences';
 import type { StationAir } from '../../data/live/luchtmeetnet';
 import type { Measure, Series } from '../../data/types';
@@ -57,15 +57,20 @@ export default function VariableChart({ series, state, measures, station, statio
     ...[...buckets].reverse().map((b) => ({ ...b, coming: false })),
   ];
   const guideline = useGuideline(series.variable);
-  const title = `${info.name}${series.unit ? ` (${series.unit})` : ''}`;
-  const number = (v: number) => formatNumber(v, variable.digits, locale);
+  const title = `${info.name}${series.unit ? ` (${unitText(series.unit, locale)})` : ''}`;
+  const number = (v: number) => formatValue(v, series.unit, variable.digits, locale);
+  // Welke dagen de grafiek echt laat zien: van de eerste tot de laatste meting in de periode, niet de gekozen periode.
+  const shownDays = inPeriod.length ? { from: inPeriod[0].observed_at, to: inPeriod.at(-1)!.observed_at } : undefined;
+  const shown = !buckets.length || !shownDays ? undefined
+    : step === 'month' || step === 'year' ? spanText(buckets[0].date, buckets.at(-1)!.date, step, locale)
+      : spanText(shownDays.from < period.from ? period.from : shownDays.from, shownDays.to, 'day', locale);
   const fresh = variable.frequency === 'day' ? freshness(series.points, today()) : null;
 
   return (
     <ChartFrame
       title={title}
       tone={TONE_OF_VARIABLE[series.variable]}
-      controls={<PeriodPicker value={own} onChange={setOwn} period={period} first={HISTORY_START} last={last} about={title} fallback={fallback} />}
+      controls={<PeriodPicker value={own} onChange={setOwn} period={period} first={HISTORY_START} last={last} about={title} fallback={fallback} shown={shown} />}
       csv={{
         name: `${series.variable}-${period.from}-${period.to}`,
         rows: [
@@ -83,7 +88,7 @@ export default function VariableChart({ series, state, measures, station, statio
             rows={rows}
             rowKey={(b) => b.date}
             columns={[
-              { key: 'date', label: t.dash.date, render: (b) => (b.coming ? `${formatDate(b.date, step, locale)} (${t.dash.outlookLine.toLowerCase()})` : formatDate(b.date, step, locale)) },
+              { key: 'date', label: t.dash.date, render: (b) => (b.coming ? `${formatDate(b.date, 'day', locale)} (${t.dash.outlookLine.toLowerCase()})` : formatDate(b.date, step, locale, shownDays)) },
               { key: 'value', label: variable.aggregate === 'sum' ? t.dash.total : t.dash.average, align: 'right', render: (b) => number(b.value) },
               { key: 'min', label: 'Min', align: 'right', render: (b) => number(b.min) },
               { key: 'max', label: 'Max', align: 'right', render: (b) => number(b.max) },
@@ -107,15 +112,15 @@ export default function VariableChart({ series, state, measures, station, statio
           {fresh && !fresh.fresh && fresh.latest && <p className="quiet-note small">{t.dash.notCurrentChart(formatDate(fresh.latest, 'day', locale))}</p>}
           <p className="muted small">
             {info.about}
-            {guideline?.max !== undefined && ` ${t.dash.guideline}: ${t.dash.atMost(`${guideline.max} ${series.unit}`)}.`}
+            {guideline?.max !== undefined && ` ${t.dash.guideline}: ${t.dash.atMost(formatValue(guideline.max, series.unit, Number.isInteger(guideline.max) ? 0 : 1, locale))}.`}
             {series.variable === 'groundwater' && series.note && ` ${series.note}.`}
             {series.provisionalFrom && ` ${t.dash.provisional(formatDate(series.provisionalFrom, 'day', locale))}.`}
           </p>
-          <SourceInfo source={source.name} url={source.url} updated={series.points.at(-1)?.observed_at} tier={series.confidence_tier} />
+          <SourceInfo source={source.name} url={source.url} updated={series.points.at(-1)?.observed_at} kind={source.kind} />
           {measured.length > 0 && (
             <>
               <p className="muted small">{t.dash.stationNote(station!.km ? formatNumber(station!.km, 1, locale) : null)}</p>
-              <SourceInfo source={SOURCES.luchtmeetnet.name} url={SOURCES.luchtmeetnet.url} updated={station!.points.at(-1)?.observed_at} tier={2} />
+              <SourceInfo source={SOURCES.luchtmeetnet.name} url={SOURCES.luchtmeetnet.url} updated={station!.points.at(-1)?.observed_at} kind="measurements" />
             </>
           )}
         </>
@@ -123,6 +128,8 @@ export default function VariableChart({ series, state, measures, station, statio
     >
       <TimeChart
         title={title}
+        yLabel={variableAxis(info, series.unit, locale)}
+        within={shownDays}
         series={[
           { id: series.variable, label: info.name, points: buckets.map((b) => ({ date: b.date, value: b.value })) },
           ...(measured.length ? [{

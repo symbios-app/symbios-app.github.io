@@ -5,7 +5,7 @@ import { samePeriodEarlier } from '../../../shared/aggregate';
 import { freshness } from '../../../shared/fresh';
 import { health, SCORE_WINDOWS, WINDOW_DAYS, type ScoreWindow } from '../../../shared/score';
 import TimeChart from '../../charts/TimeChart';
-import { formatDate, formatNumber } from '../../charts/format';
+import { differenceUnit, formatDate, formatValue, spanText, variableAxis } from '../../charts/format';
 import { useLocale, useMessages, useScoreAs } from '../../app/preferences';
 import type { Series, VariableId } from '../../data/types';
 import { SOURCES, VARIABLES } from '../../data/variables';
@@ -63,9 +63,9 @@ export default function YearCompare({ series, options, state, onChange, withScor
   if (!variable || !chosen || !info) return null;
   const name = t.variables[variable].name;
   const unit = chosen.unit;
-  const number = (v: number | null) => (v === null ? '–' : `${formatNumber(v, info.digits, locale)} ${unit}`.trim());
-  const signed = (v: number | null) => (v === null ? '–' : `${v > 0 ? '+' : ''}${formatNumber(v, info.digits, locale)} ${unit}`.trim());
-  const span = (from: string, to: string) => (from === to ? formatDate(to, 'day', locale) : `${formatDate(from, 'day', locale)} – ${formatDate(to, 'day', locale)}`);
+  const number = (v: number | null) => (v === null ? '–' : formatValue(v, unit, info.digits, locale));
+  const signed = (v: number | null) => (v === null ? '–' : formatValue(v, differenceUnit(unit), info.digits, locale, { sign: true }));
+  const span = (from: string, to: string) => spanText(from, to, 'day', locale);
   const current = freshness(chosen.points, today()).fresh && end === newest;
   const label = (back: number) => (back === 0 ? (current ? d.yearNow : d.yearChosen) : d.yearsAgo(back));
   const title = d.yearTitleOf(name, d.windows[state.window].toLowerCase());
@@ -119,12 +119,13 @@ export default function YearCompare({ series, options, state, onChange, withScor
           <>
             {!freshness(chosen.points, today()).fresh && <p className="quiet-note small">{d.yearNotCurrent(formatDate(newest, 'day', locale))}</p>}
             <p className="muted small">{measured.length > 1 ? d.yearSummary(measured.length - 1, span(rows[0].from, rows[0].to)) : d.yearTooFew}</p>
-            <SourceInfo source={SOURCES[chosen.source].name} updated={newest} tier={chosen.confidence_tier} />
+            <SourceInfo source={SOURCES[chosen.source].name} updated={newest} kind={SOURCES[chosen.source].kind} />
           </>
         )}
       >
         <TimeChart
           title={title}
+          yLabel={variableAxis(t.variables[variable], unit, locale)}
           type="bar"
           step="year"
           unit={unit}

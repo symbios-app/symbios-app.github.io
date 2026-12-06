@@ -1,5 +1,5 @@
 import { THEME_WEIGHTS, closeEnough, type Health, type IndicatorResult, type Placement } from '../../../shared/score';
-import { formatDate, formatNumber } from '../../charts/format';
+import { formatDate, formatNumber, formatValue } from '../../charts/format';
 import { useLocale, useMessages, useScoreAs } from '../../app/preferences';
 import type { Series, VariableId } from '../../data/types';
 import { VARIABLES } from '../../data/variables';
@@ -14,7 +14,7 @@ export default function ScorePanel({ health, series, busy = false }: { health: H
   const scoreAs = useScoreAs();
   const value = (i: IndicatorResult, v: number) => {
     const variable = VARIABLES[i.variable as VariableId];
-    return `${formatNumber(v, variable.digits, locale)} ${variable.unit}`;
+    return formatValue(v, variable.unit, variable.digits, locale);
   };
   const km = (n: number) => formatNumber(n, 1, locale);
   const place = (s: Series | undefined) => {

@@ -58,6 +58,10 @@ iets anders, dan geldt dat alleen voor die grafiek. De periodebalk bepaalt de te
 standaarden zijn aan te passen onder [Instellingen](#instellingen) → Geavanceerd. Bij een grafiek per dag die tot
 gisteren loopt, staat de verwachting voor de komende dagen erachter als stippellijn (weer 7 dagen, lucht 4–5).
 
+Elke grafiek heeft links een astitel met de grootheid en eenheid ("Grondwaterstand (m onder maaiveld)"). Op de
+tijdas staan maanden ("jan", "feb"; het jaar bij januari als de grafiek meer dan 12 maanden beslaat), bij minder dan
+twee maanden dagen ("30 nov"). Naast de periodeknop staat welke dagen of maanden de grafiek echt laat zien.
+
 ### Overzicht
 
 - **Waarschuwingen** die je zelf hebt ingesteld en die nu overschreden worden.
@@ -122,8 +126,9 @@ De soorten die in de gekozen periode in het gebied zijn waargenomen (GBIF):
 - het totaal aantal waarnemingen en soorten;
 - het kritische niveau voor ammoniak op deze plek (1 of 3 µg/m³) en waarom: hoeveel soorten korstmos en mos er in het
   wild gezien zijn (zie [Berekeningen](berekeningen.md#toestandsscore));
-- de 25 meest gemelde, te filteren per groep (vogels, zoogdieren, reptielen en amfibieën, insecten, planten,
-  korstmossen en mossen, paddenstoelen), met het aantal waarnemingen als balk en de ammoniakgrens die de soort met
+- de 25 meest gemelde, te filteren met chips per groep (één of meer tegelijk, of "Alle": vogels, zoogdieren,
+  reptielen en amfibieën, insecten, planten, korstmossen en mossen, paddenstoelen) en te sorteren op het aantal
+  waarnemingen (klik op de kolomkop), met het aantal waarnemingen als balk en de ammoniakgrens die de soort met
   zich meebrengt (korstmos en mos 1, andere planten 3, dieren geen);
 - wanneer welke soort te zien is (per maand);
 - wat de planten zeggen: het gemiddelde van de Ellenberg-waarden voor vocht, zuurgraad en voedselrijkdom van de wilde
@@ -143,8 +148,8 @@ gewone naam is.
   - Stel in:
     - de methode (standaard automatisch);
     - hoeveel van het verleden mee mag doen (3 jaar, 5 jaar of alles);
-    - hoe ver vooruit (3 tot 24 maanden);
-    - hoe breed de band is (80% of 95%).
+    - hoe ver vooruit (3 tot 24 maanden).
+  - De band is altijd 95%: met 95% kans valt de echte waarde erbinnen.
   - Je ziet:
     - de voorspelling met band; de dagen van de lopende maand die al gemeten zijn tellen mee, dus de eerste maand is
       het nauwkeurigst;
@@ -155,8 +160,10 @@ gewone naam is.
     - Dat gebeurt alleen als dat verband een eerlijke toets doorstaat.
     - Teruggerekende maanden staan gestippeld en heten "Berekend".
     - Zie [Berekeningen](berekeningen.md#eerdere-maanden-terugrekenen).
-- **Afwijkingen:** maanden die ongewoon hoog of laag waren voor die tijd van het jaar.
-- **Verbanden:** twee meetwaarden tegen elkaar, met Pearson en Spearman.
+- **Afwijkingen:** maanden die ongewoon hoog of laag waren voor die tijd van het jaar, met de afwijking in de eenheid
+  van de meetwaarde en hoe bijzonder de maand was (zeer ongewoon of extreem).
+- **Verbanden:** twee meetwaarden tegen elkaar, met als titel een vraag ("Hangen neerslag en grondwaterstand samen?"),
+  hoe sterk het verband is (r en ρ), het aantal maanden, een trendlijn en één zin als conclusie.
   - Je kunt een vertraging kiezen (0 tot 6 maanden) en het seizoen eruit halen.
   - Een verband is geen bewijs van een oorzaak.
 - **Alle verbanden:** elk verband dat Symbios kent (bijvoorbeeld neerslagoverschot → bodemvocht), met de richting,
@@ -245,7 +252,7 @@ Op `/instellingen`, bewaard in deze browser:
 - **Geavanceerd** (knop onderaan): de standaardkeuzes voor elk gebied.
   - Periodes: toestandsscore, periodebalk, grafieken, stap in grafieken en "zelfde periode, eerdere jaren"; standaard
     alles een week.
-  - Voorspellen: methode, hoe ver vooruit, basisperiode en zekerheid van de band.
+  - Voorspellen: methode, hoe ver vooruit en basisperiode.
   - In grafieken: advieswaarden en maatregelen tonen.
   - Een keuze in een gedeelde link gaat voor; zonder keuze in de link geldt de standaard van wie kijkt.
 

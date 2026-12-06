@@ -85,7 +85,6 @@ parameters are in Dutch. Parameters with their default value can be left out.
 | `methode` | `auto`, `seasonalAnomaly`, `seasonalTrend`, `holtWinters`, `movingAverage`, `linear` | `auto` |
 | `horizon` | `3`, `6`, `12`, `24` (months) | `12` |
 | `basis` | `3`, `5` (years) or `0` (all) | `0` |
-| `zekerheid` | `80`, `95` | `80` |
 | `x`, `y` | the two measures for relationships | precipitation, groundwater |
 | `vertraging` | `0`, `1`, `2`, `3`, `6` (months) | `0` |
 | `seizoen` | `uit` (season removed), `in` | `uit` |

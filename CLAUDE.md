@@ -211,7 +211,11 @@ server-kant (Worker, Supabase, cron, auth).
   Bodem: SoilGrids levert in één aanvraag tien eigenschappen op zes diepten tot 2 m (tegels + profiel).
 - **Documentatie**: `docs/nl/` en `docs/en/` (overzicht, gebruik, gegevens, berekeningen, ontwikkelen, api); een test eist
   dezelfde bestanden en hoofdstukken in beide talen en kloppende links. Werk ze bij als een functie verandert.
-- Laatste stand: 326 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers).
+- **Notatie en grafieken** (`027-grafieken-en-notatie.md`): getallen en eenheden altijd via `formatValue`/`unitText` uit
+  `src/charts/format.ts` (komma in NL, punt in EN, `%` direct erachter); `TimeChart` vraagt een astitel (`yLabel`); tijdas
+  alleen maandnamen (jaar bij januari als > 12 maanden, dagen onder 62 dagen); band vast 95%; afwijkingen vanaf z 2 met
+  "Hoe bijzonder"; bronregel "Bron: metingen – BRO".
+- Laatste stand: 337 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers).
 
 **Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen, beheer, minste rechten, Realtime-kanalen). Beheerders staan in
 `public.admins` (met de hand gezet, niet in de repo). Nog handmatig door de

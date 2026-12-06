@@ -6,7 +6,7 @@ import { contrast } from '../../../shared/contrast';
 import { monthStart, monthly, type Month } from '../../../shared/monthly';
 import { CAMS_EUROPE, insideBox } from '../../../shared/region';
 import TimeChart from '../../charts/TimeChart';
-import { formatDate, formatNumber } from '../../charts/format';
+import { formatDate, formatNumber, formatValue, unitText, variableAxis } from '../../charts/format';
 import { useLocale, useMessages } from '../../app/preferences';
 import { useAsync } from '../../app/useAsync';
 import { useTitle } from '../../app/useTitle';
@@ -100,8 +100,8 @@ export default function Compare() {
   const ok = (data ?? []).filter((d): d is Loaded => !('failed' in d));
   const failed = (data ?? []).filter((d) => 'failed' in d);
   const info = VARIABLES[variable];
-  const label = `${t.variables[variable].name}${info.unit ? ` (${info.unit})` : ''}`;
-  const number = (v: number | null) => (v === null ? '–' : formatNumber(v, info.digits, locale));
+  const label = `${t.variables[variable].name}${info.unit ? ` (${unitText(info.unit, locale)})` : ''}`;
+  const number = (v: number | null) => (v === null ? '–' : formatValue(v, info.unit, info.digits, locale));
 
   const lines = useMemo(() => {
     if (mode === 'periods') {
@@ -138,7 +138,7 @@ export default function Compare() {
   // De uitleg: bij plekken elke plek tegenover de eerste, bij twee jaren het gekozen jaar tegenover het andere.
   const e = c.explain;
   const toMonths = (line: (typeof lines)[number]) => line.points.map((p) => ({ month: p.date.slice(0, 7), value: p.value }));
-  const value = (v: number) => `${formatNumber(v, info.digits, locale)}${info.unit ? ` ${info.unit}` : ''}`;
+  const value = (v: number) => formatValue(v, info.unit, info.digits, locale);
   const caveatsFor = (first: Loaded, other: Loaded): Caveat[] => {
     if (variable === 'groundwater') return [{ id: 'wells' }];
     if (!info.resolution_m || info.resolution_m < 1000) return [];
@@ -237,11 +237,11 @@ export default function Compare() {
                     <li key={l.id}><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke={`var(--series-${l.slot})`} strokeWidth="2" strokeDasharray={l.slot === 2 ? '9 3' : l.slot === 3 ? '2 3' : undefined} /></svg>{l.label}</li>
                   ))}
                 </ul>
-                <SourceInfo source={SOURCES[info.source].name} url={SOURCES[info.source].url} tier={info.confidence_tier} />
+                <SourceInfo source={SOURCES[info.source].name} url={SOURCES[info.source].url} kind={SOURCES[info.source].kind} />
               </>
             )}
           >
-            <TimeChart title={label} series={lines} step="month" unit={info.unit} digits={info.digits} height={320} />
+            <TimeChart title={label} yLabel={variableAxis(t.variables[variable], info.unit, locale)} series={lines} step="month" unit={info.unit} digits={info.digits} height={320} />
           </ChartFrame>
 
           <DataTable

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { formatDate, formatNumber } from '../../charts/format';
+import { formatDate, formatValue } from '../../charts/format';
 import { useLocale, useMessages } from '../../app/preferences';
 import { useTitle } from '../../app/useTitle';
 import { areaPath, resolveArea } from '../../data/areas';
@@ -63,7 +63,7 @@ export default function Mine() {
       <>
         <StatusBadge status={value.breached ? 'poor' : 'good'} label={value.breached ? m.breached : m.fine} />
         <br />
-        <span className="muted small num">{t.limits.now(`${formatNumber(value.value, VARIABLES[rule.variable].digits, locale)} ${VARIABLES[rule.variable].unit}`.trim(), formatDate(value.until, 'day', locale))}</span>
+        <span className="muted small num">{t.limits.now(formatValue(value.value, VARIABLES[rule.variable].unit, VARIABLES[rule.variable].digits, locale), formatDate(value.until, 'day', locale))}</span>
       </>
     );
   };

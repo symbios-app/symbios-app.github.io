@@ -1,4 +1,4 @@
-import type { SourceId, ThemeId, Variable, VariableId } from './types';
+import type { SourceId, SourceKind, ThemeId, Variable, VariableId } from './types';
 
 const v = (
   id: VariableId, theme: ThemeId, unit: string, digits: number, source: SourceId, extra: Partial<Variable> = {},
@@ -34,15 +34,19 @@ export const VARIABLE_IDS = Object.keys(VARIABLES) as VariableId[];
 export const THEMES: ThemeId[] = ['biodiversity', 'water', 'soil', 'climate', 'air'];
 export const variablesOfTheme = (theme: ThemeId) => VARIABLE_IDS.filter((id) => VARIABLES[id].theme === theme);
 
-export const SOURCES: Record<SourceId, { name: string; url: string; licence: string }> = {
-  openmeteo: { name: 'Open-Meteo (ERA5)', url: 'https://open-meteo.com/', licence: 'CC BY 4.0, niet-commercieel gebruik' },
-  cams: { name: 'Copernicus CAMS via Open-Meteo', url: 'https://open-meteo.com/en/docs/air-quality-api', licence: 'CC BY 4.0' },
-  luchtmeetnet: { name: 'RIVM Luchtmeetnet', url: 'https://www.luchtmeetnet.nl/', licence: 'Open data, met bronvermelding' },
-  bro: { name: 'BRO grondwatermonitoring', url: 'https://basisregistratieondergrond.nl/', licence: 'Publiek domein' },
-  gbif: { name: 'GBIF (o.a. Waarneming.nl)', url: 'https://www.gbif.org/', licence: 'CC0, CC BY of CC BY-NC per dataset' },
-  sentinel2: { name: 'Copernicus Sentinel-2', url: 'https://dataspace.copernicus.eu/', licence: 'Vrij gebruik met bronvermelding (Copernicus)' },
-  soilgrids: { name: 'ISRIC SoilGrids', url: 'https://soilgrids.org/', licence: 'CC BY 4.0' },
-  ellenberg: { name: 'Ellenberg-waarden (Tichý e.a. 2023)', url: 'https://doi.org/10.5281/zenodo.7427088', licence: 'CC BY 4.0' },
-  pdok: { name: 'PDOK', url: 'https://www.pdok.nl/', licence: 'CC0 / CC BY per dataset' },
-  osm: { name: 'OpenStreetMap en Photon', url: 'https://www.openstreetmap.org/copyright', licence: 'ODbL' },
+/**
+ * De bronnen. Namen zijn in beide talen gelijk; licenties staan per taal in de berichten (`about.facts`). `kind` zegt wat
+ * voor gegevens het zijn: dat staat bij elke grafiek ("Bron: metingen – BRO").
+ */
+export const SOURCES: Record<SourceId, { name: string; url: string; kind?: SourceKind }> = {
+  openmeteo: { name: 'Open-Meteo (ERA5)', url: 'https://open-meteo.com/', kind: 'model' },
+  cams: { name: 'Copernicus CAMS via Open-Meteo', url: 'https://open-meteo.com/en/docs/air-quality-api', kind: 'model' },
+  luchtmeetnet: { name: 'RIVM Luchtmeetnet', url: 'https://www.luchtmeetnet.nl/', kind: 'measurements' },
+  bro: { name: 'BRO (Basisregistratie Ondergrond)', url: 'https://basisregistratieondergrond.nl/', kind: 'measurements' },
+  gbif: { name: 'GBIF (incl. Waarneming.nl)', url: 'https://www.gbif.org/', kind: 'observations' },
+  sentinel2: { name: 'Copernicus Sentinel-2', url: 'https://dataspace.copernicus.eu/', kind: 'satellite' },
+  soilgrids: { name: 'ISRIC SoilGrids', url: 'https://soilgrids.org/', kind: 'model' },
+  ellenberg: { name: 'Ellenberg (Tichý et al. 2023)', url: 'https://doi.org/10.5281/zenodo.7427088' },
+  pdok: { name: 'PDOK', url: 'https://www.pdok.nl/' },
+  osm: { name: 'OpenStreetMap & Photon', url: 'https://www.openstreetmap.org/copyright' },
 };

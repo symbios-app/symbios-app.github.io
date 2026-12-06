@@ -2,7 +2,7 @@
 import { useState, type FormEvent } from 'react';
 import { localToday } from '../../../shared/dates';
 import { breached, recentValue, type Operator } from '../../../shared/threshold';
-import { formatDate, formatNumber } from '../../charts/format';
+import { formatDate, formatValue, unitText } from '../../charts/format';
 import { useLocale, useMessages } from '../../app/preferences';
 import { upperFirst } from '../../i18n';
 import { addThresholdItem, removeThresholdItem, shareThreshold, useThresholdItems } from '../../data/items';
@@ -17,7 +17,7 @@ export const LIMITABLE = VARIABLE_IDS.filter((id) => VARIABLES[id].frequency !==
 export function useRuleText() {
   const t = useMessages();
   const locale = useLocale();
-  return (rule: Threshold) => `${t.variables[rule.variable].name} ${rule.operator === 'above' ? t.limits.above : t.limits.below} ${formatNumber(rule.limit, VARIABLES[rule.variable].digits, locale)} ${VARIABLES[rule.variable].unit}`.trim();
+  return (rule: Threshold) => `${t.variables[rule.variable].name} ${rule.operator === 'above' ? t.limits.above : t.limits.below} ${formatValue(rule.limit, VARIABLES[rule.variable].unit, VARIABLES[rule.variable].digits, locale)}`;
 }
 
 /**
@@ -57,7 +57,7 @@ export default function Limits({ area, series }: { area: Area; series: Partial<R
       <h2 id="drempels">{l.title}</h2>
       <p className="muted">{t.mine.thresholdsText}</p>
       <form className="card inline-form" onSubmit={submit} aria-label={l.add}>
-        <Select<VariableId> label={l.variable} value={variable} onChange={setVariable} options={LIMITABLE.map((id) => ({ value: id, label: `${t.variables[id].name}${VARIABLES[id].unit ? ` (${VARIABLES[id].unit})` : ''}` }))} />
+        <Select<VariableId> label={l.variable} value={variable} onChange={setVariable} options={LIMITABLE.map((id) => ({ value: id, label: `${t.variables[id].name}${VARIABLES[id].unit ? ` (${unitText(VARIABLES[id].unit, locale)})` : ''}` }))} />
         <Select<Operator> label={l.operator} value={operator} onChange={setOperator} options={[{ value: 'above', label: upperFirst(l.above) }, { value: 'below', label: upperFirst(l.below) }]} />
         <label className="field">
           <span>{l.value}</span>
@@ -78,7 +78,7 @@ export default function Limits({ area, series }: { area: Area; series: Partial<R
                 {stand && !stand.fresh && <span className="muted small">{t.mine.lastMeasured(formatDate(stand.until, 'day', locale))}</span>}
                 {stand?.fresh && (
                   <span className="muted small num">
-                    {l.now(`${formatNumber(stand.value, VARIABLES[rule.variable].digits, locale)} ${VARIABLES[rule.variable].unit}`.trim(), formatDate(stand.until, 'day', locale))}
+                    {l.now(formatValue(stand.value, VARIABLES[rule.variable].unit, VARIABLES[rule.variable].digits, locale), formatDate(stand.until, 'day', locale))}
                   </span>
                 )}
                 <OwnerTag item={rule} />

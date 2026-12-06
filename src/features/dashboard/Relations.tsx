@@ -13,7 +13,7 @@ import {
 import {
   INDICATORS, WINDOW_DAYS, summaryFor, withReference, type Health, type IndicatorResult, type ScoreWindow, type Summary,
 } from '../../../shared/score';
-import { formatNumber } from '../../charts/format';
+import { formatNumber, formatValue } from '../../charts/format';
 import { useLocale, useMessages, useScoreAs } from '../../app/preferences';
 import type { Series, VariableId } from '../../data/types';
 import { VARIABLES } from '../../data/variables';
@@ -107,7 +107,7 @@ function DriverRow({ result, verdict, window }: Row & { window: ScoreWindow }) {
   const sentence = useSentence();
   const id = result.variable as VariableId;
   const variable = VARIABLES[id];
-  const value = (v: number) => `${formatNumber(v, variable.digits, locale)}${variable.unit ? ` ${variable.unit}` : ''}`;
+  const value = (v: number) => formatValue(v, variable.unit, variable.digits, locale);
   const ahead = verdict?.prospect;
   const versus = !ahead ? '' : ahead.normal !== undefined ? ` (${r.usual} ${value(ahead.normal)})`
     : ahead.reference !== undefined ? ` (${r.limit} ${value(ahead.reference)})` : '';

@@ -4,7 +4,7 @@ import { Link, useParams, useSearchParams } from 'react-router';
 import { aggregate, usableStep, within } from '../../../shared/aggregate';
 import { addDays } from '../../../shared/dates';
 import TimeChart from '../../charts/TimeChart';
-import { formatDate, formatNumber } from '../../charts/format';
+import { formatDate, formatNumber, spanText, unitText, variableAxis } from '../../charts/format';
 import { useLocale, useMessages, usePreferences } from '../../app/preferences';
 import { useAsync } from '../../app/useAsync';
 import { useTitle } from '../../app/useTitle';
@@ -82,10 +82,10 @@ function Report({ area }: { area: Area }) {
         <div className="no-print">
           <PeriodPicker value={span} onChange={setSpan} period={period} first={HISTORY_START} last={until} about={r.trends} fallback="5year" />
         </div>
-        <p className="muted small num print-only">{formatDate(period.from, 'day', locale)} – {formatDate(period.to, 'day', locale)}</p>
+        <p className="muted small num print-only">{spanText(period.from, period.to, 'day', locale)}</p>
         {CHARTS.filter((id) => series[id]?.points.length).map((id) => {
           const variable = VARIABLES[id];
-          const title = `${t.variables[id].name}${variable.unit ? ` (${variable.unit})` : ''}`;
+          const title = `${t.variables[id].name}${variable.unit ? ` (${unitText(variable.unit, locale)})` : ''}`;
           const step = variable.frequency === 'year' ? 'year' : usableStep('auto', period, variable.frequency);
           // Maandwaarden dragen de eerste dag van de maand: die maand ook meenemen.
           const from = variable.frequency === 'month' ? `${period.from.slice(0, 7)}-01` : period.from;
@@ -93,7 +93,7 @@ function Report({ area }: { area: Area }) {
           return (
             <figure key={id} className="chartframe">
               <figcaption><h3>{title}</h3></figcaption>
-              <TimeChart title={title} series={[{ id, label: t.variables[id].name, points: buckets.map((b) => ({ date: b.date, value: b.value })) }]}
+              <TimeChart title={title} yLabel={variableAxis(t.variables[id], variable.unit, locale)} series={[{ id, label: t.variables[id].name, points: buckets.map((b) => ({ date: b.date, value: b.value })) }]}
                 step={step} unit={variable.unit} digits={variable.digits} height={180} type={variable.aggregate === 'sum' ? 'bar' : 'line'} />
             </figure>
           );
@@ -121,7 +121,7 @@ function Report({ area }: { area: Area }) {
 
       <section className="section" aria-labelledby="r-bronnen">
         <h2 id="r-bronnen">{r.sources}</h2>
-        <ul className="small">{Object.values(SOURCES).map((s) => <li key={s.name}>{s.name} ({s.licence}): <a href={s.url}>{s.url}</a></li>)}</ul>
+        <ul className="small">{(Object.keys(SOURCES) as (keyof typeof SOURCES)[]).map((id) => <li key={id}>{SOURCES[id].name} ({t.about.facts[id][3]}): <a href={SOURCES[id].url}>{SOURCES[id].url}</a></li>)}</ul>
       </section>
     </article>
   );

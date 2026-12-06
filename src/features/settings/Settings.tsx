@@ -64,7 +64,6 @@ function Advanced() {
         <Select label={t.analysis.method} value={d.method} onChange={set('method')} options={FORECAST_METHODS.map((value) => ({ value, label: t.analysis.methods[value] }))} />
         <Select label={t.analysis.horizon} value={d.horizon} onChange={set('horizon')} options={(['3', '6', '12', '24'] as const).map((value) => ({ value, label: t.analysis.months(Number(value)) }))} />
         <Select label={t.analysis.base} value={d.base} onChange={set('base')} options={(['3', '5', '0'] as const).map((value) => ({ value, label: value === '0' ? t.analysis.allData : t.analysis.years(Number(value)) }))} />
-        <Select label={t.analysis.confidence} value={d.level} onChange={set('level')} options={[{ value: '80', label: '80%' }, { value: '95', label: '95%' }]} />
       </fieldset>
       <fieldset className="settings-fields">
         <legend>{s.inCharts}</legend>

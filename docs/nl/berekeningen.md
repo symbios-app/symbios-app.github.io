@@ -150,7 +150,8 @@ werken op afgeronde maanden; van de lopende maand tellen de dagen mee die al gem
 
 ### De band
 
-- **Breedte:** volgt uit dezelfde toets, zo breed dat het gekozen deel (80% of 95%) van de metingen erbinnen viel.
+- **Breedte:** altijd 95%. Ze volgt uit dezelfde toets: zo breed dat 95% van de metingen erbinnen viel. In de legenda
+  staat dat in gewone taal: met 95% kans valt de echte waarde binnen de band.
 - **Weinig toetsparen** (minder dan 30): dan geldt de theoretische band.
 - **Minimale lengte:**
   - automatisch, seizoen en nawerking, trend en seizoen: 24 maanden;
@@ -183,7 +184,11 @@ alleen voor de omstandigheden in de meetperiode.
 ## Afwijkingen
 
 `shared/analysis.ts`. Een maand is een afwijking als haar robuuste z-score ten opzichte van dezelfde kalendermaand
-minstens 3,5 is.
+minstens 2 is.
+
+- **In de tabel:** de afwijking in de eenheid van de meetwaarde (verschil met de mediaan van die kalendermaand) en hoe
+  bijzonder de maand is (`unusualness`): vanaf 3 extreem, vanaf 2 zeer ongewoon. "Ongewoon" (onder 2) bestaat, maar
+  haalt de drempel niet.
 
 - **De maatstaf:** de mediaan en de mediane absolute afwijking. Zo rekken de uitschieters zelf de maatstaf niet op.
 - **Lengte:** er zijn minstens 24 maanden nodig.

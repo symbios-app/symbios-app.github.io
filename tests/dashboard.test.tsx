@@ -105,6 +105,21 @@ describe('gebiedsdashboard', () => {
     // Weinig korstmossen en mossen: de grens van hogere planten; een vogel brengt geen grens mee.
     expect(screen.getByText(new RegExp(nl.dash.ammoniaHere(3, 2, 67, '2017').slice(0, 40).replace(/[()]/g, '.')))).toBeTruthy();
     expect(screen.getByRole('columnheader', { name: nl.dash.ammoniaColumn })).toBeTruthy();
+    // Sorteren op het aantal waarnemingen: standaard van hoog naar laag, met de kolomkop van laag naar hoog.
+    const recordsHead = screen.getByRole('columnheader', { name: nl.dash.records });
+    expect(recordsHead.getAttribute('aria-sort')).toBe('descending');
+    fireEvent.click(within(recordsHead).getByRole('button'));
+    expect(recordsHead.getAttribute('aria-sort')).toBe('ascending');
+    // Soortgroepen als chips: meerdere tegelijk, "Alle" zet het filter uit.
+    const chips = screen.getByRole('group', { name: nl.dash.group });
+    const chip = (name: string) => within(chips).getByRole('button', { name });
+    expect(chip(nl.dash.allGroups).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(chip(nl.speciesGroups.birds));
+    fireEvent.click(chip(nl.speciesGroups.plants));
+    expect([chip(nl.speciesGroups.birds), chip(nl.speciesGroups.plants)].map((c) => c.getAttribute('aria-pressed'))).toEqual(['true', 'true']);
+    expect(chip(nl.dash.allGroups).getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(chip(nl.dash.allGroups));
+    expect(chip(nl.speciesGroups.birds).getAttribute('aria-pressed')).toBe('false');
     // Wat de planten zeggen: heideplanten wijzen op sterk zuur; de bodemkaart geeft hier geen pH.
     const signals = (await screen.findByRole('heading', { name: nl.dash.plantSignals.title }, wait)).closest('section')!;
     expect(await within(signals as HTMLElement).findByText(new RegExp(nl.dash.plantSignals.reaction.veryAcid), {}, wait)).toBeTruthy();
@@ -182,7 +197,9 @@ describe('analyse en vergelijken', () => {
     expect(within(select).getByRole('option', { name: nl.variables.fireRisk.name })).toBeTruthy();
     expect(within(select).getByRole('option', { name: nl.variables.deepSoilMoisture.name })).toBeTruthy();
     await screen.findByText(/Bij de toets \(\d+ eerdere momenten\)/, {}, wait);
-    expect(screen.getByText(`${nl.analysis.computed} (80%)`, { selector: '.legend li' })).toBeTruthy();
+    expect(screen.getByText(nl.analysis.computed, { selector: '.legend li' })).toBeTruthy();
+    // De band is vast 95% en wordt in gewone taal uitgelegd.
+    expect(screen.getByText(nl.analysis.bandComputed, { selector: '.legend li' })).toBeTruthy();
   });
 
   it('zet twee plekken uit de URL naast elkaar', { timeout: 60_000 }, async () => {
@@ -389,6 +406,9 @@ describe('een eigen periode per grafiek', () => {
   it('zoekt verbanden over een gekozen periode', { timeout: 60_000 }, async () => {
     open(`${areaPath(pointRef(52.3, 5.11, 1000))}?tab=analyse&x=temperature&y=precipitation&tijd-verband=5year`);
     const months = Number((await screen.findByText(nl.analysis.pairs, {}, wait)).nextElementSibling!.textContent);
+    // Een vraag als titel en één zin als conclusie.
+    expect(screen.getByRole('heading', { name: nl.analysis.question('luchttemperatuur', 'neerslag', '') })).toBeTruthy();
+    expect(screen.getByText(/luchttemperatuur/i, { selector: '.correlation strong' })).toBeTruthy();
     expect(months).toBeGreaterThanOrEqual(58);
     expect(months).toBeLessThanOrEqual(61);
     // Over een jaar zijn er nog maar 12 of 13 maanden; met een half jaar is het te weinig.

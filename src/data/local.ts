@@ -113,11 +113,10 @@ export type Defaults = {
   step: DefaultStep;
   /** Zelfde periode in eerdere jaren. */
   compare: ScoreWindow;
-  /** Voorspellen: methode, hoe ver vooruit (maanden), hoeveel jaren verleden ('0' = alles) en de band. */
+  /** Voorspellen: methode, hoe ver vooruit (maanden) en hoeveel jaren verleden ('0' = alles). De band is altijd 95%. */
   method: ForecastMethod;
   horizon: '3' | '6' | '12' | '24';
   base: '3' | '5' | '0';
-  level: '80' | '95';
   /** Advieswaarden en beheermaatregelen in grafieken. */
   reference: boolean;
   measures: boolean;
@@ -130,12 +129,12 @@ export const SCORE_CHOICES: ScoreWindow[] = ['day', 'week', 'month', 'year'];
 export const FORECAST_METHODS: ForecastMethod[] = ['auto', 'seasonalAnomaly', 'seasonalTrend', 'holtWinters', 'movingAverage', 'linear'];
 export const DEFAULTS: Defaults = {
   score: 'week', range: 'week', chart: 'week', step: 'auto', compare: 'week',
-  method: 'auto', horizon: '12', base: '0', level: '80', reference: true, measures: true,
+  method: 'auto', horizon: '12', base: '0', reference: true, measures: true,
 };
 
 const ALLOWED: { [K in keyof Defaults]: readonly Defaults[K][] } = {
   score: SCORE_CHOICES, range: DEFAULT_RANGES, chart: DEFAULT_RANGES, step: DEFAULT_STEPS, compare: SCORE_CHOICES,
-  method: FORECAST_METHODS, horizon: ['3', '6', '12', '24'], base: ['3', '5', '0'], level: ['80', '95'],
+  method: FORECAST_METHODS, horizon: ['3', '6', '12', '24'], base: ['3', '5', '0'],
   reference: [true, false], measures: [true, false],
 };
 

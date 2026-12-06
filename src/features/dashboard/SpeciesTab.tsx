@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { AMMONIA_PLANTS, AMMONIA_SENSITIVE, type AmmoniaLevel } from '../../../shared/ammonia';
 import type { Period } from '../../../shared/aggregate';
 import { formatNumber } from '../../charts/format';
@@ -7,7 +7,7 @@ import { useAsync } from '../../app/useAsync';
 import { GROUP_QUERY, gbifLink, loadSeason, loadSpecies, type SpeciesList } from '../../data/live/gbif';
 import type { Area, Series, SpeciesRow } from '../../data/types';
 import { SOURCES } from '../../data/variables';
-import { DataTable, EmptyState, ErrorState, KpiTile, Loading, Select, SourceInfo } from '../../ui/components';
+import { DataTable, EmptyState, ErrorState, FilterChips, KpiTile, Loading, SourceInfo } from '../../ui/components';
 import { toneStyle } from '../../ui/tones';
 import { upperFirst } from '../../i18n';
 import { monthName, peakMonth } from './species';
@@ -70,29 +70,32 @@ export default function SpeciesTab({ area, period, ammonia, groundwater }: { are
   const t = useMessages();
   const locale = useLocale();
   const { lang } = usePreferences();
-  const [group, setGroup] = useState<keyof typeof GROUP_QUERY | ''>('');
+  // De gekozen soortgroepen staan in de URL (`groep=vogels,planten`); leeg = alle.
+  const groups = Object.keys(GROUP_QUERY) as (keyof typeof GROUP_QUERY)[];
+  const [params, setParams] = useSearchParams();
+  const chosen = (params.get('groep') ?? '').split(',').filter((g): g is keyof typeof GROUP_QUERY => groups.includes(g as keyof typeof GROUP_QUERY));
+  const setChosen = (next: (keyof typeof GROUP_QUERY)[]) => setParams((previous) => {
+    const out = new URLSearchParams(previous);
+    if (next.length) out.set('groep', next.join(','));
+    else out.delete('groep');
+    return out;
+  }, { replace: true, preventScrollReset: true });
+  const key = [...chosen].sort().join('+');
   const { data, error, retry } = useAsync<SpeciesList>(
-    `soorten:${area.ref}:${period.from}:${period.to}:${group}`, () => loadSpecies(area, period.from, period.to, group),
+    `soorten:${area.ref}:${period.from}:${period.to}:${key}`, () => loadSpecies(area, period.from, period.to, chosen),
   );
 
   const name = (r: SpeciesRow) => (lang === 'nl' ? r.dutch : r.english) ?? r.latin;
   const shown = data?.rows ?? [];
-  const groups = Object.keys(GROUP_QUERY) as (keyof typeof GROUP_QUERY)[];
   const most = Math.max(1, ...shown.map((r) => r.records));
 
   // Soorten en waarnemingen hebben één kleur (donkergeel), ook op de kaart.
   return (
     <div className="page" style={toneStyle('bloom')}>
       <section className="section" aria-labelledby="soorten">
-        <div className="section-head">
-          <h2 id="soorten">{t.dash.speciesTitle}</h2>
-          <Select<keyof typeof GROUP_QUERY | ''>
-            label={t.dash.group}
-            value={group}
-            onChange={setGroup}
-            options={[{ value: '', label: t.dash.allGroups }, ...groups.map((g) => ({ value: g, label: t.speciesGroups[g] }))]}
-          />
-        </div>
+        <h2 id="soorten">{t.dash.speciesTitle}</h2>
+        <FilterChips label={t.dash.group} all={t.dash.allGroups} value={chosen} onChange={setChosen}
+          options={groups.map((g) => ({ value: g, label: t.speciesGroups[g] }))} />
         {ammonia?.basis && (
           <p className="small">
             {t.dash.ammoniaHere(ammonia.max, ammonia.basis.lichens + ammonia.basis.mosses, Math.round((ammonia.share ?? 0) * 100), ammonia.basis.since.slice(0, 4))}
@@ -110,6 +113,7 @@ export default function SpeciesTab({ area, period, ammonia, groundwater }: { are
         <DataTable
           stack
           caption={t.dash.speciesTitle}
+          sort={{ key: 'records', dir: 'desc' }}
           rows={shown}
           rowKey={(r) => String(r.key)}
           columns={[
@@ -125,7 +129,7 @@ export default function SpeciesTab({ area, period, ammonia, groundwater }: { are
             { key: 'group', label: t.dash.group, render: (r) => t.speciesGroups[r.group] },
             { key: 'ammonia', label: t.dash.ammoniaColumn, align: 'right', render: (r) => { const max = levelOf(r); return max === null ? '–' : `${max} µg/m³`; } },
             {
-              key: 'records', label: t.dash.records, align: 'right',
+              key: 'records', label: t.dash.records, align: 'right', sort: (r) => r.records,
               render: (r) => (
                 <span className="records-share">
                   <span className="share-track" aria-hidden="true"><span style={{ inlineSize: `${Math.max(4, (r.records / most) * 100)}%` }} /></span>
@@ -138,7 +142,7 @@ export default function SpeciesTab({ area, period, ammonia, groundwater }: { are
           </>
         )}
         <p className="small"><a href={gbifLink(area)} target="_blank" rel="noreferrer">{t.dash.onGbif}</a></p>
-        <SourceInfo source={SOURCES.gbif.name} url={SOURCES.gbif.url} tier={2} />
+        <SourceInfo source={SOURCES.gbif.name} url={SOURCES.gbif.url} kind="observations" />
       </section>
 
       <PlantSignals area={area} groundwater={groundwater} />

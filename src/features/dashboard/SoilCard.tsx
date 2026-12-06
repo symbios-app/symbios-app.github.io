@@ -80,7 +80,7 @@ export default function SoilCard({ area }: { area: Area }) {
           />
         </>
       )}
-      <SourceInfo source={SOURCES.soilgrids.name} url={SOURCES.soilgrids.url} tier={3} />
+      <SourceInfo source={SOURCES.soilgrids.name} url={SOURCES.soilgrids.url} kind="model" />
     </section>
   );
 }

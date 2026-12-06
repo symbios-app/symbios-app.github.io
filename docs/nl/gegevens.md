@@ -22,7 +22,8 @@ Worker, die de antwoorden ook bewaart en de kosten bewaakt.
 | PDOK | Grenzen van Natura 2000 en nationale parken, zoeken, achtergrondkaart | Nederland | – | – | CC0 / CC BY |
 | OpenStreetMap en Photon | Achtergrondkaart en zoeken buiten Nederland | Wereld | – | – | ODbL |
 
-Bij elke grafiek en tegel staan de bron, tot welke dag de gegevens lopen en een betrouwbaarheidsniveau:
+Bij elke grafiek staat de bron met wat voor gegevens het zijn ("Bron: metingen – BRO", "Bron: waarnemingen – GBIF",
+"Bron: model – Open-Meteo") en tot welke dag de gegevens lopen. Intern draagt elk datapunt een betrouwbaarheidsniveau:
 
 - **1:** meting op de plek;
 - **2:** meting dichtbij of een samengestelde bron;

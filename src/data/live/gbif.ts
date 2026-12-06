@@ -158,10 +158,14 @@ export const GROUP_QUERY: Record<Exclude<SpeciesGroup, 'other'>, string> = {
   fungi: 'taxonKey=5',
 };
 
-/** De meest waargenomen soorten in de periode, desgewenst binnen één soortgroep. */
-export function loadSpecies(area: Area, from: string, to: string, group: keyof typeof GROUP_QUERY | '' = ''): Promise<SpeciesList> {
-  return cached(`gbif-soorten2:${area.ref}:${from}:${to}:${group}`, 12 * HOUR, async () => {
-    const query = `${dates(from, to)}${group ? `&${GROUP_QUERY[group]}` : ''}`;
+/**
+ * De meest waargenomen soorten in de periode, desgewenst binnen een of meer soortgroepen (GBIF combineert herhaalde
+ * `taxonKey`s als "of"). Geen groepen = alle soorten.
+ */
+export function loadSpecies(area: Area, from: string, to: string, groups: (keyof typeof GROUP_QUERY)[] = []): Promise<SpeciesList> {
+  const chosen = [...new Set(groups)].sort();
+  return cached(`gbif-soorten2:${area.ref}:${from}:${to}:${chosen.join('+')}`, 12 * HOUR, async () => {
+    const query = `${dates(from, to)}${chosen.map((g) => `&${GROUP_QUERY[g]}`).join('')}`;
     const result = await search(area, `${query}&limit=0&facet=speciesKey&facetLimit=${PAGE}`);
     const tame = await tameFor(area, query, 'facet=speciesKey');
     const counts = await speciesCounts(area, query, result, tame);

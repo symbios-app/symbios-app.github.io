@@ -78,7 +78,7 @@ export default function Components() {
       </section>
       <section className="section">
         <h2>{c.table}</h2>
-        <ChartFrame title={c.table} table={table} footer={<SourceInfo source={c.example} updated="2026-11-01" tier={3} />}>
+        <ChartFrame title={c.table} table={table} footer={<SourceInfo source={c.example} updated="2026-11-01" kind="model" />}>
           {table}
         </ChartFrame>
       </section>

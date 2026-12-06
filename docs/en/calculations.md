@@ -150,8 +150,8 @@ work on complete months; of the current month, the days already measured count.
 
 ### The band
 
-- **Width:** follows from the same test, wide enough that the chosen share (80% or 95%) of the measurements fell
-  inside it.
+- **Width:** always 95%. It follows from the same test: wide enough that 95% of the measurements fell inside it. The
+  legend says so in plain words: with 95% probability the real value falls inside the band.
 - **Few test pairs** (fewer than 30): the theoretical band applies.
 - **Minimum length:**
   - automatic, season and persistence, trend and season: 24 months;
@@ -183,7 +183,11 @@ cause, and only holds for the conditions in the measuring period.
 
 ## Anomalies
 
-`shared/analysis.ts`. A month is an anomaly when its robust z-score against the same calendar month is at least 3.5.
+`shared/analysis.ts`. A month is an anomaly when its robust z-score against the same calendar month is at least 2.
+
+- **In the table:** the deviation in the unit of the measure (difference from the median of that calendar month) and
+  how unusual the month is (`unusualness`): from 3 extreme, from 2 very unusual. "Unusual" (below 2) exists, but does
+  not reach the threshold.
 
 - **The yardstick:** the median and the median absolute deviation. That way the outliers do not stretch the
   yardstick themselves.

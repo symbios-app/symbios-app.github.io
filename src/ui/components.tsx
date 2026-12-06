@@ -5,6 +5,7 @@ import { useLocale, useMessages } from '../app/preferences';
 import { downloadCsv, downloadPng, downloadSvg, type Cell } from '../charts/export';
 import { formatDate } from '../charts/format';
 import { toneStyle, type Tone } from './tones';
+import type { SourceKind } from '../data/types';
 
 export type Status = 'good' | 'attention' | 'poor' | 'unknown';
 export type Trend = 'up' | 'down' | 'flat';
@@ -122,26 +123,83 @@ export function StaffGauge({ score }: { score: number | null }) {
   );
 }
 
-/** Herkomst, versheid en betrouwbaarheid van een dataset. */
-export function SourceInfo({ source, url, updated, tier }: { source: string; url?: string; updated?: string; tier: 1 | 2 | 3 }) {
+/**
+ * Herkomst en versheid van een dataset: wat voor gegevens het zijn (waarnemingen, metingen, model) en van wie
+ * ("Bron: metingen – BRO"), en tot welke dag ze lopen.
+ */
+export function SourceInfo({ source, url, updated, kind }: { source?: string; url?: string; updated?: string; kind?: SourceKind }) {
   const t = useMessages();
   const locale = useLocale();
+  const who = source && (url ? <a href={url} target="_blank" rel="noreferrer">{source}</a> : source);
   return (
     <dl className="source">
-      <div><dt>{t.data.source}:</dt><dd>{url ? <a href={url} target="_blank" rel="noreferrer">{source}</a> : source}</dd></div>
+      <div><dt>{t.data.source}:</dt><dd>{kind && t.data.kinds[kind]}{kind && who && ' – '}{who}</dd></div>
       {updated && <div><dt>{t.data.updated}:</dt><dd><time dateTime={updated}>{formatDate(updated.slice(0, 10), 'day', locale)}</time></dd></div>}
-      <div><dt>{t.data.reliability}:</dt><dd>{t.data[`tier${tier}`]}</dd></div>
     </dl>
   );
 }
 
-export type Column<Row> = { key: string; label: string; align?: 'right'; render: (row: Row) => ReactNode };
+/** Een ⓘ met een korte uitleg: bij aanwijzen, bij focus en (op een telefoon) bij tikken. Escape sluit. */
+export function InfoTip({ text, label }: { text: string; label: string }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  return (
+    <span className={open ? 'infotip open' : 'infotip'}>
+      <button type="button" className="infotip-button" aria-label={label} aria-describedby={id} aria-expanded={open}
+        onClick={() => setOpen(!open)} onBlur={() => setOpen(false)} onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); }}>
+        <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1.4" />
+          <path d="M8 7v4.2M8 4.6v.1" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
+      </button>
+      <span role="tooltip" id={id} className="infotip-text">{text}</span>
+    </span>
+  );
+}
 
-export function DataTable<Row>({ caption, columns, rows, rowKey, stack }: {
+export type Column<Row> = {
+  key: string; label: string; align?: 'right'; render: (row: Row) => ReactNode;
+  /** Sorteerbaar op deze waarde: de kop wordt een knop met een pijltje. */
+  sort?: (row: Row) => number | string;
+  /** Korte uitleg bij de kop (ⓘ). */
+  info?: string;
+};
+type Sort = { key: string; dir: 'asc' | 'desc' };
+
+export function DataTable<Row>({ caption, columns, rows, rowKey, stack, sort: initial }: {
   caption: string; columns: Column<Row>[]; rows: Row[]; rowKey: (row: Row, i: number) => string;
   /** Op een smal scherm elke rij onder elkaar, voor tabellen met veel tekst. */
   stack?: boolean;
+  /** Hoe de tabel eerst gesorteerd is (de rijen komen dan al in die volgorde binnen). */
+  sort?: Sort;
 }) {
+  const t = useMessages();
+  const [sort, setSort] = useState<Sort | undefined>(initial);
+  const by = columns.find((c) => c.key === sort?.key)?.sort;
+  const shown = !by || !sort ? rows : [...rows].sort((a, b) => {
+    const [x, y] = [by(a), by(b)];
+    const order = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y));
+    return sort.dir === 'asc' ? order : -order;
+  });
+  const toggle = (key: string) => setSort((s) => ({ key, dir: s?.key === key && s.dir === 'desc' ? 'asc' : 'desc' }));
+  const head = (c: Column<Row>) => {
+    const dir = sort?.key === c.key ? sort.dir : undefined;
+    return (
+      <th key={c.key} scope="col" className={c.align ? 'align-right' : undefined}
+        aria-sort={c.sort ? (dir === 'asc' ? 'ascending' : dir === 'desc' ? 'descending' : 'none') : undefined}>
+        {c.sort ? (
+          <button type="button" className="th-sort" onClick={() => toggle(c.key)}
+            title={dir === 'desc' ? t.data.sortAscending : t.data.sortDescending}>
+            {c.label}
+            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className={dir ? `sort-${dir}` : 'sort-none'}>
+              <path d={dir === 'asc' ? 'M5 1.5v7M2 4.5l3-3 3 3' : 'M5 8.5v-7M2 5.5l3 3 3-3'} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        ) : c.label}
+        {c.info && <InfoTip text={c.info} label={t.data.explainColumn(c.label)} />}
+      </th>
+    );
+  };
   return (
     // Toetsenbordgebruikers moeten een brede tabel kunnen schuiven.
     // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
@@ -149,10 +207,10 @@ export function DataTable<Row>({ caption, columns, rows, rowKey, stack }: {
       <table className={`table${stack ? ' table-stack' : ''}`}>
         <caption className="visually-hidden">{caption}</caption>
         <thead>
-          <tr>{columns.map((c) => <th key={c.key} scope="col" className={c.align ? 'align-right' : undefined}>{c.label}</th>)}</tr>
+          <tr>{columns.map(head)}</tr>
         </thead>
         <tbody>
-          {rows.map((row, i) => (
+          {shown.map((row, i) => (
             <tr key={rowKey(row, i)}>
               {columns.map((c) => <td key={c.key} data-label={c.label} className={c.align ? 'align-right' : undefined}>{c.render(row)}</td>)}
             </tr>
@@ -216,6 +274,24 @@ export function Tabs<Id extends string>({ label, tabs, value, onChange, children
 }
 
 type Option<V extends string> = { value: V; label: string };
+
+/**
+ * Filter met aanklikbare chips: meerdere tegelijk aan, en "Alle" (niets gekozen) zet alles terug. Elke chip is een
+ * schakelknop (`aria-pressed`).
+ */
+export function FilterChips<V extends string>({ label, all, options, value, onChange }: {
+  label: string; all: string; options: Option<V>[]; value: V[]; onChange: (next: V[]) => void;
+}) {
+  const toggle = (v: V) => onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
+  return (
+    <div className="filter-chips" role="group" aria-label={label}>
+      <button type="button" className="filter-chip" aria-pressed={value.length === 0} onClick={() => onChange([])}>{all}</button>
+      {options.map((o) => (
+        <button key={o.value} type="button" className="filter-chip" aria-pressed={value.includes(o.value)} onClick={() => toggle(o.value)}>{o.label}</button>
+      ))}
+    </div>
+  );
+}
 
 /** Keuzelijst; met `groups` in benoemde groepen (lege groepen vallen weg). */
 export function Select<V extends string>({ label, value, options = [], groups, onChange }: {

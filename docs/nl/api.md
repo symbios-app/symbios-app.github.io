@@ -85,7 +85,6 @@ standaardwaarde mogen weg.
 | `methode` | `auto`, `seasonalAnomaly`, `seasonalTrend`, `holtWinters`, `movingAverage`, `linear` | `auto` |
 | `horizon` | `3`, `6`, `12`, `24` (maanden) | `12` |
 | `basis` | `3`, `5` (jaar) of `0` (alles) | `0` |
-| `zekerheid` | `80`, `95` | `80` |
 | `x`, `y` | de twee meetwaarden bij verbanden | neerslag, grondwater |
 | `vertraging` | `0`, `1`, `2`, `3`, `6` (maanden) | `0` |
 | `seizoen` | `uit` (seizoen eruit), `in` | `uit` |

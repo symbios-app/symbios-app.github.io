@@ -1,6 +1,6 @@
 // Kaart van de omgeving van de plek: kies wat je wilt zien (weer, lucht, bodem) en wanneer (nu of een dag).
 import { lazy, useMemo, useRef, useState } from 'react';
-import { formatDate, formatNumber } from '../../charts/format';
+import { formatDate, formatNumber, formatValue } from '../../charts/format';
 import { downloadCsv } from '../../charts/export';
 import { useLocale, useMessages } from '../../app/preferences';
 import { useAsync } from '../../app/useAsync';
@@ -88,7 +88,7 @@ export default function EnvironmentMap({ area, layers, layer: wanted, moment: wa
   const values = (!isWms(layer) && shown?.data.values[layer]) || null;
 
   const unit = spec ? (spec.unit === 'km/u' ? d.kmh : spec.unit) : '';
-  const number = (v: number | null) => (v === null ? '–' : `${formatNumber(v, spec?.digits ?? 1, locale)} ${unit}`.trim());
+  const number = (v: number | null) => (v === null ? '–' : formatValue(v, unit, spec?.digits ?? 1, locale));
   const compass = (deg: number | null | undefined) => (deg == null ? '' : d.compass[Math.round(deg / 45) % 8]);
 
   // De kleurschaal staat vast per gebied, meetwaarde, moment en modeltijd: inzoomen en schuiven laden een
@@ -216,7 +216,7 @@ export default function EnvironmentMap({ area, layers, layer: wanted, moment: wa
           />
         </details>
       )}
-      <SourceInfo source={isWms(layer) ? SOURCES.soilgrids.name : spec!.group === 'air' ? SOURCES.cams.name : moment === 'now' ? d.envForecastSource : SOURCES.openmeteo.name} tier={3} />
+      <SourceInfo source={isWms(layer) ? SOURCES.soilgrids.name : spec!.group === 'air' ? SOURCES.cams.name : moment === 'now' ? d.envForecastSource : SOURCES.openmeteo.name} kind="model" />
     </section>
   );
 }

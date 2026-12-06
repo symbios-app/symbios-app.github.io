@@ -7,8 +7,8 @@ export const chart: typeof nl.chart = {
 };
 
 export const variables: typeof nl.variables = {
-  observations: { name: 'Observations', about: 'Number of reported sightings per period. Also depends on how many people are looking.' },
-  speciesCount: { name: 'Species per year', about: 'Number of different species reported in a year. The current year is not complete yet.' },
+  observations: { name: 'Observations', axis: 'Number of observations', about: 'Number of reported observations per period.' },
+  speciesCount: { name: 'Species per year', axis: 'Number of species', about: 'Number of different species reported in a year. The current year is not complete yet.' },
   groundwater: { name: 'Groundwater level', about: 'Depth below ground: a higher number means drier.' },
   soilMoisture: { name: 'Soil moisture', about: 'Volume percentage of water in the top 7 cm (model).' },
   soilTemperature: { name: 'Soil temperature', about: 'Temperature in the top 7 cm (model).' },
@@ -164,7 +164,7 @@ export const dash: typeof nl.dash = {
   observationsLayer: 'Observations',
   observationsShown: (n, total) => (n === total ? `${n} observations in this period` : `${n} of ${total} observations (sample)`),
   group: 'Species group',
-  allGroups: 'All groups',
+  allGroups: 'All',
   well: 'Observation well',
   wellOption: (id, from, to) => `${id}: ${from} to ${to}`,
   wellNote: (id, km, tooFar) =>

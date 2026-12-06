@@ -22,7 +22,8 @@ responses and guards the costs.
 | PDOK | Boundaries of Natura 2000 and national parks, search, base map | Netherlands | – | – | CC0 / CC BY |
 | OpenStreetMap and Photon | Base map and search outside the Netherlands | World | – | – | ODbL |
 
-Every chart and tile shows the source, up to which day the data runs and a confidence tier:
+Every chart shows the source with the kind of data ("Source: measurements – BRO", "Source: observations – GBIF",
+"Source: model – Open-Meteo") and up to which day the data runs. Internally every data point carries a confidence tier:
 
 - **1:** a measurement at the place;
 - **2:** a measurement nearby or a compiled source;

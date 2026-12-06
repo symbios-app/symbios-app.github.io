@@ -28,6 +28,8 @@ export type VariableId =
   | 'ammonia' | 'nitrogenDioxide' | 'pm25'
   | 'ndvi' | 'ndmi';
 
+/** Wat voor gegevens een bron levert; staat bij elke grafiek. */
+export type SourceKind = 'observations' | 'measurements' | 'model' | 'satellite' | 'own';
 export type SourceId = 'openmeteo' | 'cams' | 'luchtmeetnet' | 'bro' | 'gbif' | 'sentinel2' | 'soilgrids' | 'ellenberg' | 'pdok' | 'osm';
 
 export type Variable = {

@@ -2,7 +2,7 @@
 // rapport en de themategels; zie docs/decisions/021-score-en-vooruitkijken.md.
 import type { ReactNode } from 'react';
 import type { Health, IndicatorResult } from '../../../shared/score';
-import { formatNumber } from '../../charts/format';
+import { formatNumber, formatValue, unitText } from '../../charts/format';
 import { useLocale, useMessages, useScoreAs } from '../../app/preferences';
 import type { VariableId } from '../../data/types';
 import { VARIABLES } from '../../data/variables';
@@ -14,8 +14,8 @@ export function useIndicatorText() {
   const locale = useLocale();
   const number = (variable: string, v: number) => formatNumber(v, VARIABLES[variable as VariableId].digits, locale);
   const value = (variable: string, v: number) => {
-    const { unit } = VARIABLES[variable as VariableId];
-    return `${number(variable, v)}${unit ? ` ${unit}` : ''}`;
+    const { unit, digits } = VARIABLES[variable as VariableId];
+    return formatValue(v, unit, digits, locale);
   };
   const versus = (i: IndicatorResult) => (i.method === 'norm'
     ? (i.reference === undefined ? '' : `${t.dash.limitShort} ${value(i.variable, i.reference)}`)
@@ -31,6 +31,7 @@ export function ConditionHeadline({ health, score, diff, busy, spinner }: {
   health: Health; score: number | null; diff: number | null; busy: boolean; spinner: ReactNode;
 }) {
   const t = useMessages();
+  const locale = useLocale();
   const scoreAs = useScoreAs();
   const status = statusOfScore(score);
   if (scoreAs === 'score') {
@@ -41,7 +42,7 @@ export function ConditionHeadline({ health, score, diff, busy, spinner }: {
             <p className="banner-number num">{score ?? '–'}<small> / 100</small></p>
             <div className="row">
               <StatusBadge status={status} />
-              {score !== null && health.trend && <TrendLabel trend={health.trend} detail={diff === null ? undefined : `${diff > 0 ? '+' : ''}${diff}`} />}
+              {score !== null && health.trend && <TrendLabel trend={health.trend} detail={diff === null ? undefined : formatNumber(diff, 0, locale, true)} />}
             </div>
           </>
         )}
@@ -65,6 +66,7 @@ export function ConditionHeadline({ health, score, diff, busy, spinner }: {
 /** Een themategel met echte waarde: de maatstaf die het slechtst scoort, met waarmee hij vergeleken wordt. */
 export function ThemeValue({ indicators, score }: { indicators: IndicatorResult[]; score: number | null }) {
   const t = useMessages();
+  const locale = useLocale();
   const { number, versus } = useIndicatorText();
   const worst = [...indicators].sort((a, b) => a.score - b.score)[0];
   if (!worst) return <><span className="kpi-value">–</span><StatusBadge status="unknown" /></>;
@@ -72,7 +74,7 @@ export function ThemeValue({ indicators, score }: { indicators: IndicatorResult[
   const against = versus(worst);
   return (
     <>
-      <span className="kpi-value">{number(worst.variable, worst.value)}{unit && <small>{unit}</small>}</span>
+      <span className="kpi-value">{number(worst.variable, worst.value)}{unit && <small>{unitText(unit, locale)}</small>}</span>
       <span className="muted small">{t.variables[worst.variable as VariableId].name}{against && ` · ${against}`}</span>
       <StatusBadge status={statusOfScore(score)} />
     </>

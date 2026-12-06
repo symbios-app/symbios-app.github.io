@@ -1,4 +1,8 @@
+import { upperFirst } from './case';
 import type * as nl from './analysis.nl';
+
+// A measure with its article in a sentence: "the precipitation", "the number of observations".
+const the = (name: string) => (['observations', 'species'].some((w) => name.startsWith(w)) ? `the number of ${name}` : `the ${name}`);
 
 export const analysis: typeof nl.analysis = {
   variable: 'Measurement',
@@ -22,7 +26,8 @@ export const analysis: typeof nl.analysis = {
   base: 'Base period',
   years: (n) => `Last ${n} years`,
   allData: 'All measurements',
-  confidence: 'Confidence of the band',
+  band: 'Band: with 95% probability the real value falls inside it. It is as wide as needed for 95% of the measurements to fall inside it when tested on earlier months.',
+  bandComputed: 'Band around calculated months: with 95% probability the real value was inside it.',
   measured: 'Measured',
   predicted: 'Predicted',
   lower: 'Lower bound',
@@ -51,6 +56,10 @@ export const analysis: typeof nl.analysis = {
   anomalyText: 'Months that differ strongly from what is normal for that calendar month, shown as a diamond in the chart.',
   noAnomalies: 'No unusual months found.',
   normal: 'Usually',
+  deviation: 'Deviation',
+  howUnusual: 'How unusual',
+  unusual: { unusual: 'unusual', very: 'very unusual', extreme: 'extreme' },
+  unusualInfo: 'Deviation: the difference from what is normal for that calendar month (the middle value over all years). How unusual: how large that deviation is compared with the normal variation. From 2 times as large a month is very unusual, from 3 times extreme.',
   correlationTitle: 'Relationships',
   correlationText: 'A relationship does not show that one causes the other.',
   first: 'First (x)',
@@ -59,12 +68,20 @@ export const analysis: typeof nl.analysis = {
   noLag: 'Same month',
   lagMonths: (n) => `${n} ${n === 1 ? 'month' : 'months'} later`,
   deseason: 'Remove the season',
-  pearson: 'Pearson (linear)',
-  spearman: 'Spearman (rank)',
+  question: (x, y, later) => `Are ${x} and ${y}${later ? ` ${later}` : ''} related?`,
+  pearson: 'Relationship',
+  spearman: 'Same direction',
   pairs: 'Number of months',
+  statsNote: 'Relationship (r): how well a straight line fits the points. Same direction (ρ): whether higher values go with higher (or lower) values, even if not in a straight line. Both run from 0 (none) to 1 or −1 (perfect).',
   strength: { none: 'no meaningful relationship', weak: 'weak relationship', moderate: 'moderate relationship', strong: 'strong relationship' },
+  strengthWord: { none: 'none', weak: 'weak', moderate: 'moderate', strong: 'strong' },
   direction: { up: 'moving together', down: 'moving opposite' },
-  deviationOf: (what) => `Deviation: ${what}`,
+  deviationOf: (what, unit) => `${what}, deviation from normal${unit ? ` (${unit})` : ''}`,
+  fitLine: 'Line: the best-fitting straight line through the points',
+  ways: { higher: 'higher', lower: 'lower', deeper: 'deeper', shallower: 'shallower' },
+  conclusion: ({ x, y, later, xUp, yWay, usual, strength, pct }) => (strength === 'none'
+    ? `${upperFirst(the(x))} says (almost) nothing about ${the(y)}${later ? ` ${later}` : ''} here: no meaningful relationship.`
+    : `When ${the(x)} is ${xUp}${usual ? ' than normal' : ''}, ${the(y)}${later ? ` ${later}` : ''} is usually ${yWay}${usual ? ' than normal' : ''}. The relationship is ${strength}: ${the(x)} explains about ${pct}% of the differences in ${the(y)}.`),
   tooFewPairs: 'Too few shared months (at least 12) to say anything.',
 };
 

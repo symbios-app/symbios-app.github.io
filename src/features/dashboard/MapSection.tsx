@@ -17,9 +17,8 @@ export function WellLegend() {
   const t = useMessages();
   return (
     <p className="muted small well-legend">
-      <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><circle className="legend-well" cx="12" cy="12" r="8" /></svg> {t.dash.wellFresh}
-      {' '}
-      <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><circle className="legend-well old" cx="12" cy="12" r="8" /></svg> {t.dash.wellOld}
+      <span><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle className="legend-well" cx="12" cy="12" r="8.5" /></svg> {t.dash.wellFresh}</span>
+      <span><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle className="legend-well old" cx="12" cy="12" r="6" /></svg> {t.dash.wellOld}</span>
     </p>
   );
 }
@@ -72,7 +71,7 @@ export default function MapSection({ area, period, wells, nearby, selected, onWe
           {(wells?.length ?? 0) > 0 && <WellLegend />}
         </fieldset>
       </div>
-      <SourceInfo source={`${SOURCES.gbif.name}; ${SOURCES.bro.name}; PDOK`} tier={2} />
+      <SourceInfo source={`${SOURCES.gbif.name}; ${SOURCES.bro.name}; PDOK`} />
     </section>
   );
 }

@@ -5,8 +5,8 @@ export const chart = {
 };
 
 export const variables = {
-  observations: { name: 'Waarnemingen', about: 'Aantal gemelde waarnemingen per periode. Hangt ook af van hoeveel mensen er kijken.' },
-  speciesCount: { name: 'Soorten per jaar', about: 'Aantal verschillende soorten dat in een jaar is gemeld. Het lopende jaar is nog niet compleet.' },
+  observations: { name: 'Waarnemingen', axis: 'Aantal waarnemingen', about: 'Aantal gemelde waarnemingen per periode.' },
+  speciesCount: { name: 'Soorten per jaar', axis: 'Aantal soorten', about: 'Aantal verschillende soorten dat in een jaar is gemeld. Het lopende jaar is nog niet compleet.' },
   groundwater: { name: 'Grondwaterstand', about: 'Diepte onder maaiveld: een hoger getal betekent droger.' },
   soilMoisture: { name: 'Bodemvocht', about: 'Volumeprocent water in de bovenste 7 cm (model).' },
   soilTemperature: { name: 'Bodemtemperatuur', about: 'Temperatuur in de bovenste 7 cm (model).' },
@@ -162,7 +162,7 @@ export const dash = {
   observationsLayer: 'Waarnemingen',
   observationsShown: (n: number, total: number) => (n === total ? `${n} waarnemingen in deze periode` : `${n} van ${total} waarnemingen (steekproef)`),
   group: 'Soortgroep',
-  allGroups: 'Alle groepen',
+  allGroups: 'Alle',
   well: 'Peilbuis',
   wellOption: (id: string, from: string, to: string) => `${id}: ${from} tot ${to}`,
   wellNote: (id: string, km: string | null, tooFar: boolean) =>
