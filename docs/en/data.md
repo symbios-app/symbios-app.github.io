@@ -20,6 +20,10 @@ responses and guards the costs.
 | Tichý et al. 2023 (Zenodo) | Ellenberg values per plant species | Europe | – | species | CC BY 4.0 |
 | ISRIC SoilGrids | pH, CEC, organic carbon, nitrogen, texture, bulk density, gravel (six layers down to 2 m) | World | fixed | 250 m | CC BY 4.0 |
 | PDOK | Boundaries of Natura 2000 and national parks, search, base map | Netherlands | – | – | CC0 / CC BY |
+| BRO Soil map (PDOK) | Map layer soil type; click for the name | Netherlands | current version | 1:50,000 | CC0 |
+| BIJ12 Habitat type maps (NDVH) | Map layer habitat types; click for type, share and year | Natura 2000 in the Netherlands | latest survey | polygon | Public domain |
+| BIJ12 Nature Network Netherlands | Map layer with the boundary; click for the regulation | Netherlands | current | polygon | Public domain |
+| ESA WorldCover (Terrascope) | Map layer land cover (eleven classes) | World | 2021 | 10 m | CC BY 4.0 |
 | OpenStreetMap and Photon | Base map and search outside the Netherlands | World | – | – | ODbL |
 
 Every chart shows the source with the kind of data ("Source: measurements – BRO", "Source: observations – GBIF",
@@ -114,6 +118,7 @@ America/New_York in Manhattan).
 | Stations (Luchtmeetnet), current week / earlier weeks | 1 hour / 30 days |
 | Area boundaries | 30 days |
 | Search results | 7 days |
+| Click on a map layer | 1 hour |
 
 Per source, the browser keeps a gap between requests and only makes a few at a time. On too many requests (429) or
 a failure (5xx) it waits a moment and tries again. A response that breaks off halfway is requested once more. If a
@@ -138,6 +143,8 @@ after about three months, so everything before that goes per calendar year and i
 | Greenness and canopy moisture (Sentinel-2) | yes | yes | yes |
 | Soil map (SoilGrids) | yes | yes | yes |
 | Natura 2000 boundaries and national parks | yes | no | no |
+| Map layers soil map, habitat types, nature network | yes | no | no |
+| Map layer land cover (WorldCover) | yes | yes | yes |
 | Address search | PDOK | Photon | Photon |
 | Base map | PDOK | OpenStreetMap | OpenStreetMap |
 
@@ -149,6 +156,9 @@ there.
 - Surface water quality, nitrogen deposition, breeding bird trends and managers per area: there is currently no
   suitable open connection for these.
 - The NDFF (Dutch national species database) is not freely accessible.
+- Vegetation height, dead wood, tree species as a map, water depth of pools and streams, phosphorus in the soil and
+  recreation pressure: no open source or map service. Leaf type and tree cover density (Copernicus HRL) will follow
+  when the EEA map service works again.
 - Radar soil moisture (Sentinel-1), satellite series from before 2017 (Landsat), active fires (FIRMS) and KNMI
   measurements on the dashboard are still to come.
 - Groundwater outside the Netherlands: there is no open source with the same coverage.
@@ -162,5 +172,6 @@ there.
 
 Where licences require it, the source is shown in the interface: under every chart, on the map (PDOK,
 OpenStreetMap) and on the Sources page. ERA5 and CAMS are Copernicus data; greenness and canopy moisture contain
-modified Copernicus Sentinel data. Open-Meteo is free for non-commercial
+modified Copernicus Sentinel data. With a map layer the source is shown on the map, for land cover with the credit
+ESA WorldCover asks for. Open-Meteo is free for non-commercial
 use.

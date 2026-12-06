@@ -47,6 +47,10 @@ export const SOURCES: Record<SourceId, { name: string; url: string; kind?: Sourc
   sentinel2: { name: 'Copernicus Sentinel-2', url: 'https://dataspace.copernicus.eu/', kind: 'satellite' },
   soilgrids: { name: 'ISRIC SoilGrids', url: 'https://soilgrids.org/', kind: 'model' },
   ellenberg: { name: 'Ellenberg (Tichý et al. 2023)', url: 'https://doi.org/10.5281/zenodo.7427088' },
+  bodemkaart: { name: 'BRO Bodemkaart 1:50.000', url: 'https://www.broloket.nl/' },
+  habitattypen: { name: 'BIJ12 Habitattypenkaarten (NDVH)', url: 'https://www.ndvh.nl/' },
+  nnn: { name: 'BIJ12 Natuurnetwerk Nederland', url: 'https://www.bij12.nl/' },
+  worldcover: { name: 'ESA WorldCover 2021', url: 'https://esa-worldcover.org/', kind: 'satellite' },
   pdok: { name: 'PDOK', url: 'https://www.pdok.nl/' },
   osm: { name: 'OpenStreetMap & Photon', url: 'https://www.openstreetmap.org/copyright' },
 };

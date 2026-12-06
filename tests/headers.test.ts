@@ -15,6 +15,9 @@ const csp = Object.fromEntries(
 const LINKS_ONLY = new Set([
   'basisregistratieondergrond.nl', 'dataspace.copernicus.eu', 'doi.org', 'open-meteo.com', 'soilgrids.org',
   'www.gbif.org', 'www.luchtmeetnet.nl', 'www.openstreetmap.org', 'www.pdok.nl',
+  'www.broloket.nl', 'www.ndvh.nl', 'www.bij12.nl', 'esa-worldcover.org',
+  // Tegels van een kaartlaag vallen onder img-src (https:), niet onder connect-src.
+  'wmts.terrascope.be',
 ]);
 
 function files(dir: string): string[] {
@@ -44,7 +47,8 @@ describe('beveiligingsheaders van de website', () => {
       const pattern = source.replace(/^https:\/\//, '');
       return pattern.startsWith('*.') ? host.endsWith(pattern.slice(1)) : pattern === host;
     });
-    const hosts = new Set(files('src/data').flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/https:\/\/([a-zA-Z0-9.-]+)/g)].map((m) => m[1])));
+    // Ook de kaartlagen: een klik vraagt de bron om informatie over dat punt (GetFeatureInfo).
+    const hosts = new Set([...files('src/data'), 'src/features/map/overlays.ts'].flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/https:\/\/([a-zA-Z0-9.-]+)/g)].map((m) => m[1])));
     const missing = [...hosts].filter((h) => !LINKS_ONLY.has(h) && !allowed(h));
     expect(missing).toEqual([]);
     // Realtime van Supabase loopt over een websocket.

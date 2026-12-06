@@ -3,7 +3,7 @@
 // Tijdelijk rechtstreeks vanuit de browser (docs/decisions/004-echte-data.md); later via de Worker.
 
 /** `symbios` is onze eigen Worker (/api), die de bronnen met een sleutel aanroept. */
-export type Source = 'openmeteo' | 'air' | 'gbif' | 'bro' | 'pdok' | 'locatie' | 'photon' | 'soilgrids' | 'luchtmeetnet' | 'symbios';
+export type Source = 'openmeteo' | 'air' | 'gbif' | 'bro' | 'pdok' | 'locatie' | 'photon' | 'soilgrids' | 'luchtmeetnet' | 'kaartinfo' | 'symbios';
 
 /** Minimale tijd tussen twee aanvragen (ms) en het aantal tegelijk, ruim onder de grenzen van de bronnen. */
 const LIMITS: Record<Source, { gap: number; parallel: number }> = {
@@ -18,6 +18,8 @@ const LIMITS: Record<Source, { gap: number; parallel: number }> = {
   soilgrids: { gap: 12_000, parallel: 1 },
   // Luchtmeetnet: hoogstens 100 aanvragen per 5 minuten; een gebied vraagt er hoogstens 15.
   luchtmeetnet: { gap: 400, parallel: 2 },
+  // Klikken op een kaartlaag (GetFeatureInfo bij PDOK, BIJ12 of RIVM): één aanvraag per klik.
+  kaartinfo: { gap: 300, parallel: 2 },
   symbios: { gap: 200, parallel: 2 },
 };
 

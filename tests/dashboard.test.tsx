@@ -153,6 +153,20 @@ describe('gebiedsdashboard', () => {
     expect((await screen.findAllByText(nl.dash.wellsAbroad, {}, wait)).length).toBeGreaterThan(0);
   });
 
+  it('toont een kaartlaag uit de URL met legenda, en buiten Nederland alleen landbedekking', { timeout: 60_000 }, async () => {
+    open(`${areaPath(naturaRef('Naardermeer'))}?kaartlaag=habitat`);
+    const select = await screen.findByLabelText(nl.layers.title, {}, wait) as HTMLSelectElement;
+    expect(select.value).toBe('habitat');
+    const legend = screen.getByRole('list', { name: nl.layers.habitat.name });
+    expect(within(legend).getByText('Bossen')).toBeTruthy();
+    expect([...select.options].map((o) => o.value)).toEqual(['', 'soilmap', 'habitat', 'natureNetwork', 'landcover']);
+    cleanup();
+    open(`${areaPath(pointRef(-1.29, 36.82, 1000))}?kaartlaag=habitat`);
+    const abroad = await screen.findByLabelText(nl.layers.title, {}, wait) as HTMLSelectElement;
+    expect([...abroad.options].map((o) => o.value)).toEqual(['', 'landcover']);
+    expect(abroad.value).toBe('');
+  });
+
   it('zegt het als een gebied niet bestaat', async () => {
     open('/gebieden/n2000~Atlantis');
     await screen.findByRole('heading', { name: nl.area.unknown }, wait);

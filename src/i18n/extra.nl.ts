@@ -1,3 +1,4 @@
+import type { SourceId } from '../data/types';
 export const mine = {
   title: 'Mijn Symbios',
   followed: 'Volglijst',
@@ -93,6 +94,10 @@ export const about = {
     soilgrids: ['Zuurgraad, buffercapaciteit (CEC), organische koolstof, stikstof, textuur (klei, silt, zand), dichtheid en grind, op zes diepten tot 2 m. Daaruit berekend: textuurklasse en C/N-verhouding.', 'Een modelschatting zonder verloop in de tijd, geen meting. Regelmatig onbereikbaar.'],
     pdok: ['Grenzen van Natura 2000 en nationale parken, zoeken op naam en adres, en de achtergrondkaart.', 'Grenzen zijn voor de weergave vereenvoudigd.'],
     ellenberg: ['Wat de planten zeggen over vocht, zuurgraad en voedselrijkdom: per soort een waarde, gemiddeld over de wilde vaatplanten van een gebied.', 'Een vaste tabel, geen meting. Hangt af van welke planten er gemeld zijn.'],
+    bodemkaart: ['Bodemtype per vlak (bijvoorbeeld vlakvaaggrond in fijn zand), als kaartlaag; klik voor de naam.', 'Gekarteerd in het veld, deels tientallen jaren geleden; niet elk perceel is bezocht.'],
+    habitattypen: ['Gekarteerde habitattypen per vlak, als kaartlaag; klik voor type, aandeel en jaar.', 'Alleen in Natura 2000-gebieden. Een zoekgebied is nog niet bevestigd. Het karteringsjaar verschilt per gebied.'],
+    nnn: ['De begrenzing van het Natuurnetwerk Nederland, als kaartlaag; klik voor de verordening.', 'Een beleidsgrens, geen meting van de natuur zelf.'],
+    worldcover: ['Landbedekking per 10 m (bomen, grasland, akkers, water, bebouwing …), als kaartlaag.', 'Eén momentopname (2021), automatisch uit satellietbeelden; smalle of kleine elementen kunnen verkeerd staan.'],
     osm: ['Achtergrondkaart en zoeken naar plaatsen en adressen buiten Nederland (Photon van komoot).', 'Kaartgegevens © OpenStreetMap-bijdragers. Zoeken alleen bij redelijk gebruik.'],
   },
   /** Waar, periode, resolutie (null: niet van toepassing) en licentie. */
@@ -106,8 +111,12 @@ export const about = {
     soilgrids: ['Wereld', 'Eén schatting, geen reeks', '250 m', 'CC BY 4.0'],
     pdok: ['Nederland', null, null, 'CC0 of CC BY per dataset'],
     ellenberg: ['Europa', 'Eén tabel (2023)', 'Per soort', 'CC BY 4.0'],
+    bodemkaart: ['Nederland', 'Actuele versie; karteringsjaar verschilt', '1:50.000', 'CC0'],
+    habitattypen: ['Natura 2000-gebieden in Nederland', 'Meest recente kartering per gebied', 'Per vlak', 'Publiek domein'],
+    nnn: ['Nederland', 'Actuele begrenzing', 'Per vlak', 'Publiek domein'],
+    worldcover: ['Wereld', '2021', '10 m', 'CC BY 4.0'],
     osm: ['Wereld', null, null, 'ODbL'],
-  } as Record<'openmeteo' | 'cams' | 'luchtmeetnet' | 'bro' | 'gbif' | 'sentinel2' | 'soilgrids' | 'ellenberg' | 'pdok' | 'osm', [string, string | null, string | null, string]>,
+  } as Record<SourceId, [string, string | null, string | null, string]>,
   copernicus: 'ERA5 en CAMS zijn Copernicus-gegevens (Copernicus Climate Change Service en Copernicus Atmosphere Monitoring Service), opgehaald via Open-Meteo. Groenheid en kroonvocht bevatten aangepaste Copernicus Sentinel-gegevens (vanaf 2017), opgehaald via de Copernicus Data Space.',
   reliabilityTitle: 'Hoe betrouwbaar',
   reliability: 'Elke bron valt in een van drie niveaus:',
@@ -122,6 +131,7 @@ export const about = {
   missing: [
     'Waterkwaliteit van oppervlaktewater, stikstofdepositie, broedvogeltrends en beheerders per gebied: daar is nu geen geschikte open koppeling voor.',
     'NDFF is niet vrij toegankelijk.',
+    'Vegetatiehoogte, dood hout, boomsoorten als kaart, waterdiepte, fosfaat in de bodem en recreatiedruk: geen open bron of kaartdienst.',
     'Grondwater buiten Nederland: er is geen open bron met dezelfde dekking.',
     'Satellietbeelden (kroonvocht, radar), actuele branden en KNMI-metingen volgen pas als de server is ingericht.',
   ],

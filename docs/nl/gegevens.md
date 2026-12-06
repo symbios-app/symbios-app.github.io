@@ -20,6 +20,10 @@ Worker, die de antwoorden ook bewaart en de kosten bewaakt.
 | Tichý e.a. 2023 (Zenodo) | Ellenberg-waarden per plantensoort | Europa | – | soort | CC BY 4.0 |
 | ISRIC SoilGrids | pH, CEC, organische koolstof, stikstof, textuur, dichtheid, grind (zes lagen tot 2 m) | Wereld | vast | 250 m | CC BY 4.0 |
 | PDOK | Grenzen van Natura 2000 en nationale parken, zoeken, achtergrondkaart | Nederland | – | – | CC0 / CC BY |
+| BRO Bodemkaart (PDOK) | Kaartlaag bodemtype; klik voor de naam | Nederland | actuele versie | 1:50.000 | CC0 |
+| BIJ12 Habitattypenkaarten (NDVH) | Kaartlaag habitattypen; klik voor type, aandeel en jaar | Natura 2000 in Nederland | laatste kartering | vlak | Publiek domein |
+| BIJ12 Natuurnetwerk Nederland | Kaartlaag met de begrenzing; klik voor de verordening | Nederland | actueel | vlak | Publiek domein |
+| ESA WorldCover (Terrascope) | Kaartlaag landbedekking (elf klassen) | Wereld | 2021 | 10 m | CC BY 4.0 |
 | OpenStreetMap en Photon | Achtergrondkaart en zoeken buiten Nederland | Wereld | – | – | ODbL |
 
 Bij elke grafiek staat de bron met wat voor gegevens het zijn ("Bron: metingen – BRO", "Bron: waarnemingen – GBIF",
@@ -114,6 +118,7 @@ America/New_York).
 | Meetstations (Luchtmeetnet), lopende week / eerdere weken | 1 uur / 30 dagen |
 | Grenzen van gebieden | 30 dagen |
 | Zoekresultaten | 7 dagen |
+| Klik op een kaartlaag | 1 uur |
 
 Per bron houdt de browser afstand tussen aanvragen en doet hij er maar een paar tegelijk. Bij te veel aanvragen
 (429) of een storing (5xx) wacht hij even en probeert hij het opnieuw. Een antwoord dat halverwege afbreekt, vraagt hij
@@ -138,6 +143,8 @@ laatste 3–4 maanden (7 à 9 aanroepen per punt) worden elke dag opnieuw gevraa
 | Groenheid en kroonvocht (Sentinel-2) | ja | ja | ja |
 | Bodemkaart (SoilGrids) | ja | ja | ja |
 | Natura 2000-grenzen en nationale parken | ja | nee | nee |
+| Kaartlagen bodemkaart, habitattypen, natuurnetwerk | ja | nee | nee |
+| Kaartlaag landbedekking (WorldCover) | ja | ja | ja |
 | Zoeken op adres | PDOK | Photon | Photon |
 | Achtergrondkaart | PDOK | OpenStreetMap | OpenStreetMap |
 
@@ -148,6 +155,9 @@ Buiten Nederland vraagt Symbios de Nederlandse bronnen (BRO, PDOK-grenzen) niet 
 - Waterkwaliteit van oppervlaktewater, stikstofdepositie, broedvogeltrends en beheerders per gebied: daar is nu geen
   geschikte open koppeling voor.
 - De NDFF is niet vrij toegankelijk.
+- Vegetatiehoogte, dood hout, boomsoorten als kaart, waterdiepte van vennen en beken, fosfaat in de bodem en
+  recreatiedruk: geen open bron of kaartdienst. Loof/naald en boomkroonbedekking (Copernicus HRL) volgen als de
+  kaartdienst van de EEA weer werkt.
 - Radar-bodemvocht (Sentinel-1), satellietreeksen van vóór 2017 (Landsat), actuele branden (FIRMS) en KNMI-metingen
   op het dashboard volgen nog.
 - Grondwater buiten Nederland: er is geen open bron met dezelfde dekking.
@@ -161,5 +171,6 @@ Buiten Nederland vraagt Symbios de Nederlandse bronnen (BRO, PDOK-grenzen) niet 
 
 Waar licenties dat vragen, staat de bron in de interface: onder elke grafiek, in de kaart (PDOK, OpenStreetMap) en
 op de pagina Bronnen. ERA5 en CAMS zijn Copernicus-gegevens; groenheid en kroonvocht bevatten aangepaste Copernicus
-Sentinel-gegevens. Open-Meteo is gratis voor niet-commercieel
+Sentinel-gegevens. Bij een kaartlaag staat de bron in de kaart, bij landbedekking met de vermelding die ESA WorldCover
+vraagt. Open-Meteo is gratis voor niet-commercieel
 gebruik.

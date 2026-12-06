@@ -609,3 +609,9 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 .driver-effect { font-weight: 600; white-space: nowrap; }
 .driver-helps { color: var(--good); }
 .driver-worsens { color: var(--poor); }
+
+/* Kaartlaag: uitleg en legenda onder de keuze. De kleuren komen van de bron (legenda van de kaartdienst). */
+.overlay-info { display: grid; gap: var(--s2); }
+.overlay-legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: var(--s1) var(--s3); margin: 0; padding: 0; list-style: none; }
+.overlay-legend li { display: flex; align-items: center; gap: var(--s2); }
+.overlay-legend .swatch { flex: none; width: 14px; height: 14px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18); }

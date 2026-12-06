@@ -1,6 +1,7 @@
 // Nederlands is de brontaal: het type van dit object bepaalt wat elke andere taal moet bevatten.
 import { analysis, compare } from './analysis.nl';
 import { relations } from './relations.nl';
+import { layers } from './layers.nl';
 import { about, account, admin, docs, limits, mine, report, settings, upload } from './extra.nl';
 import { chart, dash, measureKinds, speciesGroups, variables } from './dashboard.nl';
 
@@ -16,6 +17,7 @@ export const nl = {
   upload,
   analysis,
   relations,
+  layers,
   compare,
   chart,
   dash,

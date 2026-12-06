@@ -1,4 +1,5 @@
-import { lazy, useMemo, useState } from 'react';
+import { lazy, useCallback, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import type { Period } from '../../../shared/aggregate';
 import { useMessages } from '../../app/preferences';
 import { useAsync } from '../../app/useAsync';
@@ -7,6 +8,7 @@ import type { Area, SpeciesGroup, SpeciesRecord, Well } from '../../data/types';
 import { SOURCES } from '../../data/variables';
 import { Select, SourceInfo } from '../../ui/components';
 import Lazy from '../map/Lazy';
+import { overlaysAt, type OverlayId } from '../map/overlays';
 
 const DetailMap = lazy(() => import('./DetailMap'));
 const NONE: SpeciesRecord[] = [];
@@ -36,13 +38,25 @@ export default function MapSection({ area, period, wells, nearby, selected, onWe
   const shownRecords = showRecords ? found : NONE;
   const shownWells = showWells ? wells ?? NO_WELLS : NO_WELLS;
   const groups = [...new Set((records.data?.records ?? NONE).map((r) => r.group))];
+  // Kaartlaag uit de URL (?kaartlaag=habitat); alleen lagen die op deze plek bestaan.
+  const [params, setParams] = useSearchParams();
+  const available = useMemo(() => overlaysAt(area.centre.lat, area.centre.lon), [area]);
+  const overlay = available.find((o) => o.id === params.get('kaartlaag'));
+  // Welke laag tegels miste; bij een andere laag geldt de melding niet meer.
+  const [trouble, setTrouble] = useState<OverlayId | null>(null);
+  const onTrouble = useCallback(() => setTrouble(overlay?.id ?? null), [overlay]);
+  const chooseOverlay = (id: OverlayId | '') => setParams((previous) => {
+    const next = new URLSearchParams(previous);
+    if (id) next.set('kaartlaag', id); else next.delete('kaartlaag');
+    return next;
+  }, { replace: true, preventScrollReset: true });
 
   return (
     <section className="section" aria-labelledby="gebiedskaart">
       <h2 id="gebiedskaart">{t.dash.mapTitle}</h2>
       <div className="mapgrid">
         <Lazy className="map map-detail">
-          <DetailMap area={area} wells={shownWells} selected={selected} records={shownRecords} onWell={onWell} />
+          <DetailMap area={area} wells={shownWells} selected={selected} records={shownRecords} onWell={onWell} overlay={overlay} onTrouble={onTrouble} />
         </Lazy>
         <fieldset className="layers">
           <legend>{t.dash.layers}</legend>
@@ -69,9 +83,28 @@ export default function MapSection({ area, period, wells, nearby, selected, onWe
           </p>
           {nearby && <p className="muted small">{t.dash.wellsNearby}</p>}
           {(wells?.length ?? 0) > 0 && <WellLegend />}
+          <Select<OverlayId | ''>
+            label={t.layers.title}
+            value={overlay?.id ?? ''}
+            onChange={chooseOverlay}
+            options={[{ value: '', label: t.layers.none }, ...available.map((o) => ({ value: o.id, label: t.layers[o.id].name }))]}
+          />
+          {overlay && (
+            <div className="overlay-info">
+              <p className="muted small">{t.layers[overlay.id].about}{overlay.read && ` ${t.layers.clickHint}`}</p>
+              {trouble === overlay.id && <p className="small" role="status">{t.layers.partial}</p>}
+              {overlay.legend && (
+                <ul className="overlay-legend small" aria-label={t.layers[overlay.id].name}>
+                  {overlay.legend.map((color, i) => (
+                    <li key={color}><span className="swatch" style={{ background: color }} aria-hidden="true" />{t.layers[overlay.id].legend[i]}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </fieldset>
       </div>
-      <SourceInfo source={`${SOURCES.gbif.name}; ${SOURCES.bro.name}; PDOK`} />
+      <SourceInfo source={`${SOURCES.gbif.name}; ${SOURCES.bro.name}; PDOK${overlay ? `; ${SOURCES[overlay.source].name}` : ''}`} />
     </section>
   );
 }

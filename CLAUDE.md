@@ -215,7 +215,7 @@ server-kant (Worker, Supabase, cron, auth).
   `src/charts/format.ts` (komma in NL, punt in EN, `%` direct erachter); `TimeChart` vraagt een astitel (`yLabel`); tijdas
   alleen maandnamen (jaar bij januari als > 12 maanden, dagen onder 62 dagen); band vast 95%; afwijkingen vanaf z 2 met
   "Hoe bijzonder"; bronregel "Bron: metingen – BRO".
-- Laatste stand: 337 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers).
+- Laatste stand: 344 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers).
 
 **Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen, beheer, minste rechten, Realtime-kanalen). Beheerders staan in
 `public.admins` (met de hand gezet, niet in de repo). Nog handmatig door de
@@ -224,6 +224,10 @@ gebruiker: Auth-URL's, Google-provider en eigen SMTP (zie `docs/decisions/005-gr
 **Satelliet** (`022-satelliet.md`): Sentinel-2 groenheid (NDVI) en kroonvocht (NDMI) per maand via `POST /api/satellite`
 (Worker, Copernicus Statistical API, token alleen in het geheugen, kosten vooraf gereserveerd in `guarded()`; rekenwerk in
 `shared/satellite.ts`). De site laadt het alleen op Biodiversiteit en Analyse, en alleen als `/api/health` de sleutels meldt.
+
+**Kaartlagen leefgebied** (`028-meer-gegevens.md`): op de gebiedskaart één laag van de bron zelf (`src/features/map/overlays.ts`,
+URL `kaartlaag`): BRO-bodemkaart, BIJ12-habitattypen en Natuurnetwerk Nederland (alleen NL), ESA WorldCover (wereld). Klik →
+GetFeatureInfo via de rem `kaartinfo`, door `escapeHtml()`. Eigen legenda's met de kleuren van de bron.
 
 **Meetstations lucht** (`024-luchtmeetnet.md`): op de tab Lucht in Nederland de daggemiddelden van het dichtstbijzijnde
 achtergrondstation van Luchtmeetnet (≤ 25 km, laatste 5 weken) als tweede lijn naast CAMS; telt niet mee in de score.

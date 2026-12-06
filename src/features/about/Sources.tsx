@@ -15,6 +15,10 @@ const LOOK: Record<SourceId, [Tone | null, 'warm' | 'air' | 'water' | 'life' | '
   sentinel2: ['life', 'life'],
   soilgrids: ['earth', 'earth'],
   ellenberg: ['life', 'life'],
+  bodemkaart: ['earth', 'earth'],
+  habitattypen: ['life', 'life'],
+  nnn: [null, 'map'],
+  worldcover: ['life', 'life'],
   pdok: [null, 'map'],
   osm: [null, 'map'],
 };
