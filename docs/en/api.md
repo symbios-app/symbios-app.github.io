@@ -74,7 +74,7 @@ parameters are in Dutch. Parameters with their default value can be left out.
 | `put` | BRO id of a well | the best well |
 | `kaart` | layer of the environment map, for example `temperature`, `ph` | the first layer |
 | `moment` | `YYYY-MM-DD` | now |
-| `kaartlaag` | layer on the area map: `soilmap`, `habitat`, `natureNetwork`, `landcover` | none |
+| `kaartlaag` | layer on the area map: `soilmap`, `habitat`, `natureNetwork`, `landcover`, `farmland`, `nitrogen` | none |
 | `vgl`, `venster`, `einde` | same period in earlier years: measure, window (`dag`, `week`, `maand`, `jaar`), end date | – |
 | `tijd-<measure>` | own period of one chart: `week`, `month`, `year`, `5year`, `all` or `YYYY-MM-DD~YYYY-MM-DD` | follows the period bar |
 

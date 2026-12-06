@@ -8,6 +8,7 @@ export const layers = {
   failed: 'De bron antwoordt niet.',
   partial: 'De bron levert nu niet alle kaarttegels; probeer het later opnieuw.',
   search: 'zoekgebied',
+  nitrogenUnit: 'mol N/ha per jaar',
   soilmap: { name: 'Bodemkaart', about: 'Bodemtype volgens de bodemkaart 1:50.000.', legend: [] as string[] },
   habitat: {
     name: 'Habitattypen',
@@ -21,5 +22,15 @@ export const layers = {
     about: 'Wat het land bedekt, per 10 m, uit satellietbeelden van 2021.',
     legend: ['Bomen', 'Struiken', 'Grasland', 'Akkers', 'Bebouwing', 'Kaal of schaars begroeid', 'Sneeuw en ijs', 'Open water',
       'Moeras', 'Mangrove', 'Mos en korstmos'],
+  },
+  farmland: {
+    name: 'Landbouwpercelen',
+    about: 'Gewaspercelen van dit jaar (BRP); zichtbaar als je inzoomt.',
+    legend: ['Grasland', 'Bouwland', 'Natuurterrein', 'Overige', 'Braakland'],
+  },
+  nitrogen: {
+    name: 'Stikstofdepositie',
+    about: 'Totale stikstofdepositie in mol N per hectare per jaar, berekend door het RIVM (per km²).',
+    legend: ['minder dan 1.000', '1.000 – 1.500', '1.500 – 2.000', '2.000 – 2.500', '2.500 – 3.000', '3.000 – 3.500', '3.500 of meer'],
   },
 };

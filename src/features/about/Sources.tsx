@@ -19,6 +19,8 @@ const LOOK: Record<SourceId, [Tone | null, 'warm' | 'air' | 'water' | 'life' | '
   habitattypen: ['life', 'life'],
   nnn: [null, 'map'],
   worldcover: ['life', 'life'],
+  brp: [null, 'map'],
+  rivmdepositie: ['air', 'air'],
   pdok: [null, 'map'],
   osm: [null, 'map'],
 };

@@ -24,6 +24,8 @@ Worker, die de antwoorden ook bewaart en de kosten bewaakt.
 | BIJ12 Habitattypenkaarten (NDVH) | Kaartlaag habitattypen; klik voor type, aandeel en jaar | Natura 2000 in Nederland | laatste kartering | vlak | Publiek domein |
 | BIJ12 Natuurnetwerk Nederland | Kaartlaag met de begrenzing; klik voor de verordening | Nederland | actueel | vlak | Publiek domein |
 | ESA WorldCover (Terrascope) | Kaartlaag landbedekking (elf klassen) | Wereld | 2021 | 10 m | CC BY 4.0 |
+| RVO Basisregistratie Gewaspercelen (PDOK) | Kaartlaag landbouwpercelen; klik voor gewas en jaar | Nederland | dit jaar | perceel | Publiek domein |
+| RIVM Grootschalige stikstofdepositie | Kaartlaag totale stikstofdepositie; klik voor de waarde (mol N/ha per jaar) | Nederland | 2025 | 1 km | Geen beperkingen |
 | OpenStreetMap en Photon | Achtergrondkaart en zoeken buiten Nederland | Wereld | – | – | ODbL |
 
 Bij elke grafiek staat de bron met wat voor gegevens het zijn ("Bron: metingen – BRO", "Bron: waarnemingen – GBIF",
@@ -146,7 +148,7 @@ laatste 3–4 maanden (7 à 9 aanroepen per punt) worden elke dag opnieuw gevraa
 | Groenheid en kroonvocht (Sentinel-2) | ja | ja | ja |
 | Bodemkaart (SoilGrids) | ja | ja | ja |
 | Natura 2000-grenzen en nationale parken | ja | nee | nee |
-| Kaartlagen bodemkaart, habitattypen, natuurnetwerk | ja | nee | nee |
+| Kaartlagen bodemkaart, habitattypen, natuurnetwerk, landbouwpercelen, stikstofdepositie | ja | nee | nee |
 | Kaartlaag landbedekking (WorldCover) | ja | ja | ja |
 | Zoeken op adres | PDOK | Photon | Photon |
 | Achtergrondkaart | PDOK | OpenStreetMap | OpenStreetMap |
@@ -155,7 +157,7 @@ Buiten Nederland vraagt Symbios de Nederlandse bronnen (BRO, PDOK-grenzen) niet 
 
 ## Wat ontbreekt
 
-- Waterkwaliteit van oppervlaktewater, stikstofdepositie, broedvogeltrends en beheerders per gebied: daar is nu geen
+- Waterkwaliteit van oppervlaktewater, broedvogeltrends en beheerders per gebied: daar is nu geen
   geschikte open koppeling voor.
 - De NDFF is niet vrij toegankelijk.
 - Vegetatiehoogte, dood hout, boomsoorten als kaart, waterdiepte van vennen en beken, fosfaat in de bodem en

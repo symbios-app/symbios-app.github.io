@@ -4,12 +4,12 @@ import { OVERLAYS, featureInfoUrl, habitatTypes, overlaysAt, readFeatures } from
 import { layers as en } from '../src/i18n/layers.en';
 import { layers as nl } from '../src/i18n/layers.nl';
 
-const labels = { search: 'zoekgebied' };
+const labels = { search: 'zoekgebied', locale: 'nl-NL', nitrogenUnit: 'mol N/ha per jaar' };
 const overlay = (id: string) => OVERLAYS.find((o) => o.id === id)!;
 
 describe('kaartlagen', () => {
   it('toont Nederlandse lagen alleen in Nederland, landbedekking overal', () => {
-    expect(overlaysAt(51.57, 5.27).map((o) => o.id)).toEqual(['soilmap', 'habitat', 'natureNetwork', 'landcover']);
+    expect(overlaysAt(51.57, 5.27).map((o) => o.id)).toEqual(['soilmap', 'habitat', 'natureNetwork', 'landcover', 'farmland', 'nitrogen']);
     expect(overlaysAt(-1.29, 36.82).map((o) => o.id)).toEqual(['landcover']);
   });
 
@@ -50,6 +50,17 @@ describe('wat de bron over een punt zegt', () => {
       .toBe('H9190 Oude eikenbossen, 100% · 2012');
     expect(readFeatures(overlay('natureNetwork'), { features: [{ properties: { beleid_type_desc: 'Beschermd natuurgebied', beleid_bron_naam: 'Omgevingsverordening Noord-Brabant' } }] }, labels))
       .toBe('Beschermd natuurgebied · Omgevingsverordening Noord-Brabant');
+  });
+
+  it('leest het gewas met jaar, en de stikstofdepositie in de taal van de lezer', () => {
+    expect(readFeatures(overlay('farmland'), { features: [{ properties: { gewas: 'Grasland, blijvend', category: 'Grasland', jaar: '2025' } }] }, labels))
+      .toBe('Grasland, blijvend · 2025');
+    expect(readFeatures(overlay('nitrogen'), { features: [{ properties: { depo_NTOT_2025: 1082.4 } }] }, labels))
+      .toBe('1.082 mol N/ha per jaar (2025)');
+    expect(readFeatures(overlay('nitrogen'), { features: [{ properties: { depo_NTOT_2025: 1082.4 } }] }, { ...labels, locale: 'en-GB', nitrogenUnit: 'mol N/ha per year' }))
+      .toBe('1,082 mol N/ha per year (2025)');
+    // Buiten de kaart: geen waarde.
+    expect(readFeatures(overlay('nitrogen'), { features: [{ properties: { depo_NTOT_2025: -999 } }] }, labels)).toBeNull();
   });
 
   it('zegt niets als het punt niets heeft, en noemt dubbele vlakken één keer', () => {

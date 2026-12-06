@@ -76,8 +76,9 @@ twee maanden dagen ("30 nov"). Naast de periodeknop staat welke dagen of maanden
   - De verbanden, en na hoeveel tijd ze doorwerken, komen uit de gegevens van de plek zelf.
   - Zie [Berekeningen](berekeningen.md#wat-speelt-mee).
 - **Kaart** met de grens van de plek, peilbuizen en soortwaarnemingen (donkergeel).
-  - Onder **Kaartlaag** kies je één laag van de bron zelf: bodemkaart, habitattypen en Natuurnetwerk Nederland (alleen in
-    Nederland) of landbedekking (ESA WorldCover, overal). Met legenda; klik op de kaart voor wat de laag op die plek
+  - Onder **Kaartlaag** kies je één laag van de bron zelf: bodemkaart, habitattypen, Natuurnetwerk Nederland,
+    landbouwpercelen (BRP, zichtbaar als je inzoomt) en stikstofdepositie (RIVM), alleen in Nederland; of landbedekking
+    (ESA WorldCover, overal). Met legenda; klik op de kaart voor wat de laag op die plek
     zegt. De keuze staat in de URL (`kaartlaag`).
 - **Toestand:** het oordeel en hoeveel maatstaven goed zijn (of het getal van 0 tot 100), de verandering ten opzichte
   van een jaar eerder, en per onderdeel de waarde, waarmee die vergeleken wordt en het oordeel.

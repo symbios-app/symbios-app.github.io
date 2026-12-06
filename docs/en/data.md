@@ -24,6 +24,8 @@ responses and guards the costs.
 | BIJ12 Habitat type maps (NDVH) | Map layer habitat types; click for type, share and year | Natura 2000 in the Netherlands | latest survey | polygon | Public domain |
 | BIJ12 Nature Network Netherlands | Map layer with the boundary; click for the regulation | Netherlands | current | polygon | Public domain |
 | ESA WorldCover (Terrascope) | Map layer land cover (eleven classes) | World | 2021 | 10 m | CC BY 4.0 |
+| RVO Basisregistratie Gewaspercelen (PDOK) | Map layer farm parcels; click for crop and year | Netherlands | this year | parcel | Public domain |
+| RIVM Grootschalige stikstofdepositie | Map layer total nitrogen deposition; click for the value (mol N/ha per year) | Netherlands | 2025 | 1 km | No restrictions |
 | OpenStreetMap and Photon | Base map and search outside the Netherlands | World | – | – | ODbL |
 
 Every chart shows the source with the kind of data ("Source: measurements – BRO", "Source: observations – GBIF",
@@ -146,7 +148,7 @@ after about three months, so everything before that goes per calendar year and i
 | Greenness and canopy moisture (Sentinel-2) | yes | yes | yes |
 | Soil map (SoilGrids) | yes | yes | yes |
 | Natura 2000 boundaries and national parks | yes | no | no |
-| Map layers soil map, habitat types, nature network | yes | no | no |
+| Map layers soil map, habitat types, nature network, farm parcels, nitrogen deposition | yes | no | no |
 | Map layer land cover (WorldCover) | yes | yes | yes |
 | Address search | PDOK | Photon | Photon |
 | Base map | PDOK | OpenStreetMap | OpenStreetMap |
@@ -156,7 +158,7 @@ there.
 
 ## What is missing
 
-- Surface water quality, nitrogen deposition, breeding bird trends and managers per area: there is currently no
+- Surface water quality, breeding bird trends and managers per area: there is currently no
   suitable open connection for these.
 - The NDFF (Dutch national species database) is not freely accessible.
 - Vegetation height, dead wood, tree species as a map, water depth of pools and streams, phosphorus in the soil and

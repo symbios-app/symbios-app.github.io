@@ -74,7 +74,7 @@ standaardwaarde mogen weg.
 | `put` | BRO-id van een peilbuis | de beste buis |
 | `kaart` | laag van de omgevingskaart, bijvoorbeeld `temperature`, `ph` | de eerste laag |
 | `moment` | `JJJJ-MM-DD` | nu |
-| `kaartlaag` | laag op de gebiedskaart: `soilmap`, `habitat`, `natureNetwork`, `landcover` | geen |
+| `kaartlaag` | laag op de gebiedskaart: `soilmap`, `habitat`, `natureNetwork`, `landcover`, `farmland`, `nitrogen` | geen |
 | `vgl`, `venster`, `einde` | zelfde periode in eerdere jaren: meetwaarde, venster (`dag`, `week`, `maand`, `jaar`), einddatum | – |
 | `tijd-<meetwaarde>` | eigen periode van één grafiek: `week`, `month`, `year`, `5year`, `all` of `JJJJ-MM-DD~JJJJ-MM-DD` | volgt de periodebalk |
 

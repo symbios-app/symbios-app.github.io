@@ -3,13 +3,14 @@
 // Niet opgenomen: Copernicus HRL bladtype en boomkroonbedekking (EEA-kaartdienst gaf 503 bij de controle).
 import type { Bbox } from '../../../shared/geo';
 import { NETHERLANDS, insideBox } from '../../../shared/region';
+import { formatNumber } from '../../charts/format';
 import type { SourceId } from '../../data/types';
 
-export type OverlayId = 'soilmap' | 'habitat' | 'natureNetwork' | 'landcover';
+export type OverlayId = 'soilmap' | 'habitat' | 'natureNetwork' | 'landcover' | 'farmland' | 'nitrogen';
 
 type Properties = Record<string, unknown>;
-/** Woorden die de lezer in zijn eigen taal ziet. */
-export type ReadLabels = { search: string };
+/** Woorden en notatie in de taal van de lezer. */
+export type ReadLabels = { search: string; locale: string; nitrogenUnit: string };
 
 export type Overlay = {
   id: OverlayId;
@@ -20,6 +21,8 @@ export type Overlay = {
   wms?: { url: string; layer: string };
   tiles?: string;
   opacity: number;
+  /** Pas vanaf dit zoomniveau: de dienst tekent de laag alleen ingezoomd (bv. de BRP vanaf 1:50.000). */
+  minZoom?: number;
   /** Extra vermelding die de licentie vraagt (bv. bij ESA WorldCover). */
   credit?: string;
   /** Kleuren van de klassen, in de volgorde van de legenda van de bron (de namen staan in i18n). */
@@ -81,6 +84,31 @@ export const OVERLAYS: Overlay[] = [
     tiles: 'https://wmts.terrascope.be/?service=WMTS&request=GetTile&version=1.0.0&layer=esa-worldcover-map-10m-2021-v2_map&style=default&tilematrixset=EPSG:3857&tilematrix={z}&tilecol={x}&tilerow={y}&format=image/png&TIME=2021-01-01',
     // De elf klassen van ESA WorldCover met hun vaste kleuren (productbeschrijving), in de volgorde van layers.landcover.legend.
     legend: ['#006400', '#ffbb22', '#ffff4c', '#f096ff', '#fa0000', '#b4b4b4', '#f0f0f0', '#0064c8', '#0096a0', '#00cf75', '#fae6a0'],
+  },
+  {
+    // Menselijke invloed: landbouw rondom. De dienst tekent de percelen pas vanaf 1:50.000 (± zoom 13).
+    id: 'farmland', source: 'brp', region: NETHERLANDS, opacity: 0.7, minZoom: 13,
+    wms: { url: 'https://service.pdok.nl/rvo/brpgewaspercelen/wms/v1_0', layer: 'BrpGewas' },
+    // Kleuren uit de legenda van PDOK, in de volgorde van layers.farmland.legend.
+    legend: ['#a3ff73', '#ffffbe', '#38a800', '#b2b2b2', '#d7c29e'],
+    read: (p) => {
+      const crop = text(p.gewas);
+      const year = text(p.jaar);
+      return crop ? `${crop}${year ? ` · ${year}` : ''}` : null;
+    },
+  },
+  {
+    // Totale stikstofdepositie (RIVM, modelberekening per km², mol N per hectare per jaar). De laagnaam draagt het jaar.
+    id: 'nitrogen', source: 'rivmdepositie', region: NETHERLANDS, opacity: 0.65,
+    wms: { url: 'https://data.rivm.nl/geo/gcn/wms', layer: 'depo_NTOT_2025' },
+    // Klassen en kleuren van de RIVM-kaart (< 1000, 1000–1500 … ≥ 3500), in de volgorde van layers.nitrogen.legend.
+    legend: ['#fff7bc', '#fee391', '#fec44f', '#fe9929', '#ec7014', '#cc4c02', '#8c2d04'],
+    read: (p, l) => {
+      const key = Object.keys(p).find((k) => k.startsWith('depo_NTOT'));
+      const value = key ? Number(p[key]) : Number.NaN;
+      // Buiten de kaart geeft de dienst 0 of een negatieve "geen waarde".
+      return Number.isFinite(value) && value > 0 ? `${formatNumber(value, 0, l.locale)} ${l.nitrogenUnit} (${key!.slice(-4)})` : null;
+    },
   },
 ];
 

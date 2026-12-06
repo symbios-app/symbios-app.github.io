@@ -9,6 +9,7 @@ export const layers: typeof nl.layers = {
   failed: 'The source does not respond.',
   partial: 'The source is not delivering all map tiles right now; try again later.',
   search: 'search area',
+  nitrogenUnit: 'mol N/ha per year',
   soilmap: { name: 'Soil map', about: 'Soil type according to the Dutch soil map 1:50,000.', legend: [] },
   habitat: {
     name: 'Habitat types',
@@ -22,5 +23,15 @@ export const layers: typeof nl.layers = {
     about: 'What covers the land, per 10 m, from satellite images of 2021.',
     legend: ['Trees', 'Shrubs', 'Grassland', 'Cropland', 'Built-up', 'Bare or sparse vegetation', 'Snow and ice', 'Open water',
       'Wetland', 'Mangroves', 'Moss and lichen'],
+  },
+  farmland: {
+    name: 'Farm parcels',
+    about: 'Crop parcels of this year (BRP); visible when you zoom in.',
+    legend: ['Grassland', 'Arable land', 'Nature land', 'Other', 'Fallow'],
+  },
+  nitrogen: {
+    name: 'Nitrogen deposition',
+    about: 'Total nitrogen deposition in mol N per hectare per year, calculated by RIVM (per km²).',
+    legend: ['less than 1,000', '1,000 – 1,500', '1,500 – 2,000', '2,000 – 2,500', '2,500 – 3,000', '3,000 – 3,500', '3,500 or more'],
   },
 };

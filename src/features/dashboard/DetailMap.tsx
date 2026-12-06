@@ -68,7 +68,7 @@ export default function DetailMap({ area, wells, selected, records, onWell, over
     if (!map || !overlay) return;
     const credit = [SOURCES[overlay.source].name, overlay.credit].filter(Boolean).join(' · ');
     const options = {
-      opacity: overlay.opacity, pane: 'kaartlaag', attribution: escapeHtml(credit), maxZoom: 19,
+      opacity: overlay.opacity, pane: 'kaartlaag', attribution: escapeHtml(credit), maxZoom: 19, minZoom: overlay.minZoom ?? 0,
       ...(overlay.region ? { bounds: L.latLngBounds(overlay.region) } : {}),
     };
     const layer = overlay.wms
@@ -96,7 +96,7 @@ export default function DetailMap({ area, wells, selected, records, onWell, over
     const click = (e: L.LeafletMouseEvent) => {
       const popup = L.popup({ maxWidth: 280 }).setLatLng(e.latlng);
       show(popup, escapeHtml(t.layers.loading)).openOn(map);
-      loadFeatureInfo(overlay, e.latlng.lat, e.latlng.lng, map.getZoom(), { search: t.layers.search })
+      loadFeatureInfo(overlay, e.latlng.lat, e.latlng.lng, map.getZoom(), { search: t.layers.search, locale, nitrogenUnit: t.layers.nitrogenUnit })
         .then((found) => show(popup, found ? escapeHtml(found).split('\n').join('<br>') : escapeHtml(t.layers.nothing)))
         .catch(() => show(popup, escapeHtml(t.layers.failed)));
     };
@@ -107,7 +107,7 @@ export default function DetailMap({ area, wells, selected, records, onWell, over
       map.closePopup();
       layer.remove();
     };
-  }, [overlay, area, t, onTrouble]);
+  }, [overlay, area, t, locale, onTrouble]);
 
   return <div ref={element} className="map map-detail" role="region" aria-label={t.dash.mapTitle} />;
 }

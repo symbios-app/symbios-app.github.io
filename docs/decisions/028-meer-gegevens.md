@@ -47,6 +47,20 @@ vanuit de browser werkt. Wat geen bron heeft, komt er niet in.
 - **Weggelaten:** straling (`shortwave_radiation_sum`) volgt bijna één op één de zonneschijn en kwam er daarom niet
   bij.
 
+**Stap 3 – menselijke invloed**, twee lagen erbij in dezelfde keuze:
+
+| Laag | Bron | Klik |
+| --- | --- | --- |
+| Landbouwpercelen | RVO BRP (PDOK WMS `BrpGewas`), publiek domein; de dienst tekent pas vanaf 1:50.000, dus `minZoom` 13 | gewas, jaar |
+| Stikstofdepositie | RIVM GDN (`data.rivm.nl/geo/gcn/wms`, `depo_NTOT_2025`) | mol N/ha per jaar |
+
+- De licentie van de RIVM-kaart staat niet op de RIVM-site. Het Nationaal Georegister ("Grootschalige stikstofdepositie
+  Nederland") zegt: geen beperkingen, geen condities voor toegang en gebruik.
+- De legenda van de RIVM-dienst noemt een ander jaar dan de laag; de klassen en kleuren zijn daarom overgenomen in een
+  eigen legenda.
+- De depositie is een kaartlaag en geen meetwaarde: hij telt niet mee in de score. De ammoniakgrens per plek (018)
+  blijft zoals hij was.
+
 **Bewust niet** (geen open bron die werkt, of geen kaartdienst):
 
 - Copernicus HRL bladtype en boomkroonbedekking: de EEA-kaartdienst gaf 503;

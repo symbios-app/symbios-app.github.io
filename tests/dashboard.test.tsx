@@ -159,7 +159,7 @@ describe('gebiedsdashboard', () => {
     expect(select.value).toBe('habitat');
     const legend = screen.getByRole('list', { name: nl.layers.habitat.name });
     expect(within(legend).getByText('Bossen')).toBeTruthy();
-    expect([...select.options].map((o) => o.value)).toEqual(['', 'soilmap', 'habitat', 'natureNetwork', 'landcover']);
+    expect([...select.options].map((o) => o.value)).toEqual(['', 'soilmap', 'habitat', 'natureNetwork', 'landcover', 'farmland', 'nitrogen']);
     cleanup();
     open(`${areaPath(pointRef(-1.29, 36.82, 1000))}?kaartlaag=habitat`);
     const abroad = await screen.findByLabelText(nl.layers.title, {}, wait) as HTMLSelectElement;

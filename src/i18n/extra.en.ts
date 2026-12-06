@@ -99,6 +99,8 @@ export const about: typeof nl.about = {
     habitattypen: ['Mapped habitat types per polygon, as a map layer; click for type, share and year.', 'Only in Natura 2000 areas. A search area is not yet confirmed. The survey year differs per area.'],
     nnn: ['The boundary of the Nature Network Netherlands, as a map layer; click for the regulation.', 'A policy boundary, not a measurement of nature itself.'],
     worldcover: ['Land cover per 10 m (trees, grassland, cropland, water, built-up …), as a map layer.', 'One snapshot (2021), derived automatically from satellite images; narrow or small features can be wrong.'],
+    brp: ['Farm parcels with their crop, as a map layer; click for crop and year.', 'Declared by the farmers themselves; says nothing about fertilising or spraying.'],
+    rivmdepositie: ['Total nitrogen deposition per km², as a map layer; click for the value.', 'A model calculation (OPS), calibrated with measurements; local sources can give more or less.'],
     osm: ['Background map and searching places and addresses outside the Netherlands (Photon by komoot).', 'Map data © OpenStreetMap contributors. Search only with fair use.'],
   },
   facts: {
@@ -115,6 +117,8 @@ export const about: typeof nl.about = {
     habitattypen: ['Natura 2000 areas in the Netherlands', 'Most recent survey per area', 'Per polygon', 'Public domain'],
     nnn: ['Netherlands', 'Current boundary', 'Per polygon', 'Public domain'],
     worldcover: ['World', '2021', '10 m', 'CC BY 4.0'],
+    brp: ['Netherlands', 'This year', 'Per parcel', 'Public domain'],
+    rivmdepositie: ['Netherlands', '2025 (map of 2026)', '1 km', 'No restrictions'],
     osm: ['World', null, null, 'ODbL'],
   },
   copernicus: 'ERA5 and CAMS are Copernicus data (Copernicus Climate Change Service and Copernicus Atmosphere Monitoring Service), retrieved through Open-Meteo. Greenness and canopy moisture contain modified Copernicus Sentinel data (from 2017), retrieved through the Copernicus Data Space.',
@@ -129,7 +133,7 @@ export const about: typeof nl.about = {
   ],
   limitsTitle: 'What is missing',
   missing: [
-    'Surface water quality, nitrogen deposition, breeding bird trends and site managers: there is no suitable open connection for those now.',
+    'Surface water quality, breeding bird trends and site managers: there is no suitable open connection for those now.',
     'NDFF is not freely accessible.',
     'Vegetation height, dead wood, tree species as a map, water depth, phosphorus in the soil and recreation pressure: no open source or map service.',
     'Groundwater outside the Netherlands: there is no open source with the same coverage.',

@@ -98,6 +98,8 @@ export const about = {
     habitattypen: ['Gekarteerde habitattypen per vlak, als kaartlaag; klik voor type, aandeel en jaar.', 'Alleen in Natura 2000-gebieden. Een zoekgebied is nog niet bevestigd. Het karteringsjaar verschilt per gebied.'],
     nnn: ['De begrenzing van het Natuurnetwerk Nederland, als kaartlaag; klik voor de verordening.', 'Een beleidsgrens, geen meting van de natuur zelf.'],
     worldcover: ['Landbedekking per 10 m (bomen, grasland, akkers, water, bebouwing …), als kaartlaag.', 'Eén momentopname (2021), automatisch uit satellietbeelden; smalle of kleine elementen kunnen verkeerd staan.'],
+    brp: ['Landbouwpercelen met hun gewas, als kaartlaag; klik voor gewas en jaar.', 'Opgegeven door de landbouwers zelf; zegt niets over bemesting of bestrijding.'],
+    rivmdepositie: ['Totale stikstofdepositie per km², als kaartlaag; klik voor de waarde.', 'Een modelberekening (OPS), geijkt met metingen; lokale bronnen kunnen meer of minder geven.'],
     osm: ['Achtergrondkaart en zoeken naar plaatsen en adressen buiten Nederland (Photon van komoot).', 'Kaartgegevens © OpenStreetMap-bijdragers. Zoeken alleen bij redelijk gebruik.'],
   },
   /** Waar, periode, resolutie (null: niet van toepassing) en licentie. */
@@ -115,6 +117,8 @@ export const about = {
     habitattypen: ['Natura 2000-gebieden in Nederland', 'Meest recente kartering per gebied', 'Per vlak', 'Publiek domein'],
     nnn: ['Nederland', 'Actuele begrenzing', 'Per vlak', 'Publiek domein'],
     worldcover: ['Wereld', '2021', '10 m', 'CC BY 4.0'],
+    brp: ['Nederland', 'Dit jaar', 'Per perceel', 'Publiek domein'],
+    rivmdepositie: ['Nederland', '2025 (kaart van 2026)', '1 km', 'Geen beperkingen'],
     osm: ['Wereld', null, null, 'ODbL'],
   } as Record<SourceId, [string, string | null, string | null, string]>,
   copernicus: 'ERA5 en CAMS zijn Copernicus-gegevens (Copernicus Climate Change Service en Copernicus Atmosphere Monitoring Service), opgehaald via Open-Meteo. Groenheid en kroonvocht bevatten aangepaste Copernicus Sentinel-gegevens (vanaf 2017), opgehaald via de Copernicus Data Space.',
@@ -129,7 +133,7 @@ export const about = {
   ] as [string, string, string][],
   limitsTitle: 'Wat ontbreekt',
   missing: [
-    'Waterkwaliteit van oppervlaktewater, stikstofdepositie, broedvogeltrends en beheerders per gebied: daar is nu geen geschikte open koppeling voor.',
+    'Waterkwaliteit van oppervlaktewater, broedvogeltrends en beheerders per gebied: daar is nu geen geschikte open koppeling voor.',
     'NDFF is niet vrij toegankelijk.',
     'Vegetatiehoogte, dood hout, boomsoorten als kaart, waterdiepte, fosfaat in de bodem en recreatiedruk: geen open bron of kaartdienst.',
     'Grondwater buiten Nederland: er is geen open bron met dezelfde dekking.',

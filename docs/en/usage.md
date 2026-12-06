@@ -75,8 +75,9 @@ when it covers less than two months. Next to the period button it says which day
   - The relationships, and how long they take to have an effect, come from the data of the place itself.
   - See [Calculations](calculations.md#what-plays-a-part).
 - **Map** with the boundary of the place, wells and species observations (dark yellow).
-  - Under **Map layer** you choose one layer from the source itself: soil map, habitat types and Nature Network
-    Netherlands (only in the Netherlands) or land cover (ESA WorldCover, everywhere). With a legend; click the map for
+  - Under **Map layer** you choose one layer from the source itself: soil map, habitat types, Nature Network
+    Netherlands, farm parcels (BRP, visible when you zoom in) and nitrogen deposition (RIVM), only in the Netherlands; or
+    land cover (ESA WorldCover, everywhere). With a legend; click the map for
     what the layer says at that spot. The choice is in the URL (`kaartlaag`).
 - **Condition:** the assessment and how many measures are good (or the number from 0 to 100), the change compared
   with a year earlier, and per part the value, what it is compared with and the assessment.
