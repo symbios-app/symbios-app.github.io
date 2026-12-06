@@ -134,7 +134,7 @@ export const nl = {
     route: 'Route',
     description: 'Wat je krijgt',
     cache: 'Bewaartijd',
-    health: 'Of de server draait en welke instellingen aanwezig zijn (nooit de waarden).',
+    health: 'Of de server draait en wat werkt (KNMI, satelliet).',
     stations: 'Lijst met KNMI-meetstations.',
     nearest: 'Actuele metingen van het dichtstbijzijnde station.',
     daily: 'Dagwaarden van een station, maximaal een jaar per keer.',

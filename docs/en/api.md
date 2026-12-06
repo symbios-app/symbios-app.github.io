@@ -7,7 +7,7 @@ budget guard and are cached.
 
 | Route | What | Kept |
 | --- | --- | --- |
-| `GET /api/health` | Whether the Worker is running | no |
+| `GET /api/health` | Whether the Worker is running and what works (`features`: `knmi`, `satellite`; never which keys exist) | no |
 | `GET /api/knmi/stations` | KNMI weather stations | 30 days |
 | `GET /api/knmi/nearest?lat=51.57&lon=5.27` | The nearest station | 10 minutes |
 | `GET /api/knmi/daily?station=…&from=2026-10-01&to=2026-10-31` | Daily values of a station | 30 days |
@@ -18,6 +18,13 @@ The KNMI routes only work once the Worker secrets `KNMI_EDR_KEY` and `WORKER_TOK
 the budget guard, see `docs/decisions/020-worker-toegang.md`). The satellite needs `COPERNICUS_CLIENT_ID`,
 `COPERNICUS_CLIENT_SECRET` and `WORKER_TOKEN`; the shape has outer rings only and at most 1,000 points
 (`docs/decisions/022-satelliet.md`).
+
+For all routes (`docs/decisions/026-zero-trust.md`):
+
+- Another site cannot use the API through a visitor's browser (`Sec-Fetch-Site: cross-site` → 403; no CORS
+  headers).
+- At most 120 requests per minute per address, 20 for the satellite (above that 429 with `Retry-After`).
+- `POST /api/satellite` requires `Content-Type: application/json` (otherwise 415) and at most 64 kB (otherwise 413).
 
 ## Site addresses
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import L from 'leaflet';
+import { escapeHtml } from '../features/map/baseMap';
 import { Chart, HeatLegend, MapView, Raw, Status, Table, getJson, getText, useLoad, type PanelProps, type Series } from './shared';
 import { focusArea, inFocus } from './areas';
 import { YEAR } from './groundwater';
@@ -171,7 +172,7 @@ export default function Bro({ loc, setLoc, initialWell }: PanelProps & { initial
           L.circleMarker([w.lat, w.lon], {
             radius: active ? 10 : 5, bubblingMouseEvents: false, weight: active ? 3 : 1,
             color: '#222', fillColor: value ? css(sc.color(value.v)) : '#999', fillOpacity: settings.opacity ?? 0.9,
-          }).bindTooltip(value ? `${w.id}: ${value.v} ${info.unit} ${value.note}` : w.id).on('click', () => open(w)).addTo(g);
+          }).bindTooltip(escapeHtml(value ? `${w.id}: ${value.v} ${info.unit} ${value.note}` : w.id)).on('click', () => open(w)).addTo(g);
         });
       }} />
       <Status busy={search.busy} error={search.error} />

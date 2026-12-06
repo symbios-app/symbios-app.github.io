@@ -17,6 +17,12 @@
     "SUPABASE_URL": "https://frbrjiavwqdskowobhlu.supabase.co",
     "SUPABASE_KEY": "sb_publishable_g9O0qLabv5Patjlr53Jl-g_g8M4KYGw"
   },
+  // Grens per adres (worker/app.ts, docs/decisions/026-zero-trust.md). Telt per Cloudflare-locatie, bij benadering;
+  // de harde grens voor externe bronnen blijft de budgetbewaking in Supabase.
+  "ratelimits": [
+    { "name": "API_LIMIT", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } },
+    { "name": "SATELLITE_LIMIT", "namespace_id": "1002", "simple": { "limit": 20, "period": 60 } }
+  ],
   "observability": {
     "enabled": true
   }

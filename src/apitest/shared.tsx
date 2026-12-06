@@ -1,5 +1,6 @@
 import { Component, useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import L from 'leaflet';
+import { escapeHtml } from '../features/map/baseMap';
 import { heightAt } from './ahn';
 import { TYPES } from './bgtData';
 import { BGT_NAME, bgtInfo, bgtLayer } from './bgtLayer';
@@ -178,7 +179,7 @@ export function MapView({ loc, setLoc, layers, deps = [], fit = false, mapRef, f
       if (!active.has('ahn') || getState().drawing) return;
       const popup = L.popup().setLatLng(e.latlng).setContent('Hoogte laden…').openOn(m);
       heightAt(e.latlng.lat, e.latlng.lng).then(
-        (h) => popup.setContent(h == null ? 'AHN: geen hoogte op dit punt' : `AHN-maaiveld: <b>${h} m NAP</b>`),
+        (h) => popup.setContent(h == null ? 'AHN: geen hoogte op dit punt' : `AHN-maaiveld: <b>${escapeHtml(String(h))} m NAP</b>`),
         () => popup.setContent('Hoogte ophalen mislukt'));
     });
     group.current = L.featureGroup().addTo(m);

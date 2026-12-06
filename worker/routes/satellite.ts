@@ -16,6 +16,10 @@ export const satellite = new Hono<Env>();
 satellite.post('/', async (c) => {
   const deps = c.get('satellite');
   if (!deps.clientId || !deps.clientSecret) return c.json({ error: 'Copernicus is nog niet ingesteld.', reason: 'config' }, 503);
+  // Alleen JSON: een andere site kan dat niet zonder voorafgaande toestemming (die de Worker nooit geeft).
+  if (!/^application\/json\b/i.test(c.req.header('Content-Type') ?? '')) {
+    return c.json({ error: 'Stuur JSON (Content-Type: application/json).' }, 415);
+  }
   let body: { shape?: unknown; year?: unknown };
   try {
     body = await c.req.json();

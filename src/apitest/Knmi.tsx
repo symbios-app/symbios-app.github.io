@@ -1,6 +1,7 @@
 // KNMI via onze eigen Worker (/api/knmi): de sleutel komt nooit in de browser.
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
+import { escapeHtml } from '../features/map/baseMap';
 import { Chart, MapView, Status, Table, useLoad, type PanelProps } from './shared';
 
 const LAYERS = { neerslag: 'Dagneerslag', verdamping: 'Verdamping (Makkink)', temperatuur: 'Gemiddelde dagtemperatuur', minimum: 'Minimumtemperatuur' };
@@ -48,7 +49,7 @@ export default function Knmi({ loc, setLoc }: PanelProps) {
             .on('error', () => setLayerError('Deze kaartlaag kon niet geladen worden.')).addTo(g);
         }
         if (station) L.circleMarker([station.lat, station.lon], { radius: 9, color: '#000', fillColor: '#ffcc00', fillOpacity: 1 })
-          .bindTooltip(`KNMI-station ${station.name}`, { permanent: true }).addTo(g);
+          .bindTooltip(escapeHtml(`KNMI-station ${station.name}`), { permanent: true }).addTo(g);
       }} />
       {layer && !layerError && <img className="legendimg" src={`/api/knmi/wms/legend?layer=${layer}`} alt={`Legenda ${LAYERS[layer as keyof typeof LAYERS]}`} />}
       {layerError && <p className="error">{layerError}</p>}

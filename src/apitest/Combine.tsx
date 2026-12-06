@@ -1,6 +1,7 @@
 // Combinatiekaart: meerdere lagen over elkaar, plus berekeningen tussen twee databronnen.
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
+import { escapeHtml } from '../features/map/baseMap';
 import { focusArea, focusBounds, inFocus, maskRaster } from './areas';
 import { API as BRO, latestLevel, parseWells, searchArea } from './Bro';
 import { COLORS, DEPTHS, PROPS, sld } from './SoilGrids';
@@ -404,27 +405,27 @@ export default function Combine({ loc, setLoc }: PanelProps) {
       } else if (data.kind === 'lucht') {
         data.stations.forEach((st) => L.circleMarker([st.lat, st.lon], {
           pane, radius: 7, color: '#222', weight: 1, fillColor: pmColor(st.pm25), fillOpacity: 0.95,
-        }).bindTooltip(`${st.name}: ${st.pm25 == null ? 'geen actuele PM2.5 opgehaald'
-          : `PM2.5 ${st.pm25} µg/m³ (${new Date(st.t!).toLocaleString('nl-NL', { dateStyle: 'short', timeStyle: 'short' })})`}`).addTo(group));
+        }).bindTooltip(escapeHtml(`${st.name}: ${st.pm25 == null ? 'geen actuele PM2.5 opgehaald'
+          : `PM2.5 ${st.pm25} µg/m³ (${new Date(st.t!).toLocaleString('nl-NL', { dateStyle: 'short', timeStyle: 'short' })})`}`)).addTo(group));
       } else if (data.kind === 'gbif') {
         const renderer = L.canvas({ pane, padding: 0.5 });
         data.points.forEach((p) => L.circleMarker([p.lat, p.lon], {
           renderer, radius: 4, color: '#fff', weight: 1, fillColor: GROUPS[p.group].color, fillOpacity: 0.9,
-        }).bindTooltip(`${GROUPS[p.group].label}: ${p.name} · ${p.date || 'datum onbekend'}`).addTo(group));
+        }).bindTooltip(escapeHtml(`${GROUPS[p.group].label}: ${p.name} · ${p.date || 'datum onbekend'}`)).addTo(group));
       } else if (data.kind === 'peilbuizen') {
         data.wells.forEach((w) => L.circleMarker([w.lat, w.lon], {
           pane, radius: 4, color: '#fff', weight: 1, fillColor: '#2a78d6', fillOpacity: 1,
-        }).bindTooltip(`Peilbuis ${w.id}${w.ground != null ? `, maaiveld ${w.ground} m NAP` : ''}`).addTo(group));
+        }).bindTooltip(escapeHtml(`Peilbuis ${w.id}${w.ground != null ? `, maaiveld ${w.ground} m NAP` : ''}`)).addTo(group));
       } else if (data.kind === 'natura') {
         data.features.forEach((f) => L.geoJSON(f, {
           pane, style: { color: '#0b3d0b', weight: 2.5, opacity: layer.opacity, fillOpacity: layer.opacity * 0.1 },
-        } as L.GeoJSONOptions).bindTooltip(f.properties.naam_n2k, { sticky: true }).addTo(group));
+        } as L.GeoJSONOptions).bindTooltip(escapeHtml(String(f.properties.naam_n2k)), { sticky: true }).addTo(group));
       } else if (data.kind === 'bro' && s) {
         const recent = data.wells.filter((w) => Date.now() - w.t < 2 * YEAR).map((w) => ({ ...w, v: w.value }));
         waterSurface(recent, 750, s.sc.color, opacity, pane)?.addTo(group);
         data.wells.forEach((w) => L.circleMarker([w.lat, w.lon], {
           pane, radius: 3, color: '#222', weight: 1, fillColor: css(s.sc.color(w.value)), fillOpacity: 1,
-        }).bindTooltip(`${w.id}: ${w.value} m onder maaiveld (${w.date})`).addTo(group));
+        }).bindTooltip(escapeHtml(`${w.id}: ${w.value} m onder maaiveld (${w.date})`)).addTo(group));
       }
     });
   }

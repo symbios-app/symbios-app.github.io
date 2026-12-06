@@ -127,7 +127,7 @@ export const en: Messages = {
     route: 'Route',
     description: 'What you get',
     cache: 'Cached for',
-    health: 'Whether the server runs and which settings are present (never their values).',
+    health: 'Whether the server runs and what works (KNMI, satellite).',
     stations: 'List of KNMI weather stations.',
     nearest: 'Latest readings from the nearest station.',
     daily: 'Daily values for a station, at most one year at a time.',

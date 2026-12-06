@@ -40,6 +40,7 @@ Volg deze stappen in volgorde. Lees eerst de betreffende laag in `docs/SPEC.md` 
    naam (zonder waarde) toe aan `.env.example`.
 8. **Tests.** Vitest-test met een opgeslagen voorbeeldrespons in `worker/sources/__fixtures__/`
    (geen live-calls in tests). Test minimaal: parsing, eenheidsconversie, tier, suspect-filter.
-9. **Attributie.** Voeg de bronvermelding toe aan de UI-attributielijst.
+9. **Attributie.** Voeg de bronvermelding toe aan de UI-attributielijst. Roept de browser de bron aan (alleen
+   open bronnen zonder sleutel), zet de host dan in `connect-src` in `public/_headers`.
 10. **Afronden.** `npm test` en `npm run build` groen, korte commit, en zet de bron in de tabel in
     `README.md`.

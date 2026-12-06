@@ -16,7 +16,9 @@ class WorldLayer extends L.TileLayer {
   }
 }
 
-export const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+/** Leaflet zet tekst in tooltips en popups als HTML; tekst uit een bron gaat daarom altijd hierdoorheen. */
+export const escapeHtml = (text: string) =>
+  text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 export function baseMap(element: HTMLElement, labels: Messages['explore']) {
   const map = L.map(element, { scrollWheelZoom: false, zoomSnap: 0.25, zoomControl: false, minZoom: 2, worldCopyJump: true });

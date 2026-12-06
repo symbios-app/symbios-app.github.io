@@ -9,13 +9,13 @@ type Year = { intervals: Interval[]; metres: number };
 
 let ready: Promise<boolean> | undefined;
 /**
- * Staat de koppeling aan? /api/health zegt alleen óf de sleutels er zijn (geen aanroep naar buiten). Zonder Worker,
+ * Staat de koppeling aan? /api/health zegt alleen óf de satelliet werkt (geen aanroep naar buiten). Zonder Worker,
  * zoals bij `vite preview`, komt er geen JSON en dus nee.
  */
 export function satelliteReady(): Promise<boolean> {
   ready ??= fetch('/api/health')
     .then((r) => r.json())
-    .then((h) => Boolean(h?.secrets?.WORKER_TOKEN && h.secrets.COPERNICUS_CLIENT_ID && h.secrets.COPERNICUS_CLIENT_SECRET))
+    .then((h) => h?.features?.satellite === true)
     .catch(() => false);
   return ready;
 }

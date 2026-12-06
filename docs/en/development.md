@@ -114,6 +114,8 @@ time, plus a cache with a fixed retention per kind of data (see [Data](data.md))
    with licence and limitations.
 5. Write tests with a simulated response in `tests/fakeSources.ts`.
 6. Know where the source applies. Then use the boxes in `shared/region.ts`, so Symbios does not query it elsewhere.
+7. If the browser calls the source, add the host to `connect-src` in `public/_headers`; otherwise the browser blocks
+   it (`tests/headers.test.ts` checks the data layer).
 
 ## Supabase
 
@@ -124,6 +126,21 @@ time, plus a cache with a fixed retention per kind of data (see [Data](data.md))
 - **Admins** are in `public.admins`. You add that row by hand in the SQL Editor, not in a migration:
   `insert into public.admins (user_id) select id from auth.users where email = '…';`. The admin functions
   (`admin_overview`, `admin_set_quota`, `admin_set_storage`) check `is_admin()` themselves.
+
+## Security
+
+Zero trust: every request is checked, nobody gets more than needed (`docs/decisions/026-zero-trust.md`).
+
+- **Website:** `public/_headers` with a Content-Security-Policy (only scripts from the site, no inline scripts, data
+  only from the known sources), `X-Frame-Options: DENY`, HSTS and `nosniff`. Text from a source that Leaflet shows
+  as HTML always goes through `escapeHtml()`.
+- **Worker:** security headers on every response, no calls from other sites, a limit per address (Cloudflare rate
+  limiting) and small, checked input. The hard limit for external sources is the budget guard, which closes when
+  anything is missing.
+- **Database:** visitors (`anon`) have no rights on any table; signed-in users only on their own tables, with RLS.
+  Functions are closed by default. Realtime uses private channels (`user:<id>`, `group:<id>`) with a message
+  without content; who may hear a channel is a policy on `realtime.messages`.
+- **Secrets** only as Worker secrets; `/api/health` says what works, not which keys exist.
 
 ## Accessibility and design
 

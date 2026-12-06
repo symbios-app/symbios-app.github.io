@@ -7,7 +7,7 @@ budgetbewaking en worden gecachet.
 
 | Route | Wat | Bewaard |
 | --- | --- | --- |
-| `GET /api/health` | Of de Worker draait | niet |
+| `GET /api/health` | Of de Worker draait en wat werkt (`features`: `knmi`, `satellite`; nooit welke sleutels er zijn) | niet |
 | `GET /api/knmi/stations` | KNMI-weerstations | 30 dagen |
 | `GET /api/knmi/nearest?lat=51.57&lon=5.27` | Het dichtstbijzijnde station | 10 minuten |
 | `GET /api/knmi/daily?station=…&from=2026-10-01&to=2026-10-31` | Dagwaarden van een station | 30 dagen |
@@ -18,6 +18,13 @@ De KNMI-routes werken pas als de Worker-secrets `KNMI_EDR_KEY` en `WORKER_TOKEN`
 van de Worker voor de budgetbewaking, zie `docs/decisions/020-worker-toegang.md`). De satelliet vraagt
 `COPERNICUS_CLIENT_ID`, `COPERNICUS_CLIENT_SECRET` en `WORKER_TOKEN`; de vorm heeft alleen buitenranden en hooguit
 1.000 punten (`docs/decisions/022-satelliet.md`).
+
+Voor alle routes geldt (`docs/decisions/026-zero-trust.md`):
+
+- Een andere site kan de API niet via de browser van een bezoeker gebruiken (`Sec-Fetch-Site: cross-site` → 403; geen
+  CORS-headers).
+- Per adres hooguit 120 aanvragen per minuut, voor de satelliet 20 (daarboven 429 met `Retry-After`).
+- `POST /api/satellite` wil `Content-Type: application/json` (anders 415) en hooguit 64 kB (anders 413).
 
 ## Adressen van de site
 

@@ -109,7 +109,7 @@ export function luchtmeetnet(u: URL) {
 
 export function fakeFetch(url: string, init?: RequestInit): Response {
   // Onze eigen Worker: alle sleutels aanwezig, en Sentinel-2 per jaar.
-  if (url === '/api/health') return Response.json({ ok: true, secrets: { WORKER_TOKEN: true, COPERNICUS_CLIENT_ID: true, COPERNICUS_CLIENT_SECRET: true } });
+  if (url === '/api/health') return Response.json({ ok: true, features: { knmi: true, satellite: true } });
   if (url === '/api/satellite') return Response.json(satelliteYear(Number(JSON.parse(String(init?.body ?? '{}')).year)));
   // Eigen bestanden van de site (zoals /data/ellenberg.json) komen uit public/.
   if (url.startsWith('/')) return new Response(readFileSync(`public${url}`, 'utf8'), { headers: { 'Content-Type': 'application/json' } });

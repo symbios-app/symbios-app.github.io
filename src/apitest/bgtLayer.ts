@@ -1,5 +1,6 @@
 // Boskaart: bos en heide voor het beeld, vak voor vak. Ingezoomd uit de BGT, uitgezoomd uit TOP10NL.
 import L from 'leaflet';
+import { escapeHtml } from '../features/map/baseMap';
 import { focusBounds } from './areas';
 import { SOURCES, TYPES, cellsFor, forestCell, type ForestVlak, type Source } from './bgtData';
 
@@ -26,7 +27,7 @@ export function bgtLayer(map: L.Map, status: (text: string) => void) {
     drawn.add(v.id);
     const rings = v.polygons.map((p) => p.map((r) => r.map(([lon, lat]): [number, number] => [lat, lon])));
     L.polygon(rings, { renderer, weight: 0.5, color: TYPES[v.type][1], fillColor: TYPES[v.type][1], fillOpacity: 0.65 })
-      .bindTooltip(`${TYPES[v.type][0]}, ${v.m2.toLocaleString('nl-NL')} m²${v.year ? ` (opname ${v.year})` : ''}`, { sticky: true })
+      .bindTooltip(escapeHtml(`${TYPES[v.type][0]}, ${v.m2.toLocaleString('nl-NL')} m²${v.year ? ` (opname ${v.year})` : ''}`), { sticky: true })
       .addTo(forest);
   });
 

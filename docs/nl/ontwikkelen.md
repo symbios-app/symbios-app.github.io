@@ -114,6 +114,8 @@ paar tegelijk, plus een cache met een vaste bewaartijd per soort gegeven (zie [G
    licentie en beperkingen.
 5. Schrijf tests met een nagebootst antwoord in `tests/fakeSources.ts`.
 6. Weet waar de bron geldt. Gebruik dan de kaders in `shared/region.ts`, zodat Symbios hem daarbuiten niet vraagt.
+7. Roept de browser de bron aan, zet de host dan in `connect-src` in `public/_headers`; anders blokkeert de
+   browser hem (`tests/headers.test.ts` controleert de datalaag).
 
 ## Supabase
 
@@ -124,6 +126,21 @@ paar tegelijk, plus een cache met een vaste bewaartijd per soort gegeven (zie [G
 - **Beheerders** staan in `public.admins`. Die rij zet je met de hand in de SQL Editor, niet in een migratie:
   `insert into public.admins (user_id) select id from auth.users where email = '…';`. De beheerfuncties
   (`admin_overview`, `admin_set_quota`, `admin_set_storage`) controleren zelf `is_admin()`.
+
+## Beveiliging
+
+Zero trust: elk verzoek wordt gecontroleerd, niemand krijgt meer dan nodig (`docs/decisions/026-zero-trust.md`).
+
+- **Website:** `public/_headers` met een Content-Security-Policy (alleen scripts van de site, geen inline scripts,
+  gegevens alleen van de bekende bronnen), `X-Frame-Options: DENY`, HSTS en `nosniff`. Tekst uit een bron die
+  Leaflet als HTML toont, gaat altijd door `escapeHtml()`.
+- **Worker:** beveiligingsheaders op elk antwoord, geen aanroepen van andere sites, een grens per adres (Cloudflare
+  rate limiting) en kleine, gecontroleerde invoer. De harde grens voor externe bronnen is de budgetbewaking, die
+  dichtgaat als er iets ontbreekt.
+- **Database:** bezoekers (`anon`) hebben op geen enkele tabel rechten; ingelogde gebruikers alleen op hun eigen
+  tabellen, met RLS. Functies zijn standaard dicht. Realtime loopt via privékanalen (`user:<id>`, `group:<id>`)
+  met een melding zonder inhoud; wie een kanaal mag horen staat in een policy op `realtime.messages`.
+- **Geheimen** alleen als Worker-secret; `/api/health` zegt wat werkt, niet welke sleutels er zijn.
 
 ## Toegankelijkheid en ontwerp
 

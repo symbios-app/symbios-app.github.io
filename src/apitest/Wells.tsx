@@ -1,6 +1,7 @@
 // BRO-peilbuizen als grondwaterkaart (m onder maaiveld), met de putten zelf als optie.
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
+import { escapeHtml } from '../features/map/baseMap';
 import AreaStats from './AreaStats';
 import { focusArea, focusBounds, inFocus } from './areas';
 import { candidates, estimate, farthest, loadLevels, type Level } from './groundwater';
@@ -121,7 +122,7 @@ export default function Wells({ loc, setLoc, openWell }: PanelProps) {
             L.circleMarker([w.lat, w.lon], {
               renderer, radius: level ? 5 : 3, color: '#222', weight: 1, bubblingMouseEvents: false,
               fillColor: level ? css(sc.color(level.v)) : '#999', fillOpacity: 1,
-            }).bindTooltip(level ? `${w.id}: ${level.v} m (${date(level.t)})` : w.id).on('click', () => setSelected(w)).addTo(g);
+            }).bindTooltip(escapeHtml(level ? `${w.id}: ${level.v} m (${date(level.t)})` : w.id)).on('click', () => setSelected(w)).addTo(g);
           });
         }} />
       <p>

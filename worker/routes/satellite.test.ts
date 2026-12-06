@@ -105,10 +105,10 @@ describe('/api/satellite', () => {
 
   it('is dicht zonder Copernicus-sleutels of WORKER_TOKEN', async () => {
     const app = createApp();
-    const res = await app.request('/api/satellite', { method: 'POST', body: JSON.stringify({ shape: SHAPE, year: 2025 }) }, {} as never);
+    const init = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ shape: SHAPE, year: 2025 }) };
+    const res = await app.request('/api/satellite', init, {} as never);
     expect(res.status).toBe(503);
-    const withKeys = await app.request('/api/satellite', { method: 'POST', body: JSON.stringify({ shape: SHAPE, year: 2025 }) },
-      { COPERNICUS_CLIENT_ID: 'x', COPERNICUS_CLIENT_SECRET: 'y' } as never);
+    const withKeys = await app.request('/api/satellite', init, { COPERNICUS_CLIENT_ID: 'x', COPERNICUS_CLIENT_SECRET: 'y' } as never);
     expect(((await withKeys.json()) as any).reason).toBe('store');
   });
 });

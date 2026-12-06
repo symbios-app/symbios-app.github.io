@@ -3,6 +3,7 @@ import { followNatura } from './AreaBar';
 import { focusArea, inFocus } from './areas';
 import { contains } from './geo';
 import L from 'leaflet';
+import { escapeHtml } from '../features/map/baseMap';
 import { HeatLegend, MapView, Raw, Status, Table, getJson, useLoad, type PanelProps } from './shared';
 import { PALETTES, css } from './palette';
 import ScaleControls, { useSettings } from './ScaleControls';
@@ -87,7 +88,7 @@ export default function Natura({ loc, setLoc }: PanelProps) {
         if (wms) L.tileLayer.wms(WMS, { layers: 'natura2000', format: 'image/png', transparent: true, opacity: 0.6 }).addTo(g);
         features.forEach((f) => L.geoJSON(f, {
           style: { color: fill(f.properties), weight: 2, fillOpacity: settings.opacity ?? 0.45 },
-        }).bindTooltip(`${f.properties.naam_n2k} (${f.properties.beschermin})`, { sticky: true })
+        }).bindTooltip(escapeHtml(`${f.properties.naam_n2k} (${f.properties.beschermin})`), { sticky: true })
           .on('click', () => setPicked(f.properties)).addTo(g));
       }} />
       <Status busy={busy} error={error} />

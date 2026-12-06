@@ -70,6 +70,14 @@ docs/                SPEC.md, beslissingen (docs/decisions/*.md), documentatie i
 - Historie: uur → dag (2 jaar) → maand. Meetwaarden als `real`-kolommen, niet als jsonb.
 - Pas de grenzen in `api_quota` / `storage_guard` nooit omhoog aan zonder het de gebruiker te vragen.
 
+## Zero trust (verplicht – zie docs/decisions/026-zero-trust.md)
+
+- `anon` heeft op geen enkele tabel rechten; geef alleen expliciet wat nodig is. Functies zijn standaard dicht.
+- Realtime alleen via privékanalen (`user:<id>`, `group:<id>`, trigger `announce_change`), nooit `postgres_changes`.
+- Website: CSP in `public/_headers` (geen inline scripts; een nieuwe bron in de browser → host in `connect-src`).
+  Tekst uit een bron die als HTML in Leaflet komt altijd via `escapeHtml()`.
+- Worker: headers, geen `cross-site`, grens per adres (`ratelimits` in `wrangler.jsonc`), invoer klein en gecontroleerd.
+
 ## Codeerregels
 
 - **TypeScript** voor alle nieuwe code (frontend, worker, shared). Bestaande `.js/.jsx` mag je
@@ -203,9 +211,9 @@ server-kant (Worker, Supabase, cron, auth).
   Bodem: SoilGrids levert in één aanvraag tien eigenschappen op zes diepten tot 2 m (tegels + profiel).
 - **Documentatie**: `docs/nl/` en `docs/en/` (overzicht, gebruik, gegevens, berekeningen, ontwikkelen, api); een test eist
   dezelfde bestanden en hoofdstukken in beide talen en kloppende links. Werk ze bij als een functie verandert.
-- Laatste stand: 317 tests groen, browsercontrole schoon.
+- Laatste stand: 326 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers).
 
-**Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen, beheer). Beheerders staan in
+**Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen, beheer, minste rechten, Realtime-kanalen). Beheerders staan in
 `public.admins` (met de hand gezet, niet in de repo). Nog handmatig door de
 gebruiker: Auth-URL's, Google-provider en eigen SMTP (zie `docs/decisions/005-groepen.md`).
 

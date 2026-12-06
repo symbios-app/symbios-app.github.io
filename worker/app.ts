@@ -1,5 +1,11 @@
-/** De Hono-app van de Worker (minimaal deel van fase 0). */
-import { Hono } from 'hono';
+/**
+ * De Hono-app van de Worker. Zero trust (docs/decisions/026-zero-trust.md): elk verzoek wordt gecontroleerd, ook als
+ * het van de eigen site lijkt te komen. Volgorde: beveiligingsheaders → geen andere sites → grens per adres → route.
+ * De harde grens voor externe bronnen blijft de budgetbewaking (guarded()), die dichtgaat als er iets ontbreekt.
+ */
+import { Hono, type Context } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { secureHeaders } from 'hono/secure-headers';
 import { supabaseGuardStore, type GuardStore } from './lib/guard';
 import { knmi, type KnmiDeps } from './routes/knmi';
 import { satellite } from './routes/satellite';
@@ -16,9 +22,33 @@ export interface Env {
   SUPABASE_KEY?: string;
   /** Eigen sleutel van de Worker voor de budgetbewaking (scripts/worker-token.mjs). */
   WORKER_TOKEN?: string;
+  /** Rate limiting van Cloudflare (wrangler.jsonc, ratelimits): per adres en per minuut. */
+  API_LIMIT?: RateLimit;
+  SATELLITE_LIMIT?: RateLimit;
 }
 
-const SECRET_NAMES = ['KNMI_EDR_KEY', 'KNMI_WMS_KEY', 'COPERNICUS_CLIENT_ID', 'COPERNICUS_CLIENT_SECRET', 'WORKER_TOKEN'] as const;
+export type RateLimit = { limit(options: { key: string }): Promise<{ success: boolean }> };
+
+/** Wat werkt, zonder te zeggen welke sleutels er zijn. */
+export function featuresOf(env: Env | undefined) {
+  const guard = Boolean(env?.WORKER_TOKEN && env.SUPABASE_URL && env.SUPABASE_KEY);
+  return {
+    knmi: guard && Boolean(env?.KNMI_EDR_KEY),
+    satellite: guard && Boolean(env?.COPERNICUS_CLIENT_ID && env.COPERNICUS_CLIENT_SECRET),
+  };
+}
+
+/** Lokaal en in tests is er geen binding; dan telt alleen de budgetbewaking. Een storing van de teller blokkeert niets. */
+async function within(limiter: RateLimit | undefined, key: string) {
+  if (!limiter) return true;
+  try {
+    return (await limiter.limit({ key })).success;
+  } catch {
+    return true;
+  }
+}
+
+const tooMany = (c: Context) => c.json({ error: 'Te veel aanvragen. Probeer het over een minuut opnieuw.' }, 429, { 'Retry-After': '60' });
 
 /** De budgetbewaking, of dicht als die niet is ingesteld. */
 export function storeFor(env: Env | undefined): GuardStore {
@@ -38,11 +68,30 @@ type Overrides = Partial<KnmiDeps & CopernicusDeps>;
 export function createApp(overrides: Overrides = {}) {
   const app = new Hono<{ Bindings: Env; Variables: { knmi: KnmiDeps; satellite: CopernicusDeps } }>();
 
-  // Toont alleen óf een secret is ingesteld, nooit de waarde.
-  app.get('/api/health', (c) => {
-    const secrets = Object.fromEntries(SECRET_NAMES.map((name) => [name, Boolean(c.env?.[name])]));
-    return c.json({ ok: true, time: new Date().toISOString(), secrets }, 200, { 'Cache-Control': 'no-store' });
+  // Elk antwoord: niet in een frame, niet door een andere site te gebruiken, geen eigen inhoud die iets uitvoert.
+  app.use('/api/*', secureHeaders({
+    contentSecurityPolicy: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
+    xFrameOptions: 'DENY',
+    strictTransportSecurity: 'max-age=31536000; includeSubDomains',
+  }));
+
+  // Een andere site mag de browser van een bezoeker niet laten aanroepen (dat zou het quotum van iedereen opmaken).
+  // Browsers sturen Sec-Fetch-Site altijd mee; een directe aanroep (curl, een script) niet, die valt onder de grens.
+  app.use('/api/*', async (c, next) => {
+    if (c.req.header('Sec-Fetch-Site') === 'cross-site') return c.json({ error: 'Alleen vanaf deze site.' }, 403);
+    await next();
   });
+
+  // Grens per adres: 120 per minuut voor de hele API, 20 per minuut voor de satelliet (duur in processing units).
+  app.use('/api/*', async (c, next) => {
+    const key = c.req.header('CF-Connecting-IP') ?? 'onbekend';
+    if (!(await within(c.env?.API_LIMIT, key))) return tooMany(c);
+    if (c.req.path.startsWith('/api/satellite') && !(await within(c.env?.SATELLITE_LIMIT, key))) return tooMany(c);
+    await next();
+  });
+
+  app.get('/api/health', (c) =>
+    c.json({ ok: true, time: new Date().toISOString(), features: featuresOf(c.env) }, 200, { 'Cache-Control': 'no-store' }));
 
   app.use('/api/knmi/*', async (c, next) => {
     const env = c.env ?? ({} as Env);
@@ -57,6 +106,8 @@ export function createApp(overrides: Overrides = {}) {
   });
   app.route('/api/knmi', knmi);
 
+  // Een vorm is hooguit 1000 punten (±25 kB); meer lezen we niet.
+  app.use('/api/satellite', bodyLimit({ maxSize: 64 * 1024, onError: (c) => c.json({ error: 'Te groot: hooguit 64 kB.' }, 413) }));
   app.use('/api/satellite', async (c, next) => {
     const env = c.env ?? ({} as Env);
     c.set('satellite', {

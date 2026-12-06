@@ -32,7 +32,7 @@ describe('satellietgegevens laden', () => {
 
   it('vraagt niets als de Worker de sleutels niet heeft, en zegt dat', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => (url === '/api/health'
-      ? Response.json({ ok: true, secrets: { WORKER_TOKEN: false, COPERNICUS_CLIENT_ID: true, COPERNICUS_CLIENT_SECRET: true } })
+      ? Response.json({ ok: true, features: { knmi: true, satellite: false } })
       : fakeFetch(String(url), init))));
     const { loadSatellite } = await import('../src/data/live/satellite');
     expect(await loadSatellite(await resolveArea(pointRef(52.31, 5.12, 1000)), localToday())).toBeNull();

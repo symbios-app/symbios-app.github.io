@@ -137,6 +137,7 @@ knmi.get('/wms', async (c) => {
   const date = c.req.query('date');
   const deps = c.get('knmi');
   if (date && parseDay(date, 'date') > (deps.now?.() ?? Date.now())) throw new InputError('"date" ligt in de toekomst.');
+  if (date && parseDay(date, 'date') < Date.parse('1950-01-01T00:00:00Z')) throw new InputError('Kaarten vóór 1950 worden niet aangeboden.');
   const { dataset, name } = await mapLayer(deps, layer);
   const { value } = await wms(deps, `knmi-wms:kaart:${dataset}:${date ?? 'laatste'}`, date ? 30 * DAY : DAY,
     mapUrl(dataset, name, date), png);

@@ -1,5 +1,6 @@
 // Kleurvlakken voor Open-Meteo: meetpunten op een vast raster; alleen ontbrekende punten worden opgehaald.
 import L from 'leaflet';
+import { escapeHtml } from '../features/map/baseMap';
 import { focusBounds, inFocus } from './areas';
 import { fixedGrid, readPoint, writePoints } from './heatGrid';
 import type { Scale } from './palette';
@@ -126,5 +127,5 @@ export function draw(group: L.LayerGroup, r: Result, sc: Scale, opacity: number,
   overlay(r, sc, length, { opacity }).addTo(group);
   // Onzichtbare vakken voor de waarde bij aanwijzen.
   r.cells.forEach((c) => L.rectangle(c.bounds, { stroke: false, fillOpacity: 0 })
-    .bindTooltip(`${c.value} ${r.unit}`, { sticky: true }).addTo(group));
+    .bindTooltip(escapeHtml(`${c.value} ${r.unit}`), { sticky: true }).addTo(group));
 }

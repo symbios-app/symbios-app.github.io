@@ -1,6 +1,7 @@
 // Luchtmeetnet: meetstations op de kaart; klik → laatste PM2.5, PM10 en NO₂.
 import { useState } from 'react';
 import L from 'leaflet';
+import { escapeHtml } from '../features/map/baseMap';
 import stations from './data/luchtmeetnet-stations.json';
 import { focusArea, inFocus } from './areas';
 import { cached, fetchJson, takeSlot } from './cache';
@@ -52,7 +53,7 @@ export default function Air({ loc, setLoc }: PanelProps) {
         choice.forEach((s) => L.circleMarker([s.lat, s.lon], {
           radius: s.id === station?.id ? 10 : 7, color: '#222', weight: 1, fillOpacity: 0.9, bubblingMouseEvents: false,
           fillColor: s.id === station?.id ? '#e8702a' : '#2a78d6',
-        }).bindTooltip(`${s.name} (${s.id})`).on('click', () => open(s)).addTo(g));
+        }).bindTooltip(escapeHtml(`${s.name} (${s.id})`)).on('click', () => open(s)).addTo(g));
       }} />
       {station && (
         <div className="box">

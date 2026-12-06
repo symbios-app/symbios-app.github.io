@@ -1,5 +1,6 @@
 // Account, groepen en de gedeelde items (volglijst, waarschuwingen, maatregelen) uit Supabase.
-// Alleen actief met een sessie; elke wijziging door een ander groepslid komt via Realtime binnen.
+// Alleen actief met een sessie; elke wijziging door een ander groepslid komt via Realtime binnen (privékanalen:
+// user:<id> en group:<id>; de database bepaalt wie welk kanaal mag horen, zie docs/decisions/026-zero-trust.md).
 // Wat iemand mag zien of wijzigen bepaalt de database (RLS), niet deze code.
 import { useSyncExternalStore } from 'react';
 import type { SupabaseClient, Session } from '@supabase/supabase-js';
@@ -78,7 +79,10 @@ function check<T>(result: { data?: T; error: { message: string; code?: string } 
 
 let started: Promise<void> | null = null;
 let db: SupabaseClient | null = null;
-let channel: ReturnType<SupabaseClient['channel']> | null = null;
+type Channel = ReturnType<SupabaseClient['channel']>;
+/** Open kanalen per onderwerp; pas na setAuth (anders weigert Realtime een privékanaal). */
+const channels = new Map<string, Channel>();
+let live = false;
 let currentUser: string | null = null;
 const pending = new Map<string, ReturnType<typeof setTimeout>>();
 
@@ -86,6 +90,7 @@ async function loadGroups() {
   if (!db || !currentUser) return;
   const rows = check(await db.from('group_members').select('group_id, user_id, role, display_name, groups(name)'));
   set({ groups: toGroups(rows ?? [], currentUser) });
+  syncChannels();
 }
 const TABLES = { follows: toFollow, thresholds: toThreshold, measures: toMeasure } as const;
 type Table = keyof typeof TABLES;
@@ -105,6 +110,36 @@ async function loadAdmin() {
   }
 }
 
+/** Een melding bevat alleen de tabelnaam; de rijen zelf komen opnieuw via de API (met RLS). */
+function changed(table: string) {
+  if (table in TABLES) soon(table, () => loadTable(table as Table));
+  // Een ander lidmaatschap verandert ook welke items zichtbaar zijn.
+  else soon('alles', loadAll);
+}
+
+/** Het eigen kanaal en één per groep; kanalen van groepen waar je niet meer in zit gaan dicht. */
+function syncChannels() {
+  if (!db || !currentUser || !live) return;
+  const wanted = new Set([`user:${currentUser}`, ...state.groups.map((g) => `group:${g.id}`)]);
+  for (const [topic, ch] of channels) {
+    if (!wanted.has(topic)) { void db.removeChannel(ch); channels.delete(topic); }
+  }
+  for (const topic of wanted) {
+    if (channels.has(topic)) continue;
+    const ch = db.channel(topic, { config: { private: true } })
+      .on('broadcast', { event: 'change' }, (message: { payload?: { table?: unknown } }) => changed(String(message.payload?.table ?? '')));
+    ch.subscribe();
+    channels.set(topic, ch);
+  }
+}
+
+async function closeChannels() {
+  live = false;
+  const open = [...channels.values()];
+  channels.clear();
+  if (db) await Promise.all(open.map((ch) => db!.removeChannel(ch)));
+}
+
 /** Meerdere meldingen kort na elkaar samen afhandelen. */
 function soon(key: string, run: () => Promise<unknown>) {
   clearTimeout(pending.get(key));
@@ -114,8 +149,7 @@ function soon(key: string, run: () => Promise<unknown>) {
 async function apply(session: Session | null) {
   const user = session?.user ?? null;
   if (!user) {
-    if (channel && db) await db.removeChannel(channel);
-    channel = null;
+    await closeChannels();
     currentUser = null;
     set({ ...EMPTY });
     return;
@@ -125,16 +159,10 @@ async function apply(session: Session | null) {
   set({ status: 'loading', user: { id: user.id, email: user.email ?? null }, error: null });
   await loadAll();
   set({ status: 'in', admin: await loadAdmin() });
-  // Realtime: alleen rijen die deze gebruiker mag zien komen binnen (dezelfde RLS). Bij elke wijziging opnieuw lezen.
-  channel = db!.channel(`symbios-${user.id}`);
-  for (const table of ['follows', 'thresholds', 'measures'] as const) {
-    channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => soon(table, () => loadTable(table)));
-  }
-  for (const table of ['group_members', 'groups']) {
-    // Een ander lidmaatschap verandert ook welke items zichtbaar zijn.
-    channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => soon('alles', loadAll));
-  }
-  channel.subscribe();
+  // Realtime: privékanalen met de sessie van de gebruiker; bij elke melding opnieuw lezen.
+  await db!.realtime.setAuth();
+  live = true;
+  syncChannels();
 }
 
 /** Start als er een sessie is (of `force`, bij inloggen). Zonder sessie wordt de bibliotheek niet geladen. */
@@ -174,7 +202,8 @@ export function takeReturn() {
   try {
     const path = localStorage.getItem(RETURN_KEY);
     localStorage.removeItem(RETURN_KEY);
-    return path && path.startsWith('/') && !path.startsWith('//') ? path : null;
+    // Alleen een pad op deze site: geen //host en geen backslash (die maakt een browser van /\host ook //host).
+    return path && path.startsWith('/') && !path.startsWith('//') && !path.includes('\\') ? path : null;
   } catch {
     return null;
   }
@@ -268,7 +297,8 @@ export async function adminSetStorage(softMb: number, hardMb: number) {
 export function resetAccountForTests() {
   started = null;
   db = null;
-  channel = null;
+  channels.clear();
+  live = false;
   currentUser = null;
   state = EMPTY;
 }

@@ -1,7 +1,8 @@
 // Nagebootste Supabase-client voor tests: tabellen in het geheugen met dezelfde zichtbaarheid als de RLS
 // (eigen rijen en rijen van je groepen), de groepsfuncties en Realtime-meldingen. ALLEEN voor tests.
 type Row = Record<string, unknown>;
-type Listener = { table: string; cb: () => void };
+type Message = { payload: { table: string } };
+type Listener = { topic: string; cb: (message: Message) => void; channel: object };
 
 let counter = 0;
 const id = () => `id-${++counter}`;
@@ -30,7 +31,13 @@ export function createFakeSupabase() {
     if (table === 'group_invites') return false;
     return row.user_id === user || (row.group_id != null && memberOf(user, row.group_id));
   };
-  const notify = (table: string) => listeners.filter((l) => l.table === table).forEach((l) => l.cb());
+  // Zoals de trigger announce_change: een melding zonder inhoud naar het kanaal van elke betrokken eigenaar.
+  const topicsOf = (table: string, rows: Row[]) => [...new Set(rows.flatMap((r) => (table === 'groups' ? [`group:${r.id}`]
+    : [r.group_id != null ? `group:${r.group_id}` : '', r.user_id != null ? `user:${r.user_id}` : ''].filter(Boolean))))];
+  const notify = (table: string, rows: Row[]) => {
+    const topics = topicsOf(table, rows);
+    listeners.filter((l) => topics.includes(l.topic)).forEach((l) => l.cb({ payload: { table } }));
+  };
 
   function builder(table: string) {
     let action: 'select' | 'insert' | 'update' | 'delete' = 'select';
@@ -45,24 +52,29 @@ export function createFakeSupabase() {
         return { data: rows, error: null };
       }
       if (action === 'insert') {
+        const added: Row[] = [];
         for (const row of ([] as Row[]).concat(payload as Row)) {
           const full = { id: id(), ...row, updated_by: user, updated_at: new Date().toISOString() };
           if (!visible(table, full, user)) return { data: null, error: { message: 'row-level security', code: '42501' } };
           tables[table].push(full);
+          added.push(full);
         }
-        notify(table);
+        notify(table, added);
         return { data: null, error: null };
       }
       const hits = tables[table].filter(match);
+      const before = hits.map((r) => ({ ...r }));
+      let changed: Row[] = hits;
       if (action === 'update') hits.forEach((r) => Object.assign(r, payload, { updated_by: user, updated_at: new Date().toISOString() }));
       if (action === 'delete') {
         if (table === 'group_members') {
           // Alleen jezelf of (als eigenaar) een ander.
           const allowed = hits.filter((r) => r.user_id === user || tables.group_members.some((m) => m.group_id === r.group_id && m.user_id === user && m.role === 'owner'));
           tables[table] = tables[table].filter((r) => !allowed.includes(r));
+          changed = allowed;
         } else tables[table] = tables[table].filter((r) => !hits.includes(r));
       }
-      notify(table);
+      notify(table, [...changed, ...before.filter((_, i) => changed.includes(hits[i]))]);
       return { data: null, error: null };
     };
     const chain = {
@@ -115,8 +127,9 @@ export function createFakeSupabase() {
     if (name === 'create_group') {
       const group = { id: id(), name: args.p_name, created_by: user };
       tables.groups.push(group);
-      tables.group_members.push({ group_id: group.id, user_id: user, role: 'owner', display_name: args.p_display_name });
-      notify('group_members');
+      const member = { group_id: group.id, user_id: user, role: 'owner', display_name: args.p_display_name };
+      tables.group_members.push(member);
+      notify('group_members', [member]);
       return { data: group.id, error: null };
     }
     if (name === 'create_invite') {
@@ -128,8 +141,9 @@ export function createFakeSupabase() {
     if (name === 'join_group') {
       const invite = tables.group_invites.find((i) => i.code === args.p_code);
       if (!invite) return { data: null, error: { message: 'ongeldig', code: 'P0002' } };
-      if (!memberOf(user, invite.group_id)) tables.group_members.push({ group_id: invite.group_id, user_id: user, role: 'member', display_name: args.p_display_name });
-      notify('group_members');
+      const member = { group_id: invite.group_id, user_id: user, role: 'member', display_name: args.p_display_name };
+      if (!memberOf(user, invite.group_id)) tables.group_members.push(member);
+      notify('group_members', [member]);
       return { data: invite.group_id, error: null };
     }
     return { data: null, error: { message: `onbekende functie ${name}` } };
@@ -148,15 +162,22 @@ export function createFakeSupabase() {
     },
     from: (table: string) => builder(table),
     rpc,
-    channel: () => {
-      const mine: Listener[] = [];
+    realtime: { setAuth: async () => {} },
+    channel: (topic: string, options?: { config?: { private?: boolean } }) => {
+      let cb: Listener['cb'] | null = null;
       const channel = {
-        on: (_type: string, filter: { table: string }, cb: () => void) => { mine.push({ table: filter.table, cb }); return channel; },
-        subscribe: () => { listeners.push(...mine); return channel; },
+        on: (type: string, filter: { event: string }, fn: Listener['cb']) => { if (type === 'broadcast' && filter.event === 'change') cb = fn; return channel; },
+        subscribe: () => {
+          // Zoals de policy op realtime.messages: alleen privé, je eigen kanaal en dat van je groepen.
+          const allowed = options?.config?.private === true
+            && (topic === `user:${current}` || (topic.startsWith('group:') && memberOf(current, topic.slice(6))));
+          if (allowed && cb) listeners.push({ topic, cb, channel });
+          return channel;
+        },
       };
       return channel;
     },
-    removeChannel: async () => { listeners = []; },
+    removeChannel: async (channel: object) => { listeners = listeners.filter((l) => l.channel !== channel); },
   };
 
   return {
