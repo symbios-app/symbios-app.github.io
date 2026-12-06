@@ -47,6 +47,7 @@ console.log(`geladen in ${Math.round((Date.now() - started) / 1000)} s`);
 console.log('titel:', await page.locator('h1').textContent());
 console.log('score:', (await page.locator('.banner-score').innerText()).replace(/\s+/g, ' '));
 console.log('thema’s:', (await page.locator('.grid-5').innerText()).replace(/\s+/g, ' '));
+for (const row of await page.locator('.driver-row').allInnerTexts()) console.log('wat speelt mee:', row.replace(/\s+/g, ' '));
 await shot('overzicht');
 await axe('overzicht');
 
@@ -58,6 +59,13 @@ for (const tab of ['Biodiversiteit', 'Soorten', 'Water', 'Bodem', 'Klimaat en we
   await axe(name);
   console.log(`${tab}:`, (await page.locator('.tabpanel').innerText()).replace(/\s+/g, ' ').slice(0, 260));
 }
+
+// De verbanden zoals ze op deze plek gevonden zijn.
+await page.getByRole('tab', { name: 'Analyse', exact: true }).click();
+await settle();
+const relations = page.getByRole('region', { name: 'Alle verbanden' }).last();
+await relations.locator('tbody tr').first().waitFor({ timeout: 60_000 }).catch(() => problems.push('geen verbandentabel'));
+for (const row of await relations.locator('tbody tr').allInnerTexts()) console.log('verband:', row.replace(/\s+/g, ' '));
 
 await page.getByRole('tab', { name: 'Overzicht', exact: true }).click();
 await page.setViewportSize({ width: 360, height: 780 });

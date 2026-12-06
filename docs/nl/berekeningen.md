@@ -205,42 +205,44 @@ minstens 3,5 is.
 
 ## Wat speelt mee
 
-Voor elke maatstaf van de score die niet goed is, of die slechter wordt, zegt het overzicht wat de volgende periode
-waarschijnlijk brengt en welke oorzaken daarin veranderen (`shared/prospect.ts`, `shared/relations.ts`).
+Voor elke maatstaf van de score die niet goed is, of die slechter wordt, zegt het overzicht in één zin of hij de
+volgende periode waarschijnlijk verbetert, en waardoor (`shared/lagged.ts`, `shared/relations.ts`,
+`shared/prospect.ts`). Bijvoorbeeld: *Verbetert waarschijnlijk komende week, omdat de wind toeneemt*, of *Zal
+waarschijnlijk niet verbeteren komende week*.
 
 - **Even ver vooruit als de score:** na een dagscore de komende dag, na een weekscore de komende week, na een maand de
   komende 30 dagen, na een jaar het komende jaar.
-- **De verwachte waarde:**
-  - dag en week: de weersverwachting van Open-Meteo (vandaag en 6 dagen erna; lucht 4–5 dagen), uit dezelfde
-    aanvraag die de laatste dagen aanvult, als die de periode dekt zoals de score een venster dekt (een week: 5 dagen);
-  - anders (maand, jaar, of geen verwachting zoals bij grondwater): de maandvoorspelling (automatische methode, zie
-    [Voorspellen](#voorspellen)), met de gemeten en verwachte dagen van de lopende maand. Elke dag krijgt de
-    voorspelling van zijn maand; een maandsom telt als daggemiddelde.
-  - De verwachting staat los van de metingen: ze telt nergens mee in de score.
-- **Beter of slechter:** de verwachte waarde krijgt dezelfde regel als de score (de grens, of dezelfde dagen in
-  eerdere jaren). Minstens 10 punten verschil of een ander oordeel (goed, aandacht, slecht) is *waarschijnlijk beter*
-  of *waarschijnlijk slechter*. Op de regel staat de waarde nu en verwacht, met de grens of wat gewoon is.
-- **Verbanden:** een vaste lijst uit de natuurkunde en ecologie, elk met een richting en een vertraging. Bijvoorbeeld:
-  - neerslagoverschot, neerslag (+) en verdamping (−) → bodemvocht;
-  - neerslagoverschot → grondwater (een maand later; meer overschot = ondieper);
+- **Mogelijke verbanden:** een vaste lijst uit de natuurkunde en ecologie, elk met een richting. Bijvoorbeeld:
+  - neerslagoverschot, neerslag (+) en verdamping (−) → bodemvocht en grondwater (meer water = ondieper);
   - temperatuur, luchtvochtigheid en wind → verdamping;
   - hoogste temperatuur, luchtvochtigheid, wind en neerslag → brandrisico (de invoer van de FWI);
-  - wind en neerslag → stikstofdioxide en fijnstof (verdunning en uitspoeling); wind en temperatuur → ammoniak.
+  - wind (verdunning), neerslag (uitspoeling), temperatuur en luchtvochtigheid → stikstofdioxide, fijnstof en ammoniak.
   - Neerslagtekort en -overschot worden uit neerslag en verdamping berekend: die verbanden heten *rekenregel*.
-- **Toets op deze plek:** Pearson tussen de maandwaarden van oorzaak en gevolg, zonder seizoen, met de vertraging van
-  het verband (minstens 12 maanden).
-  - Sterk vanaf |r| = 0,7, matig vanaf 0,4, zwak vanaf 0,2.
-  - Op het overzicht telt een oorzaak alleen mee bij minstens een matig verband (|r| ≥ 0,4) in de goede richting
-    (`solid()`); ook een rekenregel moet hier zichtbaar zijn.
-- **Wat de oorzaken doen:** de verwachte waarde over de volgende periode tegen de huidige periode, zoals in de grafiek
-  (dus *meer wind dan afgelopen week*, niet *dan gewoonlijk*). Pas bij een verschil van minstens de helft van de gewone
-  spreiding van zo'n periode tussen de jaren, en minstens een kleinste stap per meetwaarde (bijvoorbeeld 0,5 mm
-  neerslag of 2 km/u wind per dag).
-- **Zonder verwachte waarde** (bijvoorbeeld een peilbuis die maanden achterloopt) volgt het label uit de oorzaken:
-  elke oorzaak die de goede kant op gaat telt mee (+), de verkeerde kant op (−), gewogen naar de toets (een rekenregel
-  1, anders |r|). Vanaf +0,4 waarschijnlijk beter, vanaf −0,4 waarschijnlijk slechter.
-- In de analyse staan alle verbanden in één tabel, met de toets en wat de oorzaak de komende week doet ten opzichte
-  van de afgelopen week.
+- **Gezocht op deze plek:** of een verband hier geldt, en na hoeveel tijd, volgt uit de eigen gegevens van de plek.
+  Waar water slecht wordt vastgehouden, is neerslag → grondwater niet te zien en telt het niet mee.
+  - Vensters van de lengte van de score (dag, week of 30 dagen), zonder seizoen: min hetzelfde venster in de andere
+    jaren (minstens twee).
+  - Per oorzaak en vertraging (dezelfde periode, 1 week, 2 weken of 1 maand eerder) de regressie
+    *straks = c + φ·nu + b·oorzaak*, over vensters die niet overlappen (minstens 30). De eigen stand nu telt mee, zodat
+    een trage maatstaf (grondwater) niet aan een oorzaak wordt toegeschreven.
+  - Het verband telt als de oorzaak er duidelijk iets aan toevoegt (t ≥ 3, partiële r ≥ 0,2) in de goede richting.
+    De duidelijkste vertraging wint. Bij een maandvenster alleen dezelfde maand of een maand eerder.
+- **De verwachting:**
+  - een eigen weersverwachting die de periode dekt (dag en week; lucht 4–5 dagen) gaat voor;
+  - anders het duidelijkste verband waarvan de oorzaak in het juiste venster bekend is: gemeten, of uit de
+    weersverwachting;
+  - anders de maandvoorspelling (zie [Voorspellen](#voorspellen)).
+  - Een jaar is te lang voor deze verbanden: dan alleen de maandvoorspelling.
+  - De verwachting telt nergens mee in de score.
+- **Beter of niet:** de verwachte waarde krijgt dezelfde regel als de score (de grens, of dezelfde dagen in eerdere
+  jaren). Minstens 10 punten verschil of een ander oordeel (goed, aandacht, slecht) is *verbetert waarschijnlijk* of
+  *wordt waarschijnlijk slechter*; via een verband moet de verandering ook minstens de helft van de gewone fout van
+  het verband zijn. Anders: *zal waarschijnlijk niet verbeteren*.
+- **De reden** staat er alleen bij als de oorzaak dezelfde kant op duwt als de uitkomst, met minstens een kwart van de
+  gewone fout. Een oorzaak in dezelfde periode wordt vergeleken met nu, zoals in de grafiek (*de wind neemt toe*); een
+  eerdere met wat gewoon is (*er viel meer neerslag dan gewoonlijk*), met de vertraging erbij.
+- In de analyse staan alle verbanden in één tabel: per week, of en na hoeveel tijd ze hier te zien zijn (met de
+  partiële r), en wat de oorzaak de komende week doet ten opzichte van de afgelopen week.
 
 ## De uitleg bij vergelijken
 

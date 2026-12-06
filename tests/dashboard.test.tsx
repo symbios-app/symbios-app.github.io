@@ -403,8 +403,8 @@ describe('een eigen periode per grafiek', () => {
   it('toont alle verbanden met hoe sterk ze hier zijn en wat de komende week doet', { timeout: 60_000 }, async () => {
     open(`${areaPath(pointRef(52.3, 5.11, 1000))}?tab=analyse`);
     const table = (await screen.findAllByRole('region', { name: nl.relations.tableTitle }, wait)).at(-1)!;
+    await vi.waitFor(() => expect(within(table).getAllByRole('row').length).toBeGreaterThan(11), wait);
     const rows = within(table).getAllByRole('row').slice(1);
-    expect(rows.length).toBeGreaterThan(10);
     // De natte week in de nagebootste verwachting: meer neerslag dan gewoonlijk, en dat helpt het bodemvocht.
     const row = rows.find((r) => r.textContent!.startsWith(`${nl.variables.precipitation.name} → ${nl.variables.soilMoisture.name}`))!;
     expect(row.textContent).toContain(nl.relations.effect.helps);
@@ -443,12 +443,11 @@ describe('wat speelt mee', () => {
     render(<Provider><Drivers health={health} series={series} busy={false} /></Provider>);
   };
 
-  it('zegt kort wat de oorzaken de komende week doen ten opzichte van afgelopen week, en dat het waarschijnlijk beter wordt', async () => {
+  it('zegt dat het waarschijnlijk beter wordt, en waardoor: via het verband dat hier gevonden is', async () => {
+    // Bodemvocht volgt hier het overschot; dat is de komende week 6 mm per dag, veel meer dan nu.
     await show((d) => 25 + 2 * surplus(d));
     const block = screen.getByRole('region', { name: nl.relations.title });
-    // Het nagebootste overschot is de komende week 6 mm per dag: veel meer dan afgelopen week.
-    expect(block.textContent).toContain(`Een hoger neerslagoverschot ${nl.relations.than.week}`);
-    expect(within(block).getByText(nl.relations.pill.better)).toBeTruthy();
+    expect(block.textContent).toContain(`${nl.relations.verdict.better('komende week')}, ${nl.relations.because} ${nl.relations.changes.waterBalance.up}.`);
   });
 
   it('kijkt even ver vooruit als de score, met de echte waarde', async () => {
@@ -463,14 +462,18 @@ describe('wat speelt mee', () => {
     render(<Provider><Drivers health={health} series={series} busy={false} /></Provider>);
     const block = screen.getByRole('region', { name: nl.relations.title });
     expect(block.textContent).toContain(`${nl.relations.now} 30,0 µg/m³ → komende dag ≈ 12,0 µg/m³ (${nl.relations.limit} 25,0 µg/m³)`);
-    expect(within(block).getByText(nl.relations.pill.better)).toBeTruthy();
+    expect(block.textContent).toContain(`${nl.relations.verdict.better('komende dag')}.`);
+    cleanup();
+    // Morgen 29: dan verbetert het niet.
+    render(<Provider><Drivers health={health} series={{ nitrogenDioxide: { ...series.nitrogenDioxide, outlook: daysFrom(now, addDays(now, 4), () => 29) } }} busy={false} /></Provider>);
+    expect(screen.getByRole('region', { name: nl.relations.title }).textContent).toContain(`${nl.relations.verdict.same('komende dag')}.`);
   });
 
-  it('noemt geen oorzaak als het verband hier niet minstens matig is, en niets als alles goed blijft', async () => {
-    // Bodemvocht dat niets met het overschot te maken heeft.
+  it('noemt geen oorzaak als het verband hier niet te zien is, en niets als alles goed blijft', async () => {
+    // Bodemvocht dat hier niets met het overschot te maken heeft (zoals water dat meteen wegzakt).
     const unrelated = (d: string) => 25 + Math.sin(Number(d.slice(8, 10)) * 1.3);
     await show(unrelated);
-    expect(screen.getByRole('region', { name: nl.relations.title }).textContent).not.toContain(nl.relations.than.week);
+    expect(screen.getByRole('region', { name: nl.relations.title }).textContent).not.toContain(nl.relations.because);
     cleanup();
     await show(unrelated, 95);
     expect(screen.queryByRole('region', { name: nl.relations.title })).toBeNull();

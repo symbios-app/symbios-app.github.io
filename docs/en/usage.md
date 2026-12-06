@@ -64,14 +64,11 @@ days behind it as a dotted line (weather 7 days, air 4–5).
 - **Themes:** biodiversity, water, soil, climate and weather, air and nitrogen. Each shows the real measured value of
   the measure that scores worst (with the limit or what is usual) and a status (good, attention, poor); under Settings
   you can choose a score from 0 to 100 instead. Click a theme to go to its tab.
-- **What plays a part:** a short list, one line per measure that needs attention or gets worse:
-  - the value now and what it probably is in the next period, as far ahead as the score (day, week, month or year),
-    with the limit or what is usual;
-  - which causes change in that period compared with the current one, as in the chart (green when it helps, red when
-    it works against it);
-  - a label *Probably better* or *Probably worse*.
-  - Only causes that are at least moderately related in the data of the place (|r| ≥ 0.4) count. With nothing to
-    report, the block is not shown.
+- **What plays a part:** one line per measure that needs attention or gets worse:
+  - a sentence saying whether it will probably improve in the next period (as far ahead as the score), and why: *Will
+    probably improve in the coming week, because the wind picks up*, or *Will probably not improve in the coming week*;
+  - the value now and what it will probably be then, with the limit or what is usual.
+  - The relationships, and how long they take to have an effect, come from the data of the place itself.
   - See [Calculations](calculations.md#what-plays-a-part).
 - **Map** with the boundary of the place, wells and species observations (dark yellow).
 - **Condition:** the assessment and how many measures are good (or the number from 0 to 100), the change compared

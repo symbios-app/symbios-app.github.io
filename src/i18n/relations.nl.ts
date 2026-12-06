@@ -1,37 +1,54 @@
-// Verbanden tussen meetwaarden: wat helpt en wat de komende week doet, kort.
+// Verbanden tussen meetwaarden: of een maatstaf beter wordt, en waardoor. Kort.
 import { lowerFirst } from './case';
 
 type Pair = { up: string; down: string };
 
 export const relations = {
   title: 'Wat speelt mee',
-  /** "Helpt: meer wind, minder neerslag" */
-  helps: (causes: string) => `Helpt: ${causes}`,
-  pill: { better: 'Waarschijnlijk beter', worse: 'Waarschijnlijk slechter' },
+  /** "Verbetert waarschijnlijk komende week, omdat de wind toeneemt." */
+  verdict: {
+    better: (when: string) => `Verbetert waarschijnlijk ${when}`,
+    same: (when: string) => `Zal waarschijnlijk niet verbeteren ${when}`,
+    worse: (when: string) => `Wordt waarschijnlijk slechter ${when}`,
+  },
+  because: 'omdat',
+  /** Een oorzaak in dezelfde periode, ten opzichte van nu. */
+  changes: {
+    waterBalance: { up: 'het neerslagoverschot toeneemt', down: 'het neerslagoverschot afneemt' },
+    precipitation: { up: 'er meer neerslag valt', down: 'er minder neerslag valt' },
+    evaporation: { up: 'er meer verdampt', down: 'er minder verdampt' },
+    soilMoisture: { up: 'de bovengrond natter wordt', down: 'de bovengrond droger wordt' },
+    droughtDeficit: { up: 'het neerslagtekort groeit', down: 'het neerslagtekort kleiner wordt' },
+    temperature: { up: 'het warmer wordt', down: 'het koeler wordt' },
+    maxTemperature: { up: 'de dagtemperaturen stijgen', down: 'de dagtemperaturen dalen' },
+    humidity: { up: 'de lucht vochtiger wordt', down: 'de lucht droger wordt' },
+    wind: { up: 'de wind toeneemt', down: 'de wind afneemt' },
+  } as Record<string, Pair>,
+  /** Een oorzaak eerder, tegen gewoonlijk. */
+  was: {
+    waterBalance: { up: 'het neerslagoverschot groter was dan gewoonlijk', down: 'het neerslagoverschot kleiner was dan gewoonlijk' },
+    precipitation: { up: 'er meer neerslag viel dan gewoonlijk', down: 'er minder neerslag viel dan gewoonlijk' },
+    evaporation: { up: 'er meer verdampte dan gewoonlijk', down: 'er minder verdampte dan gewoonlijk' },
+    soilMoisture: { up: 'de bovengrond natter was dan gewoonlijk', down: 'de bovengrond droger was dan gewoonlijk' },
+    droughtDeficit: { up: 'het neerslagtekort groter was dan gewoonlijk', down: 'het neerslagtekort kleiner was dan gewoonlijk' },
+    temperature: { up: 'het warmer was dan gewoonlijk', down: 'het koeler was dan gewoonlijk' },
+    maxTemperature: { up: 'de dagtemperaturen hoger waren dan gewoonlijk', down: 'de dagtemperaturen lager waren dan gewoonlijk' },
+    humidity: { up: 'de lucht vochtiger was dan gewoonlijk', down: 'de lucht droger was dan gewoonlijk' },
+    wind: { up: 'het harder waaide dan gewoonlijk', down: 'het minder waaide dan gewoonlijk' },
+  } as Record<string, Pair>,
+  /** "(werkt hier na 2 weken door)" */
+  after: { 7: 'werkt hier na 1 week door', 14: 'werkt hier na 2 weken door', 30: 'werkt hier na 1 maand door' } as Record<number, string>,
   /** "Nu 24,0 % → komende week ≈ 22,1 % (gewoonlijk 30,2 %)" */
   now: 'Nu',
   scoreNow: 'Score nu',
   usual: 'gewoonlijk',
   limit: 'grens',
   next: { day: 'Komende dag', week: 'Komende week', month: 'Komende maand', year: 'Komend jaar' },
-  /** "Minder neerslag, meer verdamping dan afgelopen week" */
-  than: { day: 'dan de laatste dag', week: 'dan afgelopen week', month: 'dan afgelopen maand', year: 'dan afgelopen jaar' },
   weekMove: { up: 'Hoger dan afgelopen week', down: 'Lager dan afgelopen week', same: 'Als afgelopen week' },
-  /** Wat de oorzaak moet doen. */
-  causes: {
-    waterBalance: { up: 'een hoger neerslagoverschot', down: 'een lager neerslagoverschot' },
-    precipitation: { up: 'meer neerslag', down: 'minder neerslag' },
-    evaporation: { up: 'meer verdamping', down: 'minder verdamping' },
-    soilMoisture: { up: 'een nattere bovengrond', down: 'een drogere bovengrond' },
-    droughtDeficit: { up: 'een groter neerslagtekort', down: 'een kleiner neerslagtekort' },
-    temperature: { up: 'warmer weer', down: 'koeler weer' },
-    maxTemperature: { up: 'hogere dagtemperaturen', down: 'lagere dagtemperaturen' },
-    humidity: { up: 'vochtigere lucht', down: 'drogere lucht' },
-    wind: { up: 'meer wind', down: 'minder wind' },
-  } as Record<string, Pair>,
   definition: 'Rekenregel',
   effect: { helps: 'Helpt', worsens: 'Werkt tegen', none: '' },
   tableTitle: 'Alle verbanden',
+  tableNote: 'Per week, zonder seizoen, getoetst op de gegevens van deze plek: met de eigen stand van nu erbij, en na 0, 1 of 2 weken of 1 maand.',
   cause: 'Oorzaak',
   effectColumn: 'Gevolg',
   more: (cause: string, effect: string, move: string) => `Meer ${lowerFirst(cause)}: ${lowerFirst(effect)} ${move}`,
@@ -39,6 +56,9 @@ export const relations = {
   /** Grondwater staat in meter onder maaiveld: een groter getal is dieper. */
   moveOf: { groundwater: { up: 'zakt (dieper)', down: 'komt omhoog' } } as Record<string, Pair>,
   here: 'Hier',
+  /** "Matig, na 2 weken" */
+  lag: { 0: 'direct', 7: 'na 1 week', 14: 'na 2 weken', 30: 'na 1 maand' } as Record<number, string>,
   strength: { strong: 'Sterk', moderate: 'Matig', weak: 'Zwak', none: 'Niet te zien' },
   against: 'Andersom',
+  untested: 'Te weinig gegevens',
 };

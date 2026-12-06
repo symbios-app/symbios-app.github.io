@@ -206,44 +206,46 @@ cause, and only holds for the conditions in the measuring period.
 
 ## What plays a part
 
-For every measure of the score that is not good, or that gets worse, the overview says what the next period probably
-brings and which causes change in it (`shared/prospect.ts`, `shared/relations.ts`).
+For every measure of the score that is not good, or that gets worse, the overview says in one sentence whether it will
+probably improve in the next period, and why (`shared/lagged.ts`, `shared/relations.ts`, `shared/prospect.ts`).
+For example: *Will probably improve in the coming week, because the wind picks up*, or *Will probably not improve in
+the coming week*.
 
 - **As far ahead as the score:** after a daily score the next day, after a weekly score the coming week, after a month
   the coming 30 days, after a year the coming year.
-- **The expected value:**
-  - day and week: the Open-Meteo weather forecast (today and the 6 days after; air 4–5 days), from the same request
-    that fills in the last days, if it covers the period the way the score covers a window (a week: 5 days);
-  - otherwise (month, year, or no forecast as for groundwater): the monthly forecast (automatic method, see
-    [Forecasting](#forecasting)), with the measured and forecast days of the current month. Each day gets the
-    forecast of its month; a monthly total counts as a daily mean.
-  - The forecast is kept apart from the measurements: it never counts in the score.
-- **Better or worse:** the expected value gets the same rule as the score (the limit, or the same days in earlier
-  years). At least 10 points difference or a different assessment (good, attention, poor) is *probably better* or
-  *probably worse*. The line shows the value now and expected, with the limit or what is usual.
-- **Relationships:** a fixed list from physics and ecology, each with a direction and a delay. For example:
-  - precipitation surplus, precipitation (+) and evaporation (−) → soil moisture;
-  - precipitation surplus → groundwater (a month later; more surplus = shallower);
+- **Possible relationships:** a fixed list from physics and ecology, each with a direction. For example:
+  - precipitation surplus, precipitation (+) and evaporation (−) → soil moisture and groundwater (more water =
+    shallower);
   - temperature, humidity and wind → evaporation;
   - highest temperature, humidity, wind and precipitation → fire risk (the input of the FWI);
-  - wind and precipitation → nitrogen dioxide and fine particles (dilution and wash-out); wind and temperature →
-    ammonia.
+  - wind (dilution), precipitation (wash-out), temperature and humidity → nitrogen dioxide, fine particles and ammonia.
   - Precipitation deficit and surplus are calculated from precipitation and evaporation: those relationships are
     called *formula*.
-- **Test at this place:** Pearson between the monthly values of cause and effect, without the season, with the delay of
-  the relationship (at least 12 months).
-  - Strong from |r| = 0.7, moderate from 0.4, weak from 0.2.
-  - On the overview a cause only counts with at least a moderate relationship (|r| ≥ 0.4) in the right direction
-    (`solid()`); a formula must also be visible here.
-- **What the causes do:** the expected value over the next period against the current period, as in the chart (so
-  *more wind than the past week*, not *than usual*). Only with a difference of at least half the usual spread of such
-  a period between years, and at least a smallest step per measure (for example 0.5 mm precipitation or 2 km/h wind
-  per day).
-- **Without an expected value** (for example a well that is months behind) the label follows from the causes: each
-  cause going the right way counts (+), the wrong way (−), weighted by the test (a formula 1, otherwise |r|). From +0.4
-  probably better, from −0.4 probably worse.
-- In the analysis all relationships are in one table, with the test and what the cause does in the coming week
-  compared with the past week.
+- **Searched at this place:** whether a relationship holds here, and after how long, follows from the data of the
+  place itself. Where water drains away quickly, precipitation → groundwater is not visible and does not count.
+  - Windows of the length of the score (day, week or 30 days), without the season: minus the same window in the other
+    years (at least two).
+  - Per cause and delay (the same period, 1 week, 2 weeks or 1 month earlier) the regression
+    *next = c + φ·now + b·cause*, over windows that do not overlap (at least 30). The current level of the measure
+    itself is included, so a slow measure (groundwater) is not attributed to a cause.
+  - The relationship counts if the cause clearly adds something (t ≥ 3, partial r ≥ 0.2) in the right direction. The
+    clearest delay wins. With a monthly window only the same month or one month earlier.
+- **The expectation:**
+  - a forecast of the measure itself that covers the period (day and week; air 4–5 days) comes first;
+  - otherwise the clearest relationship whose cause is known in the right window: measured, or from the weather
+    forecast;
+  - otherwise the monthly forecast (see [Forecasting](#forecasting)).
+  - A year is too long for these relationships: then only the monthly forecast.
+  - The expectation never counts in the score.
+- **Better or not:** the expected value gets the same rule as the score (the limit, or the same days in earlier years).
+  At least 10 points difference or a different assessment (good, attention, poor) is *will probably improve* or *will
+  probably get worse*; through a relationship the change must also be at least half the usual error of the
+  relationship. Otherwise: *will probably not improve*.
+- **The reason** is only given if the cause pushes the same way as the outcome, by at least a quarter of the usual
+  error. A cause in the same period is compared with now, as in the chart (*the wind picks up*); an earlier one with
+  what is usual (*more precipitation fell than usual*), with the delay added.
+- In the analysis all relationships are in one table: per week, whether and after how long they are visible here (with
+  the partial r), and what the cause does in the coming week compared with the past week.
 
 ## The explanation when comparing
 

@@ -162,8 +162,8 @@ server-kant (Worker, Supabase, cron, auth).
   `analysis.ts` (afwijkingen, correlaties), `contrast.ts` (uitleg bij vergelijken: dalen/pieken/timing/samenhang,
   tekst per soort meetwaarde in `src/features/compare/explain.ts`), `region.ts`, `csv.ts` (upload), `threshold.ts`, `geo.ts`,
   `soil.ts` (textuurklasse USDA, C/N), `ammonia.ts` (kritisch niveau per plek), `ellenberg.ts` (wat de planten zeggen:
-  Ellenberg-waarden van Tichý e.a. 2023 in `public/data/ellenberg.json`, gemaakt met `scripts/ellenberg.mjs`; zie `019-ellenberg.md`), `relations.ts` (24 vaste verbanden tussen meetwaarden, toets op de plek, weekverwachting
-  tegen gewoonlijk, conclusie beter/slechter; zie `013-verbanden-en-verwachting.md`).
+  Ellenberg-waarden van Tichý e.a. 2023 in `public/data/ellenberg.json`, gemaakt met `scripts/ellenberg.mjs`; zie `019-ellenberg.md`), `relations.ts` (31 mogelijke verbanden tussen meetwaarden, per plek getoetst met vertraging in
+  `lagged.ts`, verwachting via het verband, uitkomst beter/niet beter/slechter met reden; zie `025-verbanden-per-plek.md`).
 - **Score**: alleen bronnen dichtbij genoeg (peilbuis ≤ 500 m buiten het gebied, modelcel ≤ 1 cel) en alleen
   actuele metingen (`shared/fresh.ts`: hoogstens een week oud, dagscore de laatste dag); per dag/week/maand/jaar.
   NO₂/PM2,5 tegen een grens geschaald naar de vensterlengte (`referenceFor`), ammoniak 1 of 3 µg/m³ per plek uit de wilde
@@ -180,11 +180,12 @@ server-kant (Worker, Supabase, cron, auth).
   (`src/ui/PeriodPicker.tsx`, URL `tijd-<variabele>`). Zonder keuze in de URL gelden de standaardkeuzes uit Instellingen →
   Geavanceerd (`defaults` in `src/data/local.ts`; score, periodebalk en grafieken standaard een week, zie `015-standaard-een-week.md`).
   De periodebalk bepaalt tegels, kaart en soorten.
-- **Wat speelt mee** (overzicht, onder de thema's): kort lijstje, één regel per maatstaf die aandacht vraagt of slechter wordt:
-  nu → verwacht over **dezelfde lengte als het scorevenster** (`shared/prospect.ts`: weersverwachting voor dag/week, anders de
-  maandvoorspelling; beoordeeld als de score), welke oorzaken veranderen **ten opzichte van de huidige periode** (zoals de
-  grafiek), label beter/slechter. Alleen verbanden die hier minstens matig zijn (`solid()`, |r| ≥ 0,4); niets te melden =
-  geen blok. In de analyse alle verbanden in een tabel. **Houd teksten kort**: de gebruiker wil geen uitleg die niets toevoegt. De verwachting komt uit dezelfde
+- **Wat speelt mee** (overzicht, onder de thema's): één regel per maatstaf die aandacht vraagt of slechter wordt, met één zin:
+  "Verbetert waarschijnlijk komende week, omdat de wind toeneemt" / "Zal waarschijnlijk niet verbeteren komende week", over
+  **dezelfde lengte als het scorevenster**. Verbanden **per plek gezocht** (`shared/lagged.ts`, `shared/relations.ts`): vaste lijst
+  mogelijke oorzaken, getoetst met vensters zonder seizoen en vertraging 0/1 week/2 weken/1 maand (straks = c + φ·nu + b·oorzaak,
+  t ≥ 3, partiële r ≥ 0,2). Verwachting: eigen weersverwachting, anders via het verband, anders de maandvoorspelling; beoordeeld
+  als de score (`025-verbanden-per-plek.md`). Niets te melden = geen blok. In de analyse alle verbanden in een tabel. **Houd teksten kort**: de gebruiker wil geen uitleg die niets toevoegt. De verwachting komt uit dezelfde
   Open-Meteo-aanvraag die de laatste dagen aanvult (`past_days=7&forecast_days=7`, één aanroep) en staat los in `Series.outlook`;
   lucht (CAMS) 4–5 dagen in dezelfde aanvraag als de metingen. In grafieken per dag als stippellijn; nooit in de score.
 - **Datums**: nooit een jaar van twee cijfers ("dec 26" leek 26 december); weken als "30 nov – 6 dec 2026"; losse labels met
@@ -202,7 +203,7 @@ server-kant (Worker, Supabase, cron, auth).
   Bodem: SoilGrids levert in één aanvraag tien eigenschappen op zes diepten tot 2 m (tegels + profiel).
 - **Documentatie**: `docs/nl/` en `docs/en/` (overzicht, gebruik, gegevens, berekeningen, ontwikkelen, api); een test eist
   dezelfde bestanden en hoofdstukken in beide talen en kloppende links. Werk ze bij als een functie verandert.
-- Laatste stand: 308 tests groen, browsercontrole schoon.
+- Laatste stand: 317 tests groen, browsercontrole schoon.
 
 **Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen, beheer). Beheerders staan in
 `public.admins` (met de hand gezet, niet in de repo). Nog handmatig door de

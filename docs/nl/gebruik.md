@@ -64,14 +64,12 @@ gisteren loopt, staat de verwachting voor de komende dagen erachter als stippell
 - **Thema's:** biodiversiteit, water, bodem, klimaat en weer, lucht en stikstof. Elk met de echte meetwaarde van de
   maatstaf die het slechtst scoort (met de grens of wat gewoon is) en een status (goed, aandacht, slecht); onder
   Instellingen kun je in plaats daarvan een score van 0 tot 100 kiezen. Klik op een thema om naar het tabblad te gaan.
-- **Wat speelt mee:** een kort lijstje, één regel per maatstaf die aandacht vraagt of slechter wordt:
-  - de waarde nu en wat ze de volgende periode waarschijnlijk is, even ver vooruit als de score (dag, week, maand of
-    jaar), met de grens of wat gewoon is;
-  - welke oorzaken in die periode veranderen ten opzichte van de huidige, zoals in de grafiek (groen als het helpt,
-    rood als het tegenwerkt);
-  - een label *Waarschijnlijk beter* of *Waarschijnlijk slechter*.
-  - Alleen oorzaken die in de gegevens van de plek minstens matig samenhangen (|r| ≥ 0,4) tellen mee. Is er niets te
-    melden, dan staat het blok er niet.
+- **Wat speelt mee:** één regel per maatstaf die aandacht vraagt of slechter wordt:
+  - een zin of hij de volgende periode (even ver vooruit als de score) waarschijnlijk verbetert, en waardoor:
+    *Verbetert waarschijnlijk komende week, omdat de wind toeneemt*, of *Zal waarschijnlijk niet verbeteren komende
+    week*;
+  - de waarde nu en wat ze dan waarschijnlijk is, met de grens of wat gewoon is.
+  - De verbanden, en na hoeveel tijd ze doorwerken, komen uit de gegevens van de plek zelf.
   - Zie [Berekeningen](berekeningen.md#wat-speelt-mee).
 - **Kaart** met de grens van de plek, peilbuizen en soortwaarnemingen (donkergeel).
 - **Toestand:** het oordeel en hoeveel maatstaven goed zijn (of het getal van 0 tot 100), de verandering ten opzichte

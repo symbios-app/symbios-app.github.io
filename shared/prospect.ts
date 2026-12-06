@@ -12,7 +12,8 @@ import {
   summaryFor, valueScore, type Dated, type Indicator, type IndicatorResult, type ScoreWindow, type Summary,
 } from './score';
 
-export type Expected = { value: number; via: 'forecast' | 'model' };
+/** forecast: de weersverwachting; model: de maandvoorspelling; relation: via een verband op deze plek. */
+export type Expected = { value: number; via: 'forecast' | 'model' | 'relation' };
 
 /** De laatste dag van de volgende periode: even lang als het venster, direct na `until`. */
 export const nextEnd = (until: string, window: ScoreWindow) => addDays(until, WINDOW_DAYS[window]);

@@ -41,6 +41,11 @@ dagen haalde Symbios niet op: alleen de laatste dagen die het ERA5-archief nog n
 - Alleen verbanden die op de plek minstens matig samenhangen (|r| ≥ 0,4, goede richting) tellen mee (`solid()`).
   Zonder zo'n verband geen regel, en zonder regels geen blok.
 
+## Bijgesteld (6-12-2026)
+
+- De toets per maand, `solid()` en de conclusie uit de oorzaken zijn vervangen: verbanden worden per plek gezocht met
+  vertraging, en de verwachting loopt via het verband. Zie [025](025-verbanden-per-plek.md).
+
 ## Gevolgen
 
 - Geen extra aanroepen naar Open-Meteo; wel wordt het weer eenmalig opnieuw opgehaald door de nieuwe cachesleutel.
