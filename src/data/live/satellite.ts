@@ -3,22 +3,13 @@
 import { SATELLITE_START, monthlyIndices, shapeOf, type Interval } from '../../../shared/satellite';
 import type { Area, Series } from '../types';
 import { DAY, SourceError, cached, request } from './http';
+import { workerFeatures } from './symbios';
 import { series } from './weather';
 
 type Year = { intervals: Interval[]; metres: number };
 
-let ready: Promise<boolean> | undefined;
-/**
- * Staat de koppeling aan? /api/health zegt alleen óf de satelliet werkt (geen aanroep naar buiten). Zonder Worker,
- * zoals bij `vite preview`, komt er geen JSON en dus nee.
- */
-export function satelliteReady(): Promise<boolean> {
-  ready ??= fetch('/api/health')
-    .then((r) => r.json())
-    .then((h) => h?.features?.satellite === true)
-    .catch(() => false);
-  return ready;
-}
+/** Staat de koppeling met Copernicus aan? */
+export const satelliteReady = () => workerFeatures().then((f) => f.satellite === true);
 
 function loadYear(area: Area, year: number, current: boolean): Promise<Year> {
   return cached(`satelliet:${area.ref}:${year}`, current ? DAY : 90 * DAY, async () => {

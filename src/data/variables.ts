@@ -56,6 +56,7 @@ export const SOURCES: Record<SourceId, { name: string; url: string; kind?: Sourc
   worldcover: { name: 'ESA WorldCover 2021', url: 'https://esa-worldcover.org/', kind: 'satellite' },
   brp: { name: 'RVO Basisregistratie Gewaspercelen (BRP)', url: 'https://www.pdok.nl/' },
   rivmdepositie: { name: 'RIVM Grootschalige stikstofdepositie', url: 'https://www.rivm.nl/gcn-gdn-kaarten', kind: 'model' },
+  rws: { name: 'Rijkswaterstaat', url: 'https://waterinfo.rws.nl/', kind: 'measurements' },
   pdok: { name: 'PDOK', url: 'https://www.pdok.nl/' },
   osm: { name: 'OpenStreetMap & Photon', url: 'https://www.openstreetmap.org/copyright' },
 };

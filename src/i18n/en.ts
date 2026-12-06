@@ -1,6 +1,7 @@
 import { analysis, compare } from './analysis.en';
 import { relations } from './relations.en';
 import { layers } from './layers.en';
+import { surface } from './surface.en';
 import { about, account, admin, docs, limits, mine, report, settings, upload } from './extra.en';
 import { chart, dash, measureKinds, speciesGroups, variables } from './dashboard.en';
 import type { Messages } from './nl';
@@ -18,6 +19,7 @@ export const en: Messages = {
   analysis,
   relations,
   layers,
+  surface,
   compare,
   chart,
   dash,

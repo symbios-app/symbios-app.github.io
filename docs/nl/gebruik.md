@@ -103,6 +103,8 @@ Per thema zie je:
     ander moment of nieuwere modeltijd.
   - Bij bodem ook de pH- en CEC-kaart van SoilGrids.
 - Bij water de **peilbuizen** in en rond het gebied. Kies een buis om zijn reeks te zien.
+- Bij water in Nederland ook **oppervlaktewater**: de laatste meting van watertemperatuur, waterstand en troebelheid bij
+  het dichtstbijzijnde meetpunt van Rijkswaterstaat tot 10 km buiten het gebied. Telt niet mee in de score.
 - Bij bodem de **bodemeigenschappen** van SoilGrids op de plek. Dit is een modelschatting, geen meting.
   - Tegels voor de bovenste 5 cm: textuur (klei, silt en zand, met de textuurklasse), pH, CEC, organische koolstof,
     stikstof, C/N-verhouding, dichtheid en grind.

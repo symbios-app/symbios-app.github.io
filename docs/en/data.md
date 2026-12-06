@@ -15,6 +15,7 @@ responses and guards the costs.
 | Open-Meteo, CAMS global | Nitrogen dioxide, fine particles (PM2.5) | Outside Europe | mid-2022 | ±45 km | CC BY 4.0 |
 | RIVM Luchtmeetnet | Measured nitrogen dioxide, fine particles (PM2.5) and ammonia at the nearest background station | Netherlands | last 5 weeks | station | Open data, with attribution |
 | BRO groundwater monitoring | Groundwater levels per well | Netherlands | per well | point | Public domain |
+| Rijkswaterstaat (through the Worker) | Latest measurement of water temperature, water level (relative to NAP) and turbidity at the nearest station | Netherlands, large waters | last week | station | No restrictions |
 | GBIF | Species observations (including Waarneming.nl) | World | 2016 | point | CC0, CC BY or CC BY-NC per dataset |
 | Copernicus Sentinel-2 L2A (through the Worker) | Greenness (NDVI) and canopy moisture (NDMI), averaged over the area | World | 2017 | 20 m, large areas coarser | Free use with attribution |
 | Tichý et al. 2023 (Zenodo) | Ellenberg values per plant species | Europe | – | species | CC BY 4.0 |
@@ -86,6 +87,11 @@ How the precipitation deficit, the fire risk and the satellite values are calcul
   - Daily mean in Dutch time, only with at least 18 hourly values.
   - A second line next to the model in the Air charts, per day or week. Does not count in the score: the station
     measures its own place, not the area.
+- **Surface water** (Rijkswaterstaat):
+  - Per quantity the nearest station up to 10 km outside the area, from a fixed list of stations that still measure
+    (`public/data/rws-meetpunten.json`, made with `scripts/rws-meetpunten.mjs`).
+  - Only the latest measurement, on the Water tab. If a station measures at several depths, the shallowest.
+  - No series and not in the score: the stations are in the large rivers, lakes and the sea, not in pools and streams.
 
 ## How current
 
@@ -102,6 +108,8 @@ How the precipitation deficit, the fire risk and the satellite values are calcul
 - **Satellite** (Sentinel-2): an image every 2–3 days, but no value under clouds. Per month; the current month is
   still filling up. Only loads on the Biodiversity and Analysis tabs.
 - **Stations** (Luchtmeetnet): updated every hour; the last days may still be corrected. Only loads on the Air tab.
+- **Surface water** (Rijkswaterstaat): measured every 10 minutes, not yet validated. Only a measurement of at most a
+  week old is shown. Loads only on the Water tab.
 - **Current** means in Symbios: at most a week old. Older values are shown in charts but do not count for tiles,
   score and warnings.
 
@@ -121,6 +129,7 @@ America/New_York in Manhattan).
 | Soil map (SoilGrids) | 180 days |
 | Satellite (Sentinel-2), current year / earlier years | 1 day / 90 days (180 days in the Worker) |
 | Stations (Luchtmeetnet), current week / earlier weeks | 1 hour / 30 days |
+| Surface water (Rijkswaterstaat) | 1 hour (also 1 hour in the Worker) |
 | Area boundaries | 30 days |
 | Search results | 7 days |
 | Click on a map layer | 1 hour |
@@ -144,6 +153,7 @@ after about three months, so everything before that goes per calendar year and i
 | Ammonia | yes | yes | no |
 | Groundwater | yes (BRO) | no | no |
 | Air quality stations | yes (Luchtmeetnet) | no | no |
+| Surface water | yes (Rijkswaterstaat, large waters) | no | no |
 | Species (GBIF) | yes | yes | yes |
 | Greenness and canopy moisture (Sentinel-2) | yes | yes | yes |
 | Soil map (SoilGrids) | yes | yes | yes |
@@ -158,8 +168,8 @@ there.
 
 ## What is missing
 
-- Surface water quality, breeding bird trends and managers per area: there is currently no
-  suitable open connection for these.
+- Chemical surface water quality (such as nitrate, phosphate and oxygen), breeding bird trends and managers per area:
+  there is currently no suitable open connection for these.
 - The NDFF (Dutch national species database) is not freely accessible.
 - Vegetation height, dead wood, tree species as a map, water depth of pools and streams, phosphorus in the soil and
   recreation pressure: no open source or map service. Leaf type and tree cover density (Copernicus HRL) will follow

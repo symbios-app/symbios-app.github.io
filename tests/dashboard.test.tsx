@@ -151,6 +151,7 @@ describe('gebiedsdashboard', () => {
     expect((await screen.findByRole('heading', { level: 1 }, wait)).textContent).toBe('Manhattan, New York');
     fireEvent.click(screen.getByRole('tab', { name: nl.dash.tabs.water }));
     expect((await screen.findAllByText(nl.dash.wellsAbroad, {}, wait)).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('heading', { name: nl.surface.title })).toBeNull();
   });
 
   it('toont een kaartlaag uit de URL met legenda, en buiten Nederland alleen landbedekking', { timeout: 60_000 }, async () => {
@@ -165,6 +166,21 @@ describe('gebiedsdashboard', () => {
     const abroad = await screen.findByLabelText(nl.layers.title, {}, wait) as HTMLSelectElement;
     expect([...abroad.options].map((o) => o.value)).toEqual(['', 'landcover']);
     expect(abroad.value).toBe('');
+  });
+
+  it('toont oppervlaktewater bij een meetpunt van Rijkswaterstaat, en anders waarom niet', { timeout: 60_000 }, async () => {
+    const water = () => vi.mocked(fetch).mock.calls.map(([url]) => String(url)).filter((url) => url.startsWith('/api/water/'));
+    open(`${areaPath(pointRef(51.97, 4.13, 500))}?tab=water`);
+    const section = (await screen.findByRole('heading', { name: nl.surface.title }, wait)).closest('section')!;
+    await within(section).findByText(nl.surface.measures.T, {}, wait);
+    expect(section.textContent).toContain('7,4');
+    expect(section.textContent).toContain(nl.surface.measures.WATHTE);
+    expect(water()).toEqual(['/api/water/hoekvanholland']);
+    cleanup();
+    // Op de Veluwe ligt geen meetpunt binnen 10 km: geen aanvraag, wel de reden.
+    open(`${areaPath(pointRef(52.15, 5.85, 500))}?tab=water`);
+    await screen.findByText(nl.surface.none, {}, wait);
+    expect(water()).toHaveLength(1);
   });
 
   it('zegt het als een gebied niet bestaat', async () => {

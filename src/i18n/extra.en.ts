@@ -101,6 +101,7 @@ export const about: typeof nl.about = {
     worldcover: ['Land cover per 10 m (trees, grassland, cropland, water, built-up …), as a map layer.', 'One snapshot (2021), derived automatically from satellite images; narrow or small features can be wrong.'],
     brp: ['Farm parcels with their crop, as a map layer; click for crop and year.', 'Declared by the farmers themselves; says nothing about fertilising or spraying.'],
     rivmdepositie: ['Total nitrogen deposition per km², as a map layer; click for the value.', 'A model calculation (OPS), calibrated with measurements; local sources can give more or less.'],
+    rws: ['Water temperature, water level (relative to NAP) and turbidity: the latest measurement at the nearest station up to 10 km outside the area, on the Water tab.', 'Only stations in the national waters (large rivers, lakes, sea), not in pools and streams. Measured every 10 minutes, not yet validated. No series; does not count in the score.'],
     osm: ['Background map and searching places and addresses outside the Netherlands (Photon by komoot).', 'Map data © OpenStreetMap contributors. Search only with fair use.'],
   },
   facts: {
@@ -119,6 +120,7 @@ export const about: typeof nl.about = {
     worldcover: ['World', '2021', '10 m', 'CC BY 4.0'],
     brp: ['Netherlands', 'This year', 'Per parcel', 'Public domain'],
     rivmdepositie: ['Netherlands', '2025 (map of 2026)', '1 km', 'No restrictions'],
+    rws: ['Netherlands, mainly large waters', 'Latest measurement, at most a week old', 'Per station', 'No restrictions'],
     osm: ['World', null, null, 'ODbL'],
   },
   copernicus: 'ERA5 and CAMS are Copernicus data (Copernicus Climate Change Service and Copernicus Atmosphere Monitoring Service), retrieved through Open-Meteo. Greenness and canopy moisture contain modified Copernicus Sentinel data (from 2017), retrieved through the Copernicus Data Space.',
@@ -133,7 +135,7 @@ export const about: typeof nl.about = {
   ],
   limitsTitle: 'What is missing',
   missing: [
-    'Surface water quality, breeding bird trends and site managers: there is no suitable open connection for those now.',
+    'Chemical surface water quality (such as nitrate, phosphate and oxygen), breeding bird trends and site managers: there is no suitable open connection for those now.',
     'NDFF is not freely accessible.',
     'Vegetation height, dead wood, tree species as a map, water depth, phosphorus in the soil and recreation pressure: no open source or map service.',
     'Groundwater outside the Netherlands: there is no open source with the same coverage.',

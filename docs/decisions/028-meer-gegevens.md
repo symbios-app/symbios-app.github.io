@@ -61,6 +61,27 @@ vanuit de browser werkt. Wat geen bron heeft, komt er niet in.
 - De depositie is een kaartlaag en geen meetwaarde: hij telt niet mee in de score. De ammoniakgrens per plek (018)
   blijft zoals hij was.
 
+**Stap 4 – oppervlaktewater (Rijkswaterstaat)**, alleen de laatste meting:
+
+- De oude waterwebservices zijn uit (301 naar een overschakelpagina). De nieuwe DD-API 2.0
+  (`ddapi20-waterwebservices.rijkswaterstaat.nl`) werkt zonder sleutel, maar:
+  - kent geen CORS, dus de browser kan hem niet aanroepen;
+  - de documentatie en een limiet waren op 6-12-2026 niet te vinden (404 en 403);
+  - de licentie staat in het Nationaal Georegister: geen beperkingen.
+- **Via de Worker:** `GET /api/water/:code` met `guarded()`, bron `rws` in `api_quota`. Geen officiële limiet, dus
+  voorzichtig (met akkoord van de gebruiker): 20 per minuut, 1.000 per dag. Een uur bewaard per meetpunt.
+- **Alleen de laatste meting**, geen reeks: een week aan 10-minutenwaarden is honderden kB per meetpunt, te zwaar voor
+  de Worker (10 ms CPU). Een reeks zou een import met eigen opslag vragen (later, eigen besluit).
+- **Meetpunten:** de catalogus (1,7 MB) zegt niet welke punten nog meten; veel reeksen stopten in de jaren '80 en '90.
+  `scripts/rws-meetpunten.mjs` maakt daarom een lijst van punten met een meting in de laatste 45 dagen, met per
+  grootheid het meetapparaat (379 punten). De Worker vraagt alleen die reeksen op (±10 kB) en weigert andere codes.
+- **Grootheden:** watertemperatuur (117 punten), waterstand t.o.v. NAP (312) en troebelheid (7). Niet: geleidendheid
+  (eenheden niet eenduidig, waarden bij zee veel te laag), saliniteit en doorzicht (één punt). Zuurstof, pH, nitraat
+  en fosfaat staan niet als actuele meting in de dienst.
+- **Weergave:** op het tabblad Water in Nederland een kaart Oppervlaktewater: per grootheid het dichtstbijzijnde
+  meetpunt tot 10 km buiten het gebied (`shared/water.ts`), met naam, afstand en tijd. Een meting telt alleen als ze
+  hoogstens een week oud is; bij meer diepten de ondiepste. Niet in de score: de punten liggen in de grote wateren.
+
 **Bewust niet** (geen open bron die werkt, of geen kaartdienst):
 
 - Copernicus HRL bladtype en boomkroonbedekking: de EEA-kaartdienst gaf 503;
@@ -74,3 +95,5 @@ vanuit de browser werkt. Wat geen bron heeft, komt er niet in.
 - Een nieuwe kaartlaag is één regel in `OVERLAYS`, plus teksten in `src/i18n/layers.*.ts`, een bron in `SOURCES` en
   `about` (nl en en) en, als er een klik bij hoort, de host in `connect-src` (`public/_headers`).
 - Tests: `tests/overlays.test.ts` (waar, klikadres, lezen) en de dashboardtest (keuze uit de URL, legenda, buiten NL).
+- De meetpuntenlijst van Rijkswaterstaat veroudert: af en toe `node scripts/rws-meetpunten.mjs` draaien (±3 minuten).
+  Tests voor het lezen staan in `shared/water.test.ts` en `worker/routes/water.test.ts` (ingekort echt antwoord).

@@ -29,6 +29,7 @@ import YearCompare, { dailyVariables, type YearCompareState } from './YearCompar
 import MapSection, { WellLegend } from './MapSection';
 import ScorePanel from './ScorePanel';
 import SoilCard from './SoilCard';
+import SurfaceWater from './SurfaceWater';
 import { ConditionHeadline, ThemeValue } from './Condition';
 import { Drivers } from './Relations';
 import SourceState from './SourceState';
@@ -228,6 +229,7 @@ function Dashboard({ area }: { area: Area }) {
           <WellLegend />
         </section>
       )}
+      {theme === 'water' && overlaps(area.bbox, NETHERLANDS) && <SurfaceWater area={area} />}
       {theme === 'soil' && <SoilCard area={area} />}
     </div>
   );

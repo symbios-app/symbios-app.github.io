@@ -216,7 +216,7 @@ server-kant (Worker, Supabase, cron, auth).
   `src/charts/format.ts` (komma in NL, punt in EN, `%` direct erachter); `TimeChart` vraagt een astitel (`yLabel`); tijdas
   alleen maandnamen (jaar bij januari als > 12 maanden, dagen onder 62 dagen); band vast 95%; afwijkingen vanaf z 2 met
   "Hoe bijzonder"; bronregel "Bron: metingen – BRO".
-- Laatste stand: 354 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers).
+- Laatste stand: 365 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers).
 
 **Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen, beheer, minste rechten, Realtime-kanalen). Beheerders staan in
 `public.admins` (met de hand gezet, niet in de repo). Nog handmatig door de
@@ -234,10 +234,15 @@ GetFeatureInfo via de rem `kaartinfo`, door `escapeHtml()`. Eigen legenda's met 
 **Meetstations lucht** (`024-luchtmeetnet.md`): op de tab Lucht in Nederland de daggemiddelden van het dichtstbijzijnde
 achtergrondstation van Luchtmeetnet (≤ 25 km, laatste 5 weken) als tweede lijn naast CAMS; telt niet mee in de score.
 
+**Oppervlaktewater** (028 stap 4): op de tab Water in Nederland de laatste meting (watertemperatuur, waterstand t.o.v. NAP,
+troebelheid) bij het dichtstbijzijnde meetpunt van Rijkswaterstaat (≤ 10 km), via `GET /api/water/:code` (DD-API 2.0 kent
+geen CORS; `guarded()`, bron `rws`, 20/min en 1000/dag zonder officiële limiet). Meetpunten die nog meten in
+`public/data/rws-meetpunten.json` (`scripts/rws-meetpunten.mjs`, af en toe opnieuw). Geen reeks, niet in de score.
+
 **Weerarchief in stukken** (`023-archief-in-stukken.md`): definitieve jaren 180 dagen bewaard, alleen de laatste 3–4
 maanden elke dag opnieuw (±7–9 Open-Meteo-aanroepen per punt in plaats van ±285).
 
-**Open:** e-mailmeldingen; bronnen via de Worker met gedeelde cache; Waterinfo/waterkwaliteit, KNMI-metingen op het dashboard, Sentinel-1 en Landsat, branden (FIRMS). De oude tabel `api_snapshots` staat nog in Supabase.
+**Open:** e-mailmeldingen; bronnen via de Worker met gedeelde cache; chemische waterkwaliteit, KNMI-metingen op het dashboard, Sentinel-1 en Landsat, branden (FIRMS). De oude tabel `api_snapshots` staat nog in Supabase.
 
 De API-testpagina toont de bronnen zonder sleutel, inclusief BGT-bostype (`shared/bgt.ts`:
 `bgtNaarBostype()`), en kan gebieden volgen. De Worker (`worker/app.ts`) heeft `/api/health` en

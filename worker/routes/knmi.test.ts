@@ -125,7 +125,7 @@ describe('/api/knmi', () => {
     expect((await app.request('/api/knmi/stations', {}, env)).status).toBe(503);
     const health = (await (await app.request('/api/health', {}, env)).json()) as any;
     // Alleen wat werkt, niet welke sleutels er zijn.
-    expect(health.features).toEqual({ knmi: false, satellite: false });
+    expect(health.features).toEqual({ knmi: false, satellite: false, water: false });
     expect(JSON.stringify(health)).not.toContain('KNMI_EDR_KEY');
     expect((await app.request('/api/onbekend', {}, env)).status).toBe(404);
   });

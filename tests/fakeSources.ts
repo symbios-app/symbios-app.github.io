@@ -100,6 +100,15 @@ const satelliteYear = (year: number) => {
   return { year, source: 'Copernicus Sentinel-2 L2A', metres: 20, units: 2, stale: false, intervals };
 };
 
+/** Rijkswaterstaat via onze Worker: een uur geleden gemeten, watertemperatuur en waterstand. */
+export const surfaceWater = (code: string) => {
+  const observed_at = new Date(Date.now() - 3_600_000).toISOString();
+  const reading = { source: 'Rijkswaterstaat', observed_at, resolution_m: null, confidence_tier: 2, status: 'ok' };
+  return { code, name: code, source: 'Rijkswaterstaat', stale: false, readings: [
+    { ...reading, measure: 'T', value: 7.4, unit: '°C' }, { ...reading, measure: 'WATHTE', value: -12, unit: 'cm NAP' },
+  ] };
+};
+
 /** Luchtmeetnet: elk uur van de gevraagde week tot nu, met een dagritme; NO₂ hoger dan fijnstof en ammoniak. */
 export function luchtmeetnet(u: URL) {
   const formula = u.searchParams.get('formula') ?? 'NO2';
@@ -115,8 +124,9 @@ export function luchtmeetnet(u: URL) {
 
 export function fakeFetch(url: string, init?: RequestInit): Response {
   // Onze eigen Worker: alle sleutels aanwezig, en Sentinel-2 per jaar.
-  if (url === '/api/health') return Response.json({ ok: true, features: { knmi: true, satellite: true } });
+  if (url === '/api/health') return Response.json({ ok: true, features: { knmi: true, satellite: true, water: true } });
   if (url === '/api/satellite') return Response.json(satelliteYear(Number(JSON.parse(String(init?.body ?? '{}')).year)));
+  if (url.startsWith('/api/water/')) return Response.json(surfaceWater(decodeURIComponent(url.slice('/api/water/'.length))));
   // Eigen bestanden van de site (zoals /data/ellenberg.json) komen uit public/.
   if (url.startsWith('/')) return new Response(readFileSync(`public${url}`, 'utf8'), { headers: { 'Content-Type': 'application/json' } });
   const u = new URL(url);

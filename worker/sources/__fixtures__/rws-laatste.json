@@ -1,0 +1,320 @@
+{
+ "Succesvol": true,
+ "WaarnemingenLijst": [
+  {
+   "AquoMetadata": {
+    "Compartiment": {
+     "Code": "OW",
+     "Omschrijving": "Oppervlaktewater"
+    },
+    "Eenheid": {
+     "Code": "cm",
+     "Omschrijving": "centimeter"
+    },
+    "Grootheid": {
+     "Code": "WATHTE",
+     "Omschrijving": "Waterhoogte"
+    },
+    "Hoedanigheid": {
+     "Code": "NAP",
+     "Omschrijving": "t.o.v. Normaal Amsterdams Peil"
+    },
+    "MeetApparaat": {
+     "Code": "10042",
+     "Omschrijving": "other:Vlotterniveaumeter - type DNM"
+    },
+    "ProcesType": "meting"
+   },
+   "Locatie": {
+    "Code": "hoekvanholland",
+    "Naam": "Hoek van Holland",
+    "Lat": 51.976899,
+    "Lon": 4.119827
+   },
+   "MetingenLijst": [
+    {
+     "Meetwaarde": {
+      "Waarde_Alfanumeriek": "-75",
+      "Waarde_Numeriek": -75.0
+     },
+     "Tijdstip": "2026-12-06T21:40:00.000+01:00",
+     "WaarnemingMetadata": {
+      "Bemonsteringshoogte": "0",
+      "Kwaliteitswaardecode": "00",
+      "Statuswaarde": "Ongecontroleerd"
+     }
+    }
+   ]
+  },
+  {
+   "AquoMetadata": {
+    "Compartiment": {
+     "Code": "OW",
+     "Omschrijving": "Oppervlaktewater"
+    },
+    "Eenheid": {
+     "Code": "cm",
+     "Omschrijving": "centimeter"
+    },
+    "Grootheid": {
+     "Code": "WATHTE",
+     "Omschrijving": "Waterhoogte"
+    },
+    "Hoedanigheid": {
+     "Code": "NAP",
+     "Omschrijving": "t.o.v. Normaal Amsterdams Peil"
+    },
+    "MeetApparaat": {
+     "Code": "10042",
+     "Omschrijving": "other:Vlotterniveaumeter - type DNM"
+    },
+    "ProcesType": "meting"
+   },
+   "Locatie": {
+    "Code": "hoekvanholland",
+    "Naam": "Hoek van Holland",
+    "Lat": 51.976899,
+    "Lon": 4.119827
+   },
+   "MetingenLijst": [
+    {
+     "Meetwaarde": {
+      "Waarde_Alfanumeriek": "53",
+      "Waarde_Numeriek": 53.0
+     },
+     "Tijdstip": "2026-01-01T23:50:00.000+01:00",
+     "WaarnemingMetadata": {
+      "Bemonsteringshoogte": "-999999999",
+      "Kwaliteitswaardecode": "00",
+      "Statuswaarde": "Gecontroleerd"
+     }
+    }
+   ]
+  },
+  {
+   "AquoMetadata": {
+    "Compartiment": {
+     "Code": "OW",
+     "Omschrijving": "Oppervlaktewater"
+    },
+    "Eenheid": {
+     "Code": "cm",
+     "Omschrijving": "centimeter"
+    },
+    "Grootheid": {
+     "Code": "WATHTE",
+     "Omschrijving": "Waterhoogte"
+    },
+    "Hoedanigheid": {
+     "Code": "NAP",
+     "Omschrijving": "t.o.v. Normaal Amsterdams Peil"
+    },
+    "MeetApparaat": {
+     "Code": "10042",
+     "Omschrijving": "other:Vlotterniveaumeter - type DNM"
+    },
+    "ProcesType": "meting"
+   },
+   "Locatie": {
+    "Code": "hoekvanholland",
+    "Naam": "Hoek van Holland",
+    "Lat": 51.976899,
+    "Lon": 4.119827
+   },
+   "MetingenLijst": [
+    {
+     "Meetwaarde": {
+      "Waarde_Alfanumeriek": "-70",
+      "Waarde_Numeriek": -70.0
+     },
+     "Tijdstip": "1993-09-06T23:50:00.000+01:00",
+     "WaarnemingMetadata": {
+      "Bemonsteringshoogte": "-999999999",
+      "Kwaliteitswaardecode": "00",
+      "Statuswaarde": "Definitief"
+     }
+    }
+   ]
+  },
+  {
+   "AquoMetadata": {
+    "Compartiment": {
+     "Code": "OW",
+     "Omschrijving": "Oppervlaktewater"
+    },
+    "Eenheid": {
+     "Code": "oC",
+     "Omschrijving": "graad Celsius"
+    },
+    "Grootheid": {
+     "Code": "T",
+     "Omschrijving": "Temperatuur"
+    },
+    "Hoedanigheid": {
+     "Code": "NVT",
+     "Omschrijving": "NVT"
+    },
+    "MeetApparaat": {
+     "Code": "10298",
+     "Omschrijving": "other:NKE Smart Conductivity + Temperature (CT) sensor"
+    },
+    "ProcesType": "meting"
+   },
+   "Locatie": {
+    "Code": "hoekvanholland",
+    "Naam": "Hoek van Holland",
+    "Lat": 51.976899,
+    "Lon": 4.119827
+   },
+   "MetingenLijst": [
+    {
+     "Meetwaarde": {
+      "Waarde_Alfanumeriek": "7.1",
+      "Waarde_Numeriek": 7.1
+     },
+     "Tijdstip": "2026-12-06T21:40:00.000+01:00",
+     "WaarnemingMetadata": {
+      "Bemonsteringshoogte": "-250",
+      "Kwaliteitswaardecode": "00",
+      "Statuswaarde": "Ongecontroleerd"
+     }
+    }
+   ]
+  },
+  {
+   "AquoMetadata": {
+    "Compartiment": {
+     "Code": "OW",
+     "Omschrijving": "Oppervlaktewater"
+    },
+    "Eenheid": {
+     "Code": "oC",
+     "Omschrijving": "graad Celsius"
+    },
+    "Grootheid": {
+     "Code": "T",
+     "Omschrijving": "Temperatuur"
+    },
+    "Hoedanigheid": {
+     "Code": "NVT",
+     "Omschrijving": "NVT"
+    },
+    "MeetApparaat": {
+     "Code": "10298",
+     "Omschrijving": "other:NKE Smart Conductivity + Temperature (CT) sensor"
+    },
+    "ProcesType": "meting"
+   },
+   "Locatie": {
+    "Code": "hoekvanholland",
+    "Naam": "Hoek van Holland",
+    "Lat": 51.976899,
+    "Lon": 4.119827
+   },
+   "MetingenLijst": [
+    {
+     "Meetwaarde": {
+      "Waarde_Alfanumeriek": "7.1",
+      "Waarde_Numeriek": 7.1
+     },
+     "Tijdstip": "2026-12-06T21:40:00.000+01:00",
+     "WaarnemingMetadata": {
+      "Bemonsteringshoogte": "-450",
+      "Kwaliteitswaardecode": "00",
+      "Statuswaarde": "Ongecontroleerd"
+     }
+    }
+   ]
+  },
+  {
+   "AquoMetadata": {
+    "Compartiment": {
+     "Code": "OW",
+     "Omschrijving": "Oppervlaktewater"
+    },
+    "Eenheid": {
+     "Code": "oC",
+     "Omschrijving": "graad Celsius"
+    },
+    "Grootheid": {
+     "Code": "T",
+     "Omschrijving": "Temperatuur"
+    },
+    "Hoedanigheid": {
+     "Code": "NVT",
+     "Omschrijving": "NVT"
+    },
+    "MeetApparaat": {
+     "Code": "10298",
+     "Omschrijving": "other:NKE Smart Conductivity + Temperature (CT) sensor"
+    },
+    "ProcesType": "meting"
+   },
+   "Locatie": {
+    "Code": "hoekvanholland",
+    "Naam": "Hoek van Holland",
+    "Lat": 51.976899,
+    "Lon": 4.119827
+   },
+   "MetingenLijst": [
+    {
+     "Meetwaarde": {
+      "Waarde_Alfanumeriek": "8.1",
+      "Waarde_Numeriek": 8.1
+     },
+     "Tijdstip": "2026-12-06T21:40:00.000+01:00",
+     "WaarnemingMetadata": {
+      "Bemonsteringshoogte": "-900",
+      "Kwaliteitswaardecode": "00",
+      "Statuswaarde": "Ongecontroleerd"
+     }
+    }
+   ]
+  },
+  {
+   "AquoMetadata": {
+    "Compartiment": {
+     "Code": "OW",
+     "Omschrijving": "Oppervlaktewater"
+    },
+    "Eenheid": {
+     "Code": "oC",
+     "Omschrijving": "graad Celsius"
+    },
+    "Grootheid": {
+     "Code": "T",
+     "Omschrijving": "Temperatuur"
+    },
+    "Hoedanigheid": {
+     "Code": "NVT",
+     "Omschrijving": "NVT"
+    },
+    "MeetApparaat": {
+     "Code": "10298",
+     "Omschrijving": "other:NKE Smart Conductivity + Temperature (CT) sensor"
+    },
+    "ProcesType": "meting"
+   },
+   "Locatie": {
+    "Code": "hoekvanholland",
+    "Naam": "Hoek van Holland",
+    "Lat": 51.976899,
+    "Lon": 4.119827
+   },
+   "MetingenLijst": [
+    {
+     "Meetwaarde": {
+      "Waarde_Alfanumeriek": "8.1",
+      "Waarde_Numeriek": 8.1
+     },
+     "Tijdstip": "2026-12-06T21:40:00.000+01:00",
+     "WaarnemingMetadata": {
+      "Bemonsteringshoogte": "0",
+      "Kwaliteitswaardecode": "00",
+      "Statuswaarde": "Ongecontroleerd"
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -7,17 +7,18 @@ budgetbewaking en worden gecachet.
 
 | Route | Wat | Bewaard |
 | --- | --- | --- |
-| `GET /api/health` | Of de Worker draait en wat werkt (`features`: `knmi`, `satellite`; nooit welke sleutels er zijn) | niet |
+| `GET /api/health` | Of de Worker draait en wat werkt (`features`: `knmi`, `satellite`, `water`; nooit welke sleutels er zijn) | niet |
 | `GET /api/knmi/stations` | KNMI-weerstations | 30 dagen |
 | `GET /api/knmi/nearest?lat=51.57&lon=5.27` | Het dichtstbijzijnde station | 10 minuten |
 | `GET /api/knmi/daily?station=…&from=2026-10-01&to=2026-10-31` | Dagwaarden van een station | 30 dagen |
 | `GET /api/knmi/wms?layer=neerslag` | KNMI-kaartlaag (neerslag) | 1 dag |
 | `POST /api/satellite` met `{ "shape": [[[[lengte, breedte], …]]], "year": 2025 }` | Sentinel-2: NDVI en NDMI per tien dagen voor een vorm en een jaar | lopend jaar 1 dag, eerder 180 dagen |
+| `GET /api/water/hoekvanholland` | Rijkswaterstaat: laatste meting (watertemperatuur, waterstand, troebelheid) van een meetpunt uit `public/data/rws-meetpunten.json`; een ander meetpunt geeft 404 | 1 uur |
 
 De KNMI-routes werken pas als de Worker-secrets `KNMI_EDR_KEY` en `WORKER_TOKEN` zijn ingesteld (de eigen sleutel
 van de Worker voor de budgetbewaking, zie `docs/decisions/020-worker-toegang.md`). De satelliet vraagt
 `COPERNICUS_CLIENT_ID`, `COPERNICUS_CLIENT_SECRET` en `WORKER_TOKEN`; de vorm heeft alleen buitenranden en hooguit
-1.000 punten (`docs/decisions/022-satelliet.md`).
+1.000 punten (`docs/decisions/022-satelliet.md`). Oppervlaktewater heeft geen sleutel en vraagt alleen `WORKER_TOKEN`.
 
 Voor alle routes geldt (`docs/decisions/026-zero-trust.md`):
 

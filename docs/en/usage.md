@@ -102,6 +102,8 @@ Per theme you see:
     newer model time.
   - For soil also the pH and CEC map from SoilGrids.
 - For water the **wells** in and around the area. Choose a well to see its series.
+- For water in the Netherlands also **surface water**: the latest measurement of water temperature, water level and
+  turbidity at the nearest Rijkswaterstaat station up to 10 km outside the area. Does not count in the score.
 - For soil the **soil properties** from SoilGrids at the place. This is a model estimate, not a measurement.
   - Tiles for the top 5 cm: texture (clay, silt and sand, with the texture class), pH, CEC, organic carbon,
     nitrogen, C/N ratio, bulk density and gravel.

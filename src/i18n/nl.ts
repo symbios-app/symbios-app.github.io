@@ -2,6 +2,7 @@
 import { analysis, compare } from './analysis.nl';
 import { relations } from './relations.nl';
 import { layers } from './layers.nl';
+import { surface } from './surface.nl';
 import { about, account, admin, docs, limits, mine, report, settings, upload } from './extra.nl';
 import { chart, dash, measureKinds, speciesGroups, variables } from './dashboard.nl';
 
@@ -18,6 +19,7 @@ export const nl = {
   analysis,
   relations,
   layers,
+  surface,
   compare,
   chart,
   dash,

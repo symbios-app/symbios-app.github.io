@@ -47,6 +47,7 @@ Alle cijfers komen live van open bronnen; er worden geen waarden verzonnen. Zie
 | Weer, neerslagtekort, bodemvocht en -temperatuur | Open-Meteo (ERA5) | vanaf 2016 | model, 9 km, middelpunt; niet-commercieel |
 | Ammoniak, NO₂, PM2,5 | Copernicus CAMS via Open-Meteo | vanaf 2022 | model, 11 km |
 | Gemeten NO₂, PM2,5, ammoniak | RIVM Luchtmeetnet (Nederland) | laatste 5 weken | dichtstbijzijnde achtergrondstation ≤ 25 km; niet in de score |
+| Watertemperatuur, waterstand, troebelheid | Rijkswaterstaat (via de Worker) | laatste meting | dichtstbijzijnde meetpunt ≤ 10 km, grote wateren; niet in de score |
 | pH, CEC, koolstof | ISRIC SoilGrids | momentopname | modelschatting, soms onbereikbaar |
 | Grenzen, zoeken, achtergrondkaart | PDOK | | |
 
@@ -99,7 +100,7 @@ komen via Realtime direct bij iedereen. De database bepaalt wie wat mag (RLS); z
 
 - Bronnen via de Worker met gedeelde cache en `guarded()` (de migraties staan er nu; wacht op de secrets).
 - E-mailmeldingen bij overschreden grenzen.
-- Waterkwaliteit (Rijkswaterstaat Waterinfo, waterschappen), KNMI-metingen, satellietdata en branden.
+- Chemische waterkwaliteit (waterschappen), KNMI-metingen, Sentinel-1 en Landsat, en branden.
 - NDFF is niet vrij toegankelijk; alleen met een abonnement te koppelen.
 - Vitest bijwerken (meldingen van `npm audit` betreffen alleen ontwikkelgereedschap).
 

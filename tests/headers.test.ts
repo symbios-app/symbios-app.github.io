@@ -14,7 +14,7 @@ const csp = Object.fromEntries(
 /** Hosts die in de datalaag alleen als link of bronvermelding staan, niet als aanvraag. */
 const LINKS_ONLY = new Set([
   'basisregistratieondergrond.nl', 'dataspace.copernicus.eu', 'doi.org', 'open-meteo.com', 'soilgrids.org',
-  'www.gbif.org', 'www.luchtmeetnet.nl', 'www.openstreetmap.org', 'www.pdok.nl',
+  'www.gbif.org', 'www.luchtmeetnet.nl', 'www.openstreetmap.org', 'www.pdok.nl', 'waterinfo.rws.nl',
   'www.broloket.nl', 'www.ndvh.nl', 'www.bij12.nl', 'esa-worldcover.org', 'www.rivm.nl',
   // Tegels van een kaartlaag vallen onder img-src (https:), niet onder connect-src.
   'wmts.terrascope.be',

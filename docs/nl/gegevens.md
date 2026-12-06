@@ -15,6 +15,7 @@ Worker, die de antwoorden ook bewaart en de kosten bewaakt.
 | Open-Meteo, CAMS wereld | Stikstofdioxide, fijnstof (PM2,5) | Buiten Europa | medio 2022 | ±45 km | CC BY 4.0 |
 | RIVM Luchtmeetnet | Gemeten stikstofdioxide, fijnstof (PM2,5) en ammoniak bij het dichtstbijzijnde achtergrondstation | Nederland | laatste 5 weken | station | Open data, met bronvermelding |
 | BRO grondwatermonitoring | Grondwaterstanden per peilbuis | Nederland | per buis | punt | Publiek domein |
+| Rijkswaterstaat (via de Worker) | Laatste meting van watertemperatuur, waterstand (t.o.v. NAP) en troebelheid bij het dichtstbijzijnde meetpunt | Nederland, grote wateren | laatste week | meetpunt | Geen beperkingen |
 | GBIF | Soortwaarnemingen (onder meer Waarneming.nl) | Wereld | 2016 | punt | CC0, CC BY of CC BY-NC per dataset |
 | Copernicus Sentinel-2 L2A (via de Worker) | Groenheid (NDVI) en kroonvocht (NDMI), gemiddeld over het gebied | Wereld | 2017 | 20 m, grote gebieden grover | Vrij gebruik met bronvermelding |
 | Tichý e.a. 2023 (Zenodo) | Ellenberg-waarden per plantensoort | Europa | – | soort | CC BY 4.0 |
@@ -86,6 +87,12 @@ Hoe het neerslagtekort, het brandrisico en de satellietwaarden berekend worden, 
   - Een tweede lijn naast het model in de grafieken van Lucht, per dag of week. Telt niet mee in de score: het station
     meet zijn eigen plek, niet het gebied.
 
+- **Oppervlaktewater** (Rijkswaterstaat):
+  - Per grootheid het dichtstbijzijnde meetpunt tot 10 km buiten het gebied, uit een vaste lijst van meetpunten die
+    nog meten (`public/data/rws-meetpunten.json`, gemaakt met `scripts/rws-meetpunten.mjs`).
+  - Alleen de laatste meting, op het tabblad Water. Meet een meetpunt op meer diepten, dan de ondiepste.
+  - Geen reeks en niet in de score: de meetpunten liggen in de grote rivieren, meren en de zee, niet in vennen en beken.
+
 ## Hoe actueel
 
 - **Het weerarchief (ERA5)** loopt ongeveer vijf dagen achter.
@@ -102,6 +109,8 @@ Hoe het neerslagtekort, het brandrisico en de satellietwaarden berekend worden, 
   vult zich nog. Laadt pas op de tabbladen Biodiversiteit en Analyse.
 - **Meetstations** (Luchtmeetnet): elk uur bijgewerkt; de laatste dagen kunnen nog worden gecorrigeerd. Laadt pas op
   het tabblad Lucht.
+- **Oppervlaktewater** (Rijkswaterstaat): elke 10 minuten gemeten, nog niet gecontroleerd. Alleen een meting van
+  hoogstens een week oud wordt getoond. Laadt pas op het tabblad Water.
 - **Actueel** betekent in Symbios: hoogstens een week oud. Oudere waarden staan in grafieken, maar tellen niet
   voor tegels, score en waarschuwingen.
 
@@ -121,6 +130,7 @@ America/New_York).
 | Bodemkaart (SoilGrids) | 180 dagen |
 | Satelliet (Sentinel-2), lopend jaar / eerdere jaren | 1 dag / 90 dagen (in de Worker 180 dagen) |
 | Meetstations (Luchtmeetnet), lopende week / eerdere weken | 1 uur / 30 dagen |
+| Oppervlaktewater (Rijkswaterstaat) | 1 uur (in de Worker ook 1 uur) |
 | Grenzen van gebieden | 30 dagen |
 | Zoekresultaten | 7 dagen |
 | Klik op een kaartlaag | 1 uur |
@@ -144,6 +154,7 @@ laatste 3–4 maanden (7 à 9 aanroepen per punt) worden elke dag opnieuw gevraa
 | Ammoniak | ja | ja | nee |
 | Grondwater | ja (BRO) | nee | nee |
 | Meetstations lucht | ja (Luchtmeetnet) | nee | nee |
+| Oppervlaktewater | ja (Rijkswaterstaat, grote wateren) | nee | nee |
 | Soorten (GBIF) | ja | ja | ja |
 | Groenheid en kroonvocht (Sentinel-2) | ja | ja | ja |
 | Bodemkaart (SoilGrids) | ja | ja | ja |
@@ -157,8 +168,8 @@ Buiten Nederland vraagt Symbios de Nederlandse bronnen (BRO, PDOK-grenzen) niet 
 
 ## Wat ontbreekt
 
-- Waterkwaliteit van oppervlaktewater, broedvogeltrends en beheerders per gebied: daar is nu geen
-  geschikte open koppeling voor.
+- Chemische waterkwaliteit van oppervlaktewater (zoals nitraat, fosfaat en zuurstof), broedvogeltrends en beheerders
+  per gebied: daar is nu geen geschikte open koppeling voor.
 - De NDFF is niet vrij toegankelijk.
 - Vegetatiehoogte, dood hout, boomsoorten als kaart, waterdiepte van vennen en beken, fosfaat in de bodem en
   recreatiedruk: geen open bron of kaartdienst. Loof/naald en boomkroonbedekking (Copernicus HRL) volgen als de

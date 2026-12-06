@@ -9,7 +9,9 @@ import { secureHeaders } from 'hono/secure-headers';
 import { supabaseGuardStore, type GuardStore } from './lib/guard';
 import { knmi, type KnmiDeps } from './routes/knmi';
 import { satellite } from './routes/satellite';
+import { water } from './routes/water';
 import type { CopernicusDeps } from './sources/copernicus';
+import type { RwsDeps } from './sources/rws';
 
 export interface Env {
   ASSETS: { fetch: (request: Request) => Promise<Response> };
@@ -35,6 +37,8 @@ export function featuresOf(env: Env | undefined) {
   return {
     knmi: guard && Boolean(env?.KNMI_EDR_KEY),
     satellite: guard && Boolean(env?.COPERNICUS_CLIENT_ID && env.COPERNICUS_CLIENT_SECRET),
+    // Rijkswaterstaat heeft geen sleutel: alleen de budgetbewaking moet er zijn.
+    water: guard,
   };
 }
 
@@ -66,7 +70,7 @@ const closedStore: GuardStore = {
 type Overrides = Partial<KnmiDeps & CopernicusDeps>;
 
 export function createApp(overrides: Overrides = {}) {
-  const app = new Hono<{ Bindings: Env; Variables: { knmi: KnmiDeps; satellite: CopernicusDeps } }>();
+  const app = new Hono<{ Bindings: Env; Variables: { knmi: KnmiDeps; satellite: CopernicusDeps; water: RwsDeps } }>();
 
   // Elk antwoord: niet in een frame, niet door een andere site te gebruiken, geen eigen inhoud die iets uitvoert.
   app.use('/api/*', secureHeaders({
@@ -120,6 +124,16 @@ export function createApp(overrides: Overrides = {}) {
     await next();
   });
   app.route('/api/satellite', satellite);
+
+  app.use('/api/water/*', async (c, next) => {
+    c.set('water', {
+      store: overrides.store ?? storeFor(c.env),
+      fetch: overrides.fetch ?? ((input, init) => fetch(input, init)),
+      now: overrides.now ?? Date.now,
+    });
+    await next();
+  });
+  app.route('/api/water', water);
 
   app.all('/api/*', (c) => c.json({ error: 'Onbekend API-endpoint' }, 404));
   // Vangnet: zou niet voorkomen door run_worker_first, maar dan toch de website tonen.

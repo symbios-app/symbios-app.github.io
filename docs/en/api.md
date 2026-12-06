@@ -7,17 +7,18 @@ budget guard and are cached.
 
 | Route | What | Kept |
 | --- | --- | --- |
-| `GET /api/health` | Whether the Worker is running and what works (`features`: `knmi`, `satellite`; never which keys exist) | no |
+| `GET /api/health` | Whether the Worker is running and what works (`features`: `knmi`, `satellite`, `water`; never which keys exist) | no |
 | `GET /api/knmi/stations` | KNMI weather stations | 30 days |
 | `GET /api/knmi/nearest?lat=51.57&lon=5.27` | The nearest station | 10 minutes |
 | `GET /api/knmi/daily?station=…&from=2026-10-01&to=2026-10-31` | Daily values of a station | 30 days |
 | `GET /api/knmi/wms?layer=neerslag` | KNMI map layer (precipitation) | 1 day |
 | `POST /api/satellite` with `{ "shape": [[[[lon, lat], …]]], "year": 2025 }` | Sentinel-2: NDVI and NDMI per ten days for a shape and a year | current year 1 day, earlier 180 days |
+| `GET /api/water/hoekvanholland` | Rijkswaterstaat: latest measurement (water temperature, water level, turbidity) of a station from `public/data/rws-meetpunten.json`; any other station gives 404 | 1 hour |
 
 The KNMI routes only work once the Worker secrets `KNMI_EDR_KEY` and `WORKER_TOKEN` are set (the Worker's own key for
 the budget guard, see `docs/decisions/020-worker-toegang.md`). The satellite needs `COPERNICUS_CLIENT_ID`,
 `COPERNICUS_CLIENT_SECRET` and `WORKER_TOKEN`; the shape has outer rings only and at most 1,000 points
-(`docs/decisions/022-satelliet.md`).
+(`docs/decisions/022-satelliet.md`). Surface water has no key and only needs `WORKER_TOKEN`.
 
 For all routes (`docs/decisions/026-zero-trust.md`):
 

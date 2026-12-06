@@ -64,6 +64,10 @@ export const variableAxis = (info: { name: string; axis?: string }, unit: string
 const show = (date: string, locale: string, options: Intl.DateTimeFormatOptions) =>
   new Date(toTime(date)).toLocaleDateString(locale, { ...options, timeZone: 'UTC' });
 
+/** Een meetmoment in de tijd van de kijker: "6 dec 2026 21:40". */
+export const formatMoment = (iso: string, locale: string) =>
+  new Date(iso).toLocaleString(locale, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
 /** Een los label begint met een hoofdletter ("Dec 2026"); een dag begint met een cijfer en blijft gelijk. */
 const capital = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
 

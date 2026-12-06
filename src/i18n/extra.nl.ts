@@ -100,6 +100,7 @@ export const about = {
     worldcover: ['Landbedekking per 10 m (bomen, grasland, akkers, water, bebouwing …), als kaartlaag.', 'Eén momentopname (2021), automatisch uit satellietbeelden; smalle of kleine elementen kunnen verkeerd staan.'],
     brp: ['Landbouwpercelen met hun gewas, als kaartlaag; klik voor gewas en jaar.', 'Opgegeven door de landbouwers zelf; zegt niets over bemesting of bestrijding.'],
     rivmdepositie: ['Totale stikstofdepositie per km², als kaartlaag; klik voor de waarde.', 'Een modelberekening (OPS), geijkt met metingen; lokale bronnen kunnen meer of minder geven.'],
+    rws: ['Watertemperatuur, waterstand (t.o.v. NAP) en troebelheid: de laatste meting bij het dichtstbijzijnde meetpunt tot 10 km buiten het gebied, op het tabblad Water.', 'Alleen meetpunten in de rijkswateren (grote rivieren, meren, zee), niet in vennen en beken. Metingen elke 10 minuten, nog niet gecontroleerd. Geen reeks; telt niet mee in de score.'],
     osm: ['Achtergrondkaart en zoeken naar plaatsen en adressen buiten Nederland (Photon van komoot).', 'Kaartgegevens © OpenStreetMap-bijdragers. Zoeken alleen bij redelijk gebruik.'],
   },
   /** Waar, periode, resolutie (null: niet van toepassing) en licentie. */
@@ -119,6 +120,7 @@ export const about = {
     worldcover: ['Wereld', '2021', '10 m', 'CC BY 4.0'],
     brp: ['Nederland', 'Dit jaar', 'Per perceel', 'Publiek domein'],
     rivmdepositie: ['Nederland', '2025 (kaart van 2026)', '1 km', 'Geen beperkingen'],
+    rws: ['Nederland, vooral grote wateren', 'Laatste meting, hoogstens een week oud', 'Per meetpunt', 'Geen beperkingen'],
     osm: ['Wereld', null, null, 'ODbL'],
   } as Record<SourceId, [string, string | null, string | null, string]>,
   copernicus: 'ERA5 en CAMS zijn Copernicus-gegevens (Copernicus Climate Change Service en Copernicus Atmosphere Monitoring Service), opgehaald via Open-Meteo. Groenheid en kroonvocht bevatten aangepaste Copernicus Sentinel-gegevens (vanaf 2017), opgehaald via de Copernicus Data Space.',
@@ -133,7 +135,7 @@ export const about = {
   ] as [string, string, string][],
   limitsTitle: 'Wat ontbreekt',
   missing: [
-    'Waterkwaliteit van oppervlaktewater, broedvogeltrends en beheerders per gebied: daar is nu geen geschikte open koppeling voor.',
+    'Chemische waterkwaliteit van oppervlaktewater (zoals nitraat, fosfaat en zuurstof), broedvogeltrends en beheerders per gebied: daar is nu geen geschikte open koppeling voor.',
     'NDFF is niet vrij toegankelijk.',
     'Vegetatiehoogte, dood hout, boomsoorten als kaart, waterdiepte, fosfaat in de bodem en recreatiedruk: geen open bron of kaartdienst.',
     'Grondwater buiten Nederland: er is geen open bron met dezelfde dekking.',
