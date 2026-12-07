@@ -418,21 +418,24 @@ export function Loading({ lines = 3 }: { lines?: number }) {
   );
 }
 
-export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+/** `level` 2 als er geen h2 boven staat (direct onder de paginakop). */
+export function EmptyState({ title, children, action, level = 3 }: { title: string; children?: ReactNode; action?: ReactNode; level?: 2 | 3 }) {
+  const Heading = level === 2 ? 'h2' : 'h3';
   return (
     <div className="state">
-      <h3>{title}</h3>
+      <Heading>{title}</Heading>
       {children && <p className="muted">{children}</p>}
       {action}
     </div>
   );
 }
 
-export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
+export function ErrorState({ message, onRetry, level = 3 }: { message: string; onRetry?: () => void; level?: 2 | 3 }) {
   const t = useMessages();
+  const Heading = level === 2 ? 'h2' : 'h3';
   return (
     <div className="state state-error" role="alert">
-      <h3>{t.data.errorTitle}</h3>
+      <Heading>{t.data.errorTitle}</Heading>
       <p>{message}</p>
       {onRetry && <Button variant="secondary" onClick={onRetry}>{t.data.retry}</Button>}
     </div>

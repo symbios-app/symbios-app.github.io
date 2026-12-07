@@ -181,9 +181,9 @@ export default function Admin() {
 
   let body;
   if (status === 'loading') body = <Loading />;
-  else if (status !== 'in') body = <EmptyState title={b.signIn} action={<Link className="button button-primary" to="/inloggen">{t.account.signIn}</Link>} />;
-  else if (!admin) body = <EmptyState title={b.noAccess} />;
-  else if (overview.error) body = <ErrorState message={overview.error} onRetry={overview.retry} />;
+  else if (status !== 'in') body = <EmptyState level={2} title={b.signIn} action={<Link className="button button-primary" to="/inloggen">{t.account.signIn}</Link>} />;
+  else if (!admin) body = <EmptyState level={2} title={b.noAccess} />;
+  else if (overview.error) body = <ErrorState level={2} message={overview.error} onRetry={overview.retry} />;
   else if (!overview.data) body = <Loading />;
   else body = <Panel data={overview.data} reload={reload} />;
 

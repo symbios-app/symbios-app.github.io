@@ -339,7 +339,7 @@ a { color: var(--link); text-underline-offset: 0.2em; text-decoration-thickness:
 .skeleton { display: block; background: var(--surface-2); border-radius: var(--radius-s); animation: pulse 1.4s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.55; } }
 .state { display: grid; justify-items: start; gap: var(--s3); padding: var(--s5); border: 1px solid var(--edge); border-radius: var(--radius); background: var(--surface); }
-.state h3 { font-size: var(--text-m); }
+.state :is(h2, h3) { font-size: var(--text-m); }
 .state-error { box-shadow: inset 3px 0 0 var(--poor); }
 
 .print-only { display: none; }
@@ -391,7 +391,7 @@ a { color: var(--link); text-underline-offset: 0.2em; text-decoration-thickness:
   .footer-settings .select, .tab, .filter-chip, .th-sort { min-height: 44px; }
   .settings .settings-link { inline-size: 44px; }
   .brand { min-height: 44px; }
-  .segmented span { display: flex; align-items: center; justify-content: center; min-height: 40px; }
+  .segmented span { display: flex; align-items: center; justify-content: center; min-height: 44px; }
   .more, .back-link { min-height: 44px; }
   .footer a { display: inline-flex; align-items: center; min-height: 44px; padding-block: 0; }
   .results a, .results button { min-height: 44px; }
