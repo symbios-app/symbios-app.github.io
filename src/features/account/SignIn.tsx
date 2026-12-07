@@ -72,6 +72,7 @@ export default function SignIn() {
             </label>
             <Button type="submit" disabled={busy}>{a.sendLink}</Button>
           </form>
+          <p className="muted small">{a.noPassword}</p>
           <p className="small" role="status">{sent ? a.linkSent(sent) : ''}</p>
           <p className="muted small signin-or">{a.orGoogle}</p>
           <div><Button variant="secondary" disabled={busy} onClick={() => void run(signInWithGoogle)}>{a.google}</Button></div>

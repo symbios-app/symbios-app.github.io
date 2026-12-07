@@ -14,6 +14,7 @@ const shots = process.argv[3];
 if (shots) mkdirSync(shots, { recursive: true });
 
 const PAGES = (process.env.PAGES ?? '/,/gebieden,/vergelijken,/mijn,/instellingen,/inloggen,/bronnen,/documentatie,/documentatie/berekeningen,/developers,/developers/componenten,/beheer,/bestaat-niet').split(',');
+const STRUCTURE = ['page-has-heading-one', 'landmark-unique', 'heading-order'];
 const SIZES = { telefoon: { width: 360, height: 780 }, desktop: { width: 1280, height: 900 } };
 
 const browser = await chromium.launch({
@@ -40,7 +41,16 @@ for (const [size, viewport] of Object.entries(SIZES)) {
       const covered = await page.evaluate(() => getComputedStyle(document.body).paddingBottom);
       if (size === 'telefoon' && parseFloat(covered) < 40) problems.push(`${where}: inhoud valt onder de tabbalk`);
       const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+      // Ook drie regels van goede praktijk: één hoofdkop, unieke namen voor secties en koppen zonder gat.
+      violations.push(...(await new AxeBuilder({ page }).withRules(STRUCTURE).analyze()).violations);
       for (const v of violations) problems.push(`${where}: axe ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
+      // Op de telefoon is elke knop en keuze minstens 44 px hoog (Apple).
+      if (size === 'telefoon') {
+        const small = await page.evaluate(() => [...document.querySelectorAll('.button, .select, .input, .tab, .filter-chip, .segmented label')]
+          .filter((el) => el.getClientRects().length && el.getBoundingClientRect().height < 43.5)
+          .map((el) => `${el.className} "${(el.textContent ?? '').trim().slice(0, 24)}" ${Math.round(el.getBoundingClientRect().height)}px`));
+        if (small.length) problems.push(`${where}: ${small.length} aanraakdoelen onder 44 px: ${small.slice(0, 3).join(' | ')}`);
+      }
       if (shots) await page.screenshot({ path: `${shots}/${path.replace(/\W+/g, '_') || 'home'}-${size}-${scheme}.png`, fullPage: true });
     }
     await context.close();

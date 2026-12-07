@@ -42,6 +42,9 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 .hero .results { position: absolute; z-index: 20; top: calc(100% + 0.9rem); left: calc(-1 * var(--s5)); width: min(36rem, calc(100vw - 2.5rem)); text-align: left; color: var(--text); }
 .hero-bar .button-primary { flex: none; min-height: 2.75rem; padding-inline: 1.5rem; font-family: var(--font-display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
 .hero .more { color: var(--hero-ink); font-weight: 600; font-size: var(--text-m); }
+/* Zolang de zoekresultaten openstaan, valt "Zo werkt het" eronder weg (anders staat er tekst over tekst). */
+.hero:has(.results) > .more { visibility: hidden; }
+#zo-werkt-het { scroll-margin-top: calc(var(--header-h, 3.5rem) + var(--s4)); }
 .hero-cta-icon { display: none; }
 @media (max-width: 30rem) {
   .hero-bar { padding-left: var(--s4); }
@@ -91,7 +94,7 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 .stratum .more { color: var(--on-soil); }
 .stratum .audiences .muted { color: var(--on-soil-muted); }
 .stratum .audiences, .stratum .audiences > div { border-color: rgb(251 243 230 / 0.22); }
-.stratum :is(.arealinks a, .features > div, .closing) {
+.stratum :is(.arealinks a, .features > li, .closing) {
   color: var(--soil-card-ink); background: var(--soil-card); border-color: transparent;
   box-shadow: inset 0 1px 0 var(--soil-card-edge), 0 0 0 0.5px rgb(0 0 0 / 0.18), 0 20px 44px -22px rgb(0 0 0 / 0.7);
 }
@@ -146,6 +149,10 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 .back-link::before { content: ''; width: 0.42em; height: 0.42em; border: solid currentColor; border-width: 0 0 0.12em 0.12em; transform: rotate(45deg); }
 @media (hover: hover) { .back-link:hover { text-decoration: underline; } }
 .banner-meta { font-size: var(--text-l); color: var(--text-muted); letter-spacing: -0.02em; }
+/* Een plek: "Cirkel van 1 km rond Boxtel" met de straal ernaast om te wijzigen. */
+.banner-circle { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); }
+.banner-circle .field { display: flex; align-items: center; gap: var(--s2); font-size: var(--text-s); }
+.banner-reason { margin: 0; text-wrap: pretty; }
 .banner-note { color: var(--text-muted); }
 .banner .row { margin-top: var(--s2); }
 .banner .button-secondary[aria-pressed='true'] { background: var(--primary); color: var(--on-primary); }
@@ -209,7 +216,7 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
   border: 1px solid var(--edge); border-radius: var(--radius); box-shadow: inset 0 0 0 0.5px var(--glass-edge), var(--shadow);
   animation: pop-in 0.22s var(--ease); transform-origin: top center; grid-template-columns: minmax(0, 1fr);
 }
-.results h3 { font-size: 0.75rem; color: var(--text-muted); font-weight: 600; padding: var(--s2) var(--s3) var(--s1); }
+.results h3 { font-size: var(--text-xs); color: var(--text-muted); font-weight: 600; padding: var(--s2) var(--s3) var(--s1); }
 .results ul { list-style: none; margin: 0; padding: 0; }
 .results a, .results button { display: flex; justify-content: space-between; gap: var(--s3); width: 100%; min-height: 2.5rem; align-items: center; padding: var(--s1) var(--s3); border: 0; background: none; border-radius: 10px; color: var(--text); font: 500 var(--text-s) var(--font); letter-spacing: -0.012em; text-align: left; text-decoration: none; cursor: pointer; }
 .results a:active, .results button:active { background: var(--fill); }
@@ -236,12 +243,12 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 .arealinks.compact a { font-size: var(--text-s); padding-block: var(--s3); }
 
 /* Functies: grote tegels met een nummer, zoals de overzichten op apple.com. */
-.features { display: grid; gap: var(--s4); grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); counter-reset: feature; }
-.features > div {
+.features { display: grid; gap: var(--s4); grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); counter-reset: feature; margin: 0; padding: 0; list-style: none; }
+.features > li {
   display: grid; gap: var(--s3); align-content: start; padding: var(--s6) var(--s5); background: var(--surface); border-radius: var(--radius-l);
   counter-increment: feature;
 }
-.features > div::before { content: counter(feature, decimal-leading-zero); font-size: var(--text-s); font-weight: 600; color: var(--primary); font-variant-numeric: tabular-nums; }
+.features > li::before { content: counter(feature, decimal-leading-zero); font-size: var(--text-s); font-weight: 600; color: var(--primary); font-variant-numeric: tabular-nums; }
 .features h3 { font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem); letter-spacing: -0.022em; line-height: 1.15; }
 .audiences { display: grid; border-top: 0.5px solid var(--line); }
 .audiences > div { display: grid; gap: var(--s2); padding-block: var(--s5); border-bottom: 0.5px solid var(--line); }
@@ -406,7 +413,8 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 
 /* Geen actuele meting: duidelijk, niet schreeuwerig. */
 .quiet-note { margin: 0; padding: var(--s1) var(--s3); border-left: 3px solid var(--line-strong); color: var(--text-muted); }
-.map path.map-well.old, .legend-well.old { fill: var(--tone-water); fill-opacity: 0.28; stroke: var(--tone-water); stroke-width: 1.5; stroke-dasharray: 3 2; }
+/* Alleen oudere metingen: licht gevuld met een dikke gestippelde rand, goed te zien op een grijze kaart. */
+.map path.map-well.old, .legend-well.old { fill: color-mix(in srgb, var(--tone-water) 18%, #fff); fill-opacity: 0.95; stroke: var(--tone-water); stroke-width: 2.5; stroke-dasharray: 4 2.5; }
 .map path.map-well.old.on { fill: var(--accent); fill-opacity: 1; stroke: var(--on-accent); stroke-width: 2.5; stroke-dasharray: none; }
 .well-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s5); }
 .well-legend > span { display: inline-flex; align-items: center; gap: var(--s2); }
@@ -506,13 +514,11 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 /* Gebiedstegels op de startpagina met een pictogram. */
 .arealinks a:has(.chip) { grid-template-columns: auto minmax(0, 1fr); column-gap: var(--s3); }
 .arealinks a .chip { grid-row: span 2; align-self: center; }
-.features .chip { margin-bottom: var(--s1); }
-.features > div::before { display: none; }
 
 /* Komt in beeld bij scrollen (alleen waar de browser dat zonder script kan; zonder steun staat alles er gewoon). */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .home .section > h2, .home .section-head, .features > div, .arealinks li, .audiences > div, .closing,
+    .home .section > h2, .home .section-head, .features > li, .arealinks li, .audiences > div, .closing,
     .chartgrid > *, .dashboard .grid-5 > *, .dashboard .grid-4 > * {
       animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 38%;
     }

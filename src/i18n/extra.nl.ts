@@ -185,6 +185,7 @@ export const account = {
   lead: 'Een account is alleen nodig om waarschuwingen, maatregelen en een volglijst met een groep te delen. Zonder account werkt alles gewoon, in deze browser.',
   email: 'E-mailadres',
   sendLink: 'Stuur een inloglink',
+  noPassword: 'Geen wachtwoord nodig: we mailen je een link.',
   linkSent: (email: string) => `Als ${email} kan inloggen, staat er nu een link in je mail. Klik erop in deze browser.`,
   orGoogle: 'Of',
   google: 'Inloggen met Google',

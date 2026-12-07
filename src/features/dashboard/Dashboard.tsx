@@ -1,5 +1,5 @@
 import { lazy, useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { periodOf } from '../../../shared/aggregate';
 import { addDays } from '../../../shared/dates';
 import { CAMS_EUROPE, NETHERLANDS, overlaps } from '../../../shared/region';
@@ -8,7 +8,7 @@ import { formatDate, formatNumber } from '../../charts/format';
 import { useLocale, useMessages, useScoreAs } from '../../app/preferences';
 import { useAsync } from '../../app/useAsync';
 import { useTitle } from '../../app/useTitle';
-import { areaPath, resolveArea } from '../../data/areas';
+import { RADII, areaPath, pointRadius, pointRef, resolveArea } from '../../data/areas';
 import { HISTORY_START } from '../../data/live/weather';
 import { toggleFollowItem, useFollowItems, useMeasureItems } from '../../data/items';
 import { account } from '../../data/remote/account';
@@ -16,7 +16,7 @@ import { useAccountError } from '../account/Owner';
 import type { Area, Series, SpeciesRecord, ThemeId, VariableId } from '../../data/types';
 import { SOURCES, THEMES, VARIABLES, variablesOfTheme } from '../../data/variables';
 import {
-  Button, EmptyState, ErrorState, Loading, Segmented, Select, Spinner, StatusBadge, Tabs, statusOfScore,
+  Button, EmptyState, Loading, Segmented, Select, Spinner, StatusBadge, Tabs, statusOfScore,
 } from '../../ui/components';
 import AreaShape from '../areas/AreaShape';
 import AnalysisTab from './AnalysisTab';
@@ -30,7 +30,7 @@ import MapSection, { WellLegend } from './MapSection';
 import ScorePanel from './ScorePanel';
 import SoilCard from './SoilCard';
 import SurfaceWater from './SurfaceWater';
-import { ConditionHeadline, ThemeValue } from './Condition';
+import { ConditionHeadline, RankNote, ThemeValue, useNoScoreText } from './Condition';
 import { Drivers } from './Relations';
 import SourceState from './SourceState';
 import SpeciesTab from './SpeciesTab';
@@ -77,9 +77,52 @@ export default function DashboardRoute() {
       </div>
     );
   }
-  if (error) return <ErrorState message={t.data.sourceError(SOURCES.pdok.name, null)} onRetry={retry} />;
+  if (error) {
+    // De rest van de pagina hangt aan de grens: een eigen kop, opnieuw proberen en een weg terug.
+    return (
+      <div className="page">
+        <h1>{t.area.failedTitle}</h1>
+        <p>{t.area.failedText(SOURCES.pdok.name, /429/.test(error))}</p>
+        <div className="row">
+          <Button onClick={retry}>{t.data.retry}</Button>
+          <Button variant="secondary" to="/gebieden">{t.area.toExplore}</Button>
+        </div>
+      </div>
+    );
+  }
   if (!area) return <div className="loadingbox" role="status"><span className="muted">{t.area.loading}</span><Loading lines={8} /></div>;
   return <Dashboard key={area.ref} area={area} />;
+}
+
+/**
+ * Wat voor gebied het is en hoe groot. Een plek is een cirkel rond het gekozen punt: dat staat er, met de straal om te
+ * wijzigen (de andere keuzes in de URL blijven staan).
+ */
+function AreaMeta({ area }: { area: Area }) {
+  const t = useMessages();
+  const locale = useLocale();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const radius = area.kind === 'point' ? pointRadius(area.ref) : null;
+  const size = `${area.ha.toLocaleString(locale)} ${t.area.hectares}`;
+  if (radius === null) return <p className="banner-meta">{t.kinds[area.kind]}, {size}.</p>;
+  const setRadius = (next: number) => {
+    const rest = new URLSearchParams(params);
+    rest.set('naam', area.name);
+    navigate(`${areaPath(pointRef(area.centre.lat, area.centre.lon, next))}?${rest}`, { replace: true });
+  };
+  const options = [...new Set<number>([...RADII, radius])].sort((a, b) => a - b);
+  return (
+    <div className="banner-meta banner-circle">
+      <span>{t.area.circle(t.explore.meters(radius), area.name)}, {size}.</span>
+      <label className="field">
+        <span>{t.explore.radius}</span>
+        <select className="select select-small" value={radius} onChange={(e) => setRadius(Number(e.target.value))}>
+          {options.map((r) => <option key={r} value={r}>{t.explore.meters(r)}</option>)}
+        </select>
+      </label>
+    </div>
+  );
 }
 
 function Actions({ area }: { area: Area }) {
@@ -169,6 +212,7 @@ function Dashboard({ area }: { area: Area }) {
   const noData = health.missing.filter((m) => !failed(m));
   const noSource = health.missing.filter(failed);
   const choose = useCallback((id: string) => change({ well: id }), [change]);
+  const noScoreText = useNoScoreText();
   const compare = (options: VariableId[], withScore = false) => (
     <YearCompare series={series} options={options} state={state.compare} withScore={withScore} latitude={area.centre.lat}
       onChange={(part: Partial<YearCompareState>) => change({ compare: { ...state.compare, ...part } })} />
@@ -263,6 +307,7 @@ function Dashboard({ area }: { area: Area }) {
                     ) : (
                       <>
                         <span className="kpi-value">{value ?? '–'}<small>/ 100</small></span>
+                        <RankNote indicators={health.indicators.filter((i) => i.theme === id)} />
                         <StatusBadge status={statusOfScore(value)} />
                       </>
                     )}
@@ -307,7 +352,7 @@ function Dashboard({ area }: { area: Area }) {
         <div className="banner-text">
           <p><Link className="back-link" to="/gebieden">{t.area.back}</Link></p>
           <h1>{area.name}</h1>
-          <p className="banner-meta">{t.kinds[area.kind]}, {area.ha.toLocaleString(locale)} {t.area.hectares}.</p>
+          <AreaMeta area={area} />
           <Actions area={area} />
         </div>
         <div className="banner-score" data-status={settled ? statusOfScore(score) : 'unknown'}>
@@ -322,7 +367,7 @@ function Dashboard({ area }: { area: Area }) {
             spinner={<div className="score-busy"><Spinner size="l" label={t.dash.scoreBusy} /><span aria-hidden="true">{t.dash.scoreBusy}…</span></div>} />
           {settled && (
             <p className="small">
-              {score === null ? t.dash.scorePending : noData.length ? t.dash.scoreMissing(noData.map((m) => t.themes[m].toLowerCase()).join(', ')) : ''}
+              {score === null ? noScoreText(health, series) : noData.length ? t.dash.scoreMissing(noData.map((m) => t.themes[m].toLowerCase()).join(', ')) : ''}
               {noSource.length > 0 && <> {t.dash.scoreFailed(noSource.map((m) => t.themes[m].toLowerCase()).join(', '))}</>}
             </p>
           )}

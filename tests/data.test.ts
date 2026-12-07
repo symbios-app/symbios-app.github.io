@@ -77,6 +77,9 @@ describe('toestandsscore', () => {
     const dry = judge(drought, years('2026-06-30', [30, 31, 29, 30, 24]), '2026-06-30')!;
     expect(dry.score).toBe(0);
     expect(dry.years).toBe(4);
+    // Een 0 met de rang erbij: droger dan alle vier eerdere jaren.
+    expect(dry.worseThan).toBe(4);
+    expect(judge(drought, years('2026-06-30', [30, 31, 29, 30, 29.5]), '2026-06-30')!.worseThan).toBe(3);
     // Met te weinig jaren wordt er geen oordeel gegeven.
     expect(judge(drought, years('2026-06-30', [30, 24]), '2026-06-30')).toBeNull();
   });

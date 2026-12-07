@@ -24,10 +24,12 @@ export function Button({ variant = 'primary', className = '', ...props }: Button
   return <button type="button" {...props} className={cls} />;
 }
 
-export function Card({ title, children }: { title?: ReactNode; children: ReactNode }) {
+/** Een vlak met een kop; `level` 2 direct onder de paginakop (zo slaat de kopvolgorde niets over). */
+export function Card({ title, level = 3, children }: { title?: ReactNode; level?: 2 | 3; children: ReactNode }) {
+  const Heading = level === 2 ? 'h2' : 'h3';
   return (
     <section className="card">
-      {title && <h3>{title}</h3>}
+      {title && <Heading className={level === 2 ? 'card-title' : undefined}>{title}</Heading>}
       {children}
     </section>
   );
@@ -54,14 +56,15 @@ export function StatusBadge({ status, label }: { status: Status; label?: string 
 
 const TREND_SHAPE: Record<Trend, string> = { up: 'M2 9l8-6M5 3h5v5', down: 'M2 3l8 6M5 9h5V4', flat: 'M2 6h8M7 3l3 3-3 3' };
 
-export function TrendLabel({ trend, detail }: { trend: Trend; detail?: string }) {
+/** `text` vervangt "Stijgt"/"Daalt" door een hele zin ("20 punten lager dan een jaar eerder"). */
+export function TrendLabel({ trend, detail, text }: { trend: Trend; detail?: string; text?: string }) {
   const t = useMessages();
   return (
     <span className="trend">
       <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
         <path d={TREND_SHAPE[trend]} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      {t.trend[trend]}
+      {text ?? t.trend[trend]}
       {detail && <span className="num">{detail}</span>}
     </span>
   );
@@ -203,7 +206,7 @@ export function DataTable<Row>({ caption, columns, rows, rowKey, stack, sort: in
   return (
     // Toetsenbordgebruikers moeten een brede tabel kunnen schuiven.
     // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-    <div className="table-scroll" tabIndex={0} role="region" aria-label={caption}>
+    <div className="table-scroll" tabIndex={0} role="region" aria-label={t.data.tableOf(caption)}>
       <table className={`table${stack ? ' table-stack' : ''}`}>
         <caption className="visually-hidden">{caption}</caption>
         <thead>

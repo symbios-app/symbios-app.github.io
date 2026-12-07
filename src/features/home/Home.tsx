@@ -5,7 +5,7 @@ import { areaPath, naturaRef, pointRef, type Place } from '../../data/areas';
 import { useFollowedAreas } from '../../data/items';
 import type { ReactNode } from 'react';
 import { Button } from '../../ui/components';
-import { ToneChip, type Tone } from '../../ui/tones';
+import { ToneChip } from '../../ui/tones';
 import PlaceSearch from '../explore/PlaceSearch';
 
 /** Bekende gebieden als startpunt; alle andere zijn net zo goed te bekijken. */
@@ -13,9 +13,6 @@ const FEATURED = [
   'Kampina & Oisterwijkse Vennen', 'Veluwe', 'Biesbosch', 'Weerribben', 'Dwingelderveld',
   'Loonse en Drunense Duinen & Leemkuilen', 'Groote Peel', 'Naardermeer',
 ];
-
-/** Pictogram en kleur per functie op de startpagina, in dezelfde volgorde als de teksten. */
-const FEATURE_ICONS: [Tone, 'score' | 'life' | 'water' | 'manage'][] = [['air', 'score'], ['life', 'life'], ['water', 'water'], ['warm', 'manage']];
 
 /** Eén grondlaag onder de vallei: hoe verder je scrolt, hoe dieper. De laagnaam is versiering. */
 function Stratum({ kind, label, children }: { kind: 'roots' | 'topsoil' | 'subsoil' | 'water'; label: string; children: ReactNode }) {
@@ -58,7 +55,8 @@ export default function Home() {
             </svg>
           </Button>
         </div>
-        <Link className="more" to="/documentatie">{h.secondary}</Link>
+        {/* Naar de drie stappen verderop; de documentatie is voor wie meer wil. */}
+        <a className="more" href="#zo-werkt-het">{h.secondary}</a>
       </section>
 
       <div className="underground">
@@ -86,17 +84,19 @@ export default function Home() {
         </Stratum>
 
         <Stratum kind="topsoil" label={h.layers.topsoil}>
-          <section className="section" aria-labelledby="functies">
-            <h2 id="functies">{h.featuresTitle}</h2>
-            <div className="features">
-              {Object.values(h.features).map(([title, text], i) => (
-                <div key={title}>
-                  <ToneChip tone={FEATURE_ICONS[i][0]} glyph={FEATURE_ICONS[i][1]} size="l" />
+          <section className="section" id="zo-werkt-het" aria-labelledby="stappen">
+            <div className="section-head">
+              <h2 id="stappen">{h.secondary}</h2>
+              <Link className="more" to="/documentatie">{h.stepsMore}</Link>
+            </div>
+            <ol className="features steps">
+              {h.steps.map(([title, text]) => (
+                <li key={title}>
                   <h3>{title}</h3>
                   <p className="muted">{text}</p>
-                </div>
+                </li>
               ))}
-            </div>
+            </ol>
           </section>
         </Stratum>
 

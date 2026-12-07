@@ -161,6 +161,30 @@ export const dash = {
   limitShort: 'grens',
   usualShort: 'gewoonlijk',
   goodCount: (good: number, total: number) => `${good} van ${total} maatstaven goed`,
+  /** Korte themanamen, midden in een zin. */
+  themeShort: { water: 'water', soil: 'bodem', climate: 'klimaat', air: 'lucht' },
+  /** Welke thema's de toestand omlaag halen en welke goed zijn ("Water (0) en lucht (52) drukken de score; bodem is goed."). */
+  reason: (bad: string, badCount: number, good: string, goodCount: number, score: boolean) =>
+    `${bad.charAt(0).toUpperCase()}${bad.slice(1)} ${badCount === 1 ? 'drukt' : 'drukken'} de ${score ? 'score' : 'toestand'}${goodCount ? `; ${good} ${goodCount === 1 ? 'is' : 'zijn'} goed` : ''}.`,
+  /** Het verschil met dezelfde periode een jaar eerder, uitgeschreven. */
+  yearChange: (trend: 'up' | 'down' | 'flat', points: number | null) => (points === null
+    ? { up: 'Beter dan een jaar eerder', down: 'Slechter dan een jaar eerder', flat: 'Even goed als een jaar eerder' }[trend]
+    : trend === 'flat' ? 'Ongeveer gelijk aan een jaar eerder'
+      : `${Math.abs(points)} ${Math.abs(points) === 1 ? 'punt' : 'punten'} ${trend === 'up' ? 'hoger' : 'lager'} dan een jaar eerder`),
+  /** De rang bij een slechte maatstaf: in hoeveel eerdere jaren het hier natter was. */
+  worseThan: (deeper: boolean, n: number, of: number) =>
+    `${deeper ? 'dieper' : 'droger'} dan ${n === of ? `alle ${of} eerdere jaren` : `${n} van de ${of} eerdere jaren`}`,
+  /** Waarom er geen score is, en wat je kunt doen. */
+  noScoreTitle: 'Geen score',
+  why: {
+    stale: (list: string) => `geen actuele meting van ${list}`,
+    short: (list: string) => `te weinig eerdere jaren voor ${list}`,
+    season: (list: string) => `${list} telt alleen in het groeiseizoen`,
+    far: (list: string) => `${list} te ver weg gemeten`,
+    noWell: 'geen peilbuis binnen 500 m',
+    none: (list: string) => `geen gegevens over ${list}`,
+    longer: 'Kies een langere periode.',
+  },
   themesTitle: 'Per thema',
   noScore: 'Geen score',
   mapTitle: 'Kaart van het gebied',

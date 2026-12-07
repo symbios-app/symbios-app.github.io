@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { localToday } from '../shared/dates';
-import type { Station } from '../shared/stations';
+import { weekBlocks, type Station } from '../shared/stations';
 import { pointRef, resolveArea } from '../src/data/areas';
 import { fakeFetch } from './fakeSources';
 
@@ -45,7 +45,9 @@ describe('metingen laden', () => {
     expect(ammonia.points.at(-1)!.observed_at <= today).toBe(true);
     expect(ammonia.points[10].value).toBeCloseTo(6.5, 1);
     const asked = measurements();
-    expect(asked.length).toBeLessThanOrEqual(15);
+    // Eén aanvraag per week per stof: vijf weken, op maandag zes (de lopende week begint dan vandaag).
+    expect(weekBlocks(today).length).toBeLessThanOrEqual(6);
+    expect(asked.length).toBeLessThanOrEqual(weekBlocks(today).length * 3);
     expect(asked.every((u) => /start=\d{4}-\d{2}-\d{2}T00:00:00Z&end=/.test(u))).toBe(true);
     // Een tweede keer komt alles uit het geheugen.
     await loadStationAir(area, today);

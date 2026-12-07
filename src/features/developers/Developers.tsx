@@ -23,7 +23,7 @@ export default function Developers() {
         <h1>{d.title}</h1>
         <p className="muted">{d.lead}</p>
       </div>
-      <Card title={d.testTitle}>
+      <Card title={d.testTitle} level={2}>
         <p>{d.testText}</p>
         <div><a className="button button-primary" href={API_TEST_PATH}>{d.testOpen}</a></div>
       </Card>

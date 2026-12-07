@@ -205,6 +205,8 @@ export type IndicatorResult = {
   normal?: number;
   years?: number;
   deviation?: number;
+  /** baseline: in hoeveel van de eerdere jaren het beter was dan nu ("droger dan 9 van de 10 eerdere jaren"). */
+  worseThan?: number;
 };
 
 export const MIN_BASELINE_YEARS = 3;
@@ -291,7 +293,8 @@ export function judge(indicator: Indicator, raw: Dated[], until: string, window:
   if (history.length < MIN_BASELINE_YEARS) return null;
   const now = against(years[0], history, rule.worse, rule.minSpread);
   const before = history.length > MIN_BASELINE_YEARS ? against(history[0], history.slice(1), rule.worse, rule.minSpread).score : null;
-  return { ...base, ...now, years: history.length, previousScore: before };
+  const worseThan = history.filter((h) => (rule.worse === 'higher' ? years[0] > h : years[0] < h)).length;
+  return { ...base, ...now, years: history.length, previousScore: before, worseThan };
 }
 
 /** Eén slecht thema (onder 45) mag niet wegvallen in het gemiddelde: dan is het totaal hoogstens 'matig'. */

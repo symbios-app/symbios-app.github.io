@@ -22,6 +22,11 @@ export const RADII = [250, 500, 1000, 2000, 5000] as const;
 export const naturaRef = (name: string) => `n2000~${name}`;
 export const parkRef = (name: string) => `park~${name}`;
 export const pointRef = (lat: number, lon: number, radius: number) => `punt~${lat.toFixed(5)},${lon.toFixed(5)},${Math.round(radius)}`;
+/** De straal (m) van een plek uit zijn verwijzing; null voor iets anders. */
+export function pointRadius(ref: string) {
+  const match = /^punt~[-\d.]+,[-\d.]+,(\d+)$/.exec(ref);
+  return match ? Number(match[1]) : null;
+}
 export const drawnRef = (ring: Point[]) => `vorm~${ring.map(([lon, lat]) => `${lat.toFixed(5)},${lon.toFixed(5)}`).join('_')}`;
 
 /** Het adres van een gebiedspagina; de naam reist mee voor plekken en tekeningen. */

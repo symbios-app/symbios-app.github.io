@@ -34,6 +34,7 @@ const settle = async () => {
 const shot = (name) => page.screenshot({ path: `${shots}/${name}.png`, fullPage: true });
 const axe = async (where) => {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  violations.push(...(await new AxeBuilder({ page }).withRules(['page-has-heading-one', 'landmark-unique', 'heading-order']).analyze()).violations);
   for (const v of violations) problems.push(`${where}: axe ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   if (wide > 0) problems.push(`${where}: ${wide}px horizontaal schuiven`);

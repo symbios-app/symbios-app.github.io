@@ -234,7 +234,7 @@ describe('analyse en vergelijken', () => {
 
   it('zet twee plekken uit de URL naast elkaar', { timeout: 60_000 }, async () => {
     open('/vergelijken?v=precipitation&plek=punt~52.3,5.11,1000!Eerste&plek=n2000~Naardermeer');
-    const table = await screen.findByRole('region', { name: nl.compare.tableTitle }, wait);
+    const table = await screen.findByRole('region', { name: nl.data.tableOf(nl.compare.tableTitle) }, wait);
     expect(within(table).getByText('Eerste')).toBeTruthy();
     expect(within(table).getByText('Naardermeer')).toBeTruthy();
     // Met uitleg, en de waarschuwing dat deze plekken in dezelfde modelcel liggen.
@@ -497,7 +497,7 @@ describe('een eigen periode per grafiek', () => {
 
   it('vergelijkt twee jaren over een deel van het jaar', { timeout: 60_000 }, async () => {
     open('/vergelijken?modus=jaren&v=precipitation&plek=punt~52.3,5.11,1000!Eerste&maanden=4-9');
-    const table = await screen.findByRole('region', { name: nl.compare.tableTitle }, wait);
+    const table = await screen.findByRole('region', { name: nl.data.tableOf(nl.compare.tableTitle) }, wait);
     expect((screen.getByLabelText(nl.compare.fromMonth) as HTMLSelectElement).value).toBe('04');
     expect((screen.getByLabelText(nl.compare.toMonth) as HTMLSelectElement).value).toBe('09');
     const rows = within(table).getAllByRole('row').slice(1);

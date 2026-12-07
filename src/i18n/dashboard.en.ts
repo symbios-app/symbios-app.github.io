@@ -163,6 +163,24 @@ export const dash: typeof nl.dash = {
   limitShort: 'limit',
   usualShort: 'usually',
   goodCount: (good, total) => `${good} of ${total} measures good`,
+  themeShort: { water: 'water', soil: 'soil', climate: 'climate', air: 'air' },
+  reason: (bad, badCount, good, goodCount, score) =>
+    `${bad.charAt(0).toUpperCase()}${bad.slice(1)} ${badCount === 1 ? 'pulls' : 'pull'} the ${score ? 'score' : 'condition'} down${goodCount ? `; ${good} ${goodCount === 1 ? 'is' : 'are'} good` : ''}.`,
+  yearChange: (trend, points) => (points === null
+    ? { up: 'Better than a year earlier', down: 'Worse than a year earlier', flat: 'As good as a year earlier' }[trend]
+    : trend === 'flat' ? 'About the same as a year earlier'
+      : `${Math.abs(points)} ${Math.abs(points) === 1 ? 'point' : 'points'} ${trend === 'up' ? 'higher' : 'lower'} than a year earlier`),
+  worseThan: (deeper, n, of) => `${deeper ? 'deeper' : 'drier'} than ${n === of ? `all ${of} earlier years` : `${n} of the ${of} earlier years`}`,
+  noScoreTitle: 'No score',
+  why: {
+    stale: (list) => `no current measurement of ${list}`,
+    short: (list) => `too few earlier years for ${list}`,
+    season: (list) => `${list} only counts in the growing season`,
+    far: (list) => `${list} measured too far away`,
+    noWell: 'no observation well within 500 m',
+    none: (list) => `no data on ${list}`,
+    longer: 'Choose a longer period.',
+  },
   themesTitle: 'Per theme',
   noScore: 'No score',
   mapTitle: 'Map of the area',

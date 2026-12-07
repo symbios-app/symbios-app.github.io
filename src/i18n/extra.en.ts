@@ -185,6 +185,7 @@ export const account: typeof nl.account = {
   lead: 'You only need an account to share warnings, measures and a watch list with a group. Without an account everything works, in this browser.',
   email: 'Email address',
   sendLink: 'Send a sign-in link',
+  noPassword: 'No password needed: we email you a link.',
   linkSent: (email) => `If ${email} can sign in, there is now a link in your mail. Open it in this browser.`,
   orGoogle: 'Or',
   google: 'Sign in with Google',
