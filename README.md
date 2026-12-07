@@ -76,9 +76,10 @@ dagen van het weerarchief komen uit de verwachting van Open-Meteo (voorlopig).
 | `/instellingen` | taal, thema en kaartweergave (rechthoeken, punten, vervaging) |
 | `/methodologie` | bronnen, score, voorspellingen en beperkingen |
 
-Filters, periode, tabblad en analysekeuzes staan in de URL, dus een link toont hetzelfde. Elke grafiek heeft
-ook een eigen periodekeuze (standaard "zoals de periodebalk"; `src/ui/PeriodPicker.tsx`, in de URL als `tijd-…`),
-ook in Analyse, Vergelijken en het rapport. Grafieken zijn als
+Filters, periode, tabblad en analysekeuzes staan in de URL, dus een link toont hetzelfde. Op het dashboard stuurt
+één tijdkeuze de toestand, de tegels en de grafieken; een grafiek kan een eigen periode krijgen ("Aangepast";
+`src/ui/PeriodPicker.tsx`, in de URL als `tijd-…`, zie `docs/decisions/029-een-tijdkeuze.md`), ook in Analyse,
+Vergelijken en het rapport. Grafieken zijn als
 CSV, SVG of PNG te exporteren; het rapport druk je af of sla je op als PDF.
 
 ## Voorspellingen

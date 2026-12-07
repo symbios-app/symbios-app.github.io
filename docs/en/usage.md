@@ -21,8 +21,10 @@ You choose a place in one of these ways:
   - Places and addresses come from PDOK in the Netherlands (down to the house number) and from Photon
     (OpenStreetMap) elsewhere. The country is shown, for example "Manhattan, New York – United States".
   - For a place outside the Netherlands the radius adapts to its size, up to 5 km.
-- **Click on the map** (Explore). You see which protected areas lie there and choose the radius.
-- **Draw** (Explore). Click the corners and close the shape. A shape that crosses itself is refused.
+- **Click on the map** (Explore). You see which protected areas lie there and then choose the radius. On a phone the
+  map sits right below the search box.
+- **Draw** (Explore, under **More options**). Click the corners and close the shape. A shape that crosses itself is
+  refused.
 - **From your follow list** (home page, My Symbios, Compare).
 
 ### Outside the Netherlands
@@ -44,23 +46,29 @@ score) runs from October to March. Fire risk uses the day length of the latitude
 ## The dashboard of a place
 
 At the top are the name, the kind of place, the area and buttons to **follow** the place (★), open the **report**
-and **share a link**. Below them are the period bar and the tabs.
+and **share a link**. For a place it says "Circle of 1 km around Boxtel", with a list to change the radius. Below
+them are the time choice and the tabs.
 
-### Period bar
+### Time choice
 
-- **Period:** week (default), month, year, 5 years, all or a custom period (from–to).
-- **Per:** automatic, day, week, month or year. Automatic picks a step that suits the period.
-- **Show measures:** draws your own measures as lines in the charts.
-- **Show reference values:** draws the limit (for example the WHO guideline) as a line in the chart.
+One choice drives everything: the condition, the tiles, the map, the species and the charts.
 
-Each chart also has its own period button, set to a week by default (a monthly series to a year). A different choice
-there only applies to that chart. The period bar sets the tiles, the map and the species. The defaults can be changed
-under [Settings](#settings) → Advanced. A daily chart that runs up to yesterday shows the forecast for the coming
-days behind it as a dotted line (weather 7 days, air 4–5).
+- **Period:** day, week (default), month, year, 5 years, all or custom dates (from–to).
+  - The condition covers the same day, week, month or year. With 5 years, all or custom dates it covers the last year.
+  - A chart of one day is one point: with Day the charts show a week.
+- **View** (only on the theme tabs):
+  - **Per:** automatic, day, week, month or year. Automatic picks a step that suits the period.
+  - **Show measures:** draws your own measures as lines in the charts.
+  - **Show reference values:** draws the limit (for example the WHO guideline) as a line in the chart.
+
+A chart can get its own period. It then says **Adjusted**, with a button back to the period at the top. The default
+can be changed under [Settings](#settings) → Advanced. A daily chart that runs up to yesterday shows the forecast for
+the coming days behind it as a dotted line (weather 7 days, air 4–5).
 
 Every chart has an axis title on the left with the quantity and unit ("Groundwater level (m below ground)"). The time
 axis shows months ("Jan", "Feb"; the year at January when the chart covers more than 12 months), and days ("30 Nov")
-when it covers less than two months. Next to the period button it says which days or months the chart really shows.
+when it covers less than two months. Below the title it says which days or months the chart really shows. Table and
+export are under **More**.
 
 ### Overview
 
@@ -79,22 +87,25 @@ when it covers less than two months. Next to the period button it says which day
     Netherlands, farm parcels (BRP, visible when you zoom in) and nitrogen deposition (RIVM), only in the Netherlands; or
     land cover (ESA WorldCover, everywhere). With a legend; click the map for
     what the layer says at that spot. The choice is in the URL (`kaartlaag`).
-- **Condition:** the assessment and how many measures are good (or the number from 0 to 100), the change compared
-  with a year earlier, and per part the value, what it is compared with and the assessment.
-  - Choose the window: day, week (default), month or year.
-  - While a source is still loading, all score panels show a spinner.
-  - If a source fails, that is reported separately.
-  - How the score works is explained in [Calculations](calculations.md#condition-score).
-- **Same period in earlier years:** choose a measure and a window and see how the same period turned out in earlier
-  years, with the score of each year.
+- **Condition** (at the top, above the tabs): the assessment and how many measures are good (or the number from 0 to
+  100), with a line saying why ("Mainly because of water and air") and the change compared with a year earlier in
+  words.
+  - When a measure is at 0, it says how it compares with earlier years ("drier than all 10 earlier years").
+  - When there is no condition, it says what is missing and what you can do (for example choose a longer period).
+  - While a source is still loading, all score panels show a spinner. If a source fails, that is reported separately.
+- **How the condition is built** (folded): per part the value, what it is compared with and the assessment, and the
+  condition in the same period of earlier years. How the score works is explained in
+  [Calculations](calculations.md#condition-score).
 
 ### Theme tabs (Biodiversity, Water, Soil, Climate and weather, Air)
 
 Per theme you see:
 
-- **Tiles** with the latest value, the change and whether it is current.
-- **Charts** per measure, with a table view, and export to CSV, SVG or PNG.
-- **Same period in earlier years.**
+- **Tiles** with the latest value, the change and whether it is current. A tile opens its chart below.
+- **The chart** of the chosen tile, with a table view and export to CSV, SVG or PNG (under **More**).
+  - **Earlier years:** a switch in the chart that puts the same period in earlier years side by side as bars (at
+    most a year long).
+- Measures without data are one line with the reason.
 - For climate, air and soil an **environment map**:
   - A grid of model points around the place: now or on a chosen day.
   - When you zoom in, the grid gets finer, down to the model's resolution.
@@ -204,7 +215,8 @@ the last year, the recorded measures and the sources on one page that you can pr
 
 ## Compare
 
-On `/vergelijken` you put places or years side by side.
+On `/vergelijken` you put places or years side by side. First you choose the places; then the measure and period
+appear.
 
 - **Places:** up to three, from search or your follow list. Choose a period.
 - **Two years:** one place, two years, and which months (for example April to September).
@@ -261,8 +273,7 @@ On `/instellingen`, stored in this browser:
 - **Show condition as:** real value (default) or a score from 0 to 100.
 - **Environment maps:** rectangles, points or both, and how much the cells blend (blur).
 - **Advanced** (button at the bottom): the default choices for every place.
-  - Periods: condition score, period bar, charts, step in charts and "same period, earlier years"; all a week by
-    default.
+  - Period (a week by default) and step in charts.
   - Forecast: method, how far ahead and base period.
   - In charts: show reference values and measures.
   - A choice in a shared link takes precedence; without one, the viewer's default applies.

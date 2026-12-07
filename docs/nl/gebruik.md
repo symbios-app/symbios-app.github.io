@@ -21,8 +21,10 @@ Je kiest een plek op een van deze manieren:
   - Plaatsen en adressen komen in Nederland van PDOK (tot op het huisnummer) en daarbuiten van Photon
     (OpenStreetMap). Daar staat het land bij, bijvoorbeeld "Manhattan, New York – Verenigde Staten".
   - Bij een plaats buiten Nederland past de straal zich aan de grootte aan, tot 5 km.
-- **Klikken op de kaart** (Verkennen). Je ziet welke beschermde gebieden er liggen en kiest de straal.
-- **Tekenen** (Verkennen). Klik de hoeken aan en sluit het vlak. Een vlak dat zichzelf kruist wordt geweigerd.
+- **Klikken op de kaart** (Verkennen). Je ziet welke beschermde gebieden er liggen en kiest daarna de straal. Op een
+  telefoon staat de kaart direct onder het zoekveld.
+- **Tekenen** (Verkennen, onder **Meer opties**). Klik de hoeken aan en sluit het vlak. Een vlak dat zichzelf kruist
+  wordt geweigerd.
 - **Uit je volglijst** (startpagina, Mijn Symbios, Vergelijken).
 
 ### Buiten Nederland
@@ -44,23 +46,29 @@ score) oktober–maart. Het brandrisico rekent met de daglengte van de breedtegr
 ## Het dashboard van een plek
 
 Bovenaan staan de naam, de soort plek, de oppervlakte en knoppen om de plek te **volgen** (★), het **rapport** te
-openen en een **link te delen**. Daaronder de periodebalk en de tabbladen.
+openen en een **link te delen**. Bij een plek staat er "Cirkel van 1 km rond Boxtel", met een keuzelijst om de straal
+te veranderen. Daaronder de tijdkeuze en de tabbladen.
 
-### Periodebalk
+### Tijdkeuze
 
-- **Periode:** week (standaard), maand, jaar, 5 jaar, alles of een eigen periode (van–tot).
-- **Per:** automatisch, dag, week, maand of jaar. Automatisch kiest een stap die bij de periode past.
-- **Maatregelen tonen:** zet je eigen maatregelen als lijnen in de grafieken.
-- **Advieswaarden tonen:** zet de grens (bijvoorbeeld de WHO-advieswaarde) als lijn in de grafiek.
+Eén keuze stuurt alles: de toestand, de tegels, de kaart, de soorten en de grafieken.
 
-Elke grafiek heeft daarnaast een eigen periodeknop, standaard op een week (een maandreeks op een jaar). Kies je daar
-iets anders, dan geldt dat alleen voor die grafiek. De periodebalk bepaalt de tegels, de kaart en de soorten. De
-standaarden zijn aan te passen onder [Instellingen](#instellingen) → Geavanceerd. Bij een grafiek per dag die tot
-gisteren loopt, staat de verwachting voor de komende dagen erachter als stippellijn (weer 7 dagen, lucht 4–5).
+- **Periode:** dag, week (standaard), maand, jaar, 5 jaar, alles of eigen data (van–tot).
+  - De toestand gaat over dezelfde dag, week, maand of jaar. Bij 5 jaar, alles of eigen data over het laatste jaar.
+  - Een grafiek van één dag is één punt: bij Dag tonen de grafieken een week.
+- **Weergave** (alleen op de thematabbladen):
+  - **Per:** automatisch, dag, week, maand of jaar. Automatisch kiest een stap die bij de periode past.
+  - **Maatregelen tonen:** zet je eigen maatregelen als lijnen in de grafieken.
+  - **Advieswaarden tonen:** zet de grens (bijvoorbeeld de WHO-advieswaarde) als lijn in de grafiek.
+
+Een grafiek kan een eigen periode krijgen. Er staat dan **Aangepast** bij, met een knop terug naar de periode van
+bovenaan. De standaard is aan te passen onder [Instellingen](#instellingen) → Geavanceerd. Bij een grafiek per dag die
+tot gisteren loopt, staat de verwachting voor de komende dagen erachter als stippellijn (weer 7 dagen, lucht 4–5).
 
 Elke grafiek heeft links een astitel met de grootheid en eenheid ("Grondwaterstand (m onder maaiveld)"). Op de
 tijdas staan maanden ("jan", "feb"; het jaar bij januari als de grafiek meer dan 12 maanden beslaat), bij minder dan
-twee maanden dagen ("30 nov"). Naast de periodeknop staat welke dagen of maanden de grafiek echt laat zien.
+twee maanden dagen ("30 nov"). Onder de titel staat welke dagen of maanden de grafiek echt laat zien. Tabel en
+export staan onder **Meer**.
 
 ### Overzicht
 
@@ -80,22 +88,26 @@ twee maanden dagen ("30 nov"). Naast de periodeknop staat welke dagen of maanden
     landbouwpercelen (BRP, zichtbaar als je inzoomt) en stikstofdepositie (RIVM), alleen in Nederland; of landbedekking
     (ESA WorldCover, overal). Met legenda; klik op de kaart voor wat de laag op die plek
     zegt. De keuze staat in de URL (`kaartlaag`).
-- **Toestand:** het oordeel en hoeveel maatstaven goed zijn (of het getal van 0 tot 100), de verandering ten opzichte
-  van een jaar eerder, en per onderdeel de waarde, waarmee die vergeleken wordt en het oordeel.
-  - Kies het venster: dag, week (standaard), maand of jaar.
-  - Zolang een bron nog laadt, tonen alle scorevlakken een laadcirkel.
-  - Valt een bron uit, dan staat dat er apart bij.
-  - Hoe de score werkt staat in [Berekeningen](berekeningen.md#toestandsscore).
-- **Zelfde periode in eerdere jaren:** kies een meetwaarde en een venster en zie hoe dezelfde periode in eerdere
-  jaren uitviel, met de score van elk jaar.
+- **Toestand** (bovenaan, boven de tabbladen): het oordeel en hoeveel maatstaven goed zijn (of het getal van 0 tot
+  100), met een regel die zegt waarom ("Vooral door water en lucht") en de verandering ten opzichte van een jaar
+  eerder in woorden.
+  - Staat een maatstaf op 0, dan staat erbij hoe die zich verhoudt tot eerdere jaren ("droger dan alle 10 eerdere
+    jaren").
+  - Is er geen toestand, dan staat er wat ontbreekt en wat je kunt doen (bijvoorbeeld een langere periode kiezen).
+  - Zolang een bron nog laadt, tonen alle scorevlakken een laadcirkel. Valt een bron uit, dan staat dat er apart bij.
+- **Opbouw van de toestand** (ingeklapt): per onderdeel de waarde, waarmee die vergeleken wordt en het oordeel, en
+  de toestand in dezelfde periode van eerdere jaren. Hoe de score werkt staat in
+  [Berekeningen](berekeningen.md#toestandsscore).
 
 ### Thematabbladen (Biodiversiteit, Water, Bodem, Klimaat en weer, Lucht)
 
 Per thema zie je:
 
-- **Tegels** met de nieuwste waarde, de verandering en of die actueel is.
-- **Grafieken** per meetwaarde, met tabelweergave, en export naar CSV, SVG of PNG.
-- **Zelfde periode in eerdere jaren.**
+- **Tegels** met de nieuwste waarde, de verandering en of die actueel is. Een tegel opent zijn grafiek eronder.
+- **De grafiek** van de gekozen tegel, met tabelweergave en export naar CSV, SVG of PNG (onder **Meer**).
+  - **Eerdere jaren:** een schakelaar in de grafiek die dezelfde periode in eerdere jaren als staafjes naast elkaar
+    zet (hoogstens een jaar lang).
+- Meetwaarden zonder gegevens staan als één regel met de reden.
 - Bij klimaat, lucht en bodem een **omgevingskaart**:
   - Een raster van modelpunten rond de plek: nu of op een gekozen dag.
   - Bij inzoomen wordt het raster fijner, tot de resolutie van het model.
@@ -205,7 +217,8 @@ bewaren.
 
 ## Vergelijken
 
-Op `/vergelijken` zet je plekken of jaren naast elkaar.
+Op `/vergelijken` zet je plekken of jaren naast elkaar. Eerst kies je de plekken; daarna verschijnen meetwaarde en
+periode.
 
 - **Plekken:** tot drie, uit zoeken of je volglijst. Kies een periode.
 - **Twee jaren:** een plek, twee jaren, en welke maanden (bijvoorbeeld april–september).
@@ -260,8 +273,7 @@ Op `/instellingen`, bewaard in deze browser:
 - **Toestand tonen als:** echte waarde (standaard) of een score van 0 tot 100.
 - **Omgevingskaarten:** rechthoeken, punten of beide, en hoeveel de cellen in elkaar overlopen (vervaging).
 - **Geavanceerd** (knop onderaan): de standaardkeuzes voor elk gebied.
-  - Periodes: toestandsscore, periodebalk, grafieken, stap in grafieken en "zelfde periode, eerdere jaren"; standaard
-    alles een week.
+  - Periode (standaard een week) en stap in grafieken.
   - Voorspellen: methode, hoe ver vooruit en basisperiode.
   - In grafieken: advieswaarden en maatregelen tonen.
   - Een keuze in een gedeelde link gaat voor; zonder keuze in de link geldt de standaard van wie kijkt.

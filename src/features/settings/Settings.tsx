@@ -4,7 +4,7 @@ import { useId, useState } from 'react';
 import { useMessages, usePreferences, type ScoreAs, type Theme } from '../../app/preferences';
 import { useTitle } from '../../app/useTitle';
 import {
-  DEFAULT_MAP_STYLE, DEFAULT_RANGES, DEFAULT_STEPS, FORECAST_METHODS, SCORE_CHOICES, mapStyle, resetDefaults, setDefaults, setMapStyle, useDefaults,
+  DEFAULT_MAP_STYLE, DEFAULT_PERIODS, DEFAULT_STEPS, FORECAST_METHODS, mapStyle, resetDefaults, setDefaults, setMapStyle, useDefaults,
   type Defaults, type MapStyle,
 } from '../../data/local';
 import { Button, Select, Segmented } from '../../ui/components';
@@ -45,19 +45,14 @@ function Advanced() {
   const s = t.settings;
   const d = useDefaults();
   const set = <K extends keyof Defaults>(key: K) => (value: Defaults[K]) => setDefaults({ [key]: value } as Partial<Defaults>);
-  const ranges = DEFAULT_RANGES.map((value) => ({ value, label: t.dash.ranges[value] }));
-  const windows = SCORE_CHOICES.map((value) => ({ value, label: t.dash.windows[value] }));
   return (
     <section className="section card" id="geavanceerd" aria-labelledby="geavanceerd-kop">
       <h2 id="geavanceerd-kop" className="card-title">{s.advanced}</h2>
       <p className="muted small">{s.advancedLead}</p>
       <fieldset className="settings-fields settings-grid">
         <legend>{s.periods}</legend>
-        <Select label={s.defaultScore} value={d.score} onChange={set('score')} options={windows} />
-        <Select label={s.defaultRange} value={d.range} onChange={set('range')} options={ranges} />
-        <Select label={s.defaultChart} value={d.chart} onChange={set('chart')} options={ranges} />
+        <Select label={s.defaultPeriod} value={d.period} onChange={set('period')} options={DEFAULT_PERIODS.map((value) => ({ value, label: t.dash.times[value] }))} />
         <Select label={s.defaultStep} value={d.step} onChange={set('step')} options={DEFAULT_STEPS.map((value) => ({ value, label: t.dash.steps[value] }))} />
-        <Select label={s.defaultCompare} value={d.compare} onChange={set('compare')} options={windows} />
       </fieldset>
       <fieldset className="settings-fields settings-grid">
         <legend>{s.forecast}</legend>

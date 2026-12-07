@@ -1,142 +1,132 @@
-// Dezelfde dag, week, maand of hetzelfde jaar in dit en eerdere jaren naast elkaar, met de toestandsscore
-// van elk jaar over hetzelfde venster.
-import { useMemo } from 'react';
-import { samePeriodEarlier } from '../../../shared/aggregate';
+// Dezelfde periode in dit en eerdere jaren: voor één meetwaarde (de schakelaar "Eerdere jaren" in een grafiek) en
+// voor de toestand (een regel in de opbouw van de score). Zie docs/decisions/029-een-tijdkeuze.md.
+import { useMemo, type ReactNode } from 'react';
+import { samePeriodEarlier, type Period } from '../../../shared/aggregate';
+import { addDays, addYears, daysBetween } from '../../../shared/dates';
 import { freshness } from '../../../shared/fresh';
-import { health, SCORE_WINDOWS, WINDOW_DAYS, type ScoreWindow } from '../../../shared/score';
+import { health, WINDOW_DAYS, type ScoreWindow } from '../../../shared/score';
 import TimeChart from '../../charts/TimeChart';
 import { differenceUnit, formatDate, formatValue, spanText, variableAxis } from '../../charts/format';
 import { useLocale, useMessages, useScoreAs } from '../../app/preferences';
 import type { Series, VariableId } from '../../data/types';
 import { SOURCES, VARIABLES } from '../../data/variables';
 import { usePlaceReferences } from './references';
-import { ChartFrame, DataTable, Segmented, Select, SourceInfo, StatusBadge, statusOfScore } from '../../ui/components';
+import { ChartFrame, DataTable, SourceInfo, StatusBadge, statusOfScore } from '../../ui/components';
+import { TONE_OF_VARIABLE } from '../../ui/tones';
 import { scoreInput } from './useHealth';
 import { today } from './useSources';
 
-export type YearCompareState = { variable: string; window: ScoreWindow; end: string };
+/** Hoogstens een jaar: "dezelfde vijf jaar per jaar" bestaat niet. */
+const MAX_DAYS = 365;
 
-export default function YearCompare({ series, options, state, onChange, withScore, latitude }: {
-  series: Partial<Record<VariableId, Series>>;
-  /** Breedtegraad van het gebied: op het zuidelijk halfrond liggen de seizoenen anders. */
-  latitude?: number;
-  /** Welke variabelen hier te kiezen zijn (alleen dagwaarden). */
-  options: VariableId[];
-  state: YearCompareState;
-  onChange: (part: Partial<YearCompareState>) => void;
-  /** Ook de toestandsscore per jaar tonen (op het overzicht). */
-  withScore?: boolean;
-}) {
+/** Eén meetwaarde in dezelfde periode van elk jaar, als staafjes; `controls` is de bediening van de grafiek. */
+export function YearChart({ series, period, controls, subtitle }: { series: Series; period: Period; controls: ReactNode; subtitle?: ReactNode }) {
   const t = useMessages();
   const d = t.dash;
-  const scoreAs = useScoreAs();
-  // Echte waarde: per jaar het oordeel (goed, aandacht, slecht); score: het getal.
-  const scoreLabel = scoreAs === 'score' ? d.scoreTitle : d.conditionTitle;
-  const scoreText = (score: number | null | undefined) => (score === null || score === undefined ? null : scoreAs === 'score' ? Math.round(score) : t.status[statusOfScore(score)]);
   const locale = useLocale();
-  const available = options.filter((id) => series[id]?.points.length);
-  const variable = (available as string[]).includes(state.variable) ? (state.variable as VariableId) : available[0];
-  const chosen = variable ? series[variable] : undefined;
-  const first = chosen?.points[0]?.observed_at ?? '';
-  const newest = chosen?.points.at(-1)?.observed_at ?? '';
-  const end = state.end && state.end >= first && state.end <= newest ? state.end : newest;
-  const info = variable ? VARIABLES[variable] : null;
-  const days = WINDOW_DAYS[state.window];
+  const variable = series.variable;
+  const info = VARIABLES[variable];
+  const first = series.points[0]?.observed_at ?? '';
+  const newest = series.points.at(-1)?.observed_at ?? '';
+  const end = period.to > newest ? newest : period.to;
+  const days = Math.min(MAX_DAYS, daysBetween(period.from, period.to) + 1);
+  const rows = useMemo(() => (end ? samePeriodEarlier(series.points, end, days, info.aggregate, first) : []), [series, end, days, info, first]);
 
-  const rows = useMemo(
-    () => (chosen && info && end ? samePeriodEarlier(chosen.points, end, days, info.aggregate, first) : []),
-    [chosen, info, end, days, first],
-  );
-
-  // De toestandsscore van elk jaar over hetzelfde venster (met de gegevens die er toen waren).
-  const references = usePlaceReferences();
-  const scores = useMemo(() => {
-    if (!withScore || !rows.length) return [];
-    const { points, options: scoreOptions } = scoreInput(series, latitude, references);
-    return rows.map((r) => {
-      const until = r.to;
-      const upTo = Object.fromEntries(Object.entries(points).map(([id, p]) => [id, p.filter((x) => x.observed_at <= until)]));
-      return health(upTo, until, { ...scoreOptions, window: state.window }).score;
-    });
-  }, [withScore, rows, series, state.window, latitude, references]);
-
-  if (!variable || !chosen || !info) return null;
   const name = t.variables[variable].name;
-  const unit = chosen.unit;
+  const unit = series.unit;
   const number = (v: number | null) => (v === null ? '–' : formatValue(v, unit, info.digits, locale));
   const signed = (v: number | null) => (v === null ? '–' : formatValue(v, differenceUnit(unit), info.digits, locale, { sign: true }));
   const span = (from: string, to: string) => spanText(from, to, 'day', locale);
-  const current = freshness(chosen.points, today()).fresh && end === newest;
+  const current = freshness(series.points, today()).fresh && end === newest;
   const label = (back: number) => (back === 0 ? (current ? d.yearNow : d.yearChosen) : d.yearsAgo(back));
-  const title = d.yearTitleOf(name, d.windows[state.window].toLowerCase());
+  const title = d.yearTitleOf(name);
   const measured = rows.filter((r) => r.value !== null);
 
   return (
-    <section className="section" aria-labelledby={`jaren-${options[0]}`}>
-      <h2 id={`jaren-${options[0]}`}>{d.yearTitle}</h2>
-      <div className="row envmap-controls">
-        <Select<VariableId> label={d.variable} value={variable} onChange={(v) => onChange({ variable: v })}
-          options={available.map((id) => ({ value: id, label: t.variables[id].name }))} />
-        <Segmented<ScoreWindow> label={d.yearWindow} value={state.window} onChange={(w) => onChange({ window: w })}
-          options={SCORE_WINDOWS.map((w) => ({ value: w, label: d.windows[w] }))} />
-        <label className="field">
-          <span>{d.yearEnd}</span>
-          <input className="input" type="date" min={first} max={newest} value={end} onChange={(e) => e.target.value && onChange({ end: e.target.value })} />
-        </label>
-      </div>
-      <ChartFrame
-        title={title}
-        csv={{
-          name: `${variable}-${state.window}-${end}`,
-          rows: [
-            [d.yearRow, d.from, d.to, info.aggregate === 'sum' ? d.total : d.average, d.yearDiff, d.yearDays, ...(withScore ? [scoreLabel] : []), t.data.source],
-            ...rows.map((r, i) => [label(r.back), r.from, r.to, r.value === null ? null : +r.value.toFixed(3), r.diff === null ? null : +r.diff.toFixed(3), r.days,
-              ...(withScore ? [scoreText(scores[i])] : []), SOURCES[chosen.source].name]),
-          ],
-        }}
-        table={(
-          <DataTable
-            stack
-            caption={title}
-            rows={rows}
-            rowKey={(r) => String(r.back)}
-            columns={[
-              { key: 'year', label: d.yearRow, render: (r) => <><b>{label(r.back)}</b><br /><span className="muted small">{span(r.from, r.to)}</span></> },
-              { key: 'value', label: info.aggregate === 'sum' ? d.total : d.average, align: 'right', render: (r) => number(r.value) },
-              { key: 'diff', label: d.yearDiff, align: 'right', render: (r) => signed(r.diff) },
-              { key: 'days', label: d.yearDays, align: 'right', render: (r) => `${r.days} / ${days}` },
-              ...(withScore ? [{
-                key: 'score', label: scoreLabel, align: 'right' as const,
-                render: (r: (typeof rows)[number]) => {
-                  const score = scores[r.back];
-                  return score === null || score === undefined ? '–' : <StatusBadge status={statusOfScore(score)} label={scoreAs === 'score' ? String(Math.round(score)) : undefined} />;
-                },
-              }] : []),
-            ]}
-          />
-        )}
-        footer={(
-          <>
-            {!freshness(chosen.points, today()).fresh && <p className="quiet-note small">{d.yearNotCurrent(formatDate(newest, 'day', locale))}</p>}
-            <p className="muted small">{measured.length > 1 ? d.yearSummary(measured.length - 1, span(rows[0].from, rows[0].to)) : d.yearTooFew}</p>
-            <SourceInfo source={SOURCES[chosen.source].name} updated={newest} kind={SOURCES[chosen.source].kind} />
-          </>
-        )}
-      >
-        <TimeChart
-          title={title}
-          yLabel={variableAxis(t.variables[variable], unit, locale)}
-          type="bar"
-          step="year"
-          unit={unit}
-          digits={info.digits}
-          series={[{ id: variable, label: name, slot: 1, points: measured.map((r) => ({ date: `${r.to.slice(0, 4)}-01-01`, value: r.value! })) }]}
-          marks={[{ date: `${end.slice(0, 4)}-01-01`, label: label(0) }]}
+    <ChartFrame
+      title={title}
+      subtitle={subtitle}
+      tone={TONE_OF_VARIABLE[variable]}
+      controls={controls}
+      csv={{
+        name: `${variable}-${days}-${end}`,
+        rows: [
+          [d.yearRow, d.from, d.to, info.aggregate === 'sum' ? d.total : d.average, d.yearDiff, d.yearDays, t.data.source],
+          ...rows.map((r) => [label(r.back), r.from, r.to, r.value === null ? null : +r.value.toFixed(3), r.diff === null ? null : +r.diff.toFixed(3), r.days,
+            SOURCES[series.source].name]),
+        ],
+      }}
+      table={(
+        <DataTable
+          stack
+          caption={title}
+          rows={rows}
+          rowKey={(r) => String(r.back)}
+          columns={[
+            { key: 'year', label: d.yearRow, render: (r) => <><b>{label(r.back)}</b><br /><span className="muted small">{span(r.from, r.to)}</span></> },
+            { key: 'value', label: info.aggregate === 'sum' ? d.total : d.average, align: 'right', render: (r) => number(r.value) },
+            { key: 'diff', label: d.yearDiff, align: 'right', render: (r) => signed(r.diff) },
+            { key: 'days', label: d.yearDays, align: 'right', render: (r) => `${r.days} / ${days}` },
+          ]}
         />
-      </ChartFrame>
-    </section>
+      )}
+      footer={(
+        <>
+          {!freshness(series.points, today()).fresh && <p className="quiet-note small">{d.yearNotCurrent(formatDate(newest, 'day', locale))}</p>}
+          <p className="muted small">{measured.length > 1 ? d.yearSummary(measured.length - 1, span(rows[0].from, rows[0].to)) : d.yearTooFew}</p>
+          <SourceInfo source={SOURCES[series.source].name} updated={newest} kind={SOURCES[series.source].kind} />
+        </>
+      )}
+    >
+      <TimeChart
+        title={title}
+        yLabel={variableAxis(t.variables[variable], unit, locale)}
+        type="bar"
+        step="year"
+        unit={unit}
+        digits={info.digits}
+        series={[{ id: variable, label: name, slot: 1, points: measured.map((r) => ({ date: `${r.to.slice(0, 4)}-01-01`, value: r.value! })) }]}
+        marks={end ? [{ date: `${end.slice(0, 4)}-01-01`, label: label(0) }] : []}
+      />
+    </ChartFrame>
   );
 }
 
-/** Variabelen met dagwaarden (de enige die per dag of week te vergelijken zijn). */
-export const dailyVariables = (ids: VariableId[]) => ids.filter((id) => VARIABLES[id].frequency === 'day');
+/**
+ * De toestand over hetzelfde venster in eerdere jaren, met de gegevens die er toen waren: één regel
+ * ("Eerdere jaren: 2025 Goed · 2024 Aandacht …").
+ */
+export function ScoreYears({ series, until, window, latitude }: {
+  series: Partial<Record<VariableId, Series>>; until: string; window: ScoreWindow; latitude?: number;
+}) {
+  const t = useMessages();
+  const scoreAs = useScoreAs();
+  const references = usePlaceReferences();
+  const years = useMemo(() => {
+    const { points, options } = scoreInput(series, latitude, references);
+    const out: { year: string; score: number }[] = [];
+    for (let back = 1; back <= 12; back++) {
+      const end = addYears(until, -back);
+      // Stoppen zodra geen enkele reeks het hele venster meer dekt.
+      if (!Object.values(points).some((p) => p.length && p[0].observed_at <= addDays(end, -WINDOW_DAYS[window]))) break;
+      const upTo = Object.fromEntries(Object.entries(points).map(([id, p]) => [id, p.filter((x) => x.observed_at <= end)]));
+      const score = health(upTo, end, { ...options, window }).score;
+      if (score !== null) out.push({ year: end.slice(0, 4), score });
+    }
+    return out;
+  }, [series, until, window, latitude, references]);
+  if (!years.length) return null;
+  return (
+    <div className="score-years">
+      <h3>{t.dash.scoreYears}</h3>
+      <ul>
+        {years.map((y) => (
+          <li key={y.year}>
+            <span className="num">{y.year}</span>
+            <StatusBadge status={statusOfScore(y.score)} label={scoreAs === 'score' ? String(Math.round(y.score)) : undefined} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

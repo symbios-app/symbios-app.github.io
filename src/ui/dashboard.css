@@ -171,8 +171,36 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 /* ---------- Periodebalk, schakelaars, rasters en kaders ---------- */
 .dashboard { gap: var(--s5); }
 .tabstack { display: grid; gap: var(--s5); grid-template-columns: minmax(0, 1fr); }
-.periodbar { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s5); align-items: end; padding: var(--s4) var(--s5); background: var(--surface); border: 1px solid var(--edge); border-radius: var(--radius); }
-.periodbar-note { margin-left: auto; align-self: center; }
+/* De ene tijdkeuze, tussen de kop en de tabbladen: stuurt de toestand en alles eronder. */
+.periodbar { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s5); align-items: center; }
+.periodbar-note { margin: 0; }
+.periodbar .field { display: flex; align-items: center; gap: var(--s2); }
+/* Op een telefoon passen zeven keuzes niet op één regel: twee rijen van vier, alles zichtbaar. */
+@media (max-width: 40rem) {
+  .periodbar .segmented { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; overflow: visible; }
+}
+.view-menu { margin-left: auto; }
+.view-menu > div { gap: var(--s2); min-width: 16rem; padding: var(--s3) var(--s4); }
+.banner-window { font-weight: 500; }
+/* Themablad: de tegels kiezen de grafiek eronder; op een telefoon twee naast elkaar. */
+.dashboard [role='group'].grid-4 { grid-template-columns: repeat(auto-fill, minmax(min(13rem, calc(50% - var(--s4) / 2)), 1fr)); }
+@media (max-width: 30rem) { .dashboard [role='group'].grid-4 .kpi { padding: var(--s3) var(--s4); } }
+.chart-slot { scroll-margin: calc(var(--header-h) + 5rem) 0 var(--s4); }
+.chartframe-sub { margin: 2px 0 0; }
+/* Een lege reeks is één regel met de reden, geen leeg vlak. */
+.empty-lines { display: grid; gap: var(--s1); margin: 0; padding: 0; list-style: none; color: var(--text-muted); font-size: var(--text-s); }
+.empty-lines b { color: var(--text); font-weight: 600; }
+/* Ingeklapt deel van het overzicht (de opbouw van de score). */
+.fold > summary { display: flex; align-items: center; gap: var(--s3); min-height: 44px; cursor: pointer; list-style: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { content: ''; width: 0.55em; height: 0.55em; margin-top: -0.2em; border: solid var(--text-muted); border-width: 0 0.14em 0.14em 0; transform: rotate(45deg); transition: transform 0.2s var(--ease); }
+.fold[open] > summary::after { margin-top: 0.2em; transform: rotate(-135deg); }
+@media (prefers-reduced-motion: reduce) { .fold > summary::after { transition: none; } }
+.score-years { display: grid; gap: var(--s2); }
+.score-years h3 { font-size: var(--text-s); color: var(--text-muted); font-weight: 600; }
+.score-years ul { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); margin: 0; padding: 0; list-style: none; }
+.score-years li { display: inline-flex; align-items: center; gap: var(--s2); font-size: var(--text-s); }
+.tag-adjusted { color: var(--text); border-color: var(--primary); }
 .check { display: inline-flex; align-items: center; gap: var(--s3); min-height: 2.75rem; font-size: var(--text-s); cursor: pointer; }
 .check input { width: 1.15rem; height: 1.15rem; accent-color: var(--primary); }
 /* Schakelaars in plaats van vinkjes (de rol blijft "checkbox"). */
@@ -258,6 +286,9 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 .closing p { color: var(--text-muted); }
 
 .explore { display: grid; gap: var(--s4); grid-template-columns: minmax(0, 1fr); align-items: start; }
+.explore-options > summary { list-style: none; width: fit-content; }
+.explore-options > summary::-webkit-details-marker { display: none; }
+.explore-options-body { display: grid; gap: var(--s3); padding-top: var(--s3); }
 .explore-side { display: grid; gap: var(--s4); align-content: start; grid-template-columns: minmax(0, 1fr); }
 .shape path { fill: var(--surface-2); stroke: var(--primary); stroke-width: 1.5; stroke-linejoin: round; }
 
@@ -265,11 +296,14 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
    Leaflet laadt zijn stijlblad later; daarom zwaardere selectors waar het anders wint. */
 .map.leaflet-container { background: var(--surface-2); font-family: var(--font); }
 .map { width: 100%; height: 24rem; border: 1px solid var(--edge); border-radius: var(--radius); overflow: hidden; background: var(--surface-2); z-index: 0; isolation: isolate; }
-.map-explore { height: 28rem; }
+/* Op een telefoon minstens de helft van het scherm. */
+.map-explore { height: max(55svh, 20rem); }
 .map-detail { height: 28rem; }
 @media (min-width: 62rem) {
-  .explore { grid-template-columns: 22rem minmax(0, 1fr); }
-  .explore .map-explore { position: sticky; top: 4.5rem; height: calc(100dvh - 6rem); max-height: 48rem; min-height: 32rem; }
+  .explore { grid-template-columns: 22rem minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .explore-search { grid-column: 1; grid-row: 1; }
+  .explore-side { grid-column: 1; grid-row: 2; }
+  .explore .map-explore { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 4.5rem; height: calc(100dvh - 6rem); max-height: 48rem; min-height: 32rem; }
 }
 .map.drawing { cursor: crosshair; }
 .map .leaflet-popup-content-wrapper, .map .leaflet-popup-tip, .map .leaflet-tooltip { background: var(--surface); color: var(--text); border-color: var(--line); }
@@ -359,9 +393,10 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 .stats-line dd { margin: 0; font-size: var(--text-xl); font-weight: 680; }
 .export { position: relative; }
 .export > summary { list-style: none; }
+.export > summary svg { fill: currentColor; }
 .export > summary::-webkit-details-marker { display: none; }
 .export > div {
-  position: absolute; right: 0; z-index: 20; display: grid; min-width: 11rem; padding: var(--s2);
+  position: absolute; right: 0; z-index: 20; display: grid; min-width: 14rem; padding: var(--s2);
   background: var(--material-pop); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
   border: 1px solid var(--edge); border-radius: 14px; box-shadow: var(--shadow);
 }
@@ -458,8 +493,10 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 /* Tegels met een onderwerp: een zweem van de kleur in de hoek, de kleur in lijn en pictogram. */
 .kpi-toned { background: radial-gradient(110% 90% at 100% 0%, color-mix(in srgb, var(--tone) 10%, transparent), transparent 55%), var(--surface); }
 .kpi-head { display: flex; align-items: center; gap: var(--s2); }
-.kpi-toned:not(.kpi-button) > .kpi-label { display: inline-flex; align-items: center; gap: 7px; }
-.kpi-toned:not(.kpi-button) > .kpi-label::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--tone); }
+/* Een tegel die de grafiek eronder kiest: de gekozen tegel heeft een rand in zijn kleur. */
+.kpi-pick[aria-pressed='true'] { border-color: var(--tone, var(--primary)); box-shadow: inset 0 0 0 1px var(--tone, var(--primary)); }
+.kpi-toned:is(:not(.kpi-button), .kpi-pick) > .kpi-label { display: inline-flex; align-items: center; gap: 7px; }
+.kpi-toned:is(:not(.kpi-button), .kpi-pick) > .kpi-label::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--tone); }
 @media (hover: hover) {
   .kpi-toned.kpi-button:hover { box-shadow: 0 14px 34px -14px color-mix(in srgb, var(--tone) 55%, transparent); }
 }

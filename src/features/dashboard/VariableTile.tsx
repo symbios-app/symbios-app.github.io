@@ -31,7 +31,10 @@ export function summarise(series: Series, period: Period) {
   return { value: current, previous: before, change: current !== null && before !== null ? current - before : null, trend };
 }
 
-export default function VariableTile({ series, period }: { series: Series; period: Period }) {
+/** Met `onSelect` kiest de tegel de grafiek eronder (zie KpiTile). */
+export default function VariableTile({ series, period, onSelect, selected, controls }: {
+  series: Series; period: Period; onSelect?: () => void; selected?: boolean; controls?: string;
+}) {
   const t = useMessages();
   const locale = useLocale();
   const variable = VARIABLES[series.variable];
@@ -65,6 +68,9 @@ export default function VariableTile({ series, period }: { series: Series; perio
       trendDetail={shownTrend && shownChange !== null ? formatValue(shownChange, differenceUnit(series.unit), variable.digits, locale, { sign: true }) : undefined}
       status={guideline && value !== null ? statusOfScore(valueScore(value, guideline)) : undefined}
       tone={TONE_OF_VARIABLE[series.variable]}
+      onSelect={onSelect}
+      selected={selected}
+      controls={controls}
     >
       {!current && latest && <span className="muted small">{t.dash.lastMeasured(formatDate(latest.observed_at, 'day', locale))}</span>}
       <Sparkline values={spark} />

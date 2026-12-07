@@ -37,7 +37,7 @@ export function resolvePeriod(choice: PeriodChoice | null, first: string, last: 
   return typeof fallback === 'string' ? periodOf(fallback, first, last) : fallback;
 }
 
-export function PeriodPicker({ value, onChange, period, first, last, about, ranges = RANGE_IDS, fallback = 'year', shown }: {
+export function PeriodPicker({ value, onChange, period, first, last, about, ranges = RANGE_IDS, fallback = 'year', shown, span = true, reset }: {
   /** `null` = de standaard (`fallback`). */
   value: PeriodChoice | null;
   onChange: (choice: PeriodChoice | null) => void;
@@ -52,6 +52,13 @@ export function PeriodPicker({ value, onChange, period, first, last, about, rang
   fallback?: RangeId;
   /** Wat de grafiek echt toont (van de eerste tot de laatste waarde, zie `spanText`); anders de gekozen periode. */
   shown?: string;
+  /** De data naast de keuze tonen (uit als het kader ze al onder de titel zet). */
+  span?: boolean;
+  /**
+   * De naam van de standaard die bovenaan de pagina gekozen is ("Week"): een eigen keuze heet dan "Aangepast", met
+   * een knop terug.
+   */
+  reset?: string;
 }) {
   const t = useMessages();
   const locale = useLocale();
@@ -73,6 +80,12 @@ export function PeriodPicker({ value, onChange, period, first, last, about, rang
           {ranges.map((range) => <option key={range} value={range}>{t.dash.ranges[range]}</option>)}
         </select>
       </label>
+      {reset && value && (
+        <>
+          <span className="tag tag-adjusted">{t.dash.adjusted}</span>
+          <button type="button" className="button button-ghost" onClick={() => onChange(null)}>{t.dash.backTo(reset)}</button>
+        </>
+      )}
       {value?.range === 'custom' ? (
         <>
           <label className="field">
@@ -84,7 +97,7 @@ export function PeriodPicker({ value, onChange, period, first, last, about, rang
             <input className="input select-small" type="date" min={first} max={last} value={period.to} onChange={(e) => setDate('to', e.target.value)} />
           </label>
         </>
-      ) : (
+      ) : span && (
         <span className="muted small num">{shown ?? spanText(period.from, period.to, 'day', locale)}</span>
       )}
     </div>

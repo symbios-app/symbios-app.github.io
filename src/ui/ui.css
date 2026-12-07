@@ -301,14 +301,29 @@ a { color: var(--link); text-underline-offset: 0.2em; text-decoration-thickness:
 }
 
 /* ---------- Tabbladen: een zwevende glazen pil die onder de kop blijft staan ---------- */
-.tablist {
-  position: sticky; top: calc(var(--header-h) + var(--safe-top) + 0.5rem); z-index: 1000;
-  display: flex; gap: 2px; width: fit-content; max-width: 100%; margin-inline: auto; overflow-x: auto; padding: 4px; border-radius: 999px;
-  background: var(--material-pop); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+/* De glazen pil is .tabbar; de rij erin schuift en vervaagt aan de rand als er meer is (de pil zelf blijft heel). */
+.tabbar {
+  position: sticky; top: calc(var(--header-h) + var(--safe-top) + 0.5rem); z-index: 1000; width: fit-content; max-width: 100%; margin-inline: auto;
+  border-radius: 999px; background: var(--material-pop); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
   box-shadow: inset 0 0 0 0.5px var(--glass-edge), 0 0 0 0.5px rgb(0 0 0 / 0.07), 0 8px 28px -10px rgb(0 0 0 / 0.22);
+}
+.tablist {
+  display: flex; gap: 2px; width: fit-content; max-width: 100%; overflow-x: auto; padding: 4px; border-radius: 999px;
   scroll-behavior: smooth; overscroll-behavior-x: contain; scrollbar-width: none;
 }
 .tablist::-webkit-scrollbar { display: none; }
+/* Meer tabbladen buiten beeld: die kant vervaagt en er staat een rond pijltje. */
+.tabbar[data-more-right] .tablist { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 3.5rem), transparent calc(100% - 0.5rem)); mask-image: linear-gradient(90deg, #000 calc(100% - 3.5rem), transparent calc(100% - 0.5rem)); }
+.tabbar[data-more-left] .tablist { -webkit-mask-image: linear-gradient(270deg, #000 calc(100% - 3.5rem), transparent calc(100% - 0.5rem)); mask-image: linear-gradient(270deg, #000 calc(100% - 3.5rem), transparent calc(100% - 0.5rem)); }
+.tabbar[data-more-left][data-more-right] .tablist { -webkit-mask-image: linear-gradient(90deg, transparent 0.5rem, #000 3.5rem, #000 calc(100% - 3.5rem), transparent calc(100% - 0.5rem)); mask-image: linear-gradient(90deg, transparent 0.5rem, #000 3.5rem, #000 calc(100% - 3.5rem), transparent calc(100% - 0.5rem)); }
+.tabs-more {
+  position: absolute; z-index: 1; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0;
+  border: 0; border-radius: 50%; color: var(--text); cursor: pointer;
+  background: var(--material-pop); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  box-shadow: inset 0 0 0 0.5px var(--glass-edge), 0 4px 14px -6px rgb(0 0 0 / 0.3);
+}
+.tabs-more-left { left: 2px; }
+.tabs-more-right { right: 2px; }
 .tab {
   flex: none; min-height: 2.25rem; padding: 0 var(--s4); background: none; border: 0; border-radius: 999px; color: var(--text);
   font: 500 0.875rem var(--font); letter-spacing: -0.01em; cursor: pointer; user-select: none; -webkit-user-select: none;
@@ -350,7 +365,8 @@ a { color: var(--link); text-underline-offset: 0.2em; text-decoration-thickness:
   body { background: #fff; color: #000; }
   .chip { box-shadow: none; }
   .main { padding: 0; }
-  .tablist { position: static; box-shadow: none; }
+  .tabbar { position: static; box-shadow: none; }
+  .tabs-more { display: none; }
   .card, .kpi, .chartframe, .table-scroll { break-inside: avoid; border: 1px solid #ddd; }
 }
 
@@ -391,7 +407,8 @@ a { color: var(--link); text-underline-offset: 0.2em; text-decoration-thickness:
   .footer-settings .select, .tab, .filter-chip, .th-sort { min-height: 44px; }
   .settings .settings-link { inline-size: 44px; }
   .brand { min-height: 44px; }
-  .segmented span { display: flex; align-items: center; justify-content: center; min-height: 44px; }
+  /* In een kolom: de onzichtbare vette kopie (::after, hoogte 0) staat onder de tekst, niet ernaast. */
+  .segmented span { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 44px; }
   .more, .back-link { min-height: 44px; }
   .footer a { display: inline-flex; align-items: center; min-height: 44px; padding-block: 0; }
   .results a, .results button { min-height: 44px; }

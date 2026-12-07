@@ -25,6 +25,9 @@ beforeAll(() => { vi.stubGlobal('fetch', vi.fn(async (url: string, init?: Reques
 afterAll(() => vi.unstubAllGlobals());
 afterEach(() => { cleanup(); localStorage.clear(); for (const store of [measures, followed, thresholds, uploads, defaults]) store.reset(); });
 
+/** Een tegel die een grafiek kiest, op zijn label. */
+const tileOf = (name: string) => screen.getByText(name, { selector: '.kpi-pick .kpi-label' }).closest('button')!;
+
 /** De score is klaar: bij de echte waarde (standaard) staat er hoeveel maatstaven goed zijn. */
 const SETTLED = /van [0-9]+ maatstaven goed/;
 
@@ -34,7 +37,7 @@ describe('gebiedsdashboard', () => {
     expect((await screen.findByRole('heading', { level: 1 }, wait)).textContent).toBe('Proefplek');
     // Standaard de echte waarde: een oordeel en hoeveel maatstaven goed zijn.
     await screen.findByText(SETTLED, {}, wait);
-    const table = screen.getAllByRole('region', { name: nl.dash.scoreParts }).at(-1)!;
+    const table = screen.getByRole('region', { name: nl.data.tableOf(nl.dash.scoreParts) });
     expect(within(table).getByText(nl.variables.ammonia.name)).toBeTruthy();
     // Er is hier geen peilbuis, maar water telt toch mee: met het neerslagoverschot.
     expect(within(table).queryByText(nl.variables.groundwater.name)).toBeNull();
@@ -68,9 +71,10 @@ describe('gebiedsdashboard', () => {
   it('toont de toestand als score van 0 tot 100 als je dat instelt', { timeout: 60_000 }, async () => {
     localStorage.setItem('symbios:score-als', 'score');
     open(areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek'));
-    expect((await screen.findByRole('heading', { name: nl.dash.scoreTitle }, wait))).toBeTruthy();
+    // De kop zegt ook over welke periode: "Toestandsscore · laatste 7 dagen".
+    expect((await screen.findByRole('heading', { name: `${nl.dash.scoreTitle} · ${nl.dash.windowColumn.week.toLowerCase()}` }, wait))).toBeTruthy();
     await vi.waitFor(() => expect(document.querySelector('.banner-number')?.textContent).toMatch(/^[0-9]+ [/] 100$/), wait);
-    const table = screen.getAllByRole('region', { name: nl.dash.scoreParts }).at(-1)!;
+    const table = screen.getByRole('region', { name: nl.data.tableOf(nl.dash.scoreParts) });
     expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toContain(nl.dash.partScore);
   });
 
@@ -88,7 +92,7 @@ describe('gebiedsdashboard', () => {
     try {
       open(areaPath(pointRef(52.31, 5.12, 1000), 'Heide'));
       await screen.findByText(SETTLED, {}, wait);
-      const table = screen.getAllByRole('region', { name: nl.dash.scoreParts }).at(-1)!;
+      const table = screen.getByRole('region', { name: nl.data.tableOf(nl.dash.scoreParts) });
       expect(within(table).getByText(nl.dash.normOf('1,0 µg/m³'))).toBeTruthy();
       fireEvent.click(screen.getByRole('tab', { name: nl.dash.tabs.species }));
       await screen.findByText(nl.dash.ammoniaHere(1, 31, 44, String(Number(today().slice(0, 4)) - 9)), {}, wait);
@@ -297,6 +301,8 @@ describe('satelliet', () => {
     fireEvent.click(screen.getByRole('tab', { name: nl.dash.tabs.biodiversity }));
     expect((await screen.findAllByText(nl.variables.ndvi.name, {}, wait)).length).toBeGreaterThan(0);
     expect(screen.getAllByText(nl.variables.ndmi.name).length).toBeGreaterThan(0);
+    // De tegel opent zijn grafiek, met de bron eronder.
+    fireEvent.click(tileOf(nl.variables.ndvi.name));
     expect(screen.getAllByText(/Copernicus Sentinel-2/).length).toBeGreaterThan(0);
     expect(satellite() - before).toBe(Number(today().slice(0, 4)) - 2016);
   });
@@ -345,10 +351,18 @@ describe('meetstations', () => {
     await screen.findByText(SETTLED, {}, wait);
     expect(stations()).toBe(before);
     fireEvent.click(screen.getByRole('tab', { name: nl.dash.tabs.air }));
-    // Een legenda per stof met een station dichtbij (hier stikstofdioxide en fijnstof); de bron staat erbij.
+    // Bij een stof met een station dichtbij (hier stikstofdioxide en fijnstof) een tweede lijn met legenda en bron.
     const label = new RegExp(`^${nl.dash.stationLine('')}`);
-    expect((await screen.findAllByText(label, {}, wait)).length).toBe(2);
+    const tile = (id: 'ammonia' | 'nitrogenDioxide' | 'pm25') => tileOf(nl.variables[id].name);
+    await screen.findByText(nl.variables.nitrogenDioxide.name, { selector: '.kpi-pick .kpi-label' }, wait);
+    fireEvent.click(tile('nitrogenDioxide'));
+    expect(tile('nitrogenDioxide').getAttribute('aria-pressed')).toBe('true');
+    expect((await screen.findAllByText(label, {}, wait)).length).toBe(1);
     expect(screen.getAllByText('RIVM Luchtmeetnet').length).toBeGreaterThan(0);
+    fireEvent.click(tile('pm25'));
+    expect((await screen.findAllByText(label, {}, wait)).length).toBe(1);
+    fireEvent.click(tile('ammonia'));
+    await vi.waitFor(() => expect(screen.queryAllByText(label)).toHaveLength(0));
     expect(stations() - before).toBeGreaterThan(0);
     expect(stations() - before).toBeLessThanOrEqual(15);
   });
@@ -359,13 +373,20 @@ describe('score per periode', () => {
     open(areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek'));
     await screen.findByText(SETTLED, {}, wait);
     await screen.findByText(nl.dash.windowNote.week, {}, wait);
-    const table = () => screen.getAllByRole('region', { name: nl.dash.scoreParts }).at(-1)!;
+    const table = () => screen.getByRole('region', { name: nl.data.tableOf(nl.dash.scoreParts) });
     expect(within(table()).getAllByText(nl.dash.windowColumn.week).length).toBeGreaterThan(0);
     // Klimaat en weer heeft ook buiten het groeiseizoen een score: het brandrisico telt het hele jaar.
     expect(within(table()).getAllByText(nl.variables.fireRisk.name).length).toBeGreaterThan(0);
-    fireEvent.click(within(screen.getByRole('group', { name: nl.dash.scoreOver })).getByRole('radio', { name: nl.dash.windows.year }));
+    // Eén tijdkeuze bovenaan: Jaar geldt voor de toestand en voor de grafieken.
+    fireEvent.click(within(screen.getByRole('group', { name: nl.dash.period })).getByRole('radio', { name: nl.dash.times.year }));
     await vi.waitFor(() => expect(within(table()).getAllByText(nl.dash.windowColumn.year).length).toBeGreaterThan(0));
     expect(screen.queryByText(nl.dash.windowNote.week)).toBeNull();
+    // Langer dan een jaar: de toestand blijft over het laatste jaar gaan.
+    fireEvent.click(within(screen.getByRole('group', { name: nl.dash.period })).getByRole('radio', { name: nl.dash.times['5year'] }));
+    await vi.waitFor(() => expect(document.querySelector('.banner-window')?.textContent).toContain(nl.dash.windowColumn.year.toLowerCase()));
+    fireEvent.click(screen.getByRole('tab', { name: nl.dash.tabs.climate }));
+    const select = await screen.findByLabelText(`${nl.dash.period} (${nl.variables.temperature.name} (°C))`, {}, wait) as HTMLSelectElement;
+    expect(select.value).toBe('5year');
   });
 
   it('neemt de standaardperiodes uit Instellingen → Geavanceerd', { timeout: 60_000 }, async () => {
@@ -373,13 +394,12 @@ describe('score per periode', () => {
     const button = await screen.findByRole('button', { name: nl.settings.advanced }, wait);
     expect(button.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(button);
-    fireEvent.change(screen.getByLabelText(nl.settings.defaultScore), { target: { value: 'month' } });
-    fireEvent.change(screen.getByLabelText(nl.settings.defaultChart), { target: { value: '5year' } });
-    expect(JSON.parse(localStorage.getItem('symbios:standaard')!)).toMatchObject({ score: 'month', chart: '5year' });
+    fireEvent.change(screen.getByLabelText(nl.settings.defaultPeriod), { target: { value: 'month' } });
+    expect(JSON.parse(localStorage.getItem('symbios:standaard')!)).toMatchObject({ period: 'month' });
     cleanup();
     open(`${areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek')}&tab=klimaat`);
     const select = await screen.findByLabelText(`${nl.dash.period} (${nl.variables.temperature.name} (°C))`, {}, wait) as HTMLSelectElement;
-    expect(select.value).toBe('5year');
+    expect(select.value).toBe('month');
     cleanup();
     open(areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek'));
     await screen.findByText(nl.dash.windowNote.month, {}, wait);
@@ -401,19 +421,29 @@ describe('omgevingskaart', () => {
 });
 
 describe('zelfde periode, eerdere jaren', () => {
-  it('vergelijkt deze week met dezelfde week in eerdere jaren, met de score per jaar', { timeout: 60_000 }, async () => {
-    open(`${areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek')}&vgl=temperature`);
-    const section = (await screen.findByRole('heading', { name: nl.dash.yearTitle }, wait)).closest('section')!;
-    fireEvent.click(within(section).getByRole('button', { name: nl.data.showTable }));
-    const table = await within(section).findByRole('table', {}, wait);
+  it('zet in een grafiek dezelfde week van eerdere jaren ernaast, en toont de toestand per jaar', { timeout: 60_000 }, async () => {
+    open(`${areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek')}&tab=klimaat`);
+    const toggle = await screen.findByRole('button', { name: nl.dash.yearsToggle }, wait);
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(toggle);
+    const frame = (await screen.findByRole('heading', { name: nl.dash.yearTitleOf(nl.variables.temperature.name) }, wait)).closest('figure')!;
+    fireEvent.click(within(frame).getByRole('button', { name: nl.data.showTable }));
+    const table = await within(frame).findByRole('table', {}, wait);
     expect(within(table).getByText(nl.dash.yearNow)).toBeTruthy();
     expect(within(table).getByText(nl.dash.yearsAgo(1))).toBeTruthy();
     // Weergegevens sinds 2016: tien eerdere jaren.
     expect(within(table).getByText(nl.dash.yearsAgo(10))).toBeTruthy();
     expect(within(table).getAllByText('7 / 7').length).toBeGreaterThan(5);
-    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toContain(nl.dash.conditionTitle);
-    fireEvent.click(within(section).getByRole('radio', { name: nl.dash.windows.month }));
-    expect((await within(section).findAllByText('30 / 30', {}, wait)).length).toBeGreaterThan(5);
+    // De tijdkeuze bovenaan stuurt ook dit: een maand.
+    fireEvent.click(within(screen.getByRole('group', { name: nl.dash.period })).getByRole('radio', { name: nl.dash.times.month }));
+    expect((await screen.findAllByText('30 / 30', {}, wait)).length).toBeGreaterThan(5);
+    // Een andere tegel houdt de schakelaar aan.
+    fireEvent.click(tileOf(nl.variables.precipitation.name));
+    expect(await screen.findByRole('heading', { name: nl.dash.yearTitleOf(nl.variables.precipitation.name) }, wait)).toBeTruthy();
+    // Op het overzicht de toestand in dezelfde periode van eerdere jaren.
+    fireEvent.click(screen.getByRole('tab', { name: nl.dash.tabs.overview }));
+    const years = (await screen.findByRole('heading', { name: nl.dash.scoreYears }, wait)).closest('div')!;
+    expect(within(years).getAllByRole('listitem').length).toBeGreaterThan(3);
   });
 });
 
@@ -449,6 +479,7 @@ describe('een eigen periode per grafiek', () => {
   it('kiest bij één grafiek een andere periode, ook met eigen data; standaard is het een week', { timeout: 60_000 }, async () => {
     open(`${areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek')}&tab=klimaat`);
     const about = (id: 'temperature' | 'precipitation', unit: string) => `${nl.dash.period} (${nl.variables[id].name} (${unit}))`;
+    const tile = (id: 'temperature' | 'precipitation') => tileOf(nl.variables[id].name);
     const select = await screen.findByLabelText(about('temperature', '°C'), {}, wait) as HTMLSelectElement;
     expect(select.value).toBe('week');
     // De komende week uit de weersverwachting staat er als stippellijn achter.
@@ -462,10 +493,17 @@ describe('een eigen periode per grafiek', () => {
     expect(from.value).toBe(addDays(last, -6));
     fireEvent.change(from, { target: { value: '2024-04-01' } });
     await vi.waitFor(() => expect((screen.getByLabelText(`${nl.dash.from} (${nl.variables.temperature.name} (°C))`) as HTMLInputElement).value).toBe('2024-04-01'));
-    // De andere grafieken blijven op een week.
-    expect((screen.getByLabelText(about('precipitation', 'mm')) as HTMLSelectElement).value).toBe('week');
-    fireEvent.change(screen.getByLabelText(about('temperature', '°C')), { target: { value: 'week' } });
+    // Een eigen keuze heet "Aangepast", met een knop terug naar de periode van bovenaan.
+    expect(screen.getByText(nl.dash.adjusted)).toBeTruthy();
+    // De andere grafieken blijven op een week; terug bij de temperatuur staat de eigen periode er nog.
+    fireEvent.click(tile('precipitation'));
+    expect((await screen.findByLabelText(about('precipitation', 'mm'), {}, wait) as HTMLSelectElement).value).toBe('week');
+    expect(screen.queryByText(nl.dash.adjusted)).toBeNull();
+    fireEvent.click(tile('temperature'));
+    expect((await screen.findByLabelText(`${nl.dash.from} (${nl.variables.temperature.name} (°C))`, {}, wait) as HTMLInputElement).value).toBe('2024-04-01');
+    fireEvent.click(screen.getByRole('button', { name: nl.dash.backTo(nl.dash.times.week) }));
     await vi.waitFor(() => expect(screen.queryByLabelText(`${nl.dash.from} (${nl.variables.temperature.name} (°C))`)).toBeNull());
+    expect((screen.getByLabelText(about('temperature', '°C')) as HTMLSelectElement).value).toBe('week');
   });
 
   it('zoekt verbanden over een gekozen periode', { timeout: 60_000 }, async () => {

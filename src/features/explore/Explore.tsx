@@ -26,6 +26,8 @@ export default function Explore() {
   const [drawName, setDrawName] = useState('');
   const [problem, setProblem] = useState('');
   const [natura, setNatura] = useState(true);
+  // Tekenen en de kaartlaag staan onder "Meer opties": op een groot scherm open, op een telefoon dicht (de kaart gaat voor).
+  const [wide] = useState(() => window.matchMedia?.('(min-width: 62rem)').matches ?? false);
   const centre = useRef<(() => { lat: number; lon: number }) | null>(null);
   const list = useFollowedAreas();
 
@@ -66,21 +68,29 @@ export default function Explore() {
       </div>
 
       <div className="explore">
-        <div className="explore-side">
+        <div className="explore-search">
           <PlaceSearch onPlace={(p: Place) => { setDrawing(null); setSpot({ lat: p.lat, lon: p.lon, name: p.name }); if (p.radius) setRadius(p.radius); }} />
+        </div>
 
+        {/* Op een telefoon direct onder het zoekveld: de kaart is de kern. */}
+        <Lazy className="map map-explore">
+          <PickMap spot={spot} radius={radius} drawing={drawing} natura={natura} onPick={pick} centreRef={centre} />
+        </Lazy>
+
+        <div className="explore-side">
           {drawing === null ? (
             <>
-              <Select
-                label={e.radius}
-                value={String(radius)}
-                onChange={(v) => setRadius(Number(v))}
-                options={RADII.map((r) => ({ value: String(r), label: e.meters(r) }))}
-              />
               {spot ? (
                 <div className="card" aria-live="polite">
                   <h2 className="card-title">{e.chosen}</h2>
                   <p className="muted small num">{spot.name ?? `${spot.lat.toFixed(4)}, ${spot.lon.toFixed(4)}`}</p>
+                  {/* De straal pas als er een plek is: daarvoor zegt hij niets. */}
+                  <Select
+                    label={e.radius}
+                    value={String(radius)}
+                    onChange={(v) => setRadius(Number(v))}
+                    options={RADII.map((r) => ({ value: String(r), label: e.meters(r) }))}
+                  />
                   <Button to={areaPath(pointRef(spot.lat, spot.lon, radius), spot.name)}>{e.here(radiusLabel)}</Button>
                   {!here.data && !here.error && <p className="muted small">{e.lookingUp}</p>}
                   {!!here.data?.length && (
@@ -93,10 +103,19 @@ export default function Explore() {
                   )}
                 </div>
               ) : <p className="muted">{e.mapHint}</p>}
-              <div className="row">
-                <Button variant="secondary" onClick={() => { setDrawing([]); setSpot(null); setProblem(''); }}>{e.draw}</Button>
-                <Button variant="ghost" onClick={() => { const c = centre.current?.(); if (c) setSpot(c); }}>{e.centre}</Button>
-              </div>
+              <details className="explore-options" open={wide}>
+                <summary className="button button-ghost">{e.options}</summary>
+                <div className="explore-options-body">
+                  <div className="row">
+                    <Button variant="secondary" onClick={() => { setDrawing([]); setSpot(null); setProblem(''); }}>{e.draw}</Button>
+                    <Button variant="ghost" onClick={() => { const c = centre.current?.(); if (c) setSpot(c); }}>{e.centre}</Button>
+                  </div>
+                  <label className="check">
+                    <input type="checkbox" checked={natura} onChange={(ev) => setNatura(ev.target.checked)} />
+                    {e.layer}
+                  </label>
+                </div>
+              </details>
             </>
           ) : (
             <div className="card">
@@ -116,11 +135,6 @@ export default function Explore() {
             </div>
           )}
 
-          <label className="check">
-            <input type="checkbox" checked={natura} onChange={(ev) => setNatura(ev.target.checked)} />
-            {e.layer}
-          </label>
-
           {list.length > 0 && (
             <div>
               <h2 className="card-title">{e.followed}</h2>
@@ -130,10 +144,6 @@ export default function Explore() {
             </div>
           )}
         </div>
-
-        <Lazy className="map map-explore">
-          <PickMap spot={spot} radius={radius} drawing={drawing} natura={natura} onPick={pick} centreRef={centre} />
-        </Lazy>
       </div>
 
       <AreaList

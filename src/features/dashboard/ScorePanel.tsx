@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { THEME_WEIGHTS, closeEnough, type Health, type IndicatorResult, type Placement } from '../../../shared/score';
 import { formatDate, formatNumber, formatValue } from '../../charts/format';
 import { useLocale, useMessages, useScoreAs } from '../../app/preferences';
@@ -6,8 +7,13 @@ import { VARIABLES } from '../../data/variables';
 import { DataTable, Spinner, StatusBadge, statusOfScore } from '../../ui/components';
 import { guidelineOf } from './references';
 
-/** Per maatstaf wat gemeten is, waar, waarmee vergeleken wordt en wat dat oplevert. */
-export default function ScorePanel({ health, series, busy = false }: { health: Health; series: Partial<Record<VariableId, Series>>; busy?: boolean }) {
+/**
+ * Per maatstaf wat gemeten is, waar, waarmee vergeleken wordt en wat dat oplevert. `fold`: ingeklapt onder de kop (op
+ * het overzicht); `children` komt eronder (de toestand in eerdere jaren).
+ */
+export default function ScorePanel({ health, series, busy = false, fold = false, children }: {
+  health: Health; series: Partial<Record<VariableId, Series>>; busy?: boolean; fold?: boolean; children?: ReactNode;
+}) {
   const t = useMessages();
   const d = t.dash;
   const locale = useLocale();
@@ -24,9 +30,8 @@ export default function ScorePanel({ health, series, busy = false }: { health: H
     // Een modelcel die het gebied dekt of eraan grenst: de afstand tot het celmidden zegt dan niets.
     return closeEnough(where, s!.resolution_m) || !where.km ? d.placeGrid(where.points ?? 1) : d.placeGridFar(km(where.km));
   };
-  return (
-    <section className="section" aria-labelledby="opbouw">
-      <h2 id="opbouw">{d.scoreParts}</h2>
+  const body = (
+    <>
       <p className="muted">{d.scoreExplain}</p>
       {busy && <div className="panel-busy"><Spinner label={d.scoreBusy} /><span aria-hidden="true">{d.scoreBusy}…</span></div>}
       {!busy && scoreAs === 'score' && health.limited && health.average !== null && <p>{d.scoreLimited(String(Math.round(health.average)))}</p>}
@@ -84,6 +89,21 @@ export default function ScorePanel({ health, series, busy = false }: { health: H
           ]}
         />
       )}
+      {children}
+    </>
+  );
+  if (fold) {
+    return (
+      <details className="section fold">
+        <summary><h2 id="opbouw">{d.scoreParts}</h2></summary>
+        {body}
+      </details>
+    );
+  }
+  return (
+    <section className="section" aria-labelledby="opbouw">
+      <h2 id="opbouw">{d.scoreParts}</h2>
+      {body}
     </section>
   );
 }

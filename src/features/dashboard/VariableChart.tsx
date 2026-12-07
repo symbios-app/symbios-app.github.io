@@ -1,6 +1,7 @@
-// Eén meetwaarde: grafiek, tabel, advieswaarde, maatregelen en herkomst.
+// Eén meetwaarde: grafiek, tabel, advieswaarde, maatregelen en herkomst. Standaard over de periode die bovenaan de pagina
+// gekozen is; een eigen periode heet "Aangepast". "Eerdere jaren" zet dezelfde periode van elk jaar naast elkaar.
 import { useMemo } from 'react';
-import { aggregate, usableStep, within } from '../../../shared/aggregate';
+import { aggregate, usableStep, within, type Period } from '../../../shared/aggregate';
 import { freshness } from '../../../shared/fresh';
 import TimeChart from '../../charts/TimeChart';
 import { formatDate, formatNumber, formatValue, spanText, unitText, variableAxis } from '../../charts/format';
@@ -10,29 +11,34 @@ import type { Measure, Series } from '../../data/types';
 import { SOURCES, VARIABLES } from '../../data/variables';
 import { ChartFrame, DataTable, SourceInfo } from '../../ui/components';
 import { PeriodPicker, chartRange, resolvePeriod, usePeriodParam } from '../../ui/PeriodPicker';
-import { useDefaults } from '../../data/local';
 import { TONE_OF_VARIABLE } from '../../ui/tones';
 import { addDays } from '../../../shared/dates';
 import { HISTORY_START } from '../../data/live/weather';
-import type { DashboardState } from './useDashboardState';
+import { chartRangeOf, type DashboardState } from './useDashboardState';
 import { today } from './useSources';
 import { useGuideline } from './references';
+import { YearChart } from './YearCompare';
 
 
-/** `station`: gemeten bij een meetstation (lucht), als tweede lijn naast het model; telt nergens mee. */
-export default function VariableChart({ series, state, measures, station, stationFailed = false }: {
-  series: Series; state: DashboardState; measures: Measure[]; station?: StationAir; stationFailed?: boolean;
+/**
+ * `station`: gemeten bij een meetstation (lucht), als tweede lijn naast het model; telt nergens mee. `global`: de periode
+ * die bovenaan gekozen is (bij Eigen de data zelf). `onYears`: de schakelaar "Eerdere jaren" aan of uit.
+ */
+export default function VariableChart({ series, state, global, measures, station, stationFailed = false, onYears }: {
+  series: Series; state: DashboardState; global: Period; measures: Measure[]; station?: StationAir; stationFailed?: boolean;
+  onYears: (on: boolean) => void;
 }) {
   const t = useMessages();
   const locale = useLocale();
   const variable = VARIABLES[series.variable];
   const info = t.variables[series.variable];
   const source = SOURCES[series.source];
-  // Elke grafiek heeft een eigen periode; zonder keuze de standaard (een maand- of jaarreeks minstens een jaar of alles).
+  // Zonder eigen keuze de periode van bovenaan (een maand- of jaarreeks minstens een jaar of alles).
   const [own, setOwn] = usePeriodParam(`tijd-${series.variable}`);
   const last = addDays(today(), -1);
-  const fallback = chartRange(useDefaults().chart, variable.frequency);
-  const period = useMemo(() => resolvePeriod(own, HISTORY_START, last, fallback), [own, last, fallback]);
+  const custom = state.time === 'custom' && variable.frequency === 'day';
+  const fallback = custom ? 'custom' : chartRange(chartRangeOf(state.time === 'custom' ? 'year' : state.time), variable.frequency);
+  const period = useMemo(() => resolvePeriod(own, HISTORY_START, last, custom ? global : fallback), [own, last, custom, global, fallback]);
   const step = variable.frequency === 'year' ? 'year' : usableStep(state.step, period, variable.frequency);
 
   // Maand- en jaarwaarden dragen de eerste dag als datum: de periode ruim genoeg nemen om ze te vangen.
@@ -65,12 +71,25 @@ export default function VariableChart({ series, state, measures, station, statio
     : step === 'month' || step === 'year' ? spanText(buckets[0].date, buckets.at(-1)!.date, step, locale)
       : spanText(shownDays.from < period.from ? period.from : shownDays.from, shownDays.to, 'day', locale);
   const fresh = variable.frequency === 'day' ? freshness(series.points, today()) : null;
+  // Dezelfde periode in eerdere jaren kan alleen met dagwaarden.
+  const years = state.years && variable.frequency === 'day';
+  const controls = (
+    <>
+      <PeriodPicker value={own} onChange={setOwn} period={period} first={HISTORY_START} last={last} about={title} fallback={fallback} span={false}
+        reset={t.dash.times[fallback]} />
+      {variable.frequency === 'day' && (
+        <button type="button" className="button button-ghost" aria-pressed={years} onClick={() => onYears(!years)}>{t.dash.yearsToggle}</button>
+      )}
+    </>
+  );
+  if (years) return <YearChart series={series} period={period} controls={controls} subtitle={spanText(period.from, period.to, 'day', locale)} />;
 
   return (
     <ChartFrame
       title={title}
+      subtitle={shown ?? spanText(period.from, period.to, 'day', locale)}
       tone={TONE_OF_VARIABLE[series.variable]}
-      controls={<PeriodPicker value={own} onChange={setOwn} period={period} first={HISTORY_START} last={last} about={title} fallback={fallback} shown={shown} />}
+      controls={controls}
       csv={{
         name: `${series.variable}-${period.from}-${period.to}`,
         rows: [

@@ -26,8 +26,9 @@ function UploadChart({ item, step }: { item: Upload; step: Step | 'auto' }) {
   const first = firstPoint < HISTORY_START ? firstPoint : HISTORY_START;
   const yesterday = addDays(today(), -1);
   const last = lastPoint > yesterday ? lastPoint : yesterday;
-  // Zonder keuze de standaardperiode tot de laatste meting.
-  const fallback = useDefaults().chart;
+  // Zonder keuze de standaardperiode tot de laatste meting (een grafiek van één dag is één punt: dan een week).
+  const standard = useDefaults().period;
+  const fallback = standard === 'day' ? 'week' : standard;
   const period = resolvePeriod(own, first, lastPoint || yesterday, fallback);
   const chosen = step === 'auto' ? stepFor(period) : step;
   const buckets = aggregate(within(item.points, period), chosen, 'mean');

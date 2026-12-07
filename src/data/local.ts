@@ -2,7 +2,6 @@
 // waarschuwingsgrenzen, geüploade metingen, kaartweergave en standaardkeuzes.
 import { useSyncExternalStore } from 'react';
 import type { ForecastMethod } from '../../shared/forecast';
-import type { ScoreWindow } from '../../shared/score';
 import type { Operator } from '../../shared/threshold';
 import type { Measure, MeasureKind, VariableId } from './types';
 
@@ -103,16 +102,13 @@ export function setMapStyle(part: Partial<MapStyle>) {
  * met een expliciete keuze toont altijd hetzelfde; zonder keuze geldt de standaard van wie kijkt.
  */
 export type Defaults = {
-  /** Over welke periode de toestandsscore gaat. */
-  score: ScoreWindow;
-  /** De periodebalk: tegels, kaart en soorten. */
-  range: DefaultRange;
-  /** Elke grafiek met een eigen periode. */
-  chart: DefaultRange;
+  /**
+   * De ene tijdkeuze van een gebiedspagina: toestand, tegels, kaart, soorten en grafieken (zie
+   * docs/decisions/029-een-tijdkeuze.md). Dag, week, maand en jaar zijn ook het venster van de toestand.
+   */
+  period: DefaultPeriod;
   /** Stapgrootte in grafieken. */
   step: DefaultStep;
-  /** Zelfde periode in eerdere jaren. */
-  compare: ScoreWindow;
   /** Voorspellen: methode, hoe ver vooruit (maanden) en hoeveel jaren verleden ('0' = alles). De band is altijd 95%. */
   method: ForecastMethod;
   horizon: '3' | '6' | '12' | '24';
@@ -121,19 +117,18 @@ export type Defaults = {
   reference: boolean;
   measures: boolean;
 };
-export type DefaultRange = 'week' | 'month' | 'year' | '5year' | 'all';
+export type DefaultPeriod = 'day' | 'week' | 'month' | 'year' | '5year' | 'all';
 export type DefaultStep = 'auto' | 'day' | 'week' | 'month' | 'year';
-export const DEFAULT_RANGES: DefaultRange[] = ['week', 'month', 'year', '5year', 'all'];
 export const DEFAULT_STEPS: DefaultStep[] = ['auto', 'day', 'week', 'month', 'year'];
-export const SCORE_CHOICES: ScoreWindow[] = ['day', 'week', 'month', 'year'];
+export const DEFAULT_PERIODS: DefaultPeriod[] = ['day', 'week', 'month', 'year', '5year', 'all'];
 export const FORECAST_METHODS: ForecastMethod[] = ['auto', 'seasonalAnomaly', 'seasonalTrend', 'holtWinters', 'movingAverage', 'linear'];
 export const DEFAULTS: Defaults = {
-  score: 'week', range: 'week', chart: 'week', step: 'auto', compare: 'week',
+  period: 'week', step: 'auto',
   method: 'auto', horizon: '12', base: '0', reference: true, measures: true,
 };
 
 const ALLOWED: { [K in keyof Defaults]: readonly Defaults[K][] } = {
-  score: SCORE_CHOICES, range: DEFAULT_RANGES, chart: DEFAULT_RANGES, step: DEFAULT_STEPS, compare: SCORE_CHOICES,
+  period: DEFAULT_PERIODS, step: DEFAULT_STEPS,
   method: FORECAST_METHODS, horizon: ['3', '6', '12', '24'], base: ['3', '5', '0'],
   reference: [true, false], measures: [true, false],
 };
@@ -141,6 +136,10 @@ const ALLOWED: { [K in keyof Defaults]: readonly Defaults[K][] } = {
 /** Wat er bewaard is, aangevuld en gecontroleerd: een oude of kapotte waarde valt terug op de standaard. */
 export function cleanDefaults(stored: Partial<Defaults> | null | undefined): Defaults {
   const out = { ...DEFAULTS };
+  // Van vóór de ene tijdkeuze: de periodebalk, anders het venster van de score.
+  const old = stored as { range?: unknown; score?: unknown } | null | undefined;
+  const earlier = [old?.range, old?.score].find((v) => (DEFAULT_PERIODS as unknown[]).includes(v)) as DefaultPeriod | undefined;
+  if (earlier && stored?.period === undefined) out.period = earlier;
   for (const key of Object.keys(DEFAULTS) as (keyof Defaults)[]) {
     const value = stored?.[key];
     if ((ALLOWED[key] as readonly unknown[]).includes(value)) (out as Record<string, unknown>)[key] = value;

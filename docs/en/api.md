@@ -67,17 +67,19 @@ parameters are in Dutch. Parameters with their default value can be left out.
 | Parameter | Values | Default |
 | --- | --- | --- |
 | `tab` | `biodiversiteit`, `soorten`, `water`, `bodem`, `klimaat`, `lucht`, `analyse`, `beheer` | overview |
-| `periode` | `week`, `month`, `year`, `5year`, `all`, `custom` | `year` |
+| `periode` | `day`, `week`, `month`, `year`, `5year`, `all`, `custom`; drives condition, tiles, map and charts | `week` |
 | `van`, `tot` | `YYYY-MM-DD`, with `periode=custom` | – |
 | `per` | `day`, `week`, `month`, `year` | automatic |
-| `score` | `dag`, `week`, `maand` | year |
 | `maatregelen`, `advies` | `uit` (off) | on |
 | `put` | BRO id of a well | the best well |
 | `kaart` | layer of the environment map, for example `temperature`, `ph` | the first layer |
 | `moment` | `YYYY-MM-DD` | now |
 | `kaartlaag` | layer on the area map: `soilmap`, `habitat`, `natureNetwork`, `landcover`, `farmland`, `nitrogen` | none |
-| `vgl`, `venster`, `einde` | same period in earlier years: measure, window (`dag`, `week`, `maand`, `jaar`), end date | – |
-| `tijd-<measure>` | own period of one chart: `week`, `month`, `year`, `5year`, `all` or `YYYY-MM-DD~YYYY-MM-DD` | follows the period bar |
+| `grafiek` | the measure whose chart a theme tab shows | the first |
+| `jaren` | `aan` (on): the chart puts the same period in earlier years side by side | off |
+| `tijd-<measure>` | own period of one chart ("Adjusted"): `week`, `month`, `year`, `5year`, `all` or `YYYY-MM-DD~YYYY-MM-DD` | follows `periode` |
+
+Old links keep working: `score=` becomes the period; `vgl`, `venster` and `einde` are dropped.
 
 ### Analysis tab
 
@@ -106,7 +108,7 @@ parameters are in Dutch. Parameters with their default value can be left out.
 Example: `/vergelijken?v=soilMoisture&plek=n2000~Veluwe&plek=park~De%20Biesbosch` puts the soil moisture of the
 Veluwe and the Biesbosch side by side, with an explanation.
 
-### Measures (`v`, `x`, `y`, `vgl`)
+### Measures (`v`, `x`, `y`, `grafiek`)
 
 `groundwater`, `waterBalance`, `soilMoisture`, `deepSoilMoisture`, `soilTemperature`, `temperature`,
 `maxTemperature`, `precipitation`, `evaporation`, `droughtDeficit`, `humidity`, `wind`, `fireRisk`, `ammonia`,

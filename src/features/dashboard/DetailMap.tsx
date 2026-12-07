@@ -109,5 +109,5 @@ export default function DetailMap({ area, wells, selected, records, onWell, over
     };
   }, [overlay, area, t, locale, onTrouble]);
 
-  return <div ref={element} className="map map-detail" role="region" aria-label={t.dash.mapTitle} />;
+  return <div ref={element} className="map map-detail" role="region" aria-label={t.dash.mapRegion} />;
 }

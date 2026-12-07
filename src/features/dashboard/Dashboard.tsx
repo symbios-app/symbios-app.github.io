@@ -1,9 +1,9 @@
-import { lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { periodOf } from '../../../shared/aggregate';
 import { addDays } from '../../../shared/dates';
 import { CAMS_EUROPE, NETHERLANDS, overlaps } from '../../../shared/region';
-import { SCORE_WINDOWS, STATION_MAX_KM, type ScoreTheme } from '../../../shared/score';
+import { STATION_MAX_KM, type ScoreTheme } from '../../../shared/score';
 import { formatDate, formatNumber } from '../../charts/format';
 import { useLocale, useMessages, useScoreAs } from '../../app/preferences';
 import { useAsync } from '../../app/useAsync';
@@ -14,9 +14,9 @@ import { toggleFollowItem, useFollowItems, useMeasureItems } from '../../data/it
 import { account } from '../../data/remote/account';
 import { useAccountError } from '../account/Owner';
 import type { Area, Series, SpeciesRecord, ThemeId, VariableId } from '../../data/types';
-import { SOURCES, THEMES, VARIABLES, variablesOfTheme } from '../../data/variables';
+import { SOURCES, THEMES, variablesOfTheme } from '../../data/variables';
 import {
-  Button, EmptyState, Loading, Segmented, Select, Spinner, StatusBadge, Tabs, statusOfScore,
+  Button, Loading, Segmented, Select, Spinner, StatusBadge, Tabs, statusOfScore,
 } from '../../ui/components';
 import AreaShape from '../areas/AreaShape';
 import AnalysisTab from './AnalysisTab';
@@ -25,7 +25,7 @@ import Uploads from '../mine/Uploads';
 import EnvironmentMap, { type MapLayer } from './EnvironmentMap';
 import ManagementTab from './ManagementTab';
 import Recalculate from './Recalculate';
-import YearCompare, { dailyVariables, type YearCompareState } from './YearCompare';
+import { ScoreYears } from './YearCompare';
 import MapSection, { WellLegend } from './MapSection';
 import ScorePanel from './ScorePanel';
 import SoilCard from './SoilCard';
@@ -38,7 +38,7 @@ import { PlaceReferencesContext } from './references';
 import VariableChart from './VariableChart';
 import VariableTile from './VariableTile';
 import { DryTile, FrostTile } from './ClimateTiles';
-import { TAB_IDS, useDashboardState, type StepChoice } from './useDashboardState';
+import { TAB_IDS, TIME_CHOICES, periodOfTime, useDashboardState, windowOf, type StepChoice, type TabId } from './useDashboardState';
 import { GROUP_OF, GROUP_SOURCE, today, useSources } from './useSources';
 import { useHealth } from './useHealth';
 import Lazy from '../map/Lazy';
@@ -49,6 +49,9 @@ import type { Group } from './useSources';
 /** Welke bronnen elk thema van de score nodig heeft; water is grondwater én het neerslagoverschot uit het weer. */
 const SCORE_GROUPS: Record<ScoreTheme, Group[]> = { air: ['air'], water: ['water', 'weather'], soil: ['weather'], climate: ['weather'] };
 const SCORE_THEMES = Object.keys(SCORE_GROUPS) as ScoreTheme[];
+
+/** Tabbladen met grafieken: daar staat de knop Weergave (stap, advieswaarde, maatregelen). */
+const VIEW_TABS: TabId[] = ['biodiversity', 'water', 'soil', 'climate', 'air', 'management'];
 
 const DetailMap = lazy(() => import('./DetailMap'));
 const NO_RECORDS: SpeciesRecord[] = [];
@@ -193,9 +196,12 @@ function Dashboard({ area }: { area: Area }) {
   const { groups, series, wells, well } = sources;
 
   const last = addDays(today(), -1);
-  const period = useMemo(() => periodOf(state.range, HISTORY_START, last, state.from, state.to), [state.range, state.from, state.to, last]);
+  // Eén tijdkeuze stuurt alles: de toestand (dag tot jaar; langer of eigen data: het laatste jaar), tegels, kaart, soorten
+  // en grafieken (zie docs/decisions/029-een-tijdkeuze.md).
+  const period = useMemo(() => periodOfTime(state.time, HISTORY_START, last, state.from, state.to), [state.time, state.from, state.to, last]);
+  const scoreWindow = windowOf(state.time);
   const references = useMemo(() => ({ ammonia: sources.ammonia.max }), [sources.ammonia.max]);
-  const health = useHealth(series, last, state.window, area.centre.lat, references);
+  const health = useHealth(series, last, scoreWindow, area.centre.lat, references);
 
   // Biodiversiteit telt niet mee in de score en hoeft er dus niet op te wachten.
   // Welke bron hoort bij welk thema van de score; een thema rekent nog zolang zijn bron laadt.
@@ -213,25 +219,37 @@ function Dashboard({ area }: { area: Area }) {
   const noSource = health.missing.filter(failed);
   const choose = useCallback((id: string) => change({ well: id }), [change]);
   const noScoreText = useNoScoreText();
-  const compare = (options: VariableId[], withScore = false) => (
-    <YearCompare series={series} options={options} state={state.compare} withScore={withScore} latitude={area.centre.lat}
-      onChange={(part: Partial<YearCompareState>) => change({ compare: { ...state.compare, ...part } })} />
-  );
+  // Een tegel kiest de grafiek eronder; op een smal scherm schuift die even in beeld.
+  const chartId = useId();
+  const chartSlot = useRef<HTMLDivElement>(null);
+  const pickChart = (id: VariableId) => {
+    change({ chart: id });
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    requestAnimationFrame(() => chartSlot.current?.scrollIntoView?.({ block: 'nearest', behavior: still ? 'auto' : 'smooth' }));
+  };
 
   // Waarom een reeks leeg is: buiten Nederland geen peilbuizen, buiten Europa geen ammoniak.
   const emptyText = (id: VariableId) => (id === 'groundwater' ? (overlaps(area.bbox, NETHERLANDS) ? t.dash.noWells : t.dash.wellsAbroad)
     : id === 'ammonia' && !overlaps(area.bbox, CAMS_EUROPE) ? t.dash.ammoniaAbroad
       : GROUP_OF[id] === 'satellite' && sources.satelliteOff ? t.dash.satelliteOff : t.dash.noData);
-  // Een lege reeks meldt dat één keer (bij de grafiek), niet ook nog als tegel.
-  const variableBlock = (id: VariableId, render: (s: Series) => React.ReactNode, height: string, empty = true) => (
-    <SourceState key={id} source={GROUP_SOURCE[GROUP_OF[id]]} state={groups[GROUP_OF[id]]} height={height}>
-      {() => (series[id]?.points.length ? render(series[id]!) : empty ? (
-        <EmptyState title={t.variables[id].name}>{emptyText(id)}</EmptyState>
-      ) : null)}
+  // Een extra tegel (vorst, droge periode) met de laadstand van zijn eigen bron; zonder gegevens niets.
+  const extraTile = (id: VariableId, render: (s: Series) => React.ReactNode) => (
+    <SourceState key={id} source={GROUP_SOURCE[GROUP_OF[id]]} state={groups[GROUP_OF[id]]} height="6rem">
+      {() => (series[id]?.points.length ? render(series[id]!) : null)}
     </SourceState>
   );
 
-  const themeContent = (theme: ThemeId) => (
+  // Een themablad: tegels met de stand in de gekozen periode; de gekozen tegel opent zijn grafiek eronder. Een bron die
+  // laadt of uitvalt staat er één keer; een lege reeks is één regel met de reden.
+  const themeContent = (theme: ThemeId) => {
+    const ids = variablesOfTheme(theme);
+    const withData = ids.filter((id) => series[id]?.points.length);
+    const chosen = withData.find((id) => id === state.chart) ?? withData[0];
+    // Een bron die laadt: naast tegels één regel; wat als laadtegel in het raster staat (vorst, droge periode) niet nog eens.
+    const inGrid = theme === 'climate' && withData.length ? [GROUP_OF.minTemperature, GROUP_OF.precipitation] : [];
+    const waiting = [...new Set(ids.map((id) => GROUP_OF[id]))].filter((g) => groups[g].data === undefined && !inGrid.includes(g));
+    const empty = ids.filter((id) => groups[GROUP_OF[id]].data !== undefined && !series[id]?.points.length);
+    return (
     <div className="page">
       {theme === 'water' && wells.data && wells.data.wells.length > 0 && (
         <div className="row">
@@ -244,22 +262,34 @@ function Dashboard({ area }: { area: Area }) {
           <p className="muted small">{well && t.dash.wellNote(well.id, well.km ? formatNumber(well.km, 1, locale) : null, (well.km ?? 0) > STATION_MAX_KM)}</p>
         </div>
       )}
-      <div className="grid grid-4">
-        {variablesOfTheme(theme).map((id) => variableBlock(id, (s) => <VariableTile series={s} period={period} />, '6rem', false))}
-        {theme === 'climate' && (
-          <>
-            {variableBlock('minTemperature', (s) => <FrostTile series={s} period={period} />, '6rem', false)}
-            {variableBlock('precipitation', (s) => <DryTile series={s} period={period} />, '6rem', false)}
-          </>
-        )}
-      </div>
-      <div className="grid chartgrid">
-        {variablesOfTheme(theme).map((id) => variableBlock(id, (s) => (
-          <VariableChart series={s} state={state} measures={measures} station={sources.stations.data?.find((m) => m.variable === id)}
-            stationFailed={theme === 'air' && !!sources.stations.error} />
-        ), '18rem'))}
-      </div>
-      {theme !== 'biodiversity' && compare(dailyVariables(variablesOfTheme(theme)))}
+      {waiting.map((g) => (
+        <SourceState key={g} source={GROUP_SOURCE[g]} state={groups[g]} height="6rem" compact={withData.length > 0}>{() => null}</SourceState>
+      ))}
+      {withData.length > 0 && (
+        <div className="grid grid-4" role="group" aria-label={t.dash.tilesLabel}>
+          {withData.map((id) => (
+            <VariableTile key={id} series={series[id]!} period={period} selected={id === chosen} controls={chartId} onSelect={() => pickChart(id)} />
+          ))}
+          {theme === 'climate' && (
+            <>
+              {extraTile('minTemperature', (s) => <FrostTile series={s} period={period} />)}
+              {extraTile('precipitation', (s) => <DryTile series={s} period={period} />)}
+            </>
+          )}
+        </div>
+      )}
+      {empty.length > 0 && (
+        <ul className="empty-lines">
+          {empty.map((id) => <li key={id}><b>{t.variables[id].name}:</b> <span>{emptyText(id)}</span></li>)}
+        </ul>
+      )}
+      {chosen && (
+        <div id={chartId} ref={chartSlot} className="chart-slot">
+          <VariableChart key={chosen} series={series[chosen]!} state={state} global={period} measures={measures}
+            station={sources.stations.data?.find((m) => m.variable === chosen)} stationFailed={theme === 'air' && !!sources.stations.error}
+            onYears={(years) => change({ years })} />
+        </div>
+      )}
       {MAP_LAYERS[theme] && (
         <EnvironmentMap area={area} layers={MAP_LAYERS[theme]!} layer={state.layer} moment={state.moment} onChange={(part) => change(part)} />
       )}
@@ -276,7 +306,8 @@ function Dashboard({ area }: { area: Area }) {
       {theme === 'water' && overlaps(area.bbox, NETHERLANDS) && <SurfaceWater area={area} />}
       {theme === 'soil' && <SoilCard area={area} />}
     </div>
-  );
+    );
+  };
 
   const overview = (
     <div className="page">
@@ -321,8 +352,10 @@ function Dashboard({ area }: { area: Area }) {
 
       <Drivers health={health} series={series} busy={!settled} references={references} latitude={area.centre.lat} />
       <MapSection area={area} period={period} wells={wells.data?.wells} nearby={wells.data?.nearby} selected={well?.id} onWell={choose} />
-      <ScorePanel health={health} series={series} busy={!settled} />
-      {compare(dailyVariables(Object.keys(VARIABLES) as VariableId[]), true)}
+      {/* De opbouw en eerdere jaren: ingeklapt, voor wie wil weten waar het oordeel vandaan komt. */}
+      <ScorePanel health={health} series={series} busy={!settled} fold>
+        {settled && <ScoreYears series={series} until={last} window={scoreWindow} latitude={area.centre.lat} />}
+      </ScorePanel>
     </div>
   );
 
@@ -356,13 +389,7 @@ function Dashboard({ area }: { area: Area }) {
           <Actions area={area} />
         </div>
         <div className="banner-score" data-status={settled ? statusOfScore(score) : 'unknown'}>
-          <h2>{scoreAs === 'score' ? t.dash.scoreTitle : t.dash.conditionTitle}</h2>
-          <Segmented
-            label={t.dash.scoreOver}
-            value={state.window}
-            onChange={(window) => change({ window })}
-            options={SCORE_WINDOWS.map((value) => ({ value, label: t.dash.windows[value] }))}
-          />
+          <h2>{scoreAs === 'score' ? t.dash.scoreTitle : t.dash.conditionTitle}<span className="banner-window"> · {t.dash.windowColumn[scoreWindow].toLowerCase()}</span></h2>
           <ConditionHeadline health={health} score={score} diff={diff} busy={!settled}
             spinner={<div className="score-busy"><Spinner size="l" label={t.dash.scoreBusy} /><span aria-hidden="true">{t.dash.scoreBusy}…</span></div>} />
           {settled && (
@@ -375,43 +402,57 @@ function Dashboard({ area }: { area: Area }) {
         <div className="banner-shape" aria-hidden="true"><AreaShape area={area} size={320} /></div>
       </header>
 
+      {/* Eén tijdkeuze voor de hele pagina: toestand, tegels, kaart, soorten en grafieken. */}
+      <div className="periodbar no-print">
+        <Segmented
+          label={t.dash.period}
+          value={state.time}
+          onChange={(time) => {
+            const base = state.time === 'day' ? periodOf('week', HISTORY_START, last) : period;
+            change({ time, from: time === 'custom' ? base.from : '', to: time === 'custom' ? base.to : '' });
+          }}
+          options={TIME_CHOICES.map((value) => ({ value, label: t.dash.times[value] }))}
+        />
+        {state.time === 'custom' && (
+          <>
+            <label className="field">
+              <span>{t.dash.from}</span>
+              <input className="input" type="date" min={HISTORY_START} max={last} value={period.from} onChange={(e) => change({ from: e.target.value })} />
+            </label>
+            <label className="field">
+              <span>{t.dash.to}</span>
+              <input className="input" type="date" min={HISTORY_START} max={last} value={period.to} onChange={(e) => change({ to: e.target.value })} />
+            </label>
+          </>
+        )}
+        <p className="muted small num periodbar-note">
+          {period.from === period.to ? formatDate(period.to, 'day', locale) : `${formatDate(period.from, 'day', locale)} – ${formatDate(period.to, 'day', locale)}`}
+        </p>
+        {VIEW_TABS.includes(state.tab) && (
+          <details className="export view-menu">
+            <summary className="button button-ghost">{t.dash.view}</summary>
+            <div>
+              <Select<StepChoice>
+                label={t.dash.step}
+                value={state.step}
+                onChange={(step) => change({ step })}
+                options={(['auto', 'day', 'week', 'month', 'year'] as const).map((value) => ({ value, label: t.dash.steps[value] }))}
+              />
+              <label className="check">
+                <input type="checkbox" checked={state.reference} onChange={(e) => change({ reference: e.target.checked })} />
+                {t.dash.showReference}
+              </label>
+              <label className="check">
+                <input type="checkbox" checked={state.measures} onChange={(e) => change({ measures: e.target.checked })} />
+                {t.dash.showMeasures}
+              </label>
+            </div>
+          </details>
+        )}
+      </div>
+
       <Tabs label={t.dash.tabsLabel} value={state.tab} onChange={(tab) => change({ tab })} tabs={TAB_IDS.map((id) => ({ id, label: t.dash.tabs[id], tone: TONE_OF_TAB[id], group: id === 'biodiversity' || id === 'analysis' }))}>
         <div className="tabstack">
-          <div className="periodbar no-print">
-            <Segmented
-              label={t.dash.period}
-              value={state.range}
-              onChange={(range) => change({ range, from: range === 'custom' ? period.from : '', to: range === 'custom' ? period.to : '' })}
-              options={(['week', 'month', 'year', '5year', 'all', 'custom'] as const).map((value) => ({ value, label: t.dash.ranges[value] }))}
-            />
-            {state.range === 'custom' && (
-              <>
-                <label className="field">
-                  <span>{t.dash.from}</span>
-                  <input className="input" type="date" min={HISTORY_START} max={last} value={period.from} onChange={(e) => change({ from: e.target.value })} />
-                </label>
-                <label className="field">
-                  <span>{t.dash.to}</span>
-                  <input className="input" type="date" min={HISTORY_START} max={last} value={period.to} onChange={(e) => change({ to: e.target.value })} />
-                </label>
-              </>
-            )}
-            <Select<StepChoice>
-              label={t.dash.step}
-              value={state.step}
-              onChange={(step) => change({ step })}
-              options={(['auto', 'day', 'week', 'month', 'year'] as const).map((value) => ({ value, label: t.dash.steps[value] }))}
-            />
-            <label className="check">
-              <input type="checkbox" checked={state.reference} onChange={(e) => change({ reference: e.target.checked })} />
-              {t.dash.showReference}
-            </label>
-            <label className="check">
-              <input type="checkbox" checked={state.measures} onChange={(e) => change({ measures: e.target.checked })} />
-              {t.dash.showMeasures}
-            </label>
-            <p className="muted small num periodbar-note">{formatDate(period.from, 'day', locale)} – {formatDate(period.to, 'day', locale)}</p>
-          </div>
           {/* Een nieuwe sleutel per tabblad: de inhoud komt dan zacht binnen. */}
           <div key={state.tab} className="tab-content">{content}</div>
         </div>

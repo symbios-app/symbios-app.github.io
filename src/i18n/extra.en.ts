@@ -169,11 +169,8 @@ export const settings: typeof nl.settings = {
   advanced: 'Advanced',
   advancedLead: 'Default choices for every place. A choice in a shared link takes precedence.',
   periods: 'Periods',
-  defaultScore: 'Condition score',
-  defaultRange: 'Period bar (tiles, map, species)',
-  defaultChart: 'Charts',
+  defaultPeriod: 'Period (condition, tiles, map and charts)',
   defaultStep: 'Step in charts',
-  defaultCompare: 'Same period, earlier years',
   forecast: 'Forecast',
   inCharts: 'In charts',
 };

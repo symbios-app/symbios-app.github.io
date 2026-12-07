@@ -70,18 +70,32 @@ export function TrendLabel({ trend, detail, text }: { trend: Trend; detail?: str
   );
 }
 
-export function KpiTile({ label, value, unit, trend, trendDetail, status, tone, children }: {
+/**
+ * Een kerncijfer. Met `onSelect` is de tegel een knop die iets anders laat zien (de grafiek eronder): `selected` zegt
+ * of dat nu deze is, `controls` het id van wat hij bestuurt.
+ */
+export function KpiTile({ label, value, unit, trend, trendDetail, status, tone, children, onSelect, selected = false, controls }: {
   label: string; value: ReactNode; unit?: string; trend?: Trend; trendDetail?: string; status?: Status; tone?: Tone; children?: ReactNode;
+  onSelect?: () => void; selected?: boolean; controls?: string;
 }) {
-  return (
-    <div className={tone ? 'kpi kpi-toned' : 'kpi'} style={tone ? toneStyle(tone) : undefined}>
+  const className = `kpi${tone ? ' kpi-toned' : ''}${onSelect ? ' kpi-button kpi-pick' : ''}`;
+  const body = (
+    <>
       <span className="kpi-label">{label}</span>
       <span className="kpi-value">{value}{unit && <small>{unit}</small>}</span>
       {trend && <TrendLabel trend={trend} detail={trendDetail} />}
       {status && <StatusBadge status={status} />}
       {children}
-    </div>
+    </>
   );
+  if (onSelect) {
+    return (
+      <button type="button" className={className} style={tone ? toneStyle(tone) : undefined} aria-pressed={selected} aria-controls={controls} onClick={onSelect}>
+        {body}
+      </button>
+    );
+  }
+  return <div className={className} style={tone ? toneStyle(tone) : undefined}>{body}</div>;
 }
 
 /**
@@ -239,6 +253,23 @@ export function Tabs<Id extends string>({ label, tabs, value, onChange, children
     const tab = refs.current[selected];
     if (row && tab) row.scrollLeft = tab.offsetLeft - row.offsetLeft - (row.clientWidth - tab.clientWidth) / 2;
   }, [selected]);
+  // Staan er tabbladen buiten beeld, dan vervaagt die kant en staat er een pijltje (alleen een hint: de pijltjestoetsen
+  // werken in de rij zelf).
+  const [more, setMore] = useState({ left: false, right: false });
+  useEffect(() => {
+    const row = list.current;
+    if (!row) return;
+    const update = () => setMore((m) => {
+      const next = { left: row.scrollLeft > 2, right: row.scrollLeft + row.clientWidth < row.scrollWidth - 2 };
+      return next.left === m.left && next.right === m.right ? m : next;
+    });
+    update();
+    row.addEventListener('scroll', update, { passive: true });
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+    observer?.observe(row);
+    return () => { row.removeEventListener('scroll', update); observer?.disconnect(); };
+  }, []);
+  const nudge = (dir: 1 | -1) => list.current?.scrollBy({ left: dir * list.current.clientWidth * 0.6, behavior: 'smooth' });
   const onKey = (e: KeyboardEvent, i: number) => {
     const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
     if (next === undefined) return;
@@ -247,8 +278,15 @@ export function Tabs<Id extends string>({ label, tabs, value, onChange, children
     refs.current[j]?.focus();
     onChange(tabs[j].id);
   };
+  const arrow = (dir: 1 | -1) => (
+    <button type="button" className={`tabs-more tabs-more-${dir === 1 ? 'right' : 'left'}`} tabIndex={-1} aria-hidden="true" onClick={() => nudge(dir)}>
+      <svg width="14" height="14" viewBox="0 0 14 14"><path d={dir === 1 ? 'M5 2.5 9.5 7 5 11.5' : 'M9 2.5 4.5 7 9 11.5'} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+    </button>
+  );
   return (
     <div>
+      <div className="tabbar" data-more-left={more.left || undefined} data-more-right={more.right || undefined}>
+      {more.left && arrow(-1)}
       <div className="tablist" role="tablist" aria-label={label} ref={list}>
         {tabs.map((tab, i) => (
           <button
@@ -268,6 +306,8 @@ export function Tabs<Id extends string>({ label, tabs, value, onChange, children
             {tab.label}
           </button>
         ))}
+      </div>
+      {more.right && arrow(1)}
       </div>
       <div className="tabpanel" role="tabpanel" id={`${base}-panel`} aria-labelledby={`${base}-${value}`}>
         {children}
@@ -366,33 +406,50 @@ export function Segmented<V extends string>({ label, value, options, onChange }:
   );
 }
 
-/** Kader rond een grafiek: dezelfde cijfers als tabel, en export als CSV, SVG of PNG. */
-export function ChartFrame({ title, controls, table, footer, csv, tone, children }: {
-  title: string; controls?: ReactNode; table?: ReactNode; footer?: ReactNode; csv?: { name: string; rows: Cell[][] }; tone?: Tone; children: ReactNode;
+/**
+ * Kader rond een grafiek: dezelfde cijfers als tabel, en export als CSV, SVG of PNG. Tabel en export staan samen onder
+ * "Meer", zodat de bediening ook op een telefoon op één regel past. `subtitle`: wat de grafiek toont (de periode).
+ */
+export function ChartFrame({ title, subtitle, controls, table, footer, csv, tone, children }: {
+  title: string; subtitle?: ReactNode; controls?: ReactNode; table?: ReactNode; footer?: ReactNode; csv?: { name: string; rows: Cell[][] }; tone?: Tone;
+  children: ReactNode;
 }) {
   const t = useMessages();
   const locale = useLocale();
   const [asTable, setAsTable] = useState(false);
   const frame = useRef<HTMLElement>(null);
+  const menu = useRef<HTMLDetailsElement>(null);
   const svg = () => frame.current?.querySelector<SVGSVGElement>('.chart > svg');
+  // Na een keuze gaat het menu dicht.
+  const then = (action: () => void) => () => { action(); if (menu.current) menu.current.open = false; };
   return (
     <figure className={tone ? 'chartframe chartframe-toned' : 'chartframe'} ref={frame} style={tone ? toneStyle(tone) : undefined}>
       <div className="chartframe-head">
-        <figcaption><h3>{title}</h3></figcaption>
-        <div className="row no-print">
+        <figcaption>
+          <h3>{title}</h3>
+          {subtitle && <p className="muted small num chartframe-sub">{subtitle}</p>}
+        </figcaption>
+        <div className="row no-print chartframe-actions">
           {controls}
-          {table && (
-            <Button variant="ghost" aria-pressed={asTable} onClick={() => setAsTable(!asTable)}>
-              {asTable ? t.data.showChart : t.data.showTable}
-            </Button>
-          )}
-          {csv && (
-            <details className="export">
-              <summary className="button button-ghost">{t.data.export}</summary>
+          {(table || csv) && (
+            <details className="export" ref={menu}>
+              <summary className="button button-ghost">
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.4" /><circle cx="8" cy="8" r="1.4" /><circle cx="13" cy="8" r="1.4" /></svg>
+                {t.data.more}
+              </summary>
               <div>
-                <Button variant="ghost" onClick={() => downloadCsv(csv.name, csv.rows, locale)}>CSV ({t.data.exportData})</Button>
-                <Button variant="ghost" disabled={asTable} onClick={() => { const s = svg(); if (s) downloadSvg(csv.name, s); }}>SVG</Button>
-                <Button variant="ghost" disabled={asTable} onClick={() => { const s = svg(); if (s) void downloadPng(csv.name, s); }}>PNG</Button>
+                {table && (
+                  <Button variant="ghost" aria-pressed={asTable} onClick={then(() => setAsTable(!asTable))}>
+                    {asTable ? t.data.showChart : t.data.showTable}
+                  </Button>
+                )}
+                {csv && (
+                  <>
+                    <Button variant="ghost" onClick={then(() => downloadCsv(csv.name, csv.rows, locale))}>{t.data.export}: CSV ({t.data.exportData})</Button>
+                    <Button variant="ghost" disabled={asTable} onClick={then(() => { const s = svg(); if (s) downloadSvg(csv.name, s); })}>{t.data.export}: SVG</Button>
+                    <Button variant="ghost" disabled={asTable} onClick={then(() => { const s = svg(); if (s) void downloadPng(csv.name, s); })}>{t.data.export}: PNG</Button>
+                  </>
+                )}
               </div>
             </details>
           )}

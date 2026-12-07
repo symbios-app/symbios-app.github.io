@@ -173,19 +173,6 @@ export default function Compare() {
           <Segmented<'areas' | 'periods'> label={c.mode} value={mode} onChange={(v) => update((p) => (v === 'periods' ? p.set('modus', 'jaren') : p.delete('modus')))}
             options={[{ value: 'areas', label: c.areas }, { value: 'periods', label: c.periods }]} />
         </div>
-        <Select<VariableId> label={t.analysis.variable} value={variable} onChange={(v) => update((p) => p.set('v', v))}
-          options={CHOICES.map((id) => ({ value: id, label: t.variables[id].name }))} />
-        {mode === 'periods' && (
-          <>
-            <Select label={c.year} value={yearA} onChange={(v) => update((p) => p.set('jaar', v))} options={years.map((y) => ({ value: y, label: y }))} />
-            <Select label={c.otherYear} value={yearB} onChange={(v) => update((p) => p.set('met', v))} options={years.map((y) => ({ value: y, label: y }))} />
-            <Select label={c.fromMonth} value={monthFrom} onChange={(v) => setMonths(v, monthTo)} options={MONTHS.map((mm) => ({ value: mm, label: monthName(mm) }))} />
-            <Select label={c.toMonth} value={monthTo} onChange={(v) => setMonths(monthFrom, v)} options={MONTHS.map((mm) => ({ value: mm, label: monthName(mm) }))} />
-          </>
-        )}
-        {mode === 'areas' && (
-          <PeriodPicker value={span} onChange={setSpan} period={period} first={HISTORY_START} last={last} ranges={['year', '5year', 'all', 'custom']} fallback="all" />
-        )}
       </div>
 
       <section className="section" aria-labelledby="gekozen">
@@ -217,6 +204,25 @@ export default function Compare() {
           </div>
         )}
       </section>
+
+      {/* Eerst de plekken; meetwaarde en periode pas als er iets te vergelijken is. */}
+      {items.length > 0 && (
+        <div className="row controls">
+          <Select<VariableId> label={t.analysis.variable} value={variable} onChange={(v) => update((p) => p.set('v', v))}
+            options={CHOICES.map((id) => ({ value: id, label: t.variables[id].name }))} />
+          {mode === 'periods' && (
+            <>
+              <Select label={c.year} value={yearA} onChange={(v) => update((p) => p.set('jaar', v))} options={years.map((y) => ({ value: y, label: y }))} />
+              <Select label={c.otherYear} value={yearB} onChange={(v) => update((p) => p.set('met', v))} options={years.map((y) => ({ value: y, label: y }))} />
+              <Select label={c.fromMonth} value={monthFrom} onChange={(v) => setMonths(v, monthTo)} options={MONTHS.map((mm) => ({ value: mm, label: monthName(mm) }))} />
+              <Select label={c.toMonth} value={monthTo} onChange={(v) => setMonths(monthFrom, v)} options={MONTHS.map((mm) => ({ value: mm, label: monthName(mm) }))} />
+            </>
+          )}
+          {mode === 'areas' && (
+            <PeriodPicker value={span} onChange={setSpan} period={period} first={HISTORY_START} last={last} ranges={['year', '5year', 'all', 'custom']} fallback="all" />
+          )}
+        </div>
+      )}
 
       {!items.length && <EmptyState title={c.title}>{c.none}</EmptyState>}
       {!!items.length && loading && <div className="loadingbox" role="status"><span className="muted small">{c.loading(t.variables[variable].name)}</span><Loading lines={6} /></div>}

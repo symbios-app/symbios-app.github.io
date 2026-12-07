@@ -184,10 +184,15 @@ server-kant (Worker, Supabase, cron, auth).
 - **Omgevingskaarten** (klimaat, lucht, bodem): raster van modelpunten, fijner bij inzoomen, zoomgrenzen
   volgens de modelresolutie; weergave in `/instellingen`. Vaste kleurschaal (`fixedScale.ts`): gelijk bij inzoomen en
   schuiven, opnieuw bij een andere meetwaarde, een ander moment of nieuwere modeltijd.
-- Alle keuzes (tab, periode, analyse, vergelijking) staan in de URL. Elke grafiek kan een eigen periode hebben
-  (`src/ui/PeriodPicker.tsx`, URL `tijd-<variabele>`). Zonder keuze in de URL gelden de standaardkeuzes uit Instellingen →
-  Geavanceerd (`defaults` in `src/data/local.ts`; score, periodebalk en grafieken standaard een week, zie `015-standaard-een-week.md`).
-  De periodebalk bepaalt tegels, kaart en soorten.
+- Alle keuzes (tab, periode, analyse, vergelijking) staan in de URL. **Eén tijdkeuze** boven de tabbladen (`periode`: dag t/m
+  alles of eigen data) stuurt toestand, tegels, kaart, soorten en grafieken (`useDashboardState.ts`: `windowOf`, `periodOfTime`,
+  `chartRangeOf`; `029-een-tijdkeuze.md`). Een grafiek kan een eigen periode hebben (`tijd-<variabele>`, label "Aangepast" met
+  knop terug). Zonder keuze in de URL geldt `defaults.period` uit Instellingen → Geavanceerd (standaard een week, `015`).
+  Stap, advieswaarden en maatregelen staan in het menu Weergave (alleen op thematabbladen).
+- **Opbouw dashboard** (`029`): overzicht = toestand met reden, thema's, wat speelt mee, kaart, ingeklapte opbouw (met de
+  toestand in eerdere jaren). Op een themablad zijn de tegels knoppen die de ene grafiek eronder kiezen (`grafiek`);
+  "Eerdere jaren" is een schakelaar in die grafiek (`jaren=aan`). Tabel en export onder "Meer". Verkennen: op een telefoon
+  de kaart direct onder het zoekveld, straal pas na een plek, tekenen onder "Meer opties". Vergelijken: eerst plekken.
 - **Wat speelt mee** (overzicht, onder de thema's): één regel per maatstaf die aandacht vraagt of slechter wordt, met één zin:
   "Verbetert waarschijnlijk komende week, omdat de wind toeneemt" / "Zal waarschijnlijk niet verbeteren komende week", over
   **dezelfde lengte als het scorevenster**. Verbanden **per plek gezocht** (`shared/lagged.ts`, `shared/relations.ts`): vaste lijst
@@ -216,7 +221,8 @@ server-kant (Worker, Supabase, cron, auth).
   `src/charts/format.ts` (komma in NL, punt in EN, `%` direct erachter); `TimeChart` vraagt een astitel (`yLabel`); tijdas
   alleen maandnamen (jaar bij januari als > 12 maanden, dagen onder 62 dagen); band vast 95%; afwijkingen vanaf z 2 met
   "Hoe bijzonder"; bronregel "Bron: metingen – BRO".
-- Laatste stand: 365 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers).
+- Laatste stand: 365 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers; axe, aanraakdoelen
+  van 44 px op een telefoon).
 
 **Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen, beheer, minste rechten, Realtime-kanalen). Beheerders staan in
 `public.admins` (met de hand gezet, niet in de repo). Nog handmatig door de

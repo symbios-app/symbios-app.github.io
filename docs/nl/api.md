@@ -67,17 +67,19 @@ standaardwaarde mogen weg.
 | Parameter | Waarden | Standaard |
 | --- | --- | --- |
 | `tab` | `biodiversiteit`, `soorten`, `water`, `bodem`, `klimaat`, `lucht`, `analyse`, `beheer` | overzicht |
-| `periode` | `week`, `month`, `year`, `5year`, `all`, `custom` | `year` |
+| `periode` | `day`, `week`, `month`, `year`, `5year`, `all`, `custom`; stuurt toestand, tegels, kaart en grafieken | `week` |
 | `van`, `tot` | `JJJJ-MM-DD`, bij `periode=custom` | – |
 | `per` | `day`, `week`, `month`, `year` | automatisch |
-| `score` | `dag`, `week`, `maand` | jaar |
 | `maatregelen`, `advies` | `uit` | aan |
 | `put` | BRO-id van een peilbuis | de beste buis |
 | `kaart` | laag van de omgevingskaart, bijvoorbeeld `temperature`, `ph` | de eerste laag |
 | `moment` | `JJJJ-MM-DD` | nu |
 | `kaartlaag` | laag op de gebiedskaart: `soilmap`, `habitat`, `natureNetwork`, `landcover`, `farmland`, `nitrogen` | geen |
-| `vgl`, `venster`, `einde` | zelfde periode in eerdere jaren: meetwaarde, venster (`dag`, `week`, `maand`, `jaar`), einddatum | – |
-| `tijd-<meetwaarde>` | eigen periode van één grafiek: `week`, `month`, `year`, `5year`, `all` of `JJJJ-MM-DD~JJJJ-MM-DD` | volgt de periodebalk |
+| `grafiek` | de meetwaarde waarvan een themablad de grafiek toont | de eerste |
+| `jaren` | `aan`: de grafiek zet dezelfde periode in eerdere jaren naast elkaar | uit |
+| `tijd-<meetwaarde>` | eigen periode van één grafiek ("Aangepast"): `week`, `month`, `year`, `5year`, `all` of `JJJJ-MM-DD~JJJJ-MM-DD` | volgt `periode` |
+
+Oude links blijven werken: `score=` wordt de periode; `vgl`, `venster` en `einde` vallen weg.
 
 ### Analyse-tab
 
@@ -106,7 +108,7 @@ standaardwaarde mogen weg.
 Voorbeeld: `/vergelijken?v=soilMoisture&plek=n2000~Veluwe&plek=park~De%20Biesbosch` zet het bodemvocht van de
 Veluwe en de Biesbosch naast elkaar, met uitleg.
 
-### Meetwaarden (`v`, `x`, `y`, `vgl`)
+### Meetwaarden (`v`, `x`, `y`, `grafiek`)
 
 `groundwater`, `waterBalance`, `soilMoisture`, `deepSoilMoisture`, `soilTemperature`, `temperature`,
 `maxTemperature`, `precipitation`, `evaporation`, `droughtDeficit`, `humidity`, `wind`, `fireRisk`, `ammonia`,

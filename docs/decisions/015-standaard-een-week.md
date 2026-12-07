@@ -28,3 +28,5 @@
 - In de winter bestaat klimaat en weer alleen uit het neerslagoverschot. In het groeiseizoen is het het gemiddelde
   van tekort en overschot.
 - De uitleg onder de score is ingekort tot de periode; de advieswaarden staan in de tabel en in de documentatie.
+
+> Bijgewerkt door 029: de vier standaardperiodes zijn één standaardperiode geworden (`defaults.period`).
