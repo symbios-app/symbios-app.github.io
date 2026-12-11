@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { Segmented } from '../ui/components';
 import { useMessages, usePreferences, type Theme } from './preferences';
-import { account, startAccount } from '../data/remote/account';
+import { account, seesDeveloperPages, startAccount } from '../data/remote/account';
 
 /** Rechts in de kop: alleen account en instellingen, zoals de globale navigatie van apple.com. */
 function Settings() {
@@ -83,7 +83,9 @@ function useScrolled() {
 
 export default function Layout({ children }: { children: ReactNode }) {
   const t = useMessages();
-  const { admin } = account.use();
+  const state = account.use();
+  const { admin } = state;
+  const developer = seesDeveloperPages(state);
   const { pathname } = useLocation();
   const main = useRef<HTMLElement>(null);
   const previous = useRef(pathname);
@@ -100,13 +102,14 @@ export default function Layout({ children }: { children: ReactNode }) {
     main.current?.focus({ preventScroll: true });
   }, [pathname]);
 
-  const links = [
+  // Developers alleen voor beheerders en ontwikkelaars; de eerste drie zijn het platform (zie de voet).
+  const links = ([
     ['/gebieden', t.nav.areas],
     ['/vergelijken', t.nav.compare],
     ['/mijn', t.nav.mine],
     ['/bronnen', t.nav.sources],
     ['/developers', t.nav.developers],
-  ] as const;
+  ] as const).filter(([to]) => to !== '/developers' || developer);
 
   return (
     <>

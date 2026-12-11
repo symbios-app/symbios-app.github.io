@@ -1,6 +1,6 @@
 // API-testpagina op /developers/api-test. Roept externe API's rechtstreeks vanuit de browser aan, zonder guarded():
 // een tijdelijke uitzondering, zie docs/decisions/002-api-verkenner.md.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import 'leaflet/dist/leaflet.css';
 import './style.css';
@@ -19,6 +19,7 @@ import AreaBar from './AreaBar';
 import { centreOf, focusArea, useAreas } from './areas';
 import { ErrorBoundary, type Loc } from './shared';
 import type { Well } from './sources';
+import { account, seesDeveloperPages, startAccount } from '../data/remote/account';
 
 const TABS = [
   ['Open-Meteo', OpenMeteo],
@@ -74,4 +75,23 @@ function App() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(<App />);
+/** Alleen voor beheerders en ontwikkelaars (docs/decisions/030-developers-alleen-voor-ontwikkelaars.md). */
+function Gate() {
+  const state = account.use();
+  useEffect(() => { void startAccount(); }, []);
+  if (seesDeveloperPages(state)) return <App />;
+  return (
+    <main>
+      <p><a href="/developers">Terug naar Symbios</a></p>
+      <h1>API-verkenner</h1>
+      <p role="status">
+        {state.status === 'loading' ? 'Account laden…' : (
+          <>Alleen voor ontwikkelaars. {state.status === 'in' ? 'Zet' : <><a href="/inloggen">Log in</a> en zet</>} in{' '}
+            <a href="/mijn">Mijn Symbios</a> aan dat je ontwikkelaar bent.</>
+        )}
+      </p>
+    </main>
+  );
+}
+
+createRoot(document.getElementById('root')!).render(<Gate />);

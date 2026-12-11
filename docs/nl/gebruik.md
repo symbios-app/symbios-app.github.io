@@ -262,6 +262,7 @@ Een account is alleen nodig om je gegevens op meerdere apparaten te hebben of te
   - Maak een groep en deel de uitnodigingslink (`/groep/<code>`).
   - Volglijst, waarschuwingen en maatregelen kunnen persoonlijk zijn of van de groep.
   - Wijzigingen van groepsleden komen direct binnen.
+- **Ontwikkelaar:** zet in Mijn Symbios aan dat je ontwikkelaar bent om de pagina Developers te zien.
 - **Eigen metingen (uploads)** blijven altijd in je browser.
 
 ## Instellingen
@@ -295,6 +296,6 @@ Op `/beheer`, alleen voor beheerders (de link staat dan onderaan de pagina):
 - **Bronnen** (`/bronnen`): per bron wat Symbios ermee doet, waar en hoe fijn ze geldt, over welke periode, de
   licentie, welke meetwaarden eruit komen en waar je op moet letten; verder de betrouwbaarheidsniveaus, wat ontbreekt,
   privacy en links naar de berekeningen.
-- **Developers** (`/developers`): de API, de componenten (`/developers/componenten`) en de API-testpagina
-  (`/developers/api-test`).
+- **Developers** (`/developers`, alleen voor beheerders en ontwikkelaars): de API, de componenten
+  (`/developers/componenten`) en de API-testpagina (`/developers/api-test`).
 - **Documentatie** (`/documentatie`): deze documentatie.

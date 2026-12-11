@@ -154,6 +154,9 @@ export const nl = {
     minutes: (n: number) => `${n} minuten`,
     knmiNote: 'De KNMI-routes werken pas als de server volledig is ingesteld; tot die tijd antwoorden ze met status 503.',
     components: 'Onderdelen van het ontwerp',
+    only: 'Alleen voor ontwikkelaars',
+    signIn: 'Log in en zet in Mijn Symbios aan dat je ontwikkelaar bent.',
+    turnOn: 'Zet in Mijn Symbios aan dat je ontwikkelaar bent.',
   },
   components: {
     title: 'Ontwerponderdelen',

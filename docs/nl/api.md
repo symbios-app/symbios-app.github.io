@@ -47,7 +47,7 @@ standaardwaarde mogen weg.
 | `/groep/<code>` | Uitnodiging voor een groep |
 | `/bronnen` | Bronnen (het oude adres `/methodologie` verwijst hierheen) |
 | `/documentatie`, `/documentatie/<pagina>` | Deze documentatie |
-| `/developers`, `/developers/componenten`, `/developers/api-test` | Voor ontwikkelaars |
+| `/developers`, `/developers/componenten`, `/developers/api-test` | Voor ontwikkelaars (beheerders, of aangezet in het account) |
 
 ### Een plek (`<ref>`)
 

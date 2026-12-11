@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import { useMessages } from '../../app/preferences';
-import { useTitle } from '../../app/useTitle';
 import { Card, DataTable } from '../../ui/components';
+import { DeveloperPage } from './DeveloperPage';
 
 /** Aparte ingang (geen route van deze app), dus een gewone link die de pagina laadt. */
 export const API_TEST_PATH = '/developers/api-test';
@@ -9,7 +9,6 @@ export const API_TEST_PATH = '/developers/api-test';
 export default function Developers() {
   const t = useMessages();
   const d = t.developers;
-  useTitle(d.title);
   const routes = [
     { route: 'GET /api/health', text: d.health, cache: d.none },
     { route: 'GET /api/knmi/stations', text: d.stations, cache: d.days(30) },
@@ -18,11 +17,7 @@ export default function Developers() {
     { route: 'GET /api/knmi/wms?layer=neerslag', text: d.wms, cache: d.days(1) },
   ];
   return (
-    <div className="page">
-      <div className="page-head">
-        <h1>{d.title}</h1>
-        <p className="muted">{d.lead}</p>
-      </div>
+    <DeveloperPage title={d.title} lead={d.lead}>
       <Card title={d.testTitle} level={2}>
         <p>{d.testText}</p>
         <div><a className="button button-primary" href={API_TEST_PATH}>{d.testOpen}</a></div>
@@ -43,6 +38,6 @@ export default function Developers() {
         <p className="muted small">{d.knmiNote}</p>
       </section>
       <p><Link to="/developers/componenten">{d.components}</Link></p>
-    </div>
+    </DeveloperPage>
   );
 }

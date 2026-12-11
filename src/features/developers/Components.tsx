@@ -1,16 +1,15 @@
 import { useState } from 'react';
 import { useMessages } from '../../app/preferences';
-import { useTitle } from '../../app/useTitle';
 import {
   Button, ChartFrame, DataTable, EmptyState, ErrorState, KpiTile, Loading, Segmented, Select, SourceInfo,
   StaffGauge, StatusBadge, Tabs,
 } from '../../ui/components';
+import { DeveloperPage } from './DeveloperPage';
 
 /** Overzicht van de bouwstenen met voorbeeldwaarden, om het ontwerp te controleren. */
 export default function Components() {
   const t = useMessages();
   const c = t.components;
-  useTitle(c.title);
   const [tab, setTab] = useState<'a' | 'b'>('a');
   const [choice, setChoice] = useState<'1' | '2' | '3'>('1');
   const rows = [{ name: `${c.example} A`, value: 12.4 }, { name: `${c.example} B`, value: 8.1 }];
@@ -26,11 +25,7 @@ export default function Components() {
     />
   );
   return (
-    <div className="page">
-      <div className="page-head">
-        <h1>{c.title}</h1>
-        <p className="muted">{c.lead}</p>
-      </div>
+    <DeveloperPage title={c.title} lead={c.lead}>
       <section className="section">
         <h2>{c.buttons}</h2>
         <div className="row">
@@ -90,6 +85,6 @@ export default function Components() {
           <ErrorState message={c.errorText} onRetry={() => {}} />
         </div>
       </section>
-    </div>
+    </DeveloperPage>
   );
 }

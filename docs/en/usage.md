@@ -262,6 +262,7 @@ An account is only needed to have your data on several devices or to share it wi
   - Create a group and share the invitation link (`/groep/<code>`).
   - Follow list, warnings and measures can be personal or belong to the group.
   - Changes by group members arrive immediately.
+- **Developer:** turn on in My Symbios that you are a developer to see the Developers page.
 - **Own measurements (uploads)** always stay in your browser.
 
 ## Settings
@@ -295,6 +296,6 @@ On `/beheer`, for admins only (the link is then at the bottom of the page):
 - **Sources** (`/bronnen`): for each source what Symbios does with it, where and how finely it applies, which period it
   covers, its licence, which measures come from it and what to keep in mind; also the reliability levels, what is missing,
   privacy and links to the calculations.
-- **Developers** (`/developers`): the API, the components (`/developers/componenten`) and the API test page
-  (`/developers/api-test`).
+- **Developers** (`/developers`, only for admins and developers): the API, the components
+  (`/developers/componenten`) and the API test page (`/developers/api-test`).
 - **Documentation** (`/documentatie`): this documentation.

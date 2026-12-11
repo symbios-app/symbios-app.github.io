@@ -3,16 +3,16 @@ import { useState, type FormEvent } from 'react';
 import { useMessages } from '../../app/preferences';
 import { importLocal, localCounts } from '../../data/items';
 import {
-  account, createGroup, createInvite, deleteGroup, leaveGroup, removeMember, signOut,
+  account, createGroup, createInvite, deleteGroup, leaveGroup, removeMember, setDeveloper, signOut,
 } from '../../data/remote/account';
 import { Button } from '../../ui/components';
 import { useAccountError } from './Owner';
 
-/** Zonder account: een rustige uitnodiging. Met account: wie, uitloggen, en overzetten uit de browser. */
+/** Zonder account: een rustige uitnodiging. Met account: wie, uitloggen, ontwikkelaar, en overzetten uit de browser. */
 export function AccountCard() {
   const t = useMessages();
   const a = t.account;
-  const { status, user } = account.use();
+  const { status, user, admin, developer } = account.use();
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -48,6 +48,13 @@ export function AccountCard() {
         <p>{a.signedInAs(user.email ?? '')}</p>
         <Button variant="ghost" disabled={busy} onClick={() => void run(signOut)}>{a.signOut}</Button>
       </div>
+      {/* Beheerders zien de pagina altijd. */}
+      {!admin && (
+        <label className="check">
+          <input type="checkbox" checked={developer} disabled={busy} onChange={(e) => { const on = e.target.checked; void run(() => setDeveloper(on)); }} />
+          {a.developer}
+        </label>
+      )}
       {local > 0 && (
         <div className="notice">
           <p><strong>{a.importTitle}</strong></p>

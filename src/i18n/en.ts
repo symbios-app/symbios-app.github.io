@@ -147,6 +147,9 @@ export const en: Messages = {
     minutes: (n) => `${n} minutes`,
     knmiNote: 'The KNMI routes only work once the server is fully set up; until then they answer with status 503.',
     components: 'Design components',
+    only: 'For developers only',
+    signIn: 'Sign in and turn on in My Symbios that you are a developer.',
+    turnOn: 'Turn on in My Symbios that you are a developer.',
   },
   components: {
     title: 'Design components',

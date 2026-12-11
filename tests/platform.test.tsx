@@ -31,9 +31,11 @@ describe('platform', () => {
     },
   );
 
-  it('linkt vanaf developers naar de API-testpagina', async () => {
+  it('toont Developers niet zonder account', async () => {
     open('/developers');
-    expect((await screen.findByRole('link', { name: nl.developers.testOpen })).getAttribute('href')).toBe('/developers/api-test');
+    expect(await screen.findByText(nl.developers.signIn)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: nl.nav.developers })).toBeNull();
+    expect(screen.queryByRole('link', { name: nl.developers.testOpen })).toBeNull();
   });
 
   it('stuurt het oude adres /methodologie door naar Bronnen', async () => {
@@ -66,13 +68,6 @@ describe('platform', () => {
     expect(document.documentElement.dataset.theme).toBe('dark');
     fireEvent.change(screen.getByTitle(nl.app.theme), { target: { value: 'system' } });
     expect(document.documentElement.dataset.theme).toBeUndefined();
-  });
-
-  it('wisselt tabbladen met de pijltjes', async () => {
-    open('/developers/componenten');
-    const first = await screen.findByRole('tab', { name: `${nl.components.example} A` });
-    fireEvent.keyDown(first, { key: 'ArrowRight' });
-    expect(screen.getByRole('tab', { selected: true }).textContent).toBe(`${nl.components.example} B`);
   });
 
   it('deelt scores in', () => {

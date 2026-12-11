@@ -164,7 +164,8 @@ server-kant (Worker, Supabase, cron, auth).
   `/gebieden/:ref` dashboard (score, thema's, soorten, grafieken, kaart, Analyse, Beheer),
   `/gebieden/:ref/rapport` (afdrukken/PDF), `/vergelijken`, `/mijn`, `/instellingen`, `/inloggen`,
   `/auth/terug`, `/groep/:code` (uitnodiging), `/bronnen` (per bron wat, waar, periode, licentie, meetwaarden; `/methodologie` verwijst door), `/documentatie[/:pagina]` (docs/nl of docs/en), `/developers`,
-  `/developers/componenten`, `/developers/api-test`, `/beheer` (alleen beheerders, zie `017-beheer.md`) (`/apitest` verwijst door via `public/_redirects`).
+  `/developers/componenten`, `/developers/api-test` (alleen beheerders en wie in Mijn Symbios "ontwikkelaar" aanzet,
+  `user_metadata.developer`, alleen weergave; `030-developers-alleen-voor-ontwikkelaars.md`), `/beheer` (alleen beheerders, zie `017-beheer.md`) (`/apitest` verwijst door via `public/_redirects`).
 - **Rekenwerk in `shared/`** (met tests): `score.ts` (lucht tegen advieswaarden, water/bodem/droogte
   tegen eerdere jaren), `aggregate.ts`, `monthly.ts`, `forecast.ts` (standaard "automatisch": seizoen en nawerking, aangevuld met trend/Holt-Winters waar die bij de toets duidelijk beter waren; toets op tot 48 eerdere momenten, band geijkt op die toets; zie `docs/decisions/008-voorspellen.md`; de dagen van de lopende maand tellen mee via `nowcast`, zie `014-lopende-maand.md`, ook de verwachte dagen via `partialAhead`, zie `016-weersverwachting-in-voorspelling.md`), `fwi.ts` (brandrisico), `reconstruct.ts` (eerdere maanden berekenen uit een verband, zie `009-meer-reeksen-en-terugrekenen.md`),
   `analysis.ts` (afwijkingen, correlaties), `contrast.ts` (uitleg bij vergelijken: dalen/pieken/timing/samenhang,
@@ -221,7 +222,7 @@ server-kant (Worker, Supabase, cron, auth).
   `src/charts/format.ts` (komma in NL, punt in EN, `%` direct erachter); `TimeChart` vraagt een astitel (`yLabel`); tijdas
   alleen maandnamen (jaar bij januari als > 12 maanden, dagen onder 62 dagen); band vast 95%; afwijkingen vanaf z 2 met
   "Hoe bijzonder"; bronregel "Bron: metingen – BRO".
-- Laatste stand: 365 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers; axe, aanraakdoelen
+- Laatste stand: 368 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers; axe, aanraakdoelen
   van 44 px op een telefoon).
 
 **Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen, beheer, minste rechten, Realtime-kanalen). Beheerders staan in

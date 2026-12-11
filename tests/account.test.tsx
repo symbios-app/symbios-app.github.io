@@ -158,3 +158,34 @@ describe('beheer', () => {
     expect(fake.storage.hard_limit_mb).toBe(400);
   });
 });
+
+describe('developers', () => {
+  it('toont de pagina pas als je in het account aanzet dat je ontwikkelaar bent', { timeout: 60_000 }, async () => {
+    open('/developers');
+    expect(await screen.findByText(nl.developers.turnOn, {}, wait)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: nl.nav.developers })).toBeNull();
+    fireEvent.click(screen.getByRole('link', { name: nl.account.toMine }));
+    fireEvent.click(await screen.findByRole('checkbox', { name: nl.account.developer }, wait));
+    await waitFor(() => expect(screen.getAllByRole('link', { name: nl.nav.developers }).length).toBeGreaterThan(0), wait);
+    expect(account.get().developer).toBe(true);
+    fireEvent.click(screen.getAllByRole('link', { name: nl.nav.developers })[0]);
+    expect((await screen.findByRole('link', { name: nl.developers.testOpen }, wait)).getAttribute('href')).toBe('/developers/api-test');
+  });
+
+  it('toont de pagina altijd aan een beheerder, zonder keuze in het account', { timeout: 60_000 }, async () => {
+    fake.makeAdmin('anna');
+    open('/mijn');
+    await screen.findByRole('link', { name: nl.admin.title }, wait);
+    expect(screen.queryByRole('checkbox', { name: nl.account.developer })).toBeNull();
+    fireEvent.click(screen.getAllByRole('link', { name: nl.nav.developers })[0]);
+    expect(await screen.findByRole('link', { name: nl.developers.testOpen }, wait)).toBeTruthy();
+  });
+
+  it('wisselt tabbladen met de pijltjes op de ontwerponderdelen', { timeout: 60_000 }, async () => {
+    fake.makeDeveloper('anna');
+    open('/developers/componenten');
+    const first = await screen.findByRole('tab', { name: `${nl.components.example} A` }, wait);
+    fireEvent.keyDown(first, { key: 'ArrowRight' });
+    expect(screen.getByRole('tab', { selected: true }).textContent).toBe(`${nl.components.example} B`);
+  });
+});

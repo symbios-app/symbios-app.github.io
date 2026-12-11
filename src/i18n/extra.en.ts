@@ -189,6 +189,7 @@ export const account: typeof nl.account = {
   privacy: 'We only use your email address to sign in. Other group members only see the name you choose.',
   signedInAs: (email) => `Signed in as ${email}`,
   signOut: 'Sign out',
+  developer: 'I am a developer: show the Developers page',
   returning: 'Signing in…',
   returnFailed: 'Signing in did not work. Try again; a link works only once and expires after an hour.',
   toMine: 'To My Symbios',

@@ -10,6 +10,7 @@ const id = () => `id-${++counter}`;
 export function createFakeSupabase() {
   const tables: Record<string, Row[]> = { groups: [], group_members: [], group_invites: [], follows: [], thresholds: [], measures: [] };
   const users = new Map<string, string>(); // id → e-mail
+  const metadata = new Map<string, Record<string, unknown>>(); // id → user_metadata (de gebruiker mag die zelf wijzigen)
   let current: string | null = null;
   const authListeners: ((event: string, session: unknown) => void)[] = [];
   let listeners: Listener[] = [];
@@ -22,7 +23,7 @@ export function createFakeSupabase() {
   ];
   const storage = { size_mb: 12.7, soft_limit_mb: 300, hard_limit_mb: 400, frozen: false, checked_at: null };
 
-  const session = () => (current ? { user: { id: current, email: users.get(current) ?? null } } : null);
+  const session = () => (current ? { user: { id: current, email: users.get(current) ?? null, user_metadata: { ...metadata.get(current) } } } : null);
   const memberOf = (user: string | null, group: unknown) => tables.group_members.some((m) => m.group_id === group && m.user_id === user);
   const visible = (table: string, row: Row, user: string | null) => {
     if (!user) return false;
@@ -158,6 +159,13 @@ export function createFakeSupabase() {
       },
       signInWithOtp: async ({ email }: { email: string }) => { sent.push(email); return { data: {}, error: null }; },
       signInWithOAuth: async () => ({ data: { provider: 'google', url: null }, error: null }),
+      updateUser: async ({ data }: { data: Record<string, unknown> }) => {
+        if (!current) return { data: { user: null }, error: { message: 'Niet ingelogd', code: '42501' } };
+        metadata.set(current, { ...metadata.get(current), ...data });
+        const s = session();
+        authListeners.forEach((cb) => cb('USER_UPDATED', s));
+        return { data: { user: s!.user }, error: null };
+      },
       signOut: async () => { current = null; authListeners.forEach((cb) => cb('SIGNED_OUT', null)); return { error: null }; },
     },
     from: (table: string) => builder(table),
@@ -188,6 +196,8 @@ export function createFakeSupabase() {
     addUser: (userId: string, email: string) => users.set(userId, email),
     /** Deze gebruiker beheerder maken (in de echte database met de hand, via SQL). */
     makeAdmin: (userId: string) => admins.add(userId),
+    /** Deze gebruiker heeft in het account aangezet ontwikkelaar te zijn. */
+    makeDeveloper: (userId: string) => metadata.set(userId, { ...metadata.get(userId), developer: true }),
     quota,
     storage,
     /** Als deze gebruiker ingelogd zijn (zonder authenticatiemelding). */

@@ -47,7 +47,7 @@ parameters are in Dutch. Parameters with their default value can be left out.
 | `/groep/<code>` | Invitation to a group |
 | `/bronnen` | Sources (the old address `/methodologie` redirects here) |
 | `/documentatie`, `/documentatie/<page>` | This documentation |
-| `/developers`, `/developers/componenten`, `/developers/api-test` | For developers |
+| `/developers`, `/developers/componenten`, `/developers/api-test` | For developers (admins, or turned on in the account) |
 
 ### A place (`<ref>`)
 

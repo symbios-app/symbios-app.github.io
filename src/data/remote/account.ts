@@ -26,10 +26,14 @@ export type AccountState = {
   measures: RemoteMeasure[];
   /** Beheerder (public.admins)? Alleen om de link en de pagina te tonen; de database controleert het zelf. */
   admin: boolean;
+  /** Zelf aangezet in het account (user_metadata.developer): toont de pagina's voor ontwikkelaars. Geeft geen rechten. */
+  developer: boolean;
   error: string | null;
 };
 
-const EMPTY: AccountState = { status: 'off', user: null, groups: [], follows: [], thresholds: [], measures: [], admin: false, error: null };
+const EMPTY: AccountState = {
+  status: 'off', user: null, groups: [], follows: [], thresholds: [], measures: [], admin: false, developer: false, error: null,
+};
 let state = EMPTY;
 const listeners = new Set<() => void>();
 function set(part: Partial<AccountState>) {
@@ -42,6 +46,10 @@ const subscribe = (listener: () => void) => {
 };
 const get = () => state;
 export const account = { get, subscribe, use: () => useSyncExternalStore(subscribe, get, get) };
+
+/** Ziet de pagina's voor ontwikkelaars: beheerders en wie dat in het account heeft aangezet. Alleen weergave. */
+export const seesDeveloperPages = (s: AccountState) => s.status === 'in' && (s.admin || s.developer);
+const isDeveloper = (user: { user_metadata?: Record<string, unknown> } | null) => user?.user_metadata?.developer === true;
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const stamp = (r: any): Stamp => ({ groupId: r.group_id ?? null, updatedBy: r.updated_by ?? null, updatedAt: r.updated_at ?? '' });
@@ -154,9 +162,13 @@ async function apply(session: Session | null) {
     set({ ...EMPTY });
     return;
   }
-  if (user.id === currentUser) return;
+  if (user.id === currentUser) {
+    // Zelfde gebruiker (token vernieuwd of gegevens gewijzigd): alleen de keuze voor ontwikkelaars kan anders zijn.
+    if (state.developer !== isDeveloper(user)) set({ developer: isDeveloper(user) });
+    return;
+  }
   currentUser = user.id;
-  set({ status: 'loading', user: { id: user.id, email: user.email ?? null }, error: null });
+  set({ status: 'loading', user: { id: user.id, email: user.email ?? null }, developer: isDeveloper(user), error: null });
   await loadAll();
   set({ status: 'in', admin: await loadAdmin() });
   // Realtime: privékanalen met de sessie van de gebruiker; bij elke melding opnieuw lezen.
@@ -217,6 +229,13 @@ export async function signInWithGoogle() {
 }
 export async function signOut() {
   check(await (await client()).auth.signOut());
+}
+/** Ontwikkelaar aan of uit, in de eigen gebruikersgegevens (user_metadata, die de gebruiker zelf mag wijzigen). */
+export async function setDeveloper(on: boolean) {
+  me();
+  const { data, error } = await (await client()).auth.updateUser({ data: { developer: on } });
+  check({ error });
+  set({ developer: isDeveloper(data.user) });
 }
 
 // ─── Groepen

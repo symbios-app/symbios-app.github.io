@@ -3,8 +3,12 @@
 // doorverwijzen. Externe bronnen worden niet aangeroepen.
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { account, setDeveloper } from '../src/data/remote/account';
+import { useClientForTests } from '../src/data/remote/client';
+import { AUTH_STORAGE_KEY } from '../src/data/remote/config';
+import { createFakeSupabase } from './fakeSupabase';
 
 const file = (path: string) => resolve(__dirname, '..', path);
 const TABS = ['Open-Meteo', 'SoilGrids', 'Natura 2000', 'BRO grondwater', 'Peilbuizen', 'Luchtmeetnet', 'Biodiversiteit', 'Bostype (BGT)', 'KNMI', 'Combineren'];
@@ -12,13 +16,29 @@ const TABS = ['Open-Meteo', 'SoilGrids', 'Natura 2000', 'BRO grondwater', 'Peilb
 describe('API-testpagina', () => {
   beforeAll(async () => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})));
+    // Ingelogd, maar (nog) geen ontwikkelaar: nagebootste Supabase, geen echte aanroepen.
+    const fake = createFakeSupabase();
+    fake.addUser('anna', 'anna@example.invalid');
+    fake.signInAs('anna');
+    useClientForTests(fake.client);
+    localStorage.setItem(AUTH_STORAGE_KEY, 'sessie');
     document.body.innerHTML = '<div id="root"></div>';
     await act(async () => { await import('../src/apitest/main'); });
   });
-  afterAll(() => vi.unstubAllGlobals());
+  afterAll(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
 
-  it('toont alle tabbladen en de weg terug', () => {
-    const nav = screen.getByRole('navigation');
+  it('is alleen voor ontwikkelaars', async () => {
+    await waitFor(() => expect(account.get().status).toBe('in'));
+    expect(screen.getByText(/Alleen voor ontwikkelaars/)).toBeTruthy();
+    expect(screen.queryByRole('navigation')).toBeNull();
+    await act(async () => { await setDeveloper(true); });
+  });
+
+  it('toont alle tabbladen en de weg terug', async () => {
+    const nav = await screen.findByRole('navigation');
     expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(TABS);
     expect(screen.getByRole('link', { name: 'Terug naar Symbios' }).getAttribute('href')).toBe('/developers');
   });

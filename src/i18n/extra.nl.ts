@@ -189,6 +189,7 @@ export const account = {
   privacy: 'Je e-mailadres gebruiken we alleen om in te loggen. Andere groepsleden zien alleen de naam die je zelf kiest.',
   signedInAs: (email: string) => `Ingelogd als ${email}`,
   signOut: 'Uitloggen',
+  developer: 'Ik ben ontwikkelaar: toon de pagina Developers',
   returning: 'Bezig met inloggen…',
   returnFailed: 'Inloggen is niet gelukt. Probeer het opnieuw; een link werkt maar één keer en verloopt na een uur.',
   toMine: 'Naar Mijn Symbios',
