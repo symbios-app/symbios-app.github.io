@@ -59,4 +59,5 @@ export const SOURCES: Record<SourceId, { name: string; url: string; kind?: Sourc
   rws: { name: 'Rijkswaterstaat', url: 'https://waterinfo.rws.nl/', kind: 'measurements' },
   pdok: { name: 'PDOK', url: 'https://www.pdok.nl/' },
   osm: { name: 'OpenStreetMap & Photon', url: 'https://www.openstreetmap.org/copyright' },
+  wdpa: { name: 'Protected Planet (WDPA)', url: 'https://www.protectedplanet.net/' },
 };

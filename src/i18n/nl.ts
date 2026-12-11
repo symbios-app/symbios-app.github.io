@@ -51,7 +51,7 @@ export const nl = {
     docs: 'Documentatie',
   },
   themes: { biodiversity: 'Biodiversiteit', water: 'Water', soil: 'Bodem', climate: 'Klimaat en weer', air: 'Lucht en stikstof' },
-  kinds: { natura2000: 'Natura 2000-gebied', park: 'Nationaal park', point: 'Plek', drawn: 'Eigen gebied' },
+  kinds: { natura2000: 'Natura 2000-gebied', park: 'Nationaal park', protected: 'Beschermd gebied', point: 'Plek', drawn: 'Eigen gebied' },
   explore: {
     title: 'Verkennen',
     lead: 'Kies een gebied, zoek een plaats, klik op de kaart of teken zelf een vlak. Elke plek op aarde werkt.',
@@ -85,8 +85,12 @@ export const nl = {
     count: (n: number) => `${n} gebieden`,
     more: (n: number) => `Nog ${n} tonen`,
     followed: 'Je volglijst',
-    layer: 'Natura 2000 op de kaart',
+    layer: 'Beschermde gebieden op de kaart',
     mapLabel: 'Kaart om een plek te kiezen',
+    myLocation: 'Naar mijn locatie',
+    noLocation: 'Je locatie is niet beschikbaar. Sta locatie toe in je browser, of zoek een plaats.',
+    protectedAttribution: (release: string | null) =>
+      `Beschermde gebieden: <a href="https://www.protectedplanet.net/">UNEP-WCMC en IUCN, Protected Planet</a> (WDPA${release ? `, ${release}` : ''})`,
     attribution: 'Kaart: PDOK / Kadaster. Natura 2000: PDOK / RVO',
     worldAttribution: 'Buiten Nederland: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bijdragers',
     zoomIn: 'Inzoomen',
@@ -109,6 +113,7 @@ export const nl = {
     copied: 'Link gekopieerd',
     hectares: 'hectare',
     circle: (radius: string, name: string) => `Cirkel van ${radius} rond ${name}`,
+    protectedCredit: (release: string | null) => `Grens: UNEP-WCMC en IUCN, Protected Planet (WDPA${release ? `, ${release}` : ''})`,
   },
   home: {
     eyebrow: 'Open data over de natuur',

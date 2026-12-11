@@ -26,6 +26,7 @@ export default function Explore() {
   const [drawName, setDrawName] = useState('');
   const [problem, setProblem] = useState('');
   const [natura, setNatura] = useState(true);
+  const [noLocation, setNoLocation] = useState(false);
   // Tekenen en de kaartlaag staan onder "Meer opties": op een groot scherm open, op een telefoon dicht (de kaart gaat voor).
   const [wide] = useState(() => window.matchMedia?.('(min-width: 62rem)').matches ?? false);
   const centre = useRef<(() => { lat: number; lon: number }) | null>(null);
@@ -33,8 +34,10 @@ export default function Explore() {
 
   const here = useAsync(spot ? `punt:${spot.lat},${spot.lon}` : 'geen', async () => (spot ? areasAt(spot.lat, spot.lon) : []));
 
+  const locateFailed = useCallback(() => setNoLocation(true), []);
   const pick = useCallback((lat: number, lon: number) => {
     setProblem('');
+    setNoLocation(false);
     setDrawing((current) => {
       if (current) return [...current, [lon, lat]];
       setSpot({ lat, lon });
@@ -74,7 +77,7 @@ export default function Explore() {
 
         {/* Op een telefoon direct onder het zoekveld: de kaart is de kern. */}
         <Lazy className="map map-explore">
-          <PickMap spot={spot} radius={radius} drawing={drawing} natura={natura} onPick={pick} centreRef={centre} />
+          <PickMap spot={spot} radius={radius} drawing={drawing} natura={natura} onPick={pick} onLocateFailed={locateFailed} centreRef={centre} />
         </Lazy>
 
         <div className="explore-side">
@@ -97,12 +100,13 @@ export default function Explore() {
                     <>
                       <p className="small">{e.protectedHere}</p>
                       <ul className="arealinks compact">
-                        {here.data.map((a) => <li key={a.ref}><Link to={areaPath(a.ref)}><span>{a.name}</span><small>{t.kinds[a.kind]}</small></Link></li>)}
+                        {here.data.map((a) => <li key={a.ref}><Link to={areaPath(a.ref)}><span>{a.name}</span><small>{a.designation ?? t.kinds[a.kind]}</small></Link></li>)}
                       </ul>
                     </>
                   )}
                 </div>
               ) : <p className="muted">{e.mapHint}</p>}
+              {noLocation && <p className="small problem" role="status">{e.noLocation}</p>}
               <details className="explore-options" open={wide}>
                 <summary className="button button-ghost">{e.options}</summary>
                 <div className="explore-options-body">

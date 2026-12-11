@@ -6,10 +6,12 @@ The available addresses are listed in [API and links](api.md).
 
 ## Choosing a place
 
-There are four kinds of places:
+There are five kinds of places:
 
 - **Natura 2000 site** (162 in the Netherlands), with the official boundary from PDOK.
 - **National park** (22 in the Netherlands).
+- **Protected area** anywhere else in the world (WDPA), with its boundary and type of protection (National Park,
+  Ramsar Site …).
 - **Place:** a point with a radius from 250 m to 5 km. This works anywhere in the world.
 - **Own area:** a shape you draw on the map yourself (3 to 100 corners), also anywhere in the world.
 
@@ -23,6 +25,10 @@ You choose a place in one of these ways:
   - For a place outside the Netherlands the radius adapts to its size, up to 5 km.
 - **Click on the map** (Explore). You see which protected areas lie there and then choose the radius. On a phone the
   map sits right below the search box.
+  - The map starts near you: roughly (±10 km, from your IP address, without asking and without storing anything), or
+    exactly if you already allowed the site to use your location. The **Go to my location** button asks for the exact
+    location.
+  - Protected areas of the whole world are coloured (WDPA); you can turn them off under **More options**.
 - **Draw** (Explore, under **More options**). Click the corners and close the shape. A shape that crosses itself is
   refused.
 - **From your follow list** (home page, My Symbios, Compare).
@@ -37,6 +43,7 @@ Every place in the world works. Outside the Netherlands Symbios only uses the so
   with coarser cells (about 45 km) and from mid-2022.
 - **Ammonia:** only within Europe. Elsewhere an explanation is shown instead of a chart.
 - **Groundwater:** only in the Netherlands (BRO wells). Elsewhere an explanation is shown.
+- **Protected areas:** everywhere (WDPA), in the Netherlands with the PDOK boundaries.
 - **Species (GBIF), soil map (SoilGrids) and environment maps:** work everywhere.
 - **The map:** the grey PDOK map in the Netherlands, OpenStreetMap in the same grey style elsewhere.
 

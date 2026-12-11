@@ -10,6 +10,7 @@ import { useAsync } from '../../app/useAsync';
 import { useTitle } from '../../app/useTitle';
 import { RADII, areaPath, pointRadius, pointRef, resolveArea } from '../../data/areas';
 import { HISTORY_START } from '../../data/live/weather';
+import { releaseText, siteLink, wdpaRelease } from '../../data/live/wdpa';
 import { toggleFollowItem, useFollowItems, useMeasureItems } from '../../data/items';
 import { account } from '../../data/remote/account';
 import { useAccountError } from '../account/Owner';
@@ -97,6 +98,14 @@ export default function DashboardRoute() {
   return <Dashboard key={area.ref} area={area} />;
 }
 
+/** De grens van een WDPA-gebied: de bron vraagt naam, maand en jaar van de uitgave en een link. */
+function ProtectedCredit({ area }: { area: Area }) {
+  const t = useMessages();
+  const locale = useLocale();
+  const release = useAsync('wdpa:uitgave', wdpaRelease);
+  return <a href={siteLink(Number(area.ref.slice(5)))} target="_blank" rel="noreferrer">{t.area.protectedCredit(releaseText(release.data ?? null, locale))}</a>;
+}
+
 /**
  * Wat voor gebied het is en hoe groot. Een plek is een cirkel rond het gekozen punt: dat staat er, met de straal om te
  * wijzigen (de andere keuzes in de URL blijven staan).
@@ -108,6 +117,7 @@ function AreaMeta({ area }: { area: Area }) {
   const [params] = useSearchParams();
   const radius = area.kind === 'point' ? pointRadius(area.ref) : null;
   const size = `${area.ha.toLocaleString(locale)} ${t.area.hectares}`;
+  if (area.kind === 'protected') return <p className="banner-meta">{area.designation ?? t.kinds.protected}, {size}. <ProtectedCredit area={area} /></p>;
   if (radius === null) return <p className="banner-meta">{t.kinds[area.kind]}, {size}.</p>;
   const setRadius = (next: number) => {
     const rest = new URLSearchParams(params);

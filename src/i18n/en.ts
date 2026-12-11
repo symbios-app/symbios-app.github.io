@@ -44,7 +44,7 @@ export const en: Messages = {
   },
   nav: { areas: 'Explore', compare: 'Compare', mine: 'My Symbios', sources: 'Sources', developers: 'Developers', docs: 'Documentation' },
   themes: { biodiversity: 'Biodiversity', water: 'Water', soil: 'Soil', climate: 'Climate and weather', air: 'Air and nitrogen' },
-  kinds: { natura2000: 'Natura 2000 site', park: 'National park', point: 'Spot', drawn: 'Own area' },
+  kinds: { natura2000: 'Natura 2000 site', park: 'National park', protected: 'Protected area', point: 'Spot', drawn: 'Own area' },
   explore: {
     title: 'Explore',
     lead: 'Choose a site, search for a place, click on the map or draw your own area. Any place on earth works.',
@@ -78,8 +78,12 @@ export const en: Messages = {
     count: (n) => `${n} areas`,
     more: (n) => `Show ${n} more`,
     followed: 'Your watch list',
-    layer: 'Natura 2000 on the map',
+    layer: 'Protected areas on the map',
     mapLabel: 'Map to choose a spot',
+    myLocation: 'Go to my location',
+    noLocation: 'Your location is not available. Allow location in your browser, or search for a place.',
+    protectedAttribution: (release) =>
+      `Protected areas: <a href="https://www.protectedplanet.net/">UNEP-WCMC and IUCN, Protected Planet</a> (WDPA${release ? `, ${release}` : ''})`,
     attribution: 'Map: PDOK / Kadaster. Natura 2000: PDOK / RVO',
     worldAttribution: 'Outside the Netherlands: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     zoomIn: 'Zoom in',
@@ -102,6 +106,7 @@ export const en: Messages = {
     copied: 'Link copied',
     hectares: 'hectares',
     circle: (radius, name) => `Circle of ${radius} around ${name}`,
+    protectedCredit: (release) => `Boundary: UNEP-WCMC and IUCN, Protected Planet (WDPA${release ? `, ${release}` : ''})`,
   },
   home: {
     eyebrow: 'Open data about nature',

@@ -160,6 +160,10 @@ server-kant (Worker, Supabase, cron, auth).
 - **Wereldwijd** (`docs/decisions/010-wereldwijd-en-vergelijken.md`): elke plek op aarde werkt. `shared/region.ts` heeft de
   kaders (`NETHERLANDS`, `CAMS_EUROPE`): BRO en PDOK-grenzen alleen in NL, ammoniak alleen in Europa, buiten Europa NO₂/PM2,5
   uit CAMS wereld (±45 km). Tijdzone van de plek (`timezone=auto`), groeiseizoen per halfrond, FWI-daglengte per breedte.
+  **Meer wereldwijde bronnen** (`031-wereldwijd-meer-bronnen.md`, in fasen): beschermde gebieden overal uit de WDPA
+  (`src/data/live/wdpa.ts`, kaartlaag `src/features/map/protectedLayer.ts`, verwijzing `wdpa~<site_id>`, soort `protected`;
+  niet-commercieel, niet downloadbaar, bron met maand/jaar en link). Verkennen begint bij de bezoeker: precies als dat al
+  mag, anders ongeveer via `GET /api/plek` (Worker, `request.cf`, afgerond op 0,1°, niets bewaard); knop Naar mijn locatie.
 - **Pagina's:** `/` start, `/gebieden` verkennen (zoeken, klikken, tekenen, 184 beschermde gebieden),
   `/gebieden/:ref` dashboard (score, thema's, soorten, grafieken, kaart, Analyse, Beheer),
   `/gebieden/:ref/rapport` (afdrukken/PDF), `/vergelijken`, `/mijn`, `/instellingen`, `/inloggen`,
@@ -222,7 +226,7 @@ server-kant (Worker, Supabase, cron, auth).
   `src/charts/format.ts` (komma in NL, punt in EN, `%` direct erachter); `TimeChart` vraagt een astitel (`yLabel`); tijdas
   alleen maandnamen (jaar bij januari als > 12 maanden, dagen onder 62 dagen); band vast 95%; afwijkingen vanaf z 2 met
   "Hoe bijzonder"; bronregel "Bron: metingen – BRO".
-- Laatste stand: 368 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers; axe, aanraakdoelen
+- Laatste stand: 376 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers; axe, aanraakdoelen
   van 44 px op een telefoon).
 
 **Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen, beheer, minste rechten, Realtime-kanalen). Beheerders staan in

@@ -103,6 +103,7 @@ export const about: typeof nl.about = {
     rivmdepositie: ['Total nitrogen deposition per km², as a map layer; click for the value.', 'A model calculation (OPS), calibrated with measurements; local sources can give more or less.'],
     rws: ['Water temperature, water level (relative to NAP) and turbidity: the latest measurement at the nearest station up to 10 km outside the area, on the Water tab.', 'Only stations in the national waters (large rivers, lakes, sea), not in pools and streams. Measured every 10 minutes, not yet validated. No series; does not count in the score.'],
     osm: ['Background map and searching places and addresses outside the Netherlands (Photon by komoot).', 'Map data © OpenStreetMap contributors. Search only with fair use.'],
+    wdpa: ['Protected areas of the whole world: coloured on the map, clickable and openable with their boundary (UNEP-WCMC and IUCN, Protected Planet).', 'Supplied by countries themselves; boundaries and names vary in accuracy. Large areas are simplified for display. Non-commercial use only; the boundaries cannot be downloaded.'],
   },
   facts: {
     openmeteo: ['World', 'From 2016', '± 9 km', 'CC BY 4.0, non-commercial use'],
@@ -122,6 +123,7 @@ export const about: typeof nl.about = {
     rivmdepositie: ['Netherlands', '2025 (map of 2026)', '1 km', 'No restrictions'],
     rws: ['Netherlands, mainly large waters', 'Latest measurement, at most a week old', 'Per station', 'No restrictions'],
     osm: ['World', null, null, 'ODbL'],
+    wdpa: ['World', 'Monthly release', 'Per area', 'Non-commercial, with attribution'],
   },
   copernicus: 'ERA5 and CAMS are Copernicus data (Copernicus Climate Change Service and Copernicus Atmosphere Monitoring Service), retrieved through Open-Meteo. Greenness and canopy moisture contain modified Copernicus Sentinel data (from 2017), retrieved through the Copernicus Data Space.',
   reliabilityTitle: 'How reliable',

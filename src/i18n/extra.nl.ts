@@ -102,6 +102,7 @@ export const about = {
     rivmdepositie: ['Totale stikstofdepositie per km², als kaartlaag; klik voor de waarde.', 'Een modelberekening (OPS), geijkt met metingen; lokale bronnen kunnen meer of minder geven.'],
     rws: ['Watertemperatuur, waterstand (t.o.v. NAP) en troebelheid: de laatste meting bij het dichtstbijzijnde meetpunt tot 10 km buiten het gebied, op het tabblad Water.', 'Alleen meetpunten in de rijkswateren (grote rivieren, meren, zee), niet in vennen en beken. Metingen elke 10 minuten, nog niet gecontroleerd. Geen reeks; telt niet mee in de score.'],
     osm: ['Achtergrondkaart en zoeken naar plaatsen en adressen buiten Nederland (Photon van komoot).', 'Kaartgegevens © OpenStreetMap-bijdragers. Zoeken alleen bij redelijk gebruik.'],
+    wdpa: ['Beschermde gebieden van de hele wereld: gekleurd op de kaart, aan te klikken en te openen met hun grens (UNEP-WCMC en IUCN, Protected Planet).', 'Door landen zelf aangeleverd; grenzen en namen verschillen in nauwkeurigheid. Grote gebieden zijn voor de weergave vereenvoudigd. Alleen niet-commercieel gebruik; de grenzen zijn niet te downloaden.'],
   },
   /** Waar, periode, resolutie (null: niet van toepassing) en licentie. */
   facts: {
@@ -122,6 +123,7 @@ export const about = {
     rivmdepositie: ['Nederland', '2025 (kaart van 2026)', '1 km', 'Geen beperkingen'],
     rws: ['Nederland, vooral grote wateren', 'Laatste meting, hoogstens een week oud', 'Per meetpunt', 'Geen beperkingen'],
     osm: ['Wereld', null, null, 'ODbL'],
+    wdpa: ['Wereld', 'Maandelijkse uitgave', 'Per gebied', 'Niet-commercieel, met bronvermelding'],
   } as Record<SourceId, [string, string | null, string | null, string]>,
   copernicus: 'ERA5 en CAMS zijn Copernicus-gegevens (Copernicus Climate Change Service en Copernicus Atmosphere Monitoring Service), opgehaald via Open-Meteo. Groenheid en kroonvocht bevatten aangepaste Copernicus Sentinel-gegevens (vanaf 2017), opgehaald via de Copernicus Data Space.',
   reliabilityTitle: 'Hoe betrouwbaar',

@@ -1,9 +1,10 @@
-// Elk gebied is even bekijkbaar: een Natura 2000-gebied, een nationaal park, een plek met een straal of
-// een zelf getekend vlak. De verwijzing (ref) bevat alles om het opnieuw op te bouwen, dus links zijn deelbaar.
+// Elk gebied is even bekijkbaar: een Natura 2000-gebied, een nationaal park, een beschermd gebied ergens op aarde
+// (WDPA), een plek met een straal of een zelf getekend vlak. De verwijzing (ref) bevat alles om het opnieuw op te bouwen, dus links zijn deelbaar.
 import { bboxOf, hectares, pointInside, simplify, type Point, type Polygon } from '../../shared/geo';
 import { NETHERLANDS, insideBox } from '../../shared/region';
 import type { Area, AreaKind } from './types';
 import { DAY, cached, getJson } from './live/http';
+import { loadSite, sitesAt } from './live/wdpa';
 import natura from './natura-namen.json';
 
 const N2000 = 'https://api.pdok.nl/rvo/natura2000/ogc/v1/collections/natura2000/items';
@@ -21,6 +22,7 @@ export const RADII = [250, 500, 1000, 2000, 5000] as const;
 
 export const naturaRef = (name: string) => `n2000~${name}`;
 export const parkRef = (name: string) => `park~${name}`;
+export const wdpaRef = (id: number) => `wdpa~${id}`;
 export const pointRef = (lat: number, lon: number, radius: number) => `punt~${lat.toFixed(5)},${lon.toFixed(5)},${Math.round(radius)}`;
 /** De straal (m) van een plek uit zijn verwijzing; null voor iets anders. */
 export function pointRadius(ref: string) {
@@ -79,6 +81,10 @@ export async function resolveArea(ref: string, name?: string | null): Promise<Ar
   const value = ref.slice(split + 1);
   if (type === 'n2000' && NATURA_NAMES.includes(value)) return build(ref, 'natura2000', value, await boundaries(N2000, 'naam_n2k', value));
   if (type === 'park' && PARK_NAMES.includes(value)) return build(ref, 'park', value, await boundaries(PARKS, 'naam', value));
+  if (type === 'wdpa' && /^\d{1,9}$/.test(value)) {
+    const found = await loadSite(Number(value));
+    if (found) return { ...build(ref, 'protected', found.site.name, found.polygons), designation: found.site.designation || undefined };
+  }
   if (type === 'punt') {
     const [lat, lon, radius] = value.split(',').map(Number);
     if ([lat, lon, radius].every(Number.isFinite) && Math.abs(lat) <= 85 && Math.abs(lon) <= 180 && radius >= 50 && radius <= 25_000) {
@@ -98,10 +104,24 @@ export async function resolveArea(ref: string, name?: string | null): Promise<Ar
   throw new UnknownArea(ref);
 }
 
-/** Welke beschermde gebieden liggen op dit punt? */
-export async function areasAt(lat: number, lon: number): Promise<{ ref: string; name: string; kind: AreaKind }[]> {
-  // De Natura 2000-gebieden en nationale parken die Symbios kent, liggen allemaal in Nederland.
-  if (!insideBox(lat, lon, NETHERLANDS)) return [];
+export type FoundArea = { ref: string; name: string; kind: AreaKind; designation?: string };
+
+/** In Nederland geeft PDOK deze al, met hun Nederlandse naam en grens. */
+const DUTCH_FROM_PDOK = /Habitats Directive|Birds Directive|^National Park$/i;
+
+/** Welke beschermde gebieden liggen op dit punt? Overal uit de WDPA; in Nederland eerst PDOK. */
+export async function areasAt(lat: number, lon: number): Promise<FoundArea[]> {
+  const dutch = insideBox(lat, lon, NETHERLANDS);
+  const [own, world] = await Promise.all([dutch ? dutchAreasAt(lat, lon) : [], sitesAt(lat, lon).catch(() => [])]);
+  return [
+    ...own,
+    ...world
+      .filter((s) => !(dutch && s.country?.includes('NLD') && DUTCH_FROM_PDOK.test(s.designation)))
+      .map((s) => ({ ref: wdpaRef(s.id), name: s.name, kind: 'protected' as const, designation: s.designation || undefined })),
+  ];
+}
+
+async function dutchAreasAt(lat: number, lon: number): Promise<FoundArea[]> {
   const bbox = [lon - 0.0001, lat - 0.0001, lon + 0.0001, lat + 0.0001].map((v) => v.toFixed(5)).join(',');
   type Features = { features: { properties: Record<string, string> }[] };
   const [n2000, parks] = await Promise.all([

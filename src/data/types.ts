@@ -4,7 +4,7 @@ import type { Placement } from '../../shared/score';
 
 export type { Placement };
 
-export type AreaKind = 'natura2000' | 'park' | 'point' | 'drawn';
+export type AreaKind = 'natura2000' | 'park' | 'protected' | 'point' | 'drawn';
 
 export type Area = {
   /** Stabiele verwijzing, ook gebruikt in de URL (zie data/areas.ts). */
@@ -16,6 +16,8 @@ export type Area = {
   ha: number;
   /** Punt waarop modelbronnen (weer, lucht, bodem) worden gevraagd. */
   centre: { lat: number; lon: number };
+  /** Soort bescherming volgens de bron (WDPA: National Park, Ramsar Site …), in plaats van het algemene soortlabel. */
+  designation?: string;
 };
 
 export type ThemeId = 'biodiversity' | 'water' | 'soil' | 'climate' | 'air';
@@ -32,7 +34,7 @@ export type VariableId =
 /** Wat voor gegevens een bron levert; staat bij elke grafiek. */
 export type SourceKind = 'observations' | 'measurements' | 'model' | 'satellite' | 'own';
 export type SourceId = 'openmeteo' | 'cams' | 'luchtmeetnet' | 'bro' | 'gbif' | 'sentinel2' | 'soilgrids' | 'ellenberg'
-  | 'bodemkaart' | 'habitattypen' | 'nnn' | 'worldcover' | 'brp' | 'rivmdepositie' | 'rws' | 'pdok' | 'osm';
+  | 'bodemkaart' | 'habitattypen' | 'nnn' | 'worldcover' | 'brp' | 'rivmdepositie' | 'rws' | 'pdok' | 'osm' | 'wdpa';
 
 export type Variable = {
   id: VariableId;

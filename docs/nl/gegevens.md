@@ -28,6 +28,7 @@ Worker, die de antwoorden ook bewaart en de kosten bewaakt.
 | RVO Basisregistratie Gewaspercelen (PDOK) | Kaartlaag landbouwpercelen; klik voor gewas en jaar | Nederland | dit jaar | perceel | Publiek domein |
 | RIVM Grootschalige stikstofdepositie | Kaartlaag totale stikstofdepositie; klik voor de waarde (mol N/ha per jaar) | Nederland | 2025 | 1 km | Geen beperkingen |
 | OpenStreetMap en Photon | Achtergrondkaart en zoeken buiten Nederland | Wereld | – | – | ODbL |
+| Protected Planet (WDPA, UNEP-WCMC en IUCN) | Beschermde gebieden: kaartlaag, gebieden op een punt, grenzen | Wereld | maandelijkse uitgave | gebied | Niet-commercieel, met bronvermelding |
 
 Bij elke grafiek staat de bron met wat voor gegevens het zijn ("Bron: metingen – BRO", "Bron: waarnemingen – GBIF",
 "Bron: model – Open-Meteo") en tot welke dag de gegevens lopen. Intern draagt elk datapunt een betrouwbaarheidsniveau:
@@ -158,7 +159,7 @@ laatste 3–4 maanden (7 à 9 aanroepen per punt) worden elke dag opnieuw gevraa
 | Soorten (GBIF) | ja | ja | ja |
 | Groenheid en kroonvocht (Sentinel-2) | ja | ja | ja |
 | Bodemkaart (SoilGrids) | ja | ja | ja |
-| Natura 2000-grenzen en nationale parken | ja | nee | nee |
+| Natura 2000-grenzen en nationale parken | ja (PDOK) | ja (WDPA) | ja (WDPA) |
 | Kaartlagen bodemkaart, habitattypen, natuurnetwerk, landbouwpercelen, stikstofdepositie | ja | nee | nee |
 | Kaartlaag landbedekking (WorldCover) | ja | ja | ja |
 | Zoeken op adres | PDOK | Photon | Photon |
@@ -189,4 +190,5 @@ Waar licenties dat vragen, staat de bron in de interface: onder elke grafiek, in
 op de pagina Bronnen. ERA5 en CAMS zijn Copernicus-gegevens; groenheid en kroonvocht bevatten aangepaste Copernicus
 Sentinel-gegevens. Bij een kaartlaag staat de bron in de kaart, bij landbedekking met de vermelding die ESA WorldCover
 vraagt. Open-Meteo is gratis voor niet-commercieel
-gebruik.
+gebruik. Bij beschermde gebieden uit de WDPA staan in de kaart, op het dashboard en in het rapport de bron, de maand en
+het jaar van de uitgave en een link naar Protected Planet; de grenzen zijn niet te downloaden (voorwaarde van de WDPA).

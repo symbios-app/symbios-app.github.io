@@ -8,6 +8,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { secureHeaders } from 'hono/secure-headers';
 import { supabaseGuardStore, type GuardStore } from './lib/guard';
 import { knmi, type KnmiDeps } from './routes/knmi';
+import { place } from './routes/place';
 import { satellite } from './routes/satellite';
 import { water } from './routes/water';
 import type { CopernicusDeps } from './sources/copernicus';
@@ -96,6 +97,9 @@ export function createApp(overrides: Overrides = {}) {
 
   app.get('/api/health', (c) =>
     c.json({ ok: true, time: new Date().toISOString(), features: featuresOf(c.env) }, 200, { 'Cache-Control': 'no-store' }));
+
+  // Ongeveer waar de bezoeker is (Cloudflare, zonder externe aanroep): de kaart begint in de buurt.
+  app.route('/api/plek', place);
 
   app.use('/api/knmi/*', async (c, next) => {
     const env = c.env ?? ({} as Env);

@@ -176,5 +176,33 @@ export function fakeFetch(url: string, init?: RequestInit): Response {
   if (u.pathname.includes('bro-grondwatermonitoring')) return json({ features: [], links: [] });
   if (u.pathname.includes('nationale-parken')) return json({ features: [] });
   if (u.host === 'api.luchtmeetnet.nl') return json(luchtmeetnet(u));
+  if (u.host === 'data-gis.unep-wcmc.org') return json(wdpa(u));
   return new Response('onbekend', { status: 404 });
+}
+
+/** De WDPA-kaartdienst: Yellowstone (VS) en het Naardermeer (in NL ook Natura 2000, dat PDOK al geeft). */
+export const YELLOWSTONE = { id: 377207, lat: 44.43, lon: -110.59 };
+const WDPA_SITES = [
+  { site_id: 377207, name: 'Yellowstone', name_eng: 'Yellowstone', desig_eng: 'National Park', iucn_cat: 'II', iso3: 'USA', gis_area: 8900.9, status: 'Designated', at: [44.43, -110.59] },
+  { site_id: 2013, name: 'Parc national de Yellowstone', name_eng: 'Yellowstone National Park', desig_eng: 'World Heritage Site (natural or mixed)', iucn_cat: 'Not Applicable', iso3: 'USA', gis_area: 8904.7, status: 'Inscribed', at: [44.43, -110.59] },
+  { site_id: 555, name: 'Naardermeer', name_eng: null, desig_eng: 'Special Protection Area (Birds Directive)', iucn_cat: 'Not Reported', iso3: 'NLD', gis_area: 11.5, status: 'Designated', at: [52.29, 5.11] },
+  { site_id: 556, name: 'Naardermeer', name_eng: 'Naardermeer', desig_eng: 'Ramsar Site, Wetland of International Importance', iucn_cat: 'Not Reported', iso3: 'NLD', gis_area: 11.5, status: 'Designated', at: [52.29, 5.11] },
+];
+function wdpa(u: URL) {
+  if (u.pathname.endsWith('/MapServer')) return { copyrightText: 'UNEP-WCMC and IUCN (2026), Protected Planet: The World Database on Protected and Conserved Areas (WDPCA) [On-line], [December 2026], Cambridge, UK.' };
+  const attributes = ({ at, ...a }: (typeof WDPA_SITES)[number]) => (void at, a);
+  const geometry = u.searchParams.get('geometry');
+  if (geometry) {
+    const [lon, lat] = geometry.split(',').map(Number);
+    return { features: WDPA_SITES.filter((s) => Math.abs(s.at[0] - lat) < 0.2 && Math.abs(s.at[1] - lon) < 0.2).map((s) => ({ attributes: attributes(s) })) };
+  }
+  const id = Number(/site_id=(\d+)/.exec(u.searchParams.get('where') ?? '')?.[1]);
+  const site = WDPA_SITES.find((s) => s.site_id === id);
+  if (!site) return { features: [] };
+  if (u.searchParams.get('f') === 'geojson') {
+    const [lat, lon] = site.at;
+    const square = [[lon - 0.3, lat - 0.2], [lon + 0.3, lat - 0.2], [lon + 0.3, lat + 0.2], [lon - 0.3, lat + 0.2], [lon - 0.3, lat - 0.2]];
+    return { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { site_id: id }, geometry: { type: 'Polygon', coordinates: [square] } }] };
+  }
+  return { features: [{ attributes: attributes(site) }] };
 }

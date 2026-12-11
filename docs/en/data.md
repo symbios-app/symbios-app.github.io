@@ -28,6 +28,7 @@ responses and guards the costs.
 | RVO Basisregistratie Gewaspercelen (PDOK) | Map layer farm parcels; click for crop and year | Netherlands | this year | parcel | Public domain |
 | RIVM Grootschalige stikstofdepositie | Map layer total nitrogen deposition; click for the value (mol N/ha per year) | Netherlands | 2025 | 1 km | No restrictions |
 | OpenStreetMap and Photon | Base map and search outside the Netherlands | World | – | – | ODbL |
+| Protected Planet (WDPA, UNEP-WCMC and IUCN) | Protected areas: map layer, areas at a point, boundaries | World | monthly release | area | Non-commercial, with attribution |
 
 Every chart shows the source with the kind of data ("Source: measurements – BRO", "Source: observations – GBIF",
 "Source: model – Open-Meteo") and up to which day the data runs. Internally every data point carries a confidence tier:
@@ -157,7 +158,7 @@ after about three months, so everything before that goes per calendar year and i
 | Species (GBIF) | yes | yes | yes |
 | Greenness and canopy moisture (Sentinel-2) | yes | yes | yes |
 | Soil map (SoilGrids) | yes | yes | yes |
-| Natura 2000 boundaries and national parks | yes | no | no |
+| Natura 2000 boundaries and national parks | yes (PDOK) | yes (WDPA) | yes (WDPA) |
 | Map layers soil map, habitat types, nature network, farm parcels, nitrogen deposition | yes | no | no |
 | Map layer land cover (WorldCover) | yes | yes | yes |
 | Address search | PDOK | Photon | Photon |
@@ -189,4 +190,5 @@ Where licences require it, the source is shown in the interface: under every cha
 OpenStreetMap) and on the Sources page. ERA5 and CAMS are Copernicus data; greenness and canopy moisture contain
 modified Copernicus Sentinel data. With a map layer the source is shown on the map, for land cover with the credit
 ESA WorldCover asks for. Open-Meteo is free for non-commercial
-use.
+use. For protected areas from the WDPA the map, the dashboard and the report show the source, the month and year of
+the release and a link to Protected Planet; the boundaries cannot be downloaded (a WDPA condition).

@@ -10,6 +10,7 @@ import { useAsync } from '../../app/useAsync';
 import { useTitle } from '../../app/useTitle';
 import { areaPath, resolveArea } from '../../data/areas';
 import { loadSpecies } from '../../data/live/gbif';
+import { releaseText, siteLink, wdpaRelease } from '../../data/live/wdpa';
 import { useMeasureItems } from '../../data/items';
 import type { Area, VariableId } from '../../data/types';
 import { SOURCES, VARIABLES } from '../../data/variables';
@@ -22,6 +23,15 @@ import { today, useSources } from '../dashboard/useSources';
 import { useHealth } from '../dashboard/useHealth';
 
 const CHARTS: VariableId[] = ['temperature', 'precipitation', 'groundwater', 'soilMoisture', 'ammonia', 'observations'];
+
+/** De WDPA vraagt in een publicatie de bron met maand en jaar en een link. */
+function ProtectedLine({ area }: { area: Area }) {
+  const t = useMessages();
+  const locale = useLocale();
+  const release = useAsync('wdpa:uitgave', wdpaRelease);
+  const link = siteLink(Number(area.ref.slice(5)));
+  return <p className="muted small">{t.area.protectedCredit(releaseText(release.data ?? null, locale))}: <a href={link}>{link}</a></p>;
+}
 
 export default function ReportRoute() {
   const { ref = '' } = useParams();
@@ -63,7 +73,8 @@ function Report({ area }: { area: Area }) {
       </div>
       <header className="page-head">
         <h1>{r.title(area.name)}</h1>
-        <p className="muted">{t.kinds[area.kind]}, {area.ha.toLocaleString(locale)} {t.area.hectares}. {r.made(formatDate(today(), 'day', locale))}.</p>
+        <p className="muted">{area.designation ?? t.kinds[area.kind]}, {area.ha.toLocaleString(locale)} {t.area.hectares}. {r.made(formatDate(today(), 'day', locale))}.</p>
+        {area.kind === 'protected' && <ProtectedLine area={area} />}
       </header>
 
       <section className="section" aria-labelledby="r-score">

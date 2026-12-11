@@ -6,10 +6,12 @@ dezelfde weergave. Welke adressen er zijn, staat in [API en links](api.md).
 
 ## Een plek kiezen
 
-Er zijn vier soorten plekken:
+Er zijn vijf soorten plekken:
 
 - **Natura 2000-gebied** (162 in Nederland), met de officiële grens van PDOK.
 - **Nationaal park** (22 in Nederland).
+- **Beschermd gebied** ergens anders op de wereld (WDPA), met zijn grens en soort bescherming (National Park, Ramsar
+  Site …).
 - **Plek:** een punt met een straal van 250 m tot 5 km. Dat kan overal op de wereld.
 - **Eigen gebied:** een vlak dat je zelf op de kaart tekent (3 tot 100 hoeken), ook overal op de wereld.
 
@@ -23,6 +25,9 @@ Je kiest een plek op een van deze manieren:
   - Bij een plaats buiten Nederland past de straal zich aan de grootte aan, tot 5 km.
 - **Klikken op de kaart** (Verkennen). Je ziet welke beschermde gebieden er liggen en kiest daarna de straal. Op een
   telefoon staat de kaart direct onder het zoekveld.
+  - De kaart begint bij jou in de buurt: ongeveer (±10 km, uit je IP-adres, zonder vraag en zonder iets te bewaren), of
+    precies als je de site al toestemming voor je locatie gaf. De knop **Naar mijn locatie** vraagt de precieze plek.
+  - Beschermde gebieden van de hele wereld zijn gekleurd (WDPA); uitzetten kan onder **Meer opties**.
 - **Tekenen** (Verkennen, onder **Meer opties**). Klik de hoeken aan en sluit het vlak. Een vlak dat zichzelf kruist
   wordt geweigerd.
 - **Uit je volglijst** (startpagina, Mijn Symbios, Vergelijken).
@@ -37,6 +42,7 @@ Elke plek op de wereld werkt. Buiten Nederland gebruikt Symbios alleen de bronne
   cellen (ongeveer 45 km) en vanaf medio 2022.
 - **Ammoniak:** alleen binnen Europa. Daarbuiten staat er een uitleg in plaats van een grafiek.
 - **Grondwater:** alleen in Nederland (BRO-peilbuizen). Daarbuiten staat er een uitleg.
+- **Beschermde gebieden:** overal (WDPA), in Nederland met de grenzen van PDOK.
 - **Soorten (GBIF), bodemkaart (SoilGrids) en omgevingskaarten:** werken overal.
 - **De kaart:** in Nederland de grijze PDOK-kaart, daarbuiten OpenStreetMap in dezelfde grijze stijl.
 

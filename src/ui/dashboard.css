@@ -321,6 +321,9 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 :root[data-theme='dark'] .map .world-tiles { filter: grayscale(1) brightness(0.45) contrast(1.15); }
 .map path.map-boundary { fill: var(--primary); fill-opacity: 0.1; stroke: var(--primary); stroke-width: 2.5; }
 .map path.map-corner { fill: var(--accent); stroke: var(--on-accent); stroke-width: 1.5; }
+/* De eigen plek (precies, na toestemming): een blauwe stip met een witte rand, zoals op een telefoon. */
+.map path.map-me { fill: var(--link); stroke: var(--surface); stroke-width: 3; }
+.map .map-locate { display: grid; place-items: center; }
 .map-observation { fill: var(--tone-bloom); stroke: var(--surface); }
 /* Peilbuizen: blauw met een donkerblauwe rand, goed te zien op de grijze kaart en naast de gebiedsgrens. Zonder recente
    meting kleiner en doorschijnend met een gestippelde rand, in dezelfde kleur (geen wit of grijs). */
