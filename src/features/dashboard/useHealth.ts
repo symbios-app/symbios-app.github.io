@@ -6,11 +6,14 @@ import type { Series, VariableId } from '../../data/types';
 export function scoreInput(series: Partial<Record<VariableId, Series>>, latitude?: number, references?: HealthOptions['references']) {
   const points: Record<string, Dated[]> = {};
   const far: Record<string, number> = {};
+  const members: Record<string, Dated[][]> = {};
   for (const [id, s] of Object.entries(series) as [VariableId, Series][]) {
     points[id] = s.points;
-    if (!closeEnough(s.where, s.resolution_m) && s.where?.km != null) far[id] = s.where.km;
+    // Meetpunten dicht genoeg bij het gebied gaan allemaal mee; dan maakt het niet uit hoe ver de getoonde reeks ligt.
+    if (s.members?.length) members[id] = s.members;
+    else if (!closeEnough(s.where, s.resolution_m) && s.where?.km != null) far[id] = s.where.km;
   }
-  return { points, options: { far, latitude, references } satisfies HealthOptions };
+  return { points, options: { far, latitude, references, members } satisfies HealthOptions };
 }
 
 export function useHealth(

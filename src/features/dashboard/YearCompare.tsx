@@ -110,7 +110,8 @@ export function ScoreYears({ series, until, window, latitude }: {
       // Stoppen zodra geen enkele reeks het hele venster meer dekt.
       if (!Object.values(points).some((p) => p.length && p[0].observed_at <= addDays(end, -WINDOW_DAYS[window]))) break;
       const upTo = Object.fromEntries(Object.entries(points).map(([id, p]) => [id, p.filter((x) => x.observed_at <= end)]));
-      const score = health(upTo, end, { ...options, window }).score;
+      const members = Object.fromEntries(Object.entries(options.members).map(([id, list]) => [id, list.map((p) => p.filter((x) => x.observed_at <= end))]));
+      const score = health(upTo, end, { ...options, members, window }).score;
       if (score !== null) out.push({ year: end.slice(0, 4), score });
     }
     return out;

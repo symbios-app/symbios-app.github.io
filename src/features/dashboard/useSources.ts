@@ -3,29 +3,33 @@ import { useMemo, useState } from 'react';
 import type { Period } from '../../../shared/aggregate';
 import { localToday } from '../../../shared/dates';
 import { useAsync } from '../../app/useAsync';
-import { loadWells, loadWellSeries } from '../../data/live/bro';
 import { SourceError } from '../../data/live/http';
 import { ammoniaLevel } from '../../../shared/ammonia';
 import { loadNature, loadPlantBasis } from '../../data/live/gbif';
 import { loadStationAir, type StationAir } from '../../data/live/luchtmeetnet';
+import { loadRiver } from '../../data/live/river';
 import { loadSatellite } from '../../data/live/satellite';
 import { HISTORY_START, loadAir, loadClimate, loadWeather, series } from '../../data/live/weather';
-import type { Area, Series, VariableId, Well } from '../../data/types';
+import { loadWells, loadWellSeries, scoreWells, seriesKey, wellSourcesFor } from '../../data/live/wells';
+import type { Area, Point, Series, SourceId, VariableId, Well } from '../../data/types';
 
 export const today = () => localToday();
 
-export type Group = 'weather' | 'climate' | 'air' | 'nature' | 'water' | 'satellite';
+export type Group = 'weather' | 'climate' | 'air' | 'nature' | 'water' | 'river' | 'satellite';
 export const GROUP_OF: Record<VariableId, Group> = {
   temperature: 'weather', precipitation: 'weather', droughtDeficit: 'weather', soilTemperature: 'weather', soilMoisture: 'weather',
   maxTemperature: 'weather', minTemperature: 'climate', sunshine: 'climate', evaporation: 'weather', humidity: 'weather', wind: 'weather', fireRisk: 'weather', waterBalance: 'weather', deepSoilMoisture: 'weather',
   ammonia: 'air', nitrogenDioxide: 'air', pm25: 'air',
   observations: 'nature', speciesCount: 'nature',
-  groundwater: 'water',
+  groundwater: 'water', riverDischarge: 'river',
   ndvi: 'satellite', ndmi: 'satellite',
 };
-export const GROUP_SOURCE: Record<Group, 'openmeteo' | 'cams' | 'gbif' | 'bro' | 'sentinel2'> = {
-  weather: 'openmeteo', climate: 'openmeteo', air: 'cams', nature: 'gbif', water: 'bro', satellite: 'sentinel2',
+export const GROUP_SOURCE: Record<Group, SourceId> = {
+  weather: 'openmeteo', climate: 'openmeteo', air: 'cams', nature: 'gbif', water: 'bro', river: 'glofas', satellite: 'sentinel2',
 };
+
+/** De bron van een groep op deze plek: de peilbuizen komen van de BRO, Hub'Eau of de USGS. */
+export const groupSource = (group: Group, area: Area): SourceId => (group === 'water' ? wellSourcesFor(area.bbox)[0] ?? 'bro' : GROUP_SOURCE[group]);
 
 /**
  * Alleen op het tabblad Klimaat en weer geladen (vorst en zon). Analyse en grenzen laten ze weg, zodat hun uitkomst niet
@@ -34,6 +38,7 @@ export const GROUP_SOURCE: Record<Group, 'openmeteo' | 'cams' | 'gbif' | 'bro' |
 export const onlyOnClimateTab = (id: VariableId) => GROUP_OF[id] === 'climate';
 
 const NONE: Series[] = [];
+const NO_POINTS: Point[][] = [];
 const NO_STATIONS: StationAir[] = [];
 
 export type Loaded<T> = { data?: T; error?: { status: number | null }; loading: boolean; retry: () => void };
@@ -81,8 +86,12 @@ export function useSources(area: Area, wellId: string, want: { satellite?: boole
     data: !satelliteWanted || raw === null ? NONE : raw,
   }), [raw, rawLoading, rawError, rawRetry, satelliteWanted]);
   const weather = useGroup(`weer:${area.ref}`, () => loadWeather(area, day));
-  // Vorst en zon pas na het weer: samen zouden ze bij een nieuwe plek de minuutgrens van Open-Meteo (600) raken.
-  const climateNow = climateWanted && !weather.loading;
+  // De rivier pas na het weer, en vorst en zon pas na beide: samen zouden ze bij een nieuwe plek de minuutgrens van
+  // Open-Meteo (600) raken.
+  const riverNow = !weather.loading;
+  const riverRaw = useGroup(riverNow ? `rivier:${area.ref}` : '', async () => (riverNow ? loadRiver(area, day) : NONE));
+  const river = useMemo<Loaded<Series[]>>(() => (riverNow ? riverRaw : { ...riverRaw, loading: true, data: undefined }), [riverRaw, riverNow]);
+  const climateNow = climateWanted && !weather.loading && !river.loading;
   const climateRaw = useGroup(climateNow ? `klimaat:${area.ref}` : '', async () => (climateNow ? loadClimate(area, day) : NONE));
   const climate = useMemo<Loaded<Series[]>>(() => (climateWanted && !climateNow ? { ...climateRaw, loading: true, data: undefined } : climateRaw),
     [climateRaw, climateWanted, climateNow]);
@@ -93,26 +102,38 @@ export function useSources(area: Area, wellId: string, want: { satellite?: boole
   const plants = useGroup(`planten:${area.ref}`, () => loadPlantBasis(area, day));
   const ammonia = useMemo(() => ammoniaLevel(plants.data), [plants.data]);
   const well: Well | undefined = wells.data?.wells.find((w) => w.id === wellId) ?? wells.data?.wells[0];
-  const wellSeries = useGroup(`reeks:${well?.gld ?? ''}`, async () => (well ? loadWellSeries(well, HISTORY_START) : []));
+  const wellSeries = useGroup(well ? seriesKey(well) : '', async () => (well ? loadWellSeries(well, HISTORY_START) : []));
+  // Voor de score alle putten in of vlak bij het gebied (hoogstens vijf), elk tegen zijn eigen eerdere jaren. Een put die
+  // niet laadt valt weg; de gekozen put meldt zijn eigen fout.
+  const members = useMemo(() => scoreWells(wells.data?.wells ?? []), [wells.data]);
+  const memberSeries = useGroup(members.length ? `putreeksen:${members.map(seriesKey).join('|')}` : '', async () => {
+    const loaded = await Promise.allSettled(members.map((w) => loadWellSeries(w, HISTORY_START)));
+    return loaded.flatMap((r) => (r.status === 'fulfilled' && r.value.length ? [r.value] : []));
+  });
+  const memberPoints = members.length ? memberSeries.data : NO_POINTS;
 
   const water = useMemo<Loaded<Series[]>>(() => ({
-    loading: wells.loading || (!!well && wellSeries.loading),
+    loading: wells.loading || (!!well && wellSeries.loading) || (members.length > 0 && memberSeries.loading),
     error: wells.error ?? wellSeries.error,
     retry: wells.error ? wells.retry : wellSeries.retry,
-    data: wells.data && (!well || wellSeries.data)
-      ? [{ ...series('groundwater', well ? wellSeries.data! : [], well?.id), ...(well ? { where: { kind: 'station' as const, km: well.km ?? null } } : {}) }]
+    data: wells.data && (!well || wellSeries.data) && memberPoints
+      ? [{
+        ...series('groundwater', well ? wellSeries.data! : [], well?.id),
+        ...(well ? { where: { kind: 'station' as const, km: well.km ?? null }, source: well.source ?? 'bro' } : {}),
+        ...(memberPoints.length ? { members: memberPoints } : {}),
+      }]
       : undefined,
-  }), [wells, well, wellSeries]);
+  }), [wells, well, wellSeries, members, memberSeries.loading, memberPoints]);
 
-  const groups: Record<Group, Loaded<Series[]>> = { weather, climate, air, nature, water, satellite };
+  const groups: Record<Group, Loaded<Series[]>> = { weather, climate, air, nature, water, river, satellite };
   const all = useMemo(() => {
     const out: Partial<Record<VariableId, Series>> = {};
-    for (const group of [weather.data, climate.data, air.data, nature.data, water.data, satellite.data]) for (const s of group ?? []) out[s.variable] = s;
+    for (const group of [weather.data, climate.data, air.data, nature.data, water.data, river.data, satellite.data]) for (const s of group ?? []) out[s.variable] = s;
     return out;
-  }, [weather.data, climate.data, air.data, nature.data, water.data, satellite.data]);
+  }, [weather.data, climate.data, air.data, nature.data, water.data, river.data, satellite.data]);
 
   // Alles voor de score opnieuw laden (na het wissen van de bewaarde antwoorden). Waarnemingen tellen niet mee.
-  const reload = () => { weather.retry(); air.retry(); wells.retry(); wellSeries.retry(); };
+  const reload = () => { weather.retry(); air.retry(); wells.retry(); wellSeries.retry(); memberSeries.retry(); river.retry(); };
 
   return { groups, series: all, wells, well, reload, plants, ammonia, satelliteOff, stations };
 }

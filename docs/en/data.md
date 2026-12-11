@@ -15,6 +15,9 @@ responses and guards the costs.
 | Open-Meteo, CAMS global | Nitrogen dioxide, fine particles (PM2.5) | Outside Europe | mid-2022 | ±45 km | CC BY 4.0 |
 | RIVM Luchtmeetnet | Measured nitrogen dioxide, fine particles (PM2.5) and ammonia at the nearest background station | Netherlands | last 5 weeks | station | Open data, with attribution |
 | BRO groundwater monitoring | Groundwater levels per well | Netherlands | per well | point | Public domain |
+| Hub'Eau (BRGM, ADES) | Groundwater levels per well, as depth below ground | France, including overseas | per well | point | Licence Ouverte 2.0 |
+| USGS Water Data | Daily mean groundwater level per well (feet below ground, converted to metres) | United States | per well | point | Public domain |
+| Open-Meteo, GloFAS v4 | River discharge per day and a week ahead | World | 2016 | 5 km | CC BY 4.0 |
 | Rijkswaterstaat (through the Worker) | Latest measurement of water temperature, water level (relative to NAP) and turbidity at the nearest station | Netherlands, large waters | last week | station | No restrictions |
 | GBIF | Species observations (including Waarneming.nl) | World | 2016 | point | CC0, CC BY or CC BY-NC per dataset |
 | Copernicus Sentinel-2 L2A (through the Worker) | Greenness (NDVI) and canopy moisture (NDMI), averaged over the area | World | 2017 | 20 m, large areas coarser | Free use with attribution |
@@ -41,7 +44,8 @@ Every chart shows the source with the kind of data ("Source: measurements – BR
 
 | Measure | Unit | Source | How |
 | --- | --- | --- | --- |
-| Groundwater level | m below ground | BRO | Ground level minus the level relative to NAP |
+| Groundwater level | m below ground | BRO, Hub'Eau, USGS | BRO: ground level minus the level relative to NAP; Hub'Eau: as supplied; USGS: feet × 0.3048 |
+| River discharge | m³/s | GloFAS | The cell with the largest discharge within 5 km, only from 10 m³/s |
 | Precipitation surplus | mm | ERA5 | Precipitation minus evaporation (ET₀), per day |
 | Soil moisture | % | ERA5 | Volume percentage of water in 0–7 cm |
 | Deep soil moisture | % | ERA5 | Volume percentage of water in 28–100 cm (archive only) |
@@ -152,7 +156,8 @@ after about three months, so everything before that goes per calendar year and i
 | Weather, soil, fire risk | yes | yes | yes |
 | Nitrogen dioxide, fine particles | yes (11 km) | yes (11 km) | yes (45 km, from mid-2022) |
 | Ammonia | yes | yes | no |
-| Groundwater | yes (BRO) | no | no |
+| Groundwater | yes (BRO) | France (Hub'Eau) | United States (USGS) |
+| River discharge (GloFAS) | yes | yes | yes |
 | Air quality stations | yes (Luchtmeetnet) | no | no |
 | Surface water | yes (Rijkswaterstaat, large waters) | no | no |
 | Species (GBIF) | yes | yes | yes |
@@ -164,8 +169,8 @@ after about three months, so everything before that goes per calendar year and i
 | Address search | PDOK | Photon | Photon |
 | Base map | PDOK | OpenStreetMap | OpenStreetMap |
 
-Outside the Netherlands Symbios does not query the Dutch sources (BRO, PDOK boundaries), because they have nothing
-there.
+Outside the Netherlands Symbios does not query the Dutch sources (BRO, PDOK boundaries), and outside France and the
+United States not Hub'Eau and the USGS either, because they have nothing there.
 
 ## What is missing
 
@@ -177,7 +182,8 @@ there.
   when the EEA map service works again.
 - Radar soil moisture (Sentinel-1), satellite series from before 2017 (Landsat), active fires (FIRMS) and KNMI
   measurements on the dashboard are still to come.
-- Groundwater outside the Netherlands: there is no open source with the same coverage.
+- Groundwater outside the Netherlands, France and the United States: no open source with depth below ground (the
+  United Kingdom only gives levels without ground level).
 - **Soil pH as a series:**
   - SoilGrids gives a single estimate without a course over time.
   - A pH series can only come from own measurements.

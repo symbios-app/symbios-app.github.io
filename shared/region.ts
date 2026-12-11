@@ -7,7 +7,18 @@ export const NETHERLANDS: Bbox = [[50.7, 3.2], [53.7, 7.3]];
 /** Het Europese domein van CAMS: alleen daar is ammoniak beschikbaar (Open-Meteo kiest het vanzelf). */
 export const CAMS_EUROPE: Bbox = [[30, -25], [72, 45]];
 
+/** Frankrijk met Corsica en de overzeese departementen: Hub'Eau (grondwater). */
+export const FRANCE: Bbox[] = [
+  [[41.3, -5.3], [51.2, 9.7]], [[15.8, -61.9], [16.6, -61.0]], [[14.35, -61.3], [14.9, -60.75]],
+  [[2.1, -54.7], [5.8, -51.6]], [[-21.4, 55.2], [-20.85, 55.85]], [[-13.05, 44.95], [-12.6, 45.35]],
+];
+/** De VS met Alaska, Hawaï en Puerto Rico: USGS (grondwater). */
+export const USA: Bbox[] = [
+  [[24.4, -125], [49.5, -66.9]], [[51, -180], [71.5, -129.9]], [[18.8, -160.3], [22.3, -154.7]], [[17.8, -67.3], [18.6, -65.2]],
+];
+
 export const overlaps = (a: Bbox, b: Bbox) => a[0][0] <= b[1][0] && a[1][0] >= b[0][0] && a[0][1] <= b[1][1] && a[1][1] >= b[0][1];
+export const overlapsAny = (a: Bbox, boxes: Bbox[]) => boxes.some((b) => overlaps(a, b));
 export const insideBox = (lat: number, lon: number, b: Bbox) => lat >= b[0][0] && lat <= b[1][0] && lon >= b[0][1] && lon <= b[1][1];
 
 /** De maand zoals op het noordelijk halfrond: op het zuidelijk halfrond schuiven de seizoenen een half jaar. */

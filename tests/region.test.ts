@@ -2,8 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { dayFactor, dayLength, fireIndex, START } from '../shared/fwi';
 import { CAMS_EUROPE, NETHERLANDS, growingSeason, insideBox, overlaps, seasonMonth, tileBox, tileInNetherlands } from '../shared/region';
 import { INDICATORS, outOfSeason } from '../shared/score';
-import { circle, parseWorld, radiusFor, resolveArea } from '../src/data/areas';
-import { loadWells } from '../src/data/live/bro';
+import { parseWorld, radiusFor, resolveArea } from '../src/data/areas';
+import type { Bbox } from '../shared/geo';
+import { loadWells, wellSourcesFor } from '../src/data/live/wells';
 import { droughtDeficit } from '../src/data/live/weather';
 
 /** De tegel (x, y) op zoomniveau z waar een punt in valt. */
@@ -87,12 +88,21 @@ describe('overal ter wereld', () => {
     expect(radiusFor()).toBeUndefined();
   });
 
-  it('vraagt buiten Nederland geen peilbuizen op', async () => {
+  it('vraagt waar geen bron putten heeft geen peilbuizen op', async () => {
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);
-    const area = await resolveArea('punt~40.78000,-73.97000,1000', 'Manhattan');
-    expect(area.polygons[0]).toEqual(circle(40.78, -73.97, 1000));
+    const area = await resolveArea('punt~-1.29000,36.82000,1000', 'Nairobi');
     expect(await loadWells(area, '2026-12-01')).toEqual({ wells: [], nearby: false, abroad: true });
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('kiest per plek de bron van de peilbuizen', () => {
+    const box = (lat: number, lon: number): Bbox => [[lat - 0.01, lon - 0.01], [lat + 0.01, lon + 0.01]];
+    expect(wellSourcesFor(box(52.3, 5.1))).toEqual(['bro']);
+    expect(wellSourcesFor(box(48.4, 2.7))).toEqual(['hubeau']);
+    expect(wellSourcesFor(box(-21.1, 55.5))).toEqual(['hubeau']);
+    expect(wellSourcesFor(box(40.78, -73.97))).toEqual(['usgs']);
+    expect(wellSourcesFor(box(61.2, -149.9))).toEqual(['usgs']);
+    expect(wellSourcesFor(box(-1.29, 36.82))).toEqual([]);
   });
 });

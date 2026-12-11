@@ -13,7 +13,8 @@ result; there is no AI in the numbers. This document explains per part what happ
 - A month only counts once it is complete and has at least 20 days with a value.
 - Units:
   - soil moisture arrives as m³/m³ and becomes volume percent (×100);
-  - groundwater becomes depth below ground (ground level minus the level relative to NAP).
+  - groundwater becomes depth below ground: for the BRO the ground level minus the level relative to NAP, for the USGS
+    feet × 0.3048 (`shared/units.ts`); Hub'Eau already supplies the depth.
 
 ## Condition score
 
@@ -45,14 +46,20 @@ result; there is no AI in the numbers. This document explains per part what happ
 
 ### Water, soil and climate: against earlier years at the same place
 
-- **Groundwater, soil moisture, precipitation deficit and precipitation surplus:** the window is compared with the same
+- **Groundwater, soil moisture, river discharge, precipitation deficit and precipitation surplus:** the window is compared with the same
   window in earlier years. At least three earlier years are needed.
-- **Water** consists of groundwater and the precipitation surplus (mean per day; lower is worse). The surplus recharges
-  the groundwater and counts all year, so water has a score everywhere, also without a well nearby.
+- **Water** consists of four measures; lower is worse for all:
+  - **groundwater** from all wells inside the area or at most 500 m outside it (up to five, BRO, Hub'Eau or USGS). Each
+    well is compared with its own earlier years; the measure is the mean. So it does not matter that wells stand at a
+    different height or in a different layer;
+  - the **precipitation surplus** (mean per day), which recharges the groundwater;
+  - **deep soil moisture** (28–100 cm, ERA5): the water in the root zone;
+  - the **river discharge** (GloFAS), only for a river of at least 10 m³/s within 5 km (`shared/river.ts`).
+  The surplus and the root zone exist everywhere, so water has a score everywhere, also without a well nearby.
 - **Climate and weather** consists of the precipitation deficit (growing season) and the fire risk (all year).
 - **Score:** up to half a standard deviation worse counts as 100; at three standard deviations the score is 0.
 - **Spread:** that of a sample, never smaller than a meaningful minimum (groundwater 5 cm, soil moisture 1
-  percentage point, precipitation deficit 10 mm, precipitation surplus 0.3 mm per day).
+  percentage point, precipitation deficit 10 mm, precipitation surplus 0.3 mm per day, river discharge 1 m³/s).
 - **Season:** the precipitation deficit only counts for a day, week or month in the growing season: April to
   September, in the southern hemisphere October to March.
 
@@ -61,7 +68,7 @@ result; there is no AI in the numbers. This document explains per part what happ
 - **Per theme** the mean of its parts.
 - **Weights:** air 35%, water 35%, soil 15%, climate 15%.
   - If a theme is missing, the others together count for 100%, and the missing part is shown.
-  - Outside the Netherlands, for example, groundwater is missing.
+  - Without a well nearby, for example, groundwater is missing; water then counts with the weather and the river.
 - **Cap:** if one theme scores below 45, the total is at most 69 ("fair").
 - **Biodiversity does not count:** the number of observations mainly depends on observers.
 - **Trend:** compares like with like, so only measures that have a judgement now and a year earlier.
@@ -231,6 +238,7 @@ the coming week*.
 - **Possible relationships:** a fixed list from physics and ecology, each with a direction. For example:
   - precipitation surplus, precipitation (+) and evaporation (−) → soil moisture and groundwater (more water =
     shallower);
+  - precipitation surplus and precipitation (+) → river discharge;
   - temperature, humidity and wind → evaporation;
   - highest temperature, humidity, wind and precipitation → fire risk (the input of the FWI);
   - wind (dilution), precipitation (wash-out), temperature and humidity → nitrogen dioxide, fine particles and ammonia.

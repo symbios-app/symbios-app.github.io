@@ -34,6 +34,9 @@ export const LINKS: Link[] = [
   { cause: 'waterBalance', effect: 'groundwater', sign: -1, kind: 'process' },
   { cause: 'precipitation', effect: 'groundwater', sign: -1, kind: 'process' },
   { cause: 'evaporation', effect: 'groundwater', sign: 1, kind: 'process' },
+  // Regen en het overschot voeden de rivier, met vertraging door het stroomgebied.
+  { cause: 'waterBalance', effect: 'riverDischarge', sign: 1, kind: 'process' },
+  { cause: 'precipitation', effect: 'riverDischarge', sign: 1, kind: 'process' },
   { cause: 'soilMoisture', effect: 'groundwater', sign: -1, kind: 'process' },
   { cause: 'droughtDeficit', effect: 'groundwater', sign: 1, kind: 'process' },
   { cause: 'precipitation', effect: 'droughtDeficit', sign: -1, kind: 'definition' },
@@ -60,7 +63,7 @@ export const LINKS: Link[] = [
 
 /** Welke kant op beter is voor de natuur. Wat hier niet staat (temperatuur, wind) is niet goed of slecht. */
 export const BETTER: Partial<Record<string, Direction>> = {
-  soilMoisture: 'up', deepSoilMoisture: 'up', waterBalance: 'up',
+  soilMoisture: 'up', deepSoilMoisture: 'up', waterBalance: 'up', riverDischarge: 'up',
   groundwater: 'down', droughtDeficit: 'down', fireRisk: 'down',
   ammonia: 'down', nitrogenDioxide: 'down', pm25: 'down',
 };

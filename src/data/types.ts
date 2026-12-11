@@ -24,7 +24,7 @@ export type ThemeId = 'biodiversity' | 'water' | 'soil' | 'climate' | 'air';
 
 export type VariableId =
   | 'observations' | 'speciesCount'
-  | 'groundwater' | 'waterBalance'
+  | 'groundwater' | 'waterBalance' | 'riverDischarge'
   | 'soilMoisture' | 'deepSoilMoisture' | 'soilTemperature'
   | 'temperature' | 'maxTemperature' | 'minTemperature' | 'precipitation' | 'evaporation' | 'droughtDeficit' | 'humidity' | 'wind'
   | 'sunshine' | 'fireRisk'
@@ -34,7 +34,8 @@ export type VariableId =
 /** Wat voor gegevens een bron levert; staat bij elke grafiek. */
 export type SourceKind = 'observations' | 'measurements' | 'model' | 'satellite' | 'own';
 export type SourceId = 'openmeteo' | 'cams' | 'luchtmeetnet' | 'bro' | 'gbif' | 'sentinel2' | 'soilgrids' | 'ellenberg'
-  | 'bodemkaart' | 'habitattypen' | 'nnn' | 'worldcover' | 'brp' | 'rivmdepositie' | 'rws' | 'pdok' | 'osm' | 'wdpa';
+  | 'bodemkaart' | 'habitattypen' | 'nnn' | 'worldcover' | 'brp' | 'rivmdepositie' | 'rws' | 'pdok' | 'osm' | 'wdpa'
+  | 'hubeau' | 'usgs' | 'glofas';
 
 export type Variable = {
   id: VariableId;
@@ -61,6 +62,11 @@ export type Series = {
   points: Point[];
   /** Extra uitleg over deze specifieke reeks, bv. welke peilbuis. */
   note?: string;
+  /**
+   * Alle meetpunten die dicht genoeg bij het gebied liggen, elk met een eigen reeks (peilbuizen). De score gebruikt ze
+   * allemaal; `points` is wat de grafiek toont (de gekozen put).
+   */
+  members?: Point[][];
   /** Waar gemeten of berekend is, ten opzichte van het gebied. */
   where?: Placement;
   /** Vanaf deze dag zijn de waarden voorlopig (uit de verwachting, nog niet uit het archief). */
@@ -69,7 +75,17 @@ export type Series = {
   outlook?: Point[];
 };
 
-export type Well = { id: string; lat: number; lon: number; ground: number; gld: string; first: string; last: string; /** km buiten het gebied, 0 = erin */ km: number };
+/** Waar de peilbuizen vandaan komen: de BRO (Nederland), Hub'Eau (Frankrijk) of de USGS (VS). */
+export type WellSource = 'bro' | 'hubeau' | 'usgs';
+export type Well = {
+  id: string; lat: number; lon: number;
+  /** Maaiveldhoogte (m NAP); alleen de BRO heeft die nodig om de stand naar diepte onder maaiveld om te rekenen. */
+  ground?: number;
+  /** De sleutel van de meetreeks: GLD-id (BRO), BSS-code (Hub'Eau) of tijdreeks-id (USGS). */
+  gld: string; first: string; last: string; /** km buiten het gebied, 0 = erin */ km: number;
+  /** Ontbreekt in oudere bewaarde antwoorden: dan de BRO. */
+  source?: WellSource;
+};
 
 export type SpeciesGroup = 'birds' | 'mammals' | 'reptiles' | 'insects' | 'plants' | 'mosses' | 'fungi' | 'other';
 

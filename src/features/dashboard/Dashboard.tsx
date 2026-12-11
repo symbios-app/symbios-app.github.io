@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { periodOf } from '../../../shared/aggregate';
 import { addDays } from '../../../shared/dates';
 import { CAMS_EUROPE, NETHERLANDS, overlaps } from '../../../shared/region';
+import { wellSourcesFor } from '../../data/live/wells';
 import { STATION_MAX_KM, type ScoreTheme } from '../../../shared/score';
 import { formatDate, formatNumber } from '../../charts/format';
 import { useLocale, useMessages, useScoreAs } from '../../app/preferences';
@@ -40,15 +41,14 @@ import VariableChart from './VariableChart';
 import VariableTile from './VariableTile';
 import { DryTile, FrostTile } from './ClimateTiles';
 import { TAB_IDS, TIME_CHOICES, periodOfTime, useDashboardState, windowOf, type StepChoice, type TabId } from './useDashboardState';
-import { GROUP_OF, GROUP_SOURCE, today, useSources } from './useSources';
+import { GROUP_OF, groupSource, today, useSources } from './useSources';
 import { useHealth } from './useHealth';
 import Lazy from '../map/Lazy';
 import { TONE_OF_TAB, TONE_OF_THEME, ToneChip, toneStyle } from '../../ui/tones';
 import type { Group } from './useSources';
 
-/** De bron achter elk thema van de score. */
-/** Welke bronnen elk thema van de score nodig heeft; water is grondwater én het neerslagoverschot uit het weer. */
-const SCORE_GROUPS: Record<ScoreTheme, Group[]> = { air: ['air'], water: ['water', 'weather'], soil: ['weather'], climate: ['weather'] };
+/** Welke bronnen elk thema van de score nodig heeft; water is grondwater, het weer (neerslagoverschot, wortelzone) en de rivier. */
+const SCORE_GROUPS: Record<ScoreTheme, Group[]> = { air: ['air'], water: ['water', 'weather', 'river'], soil: ['weather'], climate: ['weather'] };
 const SCORE_THEMES = Object.keys(SCORE_GROUPS) as ScoreTheme[];
 
 /** Tabbladen met grafieken: daar staat de knop Weergave (stap, advieswaarde, maatregelen). */
@@ -238,13 +238,14 @@ function Dashboard({ area }: { area: Area }) {
     requestAnimationFrame(() => chartSlot.current?.scrollIntoView?.({ block: 'nearest', behavior: still ? 'auto' : 'smooth' }));
   };
 
-  // Waarom een reeks leeg is: buiten Nederland geen peilbuizen, buiten Europa geen ammoniak.
-  const emptyText = (id: VariableId) => (id === 'groundwater' ? (overlaps(area.bbox, NETHERLANDS) ? t.dash.noWells : t.dash.wellsAbroad)
+  // Waarom een reeks leeg is: geen peilbuizen (of geen bron ervoor), geen rivier, buiten Europa geen ammoniak.
+  const emptyText = (id: VariableId) => (id === 'groundwater' ? (wellSourcesFor(area.bbox).length ? t.dash.noWells : t.dash.wellsAbroad)
+    : id === 'riverDischarge' ? t.dash.noRiver
     : id === 'ammonia' && !overlaps(area.bbox, CAMS_EUROPE) ? t.dash.ammoniaAbroad
       : GROUP_OF[id] === 'satellite' && sources.satelliteOff ? t.dash.satelliteOff : t.dash.noData);
   // Een extra tegel (vorst, droge periode) met de laadstand van zijn eigen bron; zonder gegevens niets.
   const extraTile = (id: VariableId, render: (s: Series) => React.ReactNode) => (
-    <SourceState key={id} source={GROUP_SOURCE[GROUP_OF[id]]} state={groups[GROUP_OF[id]]} height="6rem">
+    <SourceState key={id} source={groupSource(GROUP_OF[id], area)} state={groups[GROUP_OF[id]]} height="6rem">
       {() => (series[id]?.points.length ? render(series[id]!) : null)}
     </SourceState>
   );
@@ -273,7 +274,7 @@ function Dashboard({ area }: { area: Area }) {
         </div>
       )}
       {waiting.map((g) => (
-        <SourceState key={g} source={GROUP_SOURCE[g]} state={groups[g]} height="6rem" compact={withData.length > 0}>{() => null}</SourceState>
+        <SourceState key={g} source={groupSource(g, area)} state={groups[g]} height="6rem" compact={withData.length > 0}>{() => null}</SourceState>
       ))}
       {withData.length > 0 && (
         <div className="grid grid-4" role="group" aria-label={t.dash.tilesLabel}>

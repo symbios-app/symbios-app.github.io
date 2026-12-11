@@ -25,6 +25,9 @@ const LOOK: Record<SourceId, [Tone | null, 'warm' | 'air' | 'water' | 'life' | '
   pdok: [null, 'map'],
   osm: [null, 'map'],
   wdpa: ['life', 'life'],
+  hubeau: ['water', 'water'],
+  usgs: ['water', 'water'],
+  glofas: ['water', 'water'],
 };
 
 /** Bronnen: per bron wat ze levert, waar en hoe fijn, over welke periode, licentie, wat eruit komt en waar je op let. */

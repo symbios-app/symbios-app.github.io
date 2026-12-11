@@ -11,8 +11,10 @@ export const VARIABLES: Record<VariableId, Variable> = {
   speciesCount: v('speciesCount', 'biodiversity', '', 0, 'gbif', { frequency: 'year', confidence_tier: 2 }),
   groundwater: v('groundwater', 'water', 'm -mv', 2, 'bro', { confidence_tier: 2 }),
   waterBalance: v('waterBalance', 'water', 'mm', 0, 'openmeteo', { resolution_m: 9000, aggregate: 'sum' }),
+  // Afvoer van een echte rivier bij het gebied (GloFAS-cel van 0,05°, alleen vanaf 10 m³/s; zie shared/river.ts).
+  riverDischarge: v('riverDischarge', 'water', 'm³/s', 1, 'glofas', { resolution_m: 5000 }),
   soilMoisture: v('soilMoisture', 'soil', '%', 1, 'openmeteo', { resolution_m: 9000 }),
-  deepSoilMoisture: v('deepSoilMoisture', 'soil', '%', 1, 'openmeteo', { resolution_m: 9000 }),
+  deepSoilMoisture: v('deepSoilMoisture', 'water', '%', 1, 'openmeteo', { resolution_m: 9000 }),
   soilTemperature: v('soilTemperature', 'soil', '°C', 1, 'openmeteo', { resolution_m: 9000 }),
   temperature: v('temperature', 'climate', '°C', 1, 'openmeteo', { resolution_m: 9000 }),
   maxTemperature: v('maxTemperature', 'climate', '°C', 1, 'openmeteo', { resolution_m: 9000 }),
@@ -60,4 +62,7 @@ export const SOURCES: Record<SourceId, { name: string; url: string; kind?: Sourc
   pdok: { name: 'PDOK', url: 'https://www.pdok.nl/' },
   osm: { name: 'OpenStreetMap & Photon', url: 'https://www.openstreetmap.org/copyright' },
   wdpa: { name: 'Protected Planet (WDPA)', url: 'https://www.protectedplanet.net/' },
+  hubeau: { name: "Hub'Eau (BRGM, ADES)", url: 'https://hubeau.eaufrance.fr/page/api-piezometrie', kind: 'measurements' },
+  usgs: { name: 'USGS Water Data', url: 'https://waterdata.usgs.gov/', kind: 'measurements' },
+  glofas: { name: 'Copernicus GloFAS via Open-Meteo', url: 'https://open-meteo.com/en/docs/flood-api', kind: 'model' },
 };

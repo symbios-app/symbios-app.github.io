@@ -1,9 +1,11 @@
 import { lazy, useCallback, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import type { Period } from '../../../shared/aggregate';
+import { NETHERLANDS, overlaps } from '../../../shared/region';
 import { useMessages } from '../../app/preferences';
 import { useAsync } from '../../app/useAsync';
 import { loadRecords } from '../../data/live/gbif';
+import { wellSourcesFor } from '../../data/live/wells';
 import type { Area, SpeciesGroup, SpeciesRecord, Well } from '../../data/types';
 import { SOURCES } from '../../data/variables';
 import { Select, SourceInfo } from '../../ui/components';
@@ -104,7 +106,7 @@ export default function MapSection({ area, period, wells, nearby, selected, onWe
           )}
         </fieldset>
       </div>
-      <SourceInfo source={`${SOURCES.gbif.name}; ${SOURCES.bro.name}; PDOK${overlay ? `; ${SOURCES[overlay.source].name}` : ''}`} />
+      <SourceInfo source={[SOURCES.gbif.name, ...wellSourcesFor(area.bbox).map((s) => SOURCES[s].name), overlaps(area.bbox, NETHERLANDS) ? 'PDOK' : 'OpenStreetMap', overlay && SOURCES[overlay.source].name].filter(Boolean).join('; ')} />
     </section>
   );
 }

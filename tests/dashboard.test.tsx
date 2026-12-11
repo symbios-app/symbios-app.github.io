@@ -8,7 +8,7 @@ import { PreferencesProvider } from '../src/app/preferences';
 import { pointRef, areaPath, naturaRef } from '../src/data/areas';
 import { defaults, followed, measures, thresholds, uploads } from '../src/data/local';
 import { nl } from '../src/i18n/nl';
-import { TODAY, fakeFetch } from './fakeSources';
+import { FONTAINEBLEAU, TODAY, fakeFetch } from './fakeSources';
 import { addDays } from '../shared/dates';
 import { today } from '../src/features/dashboard/useSources';
 
@@ -154,8 +154,29 @@ describe('gebiedsdashboard', () => {
     fireEvent.click(await screen.findByRole('link', { name: nl.explore.here(nl.explore.meters(5000)) }, wait));
     expect((await screen.findByRole('heading', { level: 1 }, wait)).textContent).toBe('Manhattan, New York');
     fireEvent.click(screen.getByRole('tab', { name: nl.dash.tabs.water }));
-    expect((await screen.findAllByText(nl.dash.wellsAbroad, {}, wait)).length).toBeGreaterThan(0);
+    // In de VS vraagt het de USGS; hier staat geen put met dagwaarden.
+    expect((await screen.findAllByText(nl.dash.noWells, {}, wait)).length).toBeGreaterThan(0);
     expect(screen.queryByRole('heading', { name: nl.surface.title })).toBeNull();
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).startsWith('https://api.waterdata.usgs.gov/'))).toBe(true);
+  });
+
+  it("rekent in Frankrijk met de peilbuizen van Hub'Eau en zegt het als er geen rivier is", { timeout: 60_000 }, async () => {
+    open(areaPath(pointRef(FONTAINEBLEAU.lat, FONTAINEBLEAU.lon, 500), 'Fontainebleau'));
+    await screen.findByText(SETTLED, {}, wait);
+    const table = screen.getByRole('region', { name: nl.data.tableOf(nl.dash.scoreParts) });
+    expect(within(table).getAllByText(nl.variables.groundwater.name).length).toBeGreaterThan(0);
+    expect(within(table).getAllByText(nl.variables.deepSoilMoisture.name).length).toBeGreaterThan(0);
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('hubeau.eaufrance.fr/api/v1/niveaux_nappes/chroniques?code_bss=02945X0087%2FP2'))).toBe(true);
+    // Hier loopt geen rivier van 10 m³/s langs: op Water staat de reden.
+    fireEvent.click(screen.getByRole('tab', { name: nl.dash.tabs.water }));
+    expect((await screen.findAllByText(nl.dash.noRiver, {}, wait)).length).toBeGreaterThan(0);
+  });
+
+  it('vindt een rivier bij het gebied en zet de afvoer in de score', { timeout: 60_000 }, async () => {
+    open(areaPath(pointRef(52.3, 5.11, 1000), 'Rivierplek'));
+    await screen.findByText(SETTLED, {}, wait);
+    const table = screen.getByRole('region', { name: nl.data.tableOf(nl.dash.scoreParts) });
+    expect(within(table).getAllByText(nl.variables.riverDischarge.name).length).toBeGreaterThan(0);
   });
 
   it('toont een kaartlaag uit de URL met legenda, en buiten Nederland alleen landbedekking', { timeout: 60_000 }, async () => {
@@ -227,8 +248,8 @@ describe('analyse en vergelijken', () => {
     const select = screen.getByLabelText(nl.analysis.variable) as HTMLSelectElement;
     expect(select.value).toBe('eigen-ph1');
     expect(within(select).getByRole('group', { name: nl.analysis.ownData })).toBeTruthy();
-    // Nieuwe meetwaarden staan in de lijst, ook het berekende brandrisico.
-    expect(within(select).getByRole('option', { name: nl.variables.fireRisk.name })).toBeTruthy();
+    // Nieuwe meetwaarden staan in de lijst, ook het berekende brandrisico (zodra het weer binnen is).
+    expect(await within(select).findByRole('option', { name: nl.variables.fireRisk.name }, wait)).toBeTruthy();
     expect(within(select).getByRole('option', { name: nl.variables.deepSoilMoisture.name })).toBeTruthy();
     await screen.findByText(/Bij de toets \(\d+ eerdere momenten\)/, {}, wait);
     expect(screen.getByText(nl.analysis.computed, { selector: '.legend li' })).toBeTruthy();

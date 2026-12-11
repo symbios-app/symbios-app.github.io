@@ -13,7 +13,8 @@ uitkomst; er zit geen AI in de cijfers. Dit document legt per onderdeel uit wat 
 - Een maand telt pas als ze afgerond is en minstens 20 dagen met een waarde heeft.
 - Eenheden:
   - bodemvocht komt als m³/m³ en wordt volumeprocent (×100);
-  - grondwater wordt diepte onder maaiveld (maaiveldhoogte min de stand ten opzichte van NAP).
+  - grondwater wordt diepte onder maaiveld: bij de BRO de maaiveldhoogte min de stand ten opzichte van NAP, bij de USGS
+    voet × 0,3048 (`shared/units.ts`); Hub'Eau levert de diepte al.
 
 ## Toestandsscore
 
@@ -45,14 +46,20 @@ uitkomst; er zit geen AI in de cijfers. Dit document legt per onderdeel uit wat 
 
 ### Water, bodem en klimaat: tegen eerdere jaren op dezelfde plek
 
-- **Grondwater, bodemvocht, neerslagtekort en neerslagoverschot:** het venster gaat tegen hetzelfde venster in eerdere
+- **Grondwater, bodemvocht, rivierafvoer, neerslagtekort en neerslagoverschot:** het venster gaat tegen hetzelfde venster in eerdere
   jaren. Er zijn minstens drie eerdere jaren nodig.
-- **Water** bestaat uit grondwater en het neerslagoverschot (gemiddeld per dag; lager is slechter). Het overschot vult
-  het grondwater aan en telt het hele jaar, dus water heeft overal een score, ook zonder peilbuis in de buurt.
+- **Water** bestaat uit vier maatstaven; lager is overal slechter:
+  - **grondwater** uit alle peilbuizen in het gebied of hoogstens 500 m erbuiten (tot vijf, BRO, Hub'Eau of USGS). Elke
+    buis gaat tegen zijn eigen eerdere jaren; de maatstaf is het gemiddelde. Zo telt het niet mee dat buizen op een
+    andere hoogte of in een andere laag staan;
+  - het **neerslagoverschot** (gemiddeld per dag), dat het grondwater aanvult;
+  - **bodemvocht diep** (28–100 cm, ERA5): het water in de wortelzone;
+  - de **rivierafvoer** (GloFAS), alleen bij een rivier vanaf 10 m³/s binnen 5 km (`shared/river.ts`).
+  Het overschot en de wortelzone zijn er overal, dus water heeft overal een score, ook zonder peilbuis in de buurt.
 - **Klimaat en weer** bestaat uit het neerslagtekort (groeiseizoen) en het brandrisico (het hele jaar).
 - **Score:** tot een halve standaardafwijking slechter telt als 100; bij drie standaardafwijkingen is het 0.
 - **Spreiding:** die van een steekproef, nooit kleiner dan een zinvolle ondergrens (grondwater 5 cm, bodemvocht 1
-  procentpunt, neerslagtekort 10 mm, neerslagoverschot 0,3 mm per dag).
+  procentpunt, neerslagtekort 10 mm, neerslagoverschot 0,3 mm per dag, rivierafvoer 1 m³/s).
 - **Seizoen:** het neerslagtekort telt voor een dag, week of maand alleen in het groeiseizoen: april–september,
   op het zuidelijk halfrond oktober–maart.
 
@@ -61,7 +68,7 @@ uitkomst; er zit geen AI in de cijfers. Dit document legt per onderdeel uit wat 
 - **Per thema** het gemiddelde van de onderdelen.
 - **Gewichten:** lucht 35%, water 35%, bodem 15%, klimaat 15%.
   - Ontbreekt een thema, dan tellen de andere samen voor 100%, en staat erbij wat ontbreekt.
-  - Buiten Nederland ontbreekt bijvoorbeeld grondwater.
+  - Zonder peilbuis in de buurt ontbreekt bijvoorbeeld grondwater; water telt dan met het weer en de rivier.
 - **Plafond:** scoort één thema onder 45, dan is het totaal hoogstens 69 ("matig").
 - **Biodiversiteit telt niet mee:** het aantal waarnemingen hangt vooral van waarnemers af.
 - **Trend:** vergelijkt gelijk met gelijk, dus alleen maatstaven die nu en een jaar eerder een oordeel hebben.
@@ -230,6 +237,7 @@ waarschijnlijk niet verbeteren komende week*.
   komende 30 dagen, na een jaar het komende jaar.
 - **Mogelijke verbanden:** een vaste lijst uit de natuurkunde en ecologie, elk met een richting. Bijvoorbeeld:
   - neerslagoverschot, neerslag (+) en verdamping (−) → bodemvocht en grondwater (meer water = ondieper);
+  - neerslagoverschot en neerslag (+) → rivierafvoer;
   - temperatuur, luchtvochtigheid en wind → verdamping;
   - hoogste temperatuur, luchtvochtigheid, wind en neerslag → brandrisico (de invoer van de FWI);
   - wind (verdunning), neerslag (uitspoeling), temperatuur en luchtvochtigheid → stikstofdioxide, fijnstof en ammoniak.

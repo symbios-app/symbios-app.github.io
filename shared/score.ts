@@ -111,6 +111,11 @@ export const INDICATORS: Indicator[] = [
   // Het neerslagoverschot (neerslag min verdamping, mm per dag) vult het grondwater aan, het hele jaar. Zo heeft water
   // overal een score, ook zonder peilbuis in de buurt.
   { id: 'waterBalance', theme: 'water', variable: 'waterBalance', summary: 'mean', method: 'baseline', worse: 'lower', minSpread: 0.3 },
+  // Bodemvocht in de wortelzone (28–100 cm, ERA5, volumeprocent): het water waar bomen van leven, overal op aarde. Telt
+  // naast de peilbuizen mee, zodat de waterscore op alle grondwatergegevens rust (docs/decisions/031).
+  { id: 'deepSoilMoisture', theme: 'water', variable: 'deepSoilMoisture', summary: 'mean', method: 'baseline', worse: 'lower', minSpread: 1 },
+  // Afvoer van een echte rivier bij het gebied (GloFAS, m³/s): lage afvoer is droogte in het stroomgebied.
+  { id: 'riverDischarge', theme: 'water', variable: 'riverDischarge', summary: 'mean', method: 'baseline', worse: 'lower', minSpread: 1 },
   { id: 'soilMoisture', theme: 'soil', variable: 'soilMoisture', summary: 'mean', method: 'baseline', worse: 'lower', minSpread: 1 },
   // Het neerslagtekort loopt alleen in het groeiseizoen op (april–september) en staat daarbuiten op 0.
   { id: 'droughtDeficit', theme: 'climate', variable: 'droughtDeficit', summary: 'max', method: 'baseline', worse: 'higher', season: [4, 9], minSpread: 10 },
@@ -207,6 +212,8 @@ export type IndicatorResult = {
   deviation?: number;
   /** baseline: in hoeveel van de eerdere jaren het beter was dan nu ("droger dan 9 van de 10 eerdere jaren"). */
   worseThan?: number;
+  /** Over hoeveel meetpunten (peilbuizen) gemiddeld is, als dat er meer dan één zijn. */
+  stations?: number;
 };
 
 export const MIN_BASELINE_YEARS = 3;
@@ -332,6 +339,11 @@ export type Health = {
 
 export type HealthOptions = {
   far?: Partial<Record<string, number>>; window?: ScoreWindow; /** Breedtegraad van het gebied (seizoenen). */ latitude?: number;
+  /**
+   * Meer meetpunten voor één variabele, elk met een eigen reeks (alle peilbuizen dicht genoeg bij het gebied). Elk punt
+   * wordt tegen zijn eigen eerdere jaren afgezet; de maatstaf is het gemiddelde (zie combine).
+   */
+  members?: Partial<Record<string, Dated[][]>>;
   /** Een andere jaargrens voor een norm op deze plek (ammoniak: 1 of 3 µg/m³, zie shared/ammonia.ts). */
   references?: Partial<Record<string, number>>;
 };
@@ -342,13 +354,46 @@ export function withReference(indicator: Indicator, references?: Partial<Record<
   return indicator.method === 'norm' && own !== undefined ? { ...indicator, reference: { ...indicator.reference, max: own } } : indicator;
 }
 
+/**
+ * Eén maatstaf uit meerdere meetpunten: score, waarde, gewoonlijk en afwijking gemiddeld; zoveel eerdere jaren als het
+ * kortste punt heeft. Een trend alleen als elk punt er een heeft.
+ */
+export function combine(results: IndicatorResult[]): IndicatorResult | null {
+  if (results.length <= 1) return results[0] ?? null;
+  const avg = (pick: (r: IndicatorResult) => number | undefined) => {
+    const values = results.map(pick).filter((v): v is number => v !== undefined);
+    return values.length === results.length ? mean(values)! : undefined;
+  };
+  const previous = results.every((r) => r.previousScore !== null) ? mean(results.map((r) => r.previousScore!)) : null;
+  const years = results.every((r) => r.years !== undefined) ? Math.min(...results.map((r) => r.years!)) : undefined;
+  const worseThan = avg((r) => r.worseThan);
+  return {
+    ...results[0],
+    value: avg((r) => r.value)!,
+    score: avg((r) => r.score)!,
+    previousScore: previous,
+    until: results.map((r) => r.until).sort().at(-1)!,
+    normal: avg((r) => r.normal),
+    deviation: avg((r) => r.deviation),
+    years,
+    worseThan: worseThan === undefined || years === undefined ? undefined : Math.min(years, Math.round(worseThan)),
+    stations: results.length,
+  };
+}
+
 /** `series` bevat per variabele de punten die er zijn; wat ontbreekt telt niet mee en wordt gemeld. */
 export function health(series: Record<string, Dated[] | undefined>, until: string, options: HealthOptions = {}): Health {
   const far = options.far ?? {};
   const window = options.window ?? 'year';
   const indicators = INDICATORS.flatMap((indicator) => {
+    const rule = withReference(indicator, options.references);
+    const members = options.members?.[indicator.variable];
+    if (members?.length) {
+      const result = combine(members.flatMap((points) => judge(rule, points, until, window, options.latitude) ?? []));
+      return result ? [result] : [];
+    }
     const usable = series[indicator.variable] && far[indicator.variable] === undefined;
-    const result = usable ? judge(withReference(indicator, options.references), series[indicator.variable]!, until, window, options.latitude) : null;
+    const result = usable ? judge(rule, series[indicator.variable]!, until, window, options.latitude) : null;
     return result ? [result] : [];
   });
   // Per thema het gemiddelde van de maatstaven; daarna gewogen over de thema's die er zijn.

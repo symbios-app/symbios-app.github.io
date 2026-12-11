@@ -66,9 +66,12 @@ const air = () => {
 const ring = [[5.1, 52.29], [5.13, 52.29], [5.13, 52.31], [5.1, 52.31], [5.1, 52.29]];
 
 /** Net als Open-Meteo: bij meerdere punten een lijst, bij één punt een object. */
+/** Per gevraagd punt een antwoord, met de coördinaten van dat punt (zoals Open-Meteo de modelcel teruggeeft). */
 const perPoint = (u: URL, one: () => object) => {
-  const n = (u.searchParams.get('latitude') ?? '').split(',').length;
-  return n > 1 ? Array.from({ length: n }, one) : one();
+  const lats = (u.searchParams.get('latitude') ?? '').split(',');
+  const lons = (u.searchParams.get('longitude') ?? '').split(',');
+  const at = (i: number) => ({ ...one(), ...(lats[i] && lons[i] ? { latitude: Number(lats[i]), longitude: Number(lons[i]) } : {}) });
+  return lats.length > 1 ? lats.map((_, i) => at(i)) : at(0);
 };
 
 const current = (u: URL) => {
@@ -122,6 +125,36 @@ export function luchtmeetnet(u: URL) {
   return { pagination: { last_page: 1, current_page: 1 }, data };
 }
 
+/**
+ * GloFAS (Open-Meteo Flood API): een rivier van ±120 m³/s in de cellen op lengte 5,125 (langs de proefplekken), elders
+ * een beekje. Per dag van start_date tot en met end_date, ook na vandaag (de verwachting).
+ */
+function flood(u: URL) {
+  const lats = (u.searchParams.get('latitude') ?? '').split(',').map(Number);
+  const lons = (u.searchParams.get('longitude') ?? '').split(',').map(Number);
+  const time: string[] = [];
+  for (let d = u.searchParams.get('start_date')!; d <= u.searchParams.get('end_date')!; d = addDays(d, 1)) time.push(d);
+  const one = (lat: number, lon: number) => ({
+    latitude: lat, longitude: lon,
+    daily: { time, river_discharge: time.map((d) => (Math.abs(lon - 5.125) < 0.01 ? +wave(d, 120, 40).toFixed(2) : 0.4)) },
+  });
+  return lats.length > 1 ? lats.map((lat, i) => one(lat, lons[i])) : one(lats[0], lons[0]);
+}
+
+/** Hub'Eau: één peilbuis bij Fontainebleau met een reeks tot gisteren. */
+export const FONTAINEBLEAU = { lat: 48.4, lon: 2.7 };
+function hubeau(u: URL) {
+  if (u.pathname.endsWith('/stations')) {
+    const [w, s, e, n] = (u.searchParams.get('bbox') ?? '').split(',').map(Number);
+    const inside = FONTAINEBLEAU.lat >= s && FONTAINEBLEAU.lat <= n && FONTAINEBLEAU.lon >= w && FONTAINEBLEAU.lon <= e;
+    return { count: inside ? 1 : 0, data: inside ? [{
+      code_bss: '02945X0087/P2', x: FONTAINEBLEAU.lon, y: FONTAINEBLEAU.lat, date_debut_mesure: '2014-12-08', date_fin_mesure: addDays(TODAY, -1), nb_mesures_piezo: 4384,
+    }] : [] };
+  }
+  const time = days(u.searchParams.get('date_debut_mesure') ?? '2016-01-01');
+  return { count: time.length, data: time.map((d) => ({ date_mesure: d, profondeur_nappe: +wave(d, 53, 0.6).toFixed(2), qualification: 'Correcte' })) };
+}
+
 export function fakeFetch(url: string, init?: RequestInit): Response {
   // Onze eigen Worker: alle sleutels aanwezig, en Sentinel-2 per jaar.
   if (url === '/api/health') return Response.json({ ok: true, features: { knmi: true, satellite: true, water: true } });
@@ -140,6 +173,10 @@ export function fakeFetch(url: string, init?: RequestInit): Response {
   if (u.host === 'air-quality-api.open-meteo.com' && u.searchParams.has('current')) return json(perPoint(u, () => current(u)));
   if (u.host === 'air-quality-api.open-meteo.com') return json(perPoint(u, air));
   if (u.host === 'rest.isric.org') return new Response('stuk', { status: 503 });
+  if (u.host === 'flood-api.open-meteo.com') return json(flood(u));
+  if (u.host === 'hubeau.eaufrance.fr') return json(hubeau(u));
+  // De USGS: geen putten in de buurt.
+  if (u.host === 'api.waterdata.usgs.gov') return json({ type: 'FeatureCollection', features: [] });
   const q = (u.searchParams.get('q') ?? '').toLowerCase();
   if (u.pathname.includes('locatieserver')) {
     return json({ response: { docs: q.includes('boxtel') ? [{ weergavenaam: 'Boxtel', type: 'woonplaats', centroide_ll: 'POINT(5.32 51.59)' }] : [] } });

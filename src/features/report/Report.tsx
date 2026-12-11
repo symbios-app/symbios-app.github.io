@@ -57,7 +57,7 @@ function Report({ area }: { area: Area }) {
   const references = useMemo(() => ({ ammonia: sources.ammonia.max }), [sources.ammonia.max]);
   const health = useHealth(series, until, 'year', area.centre.lat, references);
   // De score rekent zolang weer, lucht of water nog laadt (en de soorten, die bepalen de grens voor ammoniak).
-  const busy = [groups.weather, groups.air, groups.water].some((g) => g.loading || (g.data === undefined && !g.error)) || sources.plants.loading;
+  const busy = [groups.weather, groups.air, groups.water, groups.river].some((g) => g.loading || (g.data === undefined && !g.error)) || sources.plants.loading;
   const score = health.score === null || busy ? null : Math.round(health.score);
   const waiting = busy || Object.values(groups).some((g) => g.loading && g.data === undefined && !g.error) || (!species.data && !species.error);
   // Standaard de laatste vijf jaar; de keuze staat in de URL en de data komen mee op papier.

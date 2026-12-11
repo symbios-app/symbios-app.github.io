@@ -29,9 +29,37 @@ moeten er overal zijn, niet alleen in Nederland. Symbios is niet-commercieel.
     in de kaart, op het dashboard en in het rapport.
 - De EEA-diensten voor Natura 2000 in heel Europa gaven 503, en zijn niet gebruikt.
 
+**Water wereldwijd, score met alle grondwatergegevens (fase 2).**
+- **Peilbuizen** uit drie bronnen achter één `loadWells` (`src/data/live/wells.ts`), gekozen op de kaders in
+  `shared/region.ts`. Overal dezelfde betekenis: diepte onder maaiveld in meter.
+  - BRO in Nederland, zoals eerder.
+  - Hub'Eau in Frankrijk, ook overzee: `niveaux_nappes/stations?bbox=` en `chroniques` (`profondeur_nappe`, een
+    meting als "Incorrecte" valt weg).
+  - USGS in de VS: `time-series-metadata` met parameter 72019 en daggemiddelde 00003, dan `daily`. Voet naar meter in
+    `shared/units.ts`. Zonder sleutel geldt een lage uurgrens per adres; de rem staat op één aanvraag per seconde.
+  - Het Verenigd Koninkrijk valt af: de EA geeft alleen standen ten opzichte van zeeniveau, zonder maaiveld.
+- **Score over alle putten:** elke put in het gebied of hoogstens 500 m erbuiten telt (tot vijf). Elke put gaat tegen
+  zijn eigen eerdere jaren en de maatstaf is het gemiddelde (`combine` in `shared/score.ts`). Zo telt een verschil in
+  hoogte of grondlaag tussen buizen niet mee. De grafiek toont de gekozen put.
+- **Wortelzone:** bodemvocht diep (ERA5, 28–100 cm) kwam al mee in de ERA5-aanvraag. Het telt nu overal als maatstaf in
+  water en staat op het tabblad Water. Dat kost geen extra aanroep.
+- **Rivierafvoer** (GloFAS v4 via de Open-Meteo Flood API, cellen van 0,05°), in `shared/river.ts`:
+  - Eerst een proef: twee weken afvoer van het gebied plus één cel eromheen (hoogstens 5 × 5 cellen), een maand bewaard.
+  - De cel met de grootste gemiddelde afvoer telt alleen vanaf 10 m³/s en hoogstens 5 km van het gebied. Kleine
+    stroompjes zijn in GloFAS onbetrouwbaar.
+  - Dan de reeks sinds 2016 in stukken, zoals het weer (023), en een week vooruit als verwachting.
+  - De rivier laadt pas na het weer, en vorst en zon pas daarna: samen zouden ze de minuutgrens van Open-Meteo raken.
+- Sentinel-2 blijft buiten de score: elk bezoek zou dan Copernicus-quotum kosten.
+
 ## Gevolgen
 
 - Een nieuwe bron in de browser: `wdpa` in `src/data/live/http.ts` (rem 300 ms, twee tegelijk) en
   `https://data-gis.unep-wcmc.org` in `connect-src`.
 - Gebieden uit de WDPA zijn door landen aangeleverd en verschillen in nauwkeurigheid. Grote gebieden worden grof
   getekend.
+- Nieuwe bronnen in de browser: `hubeau`, `usgs` en `glofas` in `src/data/live/http.ts`; `https://hubeau.eaufrance.fr`
+  en `https://api.waterdata.usgs.gov` in `connect-src` (`flood-api.open-meteo.com` valt al onder `*.open-meteo.com`).
+- Een nieuwe plek met een rivier kost de eerste keer ±300 extra Open-Meteo-eenheden (de reeks sinds 2016). Daarna
+  alleen het laatste stuk, en het rivierarchief wordt per cel gedeeld.
+- Water heeft nu vier maatstaven. Zonder peilbuis blijven er drie (overschot, wortelzone en, als er een rivier is,
+  afvoer).

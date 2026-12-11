@@ -15,6 +15,9 @@ Worker, die de antwoorden ook bewaart en de kosten bewaakt.
 | Open-Meteo, CAMS wereld | Stikstofdioxide, fijnstof (PM2,5) | Buiten Europa | medio 2022 | ±45 km | CC BY 4.0 |
 | RIVM Luchtmeetnet | Gemeten stikstofdioxide, fijnstof (PM2,5) en ammoniak bij het dichtstbijzijnde achtergrondstation | Nederland | laatste 5 weken | station | Open data, met bronvermelding |
 | BRO grondwatermonitoring | Grondwaterstanden per peilbuis | Nederland | per buis | punt | Publiek domein |
+| Hub'Eau (BRGM, ADES) | Grondwaterstanden per peilbuis, als diepte onder maaiveld | Frankrijk, ook overzee | per buis | punt | Licence Ouverte 2.0 |
+| USGS Water Data | Daggemiddelde grondwaterstand per put (voet onder maaiveld, omgerekend naar meter) | VS | per put | punt | Publiek domein |
+| Open-Meteo, GloFAS v4 | Rivierafvoer per dag en een week vooruit | Wereld | 2016 | 5 km | CC BY 4.0 |
 | Rijkswaterstaat (via de Worker) | Laatste meting van watertemperatuur, waterstand (t.o.v. NAP) en troebelheid bij het dichtstbijzijnde meetpunt | Nederland, grote wateren | laatste week | meetpunt | Geen beperkingen |
 | GBIF | Soortwaarnemingen (onder meer Waarneming.nl) | Wereld | 2016 | punt | CC0, CC BY of CC BY-NC per dataset |
 | Copernicus Sentinel-2 L2A (via de Worker) | Groenheid (NDVI) en kroonvocht (NDMI), gemiddeld over het gebied | Wereld | 2017 | 20 m, grote gebieden grover | Vrij gebruik met bronvermelding |
@@ -41,7 +44,8 @@ Bij elke grafiek staat de bron met wat voor gegevens het zijn ("Bron: metingen �
 
 | Meetwaarde | Eenheid | Bron | Hoe |
 | --- | --- | --- | --- |
-| Grondwaterstand | m onder maaiveld | BRO | Maaiveldhoogte min de stand ten opzichte van NAP |
+| Grondwaterstand | m onder maaiveld | BRO, Hub'Eau, USGS | BRO: maaiveldhoogte min de stand ten opzichte van NAP; Hub'Eau: zoals geleverd; USGS: voet × 0,3048 |
+| Rivierafvoer | m³/s | GloFAS | De cel met de grootste afvoer binnen 5 km, alleen vanaf 10 m³/s |
 | Neerslagoverschot | mm | ERA5 | Neerslag min verdamping (ET₀), per dag |
 | Bodemvocht | % | ERA5 | Volumeprocent water in 0–7 cm |
 | Bodemvocht diep | % | ERA5 | Volumeprocent water in 28–100 cm (alleen archief) |
@@ -153,7 +157,8 @@ laatste 3–4 maanden (7 à 9 aanroepen per punt) worden elke dag opnieuw gevraa
 | Weer, bodem, brandrisico | ja | ja | ja |
 | Stikstofdioxide, fijnstof | ja (11 km) | ja (11 km) | ja (45 km, vanaf medio 2022) |
 | Ammoniak | ja | ja | nee |
-| Grondwater | ja (BRO) | nee | nee |
+| Grondwater | ja (BRO) | Frankrijk (Hub'Eau) | VS (USGS) |
+| Rivierafvoer (GloFAS) | ja | ja | ja |
 | Meetstations lucht | ja (Luchtmeetnet) | nee | nee |
 | Oppervlaktewater | ja (Rijkswaterstaat, grote wateren) | nee | nee |
 | Soorten (GBIF) | ja | ja | ja |
@@ -165,7 +170,8 @@ laatste 3–4 maanden (7 à 9 aanroepen per punt) worden elke dag opnieuw gevraa
 | Zoeken op adres | PDOK | Photon | Photon |
 | Achtergrondkaart | PDOK | OpenStreetMap | OpenStreetMap |
 
-Buiten Nederland vraagt Symbios de Nederlandse bronnen (BRO, PDOK-grenzen) niet op, omdat ze daar niets hebben.
+Buiten Nederland vraagt Symbios de Nederlandse bronnen (BRO, PDOK-grenzen) niet op, en buiten Frankrijk en de VS ook
+Hub'Eau en de USGS niet, omdat ze daar niets hebben.
 
 ## Wat ontbreekt
 
@@ -177,7 +183,8 @@ Buiten Nederland vraagt Symbios de Nederlandse bronnen (BRO, PDOK-grenzen) niet 
   kaartdienst van de EEA weer werkt.
 - Radar-bodemvocht (Sentinel-1), satellietreeksen van vóór 2017 (Landsat), actuele branden (FIRMS) en KNMI-metingen
   op het dashboard volgen nog.
-- Grondwater buiten Nederland: er is geen open bron met dezelfde dekking.
+- Grondwater buiten Nederland, Frankrijk en de VS: geen open bron met diepte onder maaiveld (het Verenigd Koninkrijk
+  geeft alleen standen zonder maaiveldhoogte).
 - **Bodem-pH als reeks:**
   - SoilGrids geeft één schatting zonder verloop in de tijd.
   - Een pH-reeks kan alleen uit eigen metingen komen.

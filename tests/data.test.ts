@@ -8,7 +8,8 @@ import { addDays, addYears, daysBetween, dayOfYear } from '../shared/dates';
 import { INDICATORS, closeEnough, covered, health, isStale, judge, referenceFor, samePeriodValues, trendOf, valueScore, yearlyValues } from '../shared/score';
 import { distanceToArea, samplePoints, type Polygon } from '../shared/geo';
 import { areaPath, circle, drawnRef, parsePlaces, pointRef, resolveArea, toPolygons, UnknownArea } from '../src/data/areas';
-import { joinWells, parseSeriesCsv, rankWells } from '../src/data/live/bro';
+import { joinWells, parseSeriesCsv } from '../src/data/live/bro';
+import { rankWells } from '../src/data/live/wells';
 import { dutchName, geometryQuery, groupOf, parseRecords, withoutTame, yearPoints } from '../src/data/live/gbif';
 import { parseSoil } from '../src/data/live/soil';
 import { appendOutlook, archiveParts, averageSeries, dailyMean, droughtDeficit, fillRecent, joinDaily, parseArchive, parseClimate, placementOf, series as makeSeries } from '../src/data/live/weather';
@@ -211,7 +212,7 @@ describe('bronnen lezen', () => {
       [{ properties: { gm_gmw_monitoringtube_pk: 7, gmw_bro_id: 'GMW1' } }],
       [{ properties: { gm_gmw_monitoringtube_fk: 7, bro_id: 'GLD1', research_first_date: '2018-01-01', research_last_date: '2026-01-01' } }],
     );
-    expect(wells).toEqual([{ id: 'GMW1', gld: 'GLD1', ground: 10, lon: 5, lat: 52, first: '2018-01-01', last: '2026-01-01', km: 0 }]);
+    expect(wells).toEqual([{ id: 'GMW1', gld: 'GLD1', ground: 10, lon: 5, lat: 52, first: '2018-01-01', last: '2026-01-01', km: 0, source: 'bro' }]);
     const old = { ...wells[0], id: 'oud', first: '1990-01-01', last: '2000-01-01' };
     expect(rankWells([old, wells[0]], '2026-06-01')[0].id).toBe('GMW1');
     const csv = 'Tijdstip,Voorlopige Waarde [m],Beoordeelde Waarde [m]\n1767225600000,8.5,\n1767229200000,,8.7\n1767312000000,,';
@@ -559,7 +560,7 @@ describe('opnieuw berekenen', () => {
   it('noemt de sleutels van de score-bronnen van een plek en remt tot 10 minuten', async () => {
     const area = { ref: 'punt~52.1,5.2,1000', centre: { lat: 52.1, lon: 5.2 }, ha: 314, polygons: [], bbox: [[52, 5], [52.2, 5.4]] } as unknown as Parameters<typeof scorePrefixes>[0];
     expect(scorePrefixes(area, [{ gld: 'GLD1' }])).toEqual([
-      'weer4:latitude=52.10&longitude=5.20:', 'lucht3:latitude=52.10&longitude=5.20:', 'putten2:punt~52.1,5.2,1000', 'reeks:GLD1',
+      'weer4:latitude=52.10&longitude=5.20:', 'lucht3:latitude=52.10&longitude=5.20:', 'putten3:punt~52.1,5.2,1000', 'rivier1:punt~52.1,5.2,1000:', 'reeks:GLD1',
     ]);
     const now = Date.parse('2026-11-30T12:00:00Z');
     expect(await recalculate(area, [], now)).toBe(true);

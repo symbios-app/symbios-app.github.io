@@ -62,7 +62,7 @@ export default function ScorePanel({ health, series, busy = false, fold = false,
               render: (i) => (
                 <>
                   <span className="nowrap">{`${t.variables[i.variable as VariableId].name}${i.variable === 'droughtDeficit' ? ` (${health.window === 'year' ? d.annualMax : d.lastValue})` : ''}`}</span>
-                  <br /><span className="muted small">{place(series[i.variable as VariableId])}</span>
+                  <br /><span className="muted small">{i.stations ? d.placeWells(i.stations) : place(series[i.variable as VariableId])}</span>
                 </>
               ),
             },

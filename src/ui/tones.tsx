@@ -12,6 +12,7 @@ export const TONE_OF_VARIABLE: Record<VariableId, Tone> = {
   waterBalance: 'water',
   soilMoisture: 'water',
   deepSoilMoisture: 'water',
+  riverDischarge: 'water',
   precipitation: 'water',
   humidity: 'water',
   soilTemperature: 'earth',

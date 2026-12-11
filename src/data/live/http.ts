@@ -3,7 +3,8 @@
 // Tijdelijk rechtstreeks vanuit de browser (docs/decisions/004-echte-data.md); later via de Worker.
 
 /** `symbios` is onze eigen Worker (/api), die de bronnen met een sleutel aanroept. */
-export type Source = 'openmeteo' | 'air' | 'gbif' | 'bro' | 'pdok' | 'locatie' | 'photon' | 'soilgrids' | 'luchtmeetnet' | 'kaartinfo' | 'symbios' | 'wdpa';
+export type Source = 'openmeteo' | 'air' | 'gbif' | 'bro' | 'pdok' | 'locatie' | 'photon' | 'soilgrids' | 'luchtmeetnet' | 'kaartinfo' | 'symbios' | 'wdpa'
+  | 'hubeau' | 'usgs' | 'glofas';
 
 /** Minimale tijd tussen twee aanvragen (ms) en het aantal tegelijk, ruim onder de grenzen van de bronnen. */
 const LIMITS: Record<Source, { gap: number; parallel: number }> = {
@@ -23,6 +24,12 @@ const LIMITS: Record<Source, { gap: number; parallel: number }> = {
   symbios: { gap: 200, parallel: 2 },
   // WDPA (UNEP-WCMC): een klik op de kaart of een gebied openen; hun kaartdienst is gedeeld, dus rustig aan.
   wdpa: { gap: 300, parallel: 2 },
+  // Hub'Eau (Frankrijk): geen vaste grens, wel redelijk gebruik gevraagd.
+  hubeau: { gap: 300, parallel: 2 },
+  // USGS via api.data.gov: zonder sleutel een lage grens per uur per adres; een gebied vraagt er hoogstens zes.
+  usgs: { gap: 1000, parallel: 1 },
+  // GloFAS (Open-Meteo Flood API): telt mee in dezelfde daggrens als het weer.
+  glofas: { gap: 250, parallel: 2 },
 };
 
 export class SourceError extends Error {

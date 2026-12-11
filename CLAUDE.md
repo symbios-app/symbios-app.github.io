@@ -164,6 +164,8 @@ server-kant (Worker, Supabase, cron, auth).
   (`src/data/live/wdpa.ts`, kaartlaag `src/features/map/protectedLayer.ts`, verwijzing `wdpa~<site_id>`, soort `protected`;
   niet-commercieel, niet downloadbaar, bron met maand/jaar en link). Verkennen begint bij de bezoeker: precies als dat al
   mag, anders ongeveer via `GET /api/plek` (Worker, `request.cf`, afgerond op 0,1°, niets bewaard); knop Naar mijn locatie.
+  Peilbuizen uit BRO (NL), Hub'Eau (FR) en USGS (VS) achter één `loadWells` (`src/data/live/wells.ts`, kaders `FRANCE`/`USA`);
+  rivierafvoer uit GloFAS (`src/data/live/river.ts`, `shared/river.ts`: proef op 5 × 5 cellen, ≥ 10 m³/s binnen 5 km), laadt na het weer.
 - **Pagina's:** `/` start, `/gebieden` verkennen (zoeken, klikken, tekenen, 184 beschermde gebieden),
   `/gebieden/:ref` dashboard (score, thema's, soorten, grafieken, kaart, Analyse, Beheer),
   `/gebieden/:ref/rapport` (afdrukken/PDF), `/vergelijken`, `/mijn`, `/instellingen`, `/inloggen`,
@@ -175,14 +177,15 @@ server-kant (Worker, Supabase, cron, auth).
   `analysis.ts` (afwijkingen, correlaties), `contrast.ts` (uitleg bij vergelijken: dalen/pieken/timing/samenhang,
   tekst per soort meetwaarde in `src/features/compare/explain.ts`), `region.ts`, `csv.ts` (upload), `threshold.ts`, `geo.ts`,
   `soil.ts` (textuurklasse USDA, C/N), `ammonia.ts` (kritisch niveau per plek), `ellenberg.ts` (wat de planten zeggen:
-  Ellenberg-waarden van Tichý e.a. 2023 in `public/data/ellenberg.json`, gemaakt met `scripts/ellenberg.mjs`; zie `019-ellenberg.md`), `relations.ts` (31 mogelijke verbanden tussen meetwaarden, per plek getoetst met vertraging in
+  Ellenberg-waarden van Tichý e.a. 2023 in `public/data/ellenberg.json`, gemaakt met `scripts/ellenberg.mjs`; zie `019-ellenberg.md`), `relations.ts` (33 mogelijke verbanden tussen meetwaarden, per plek getoetst met vertraging in
   `lagged.ts`, verwachting via het verband, uitkomst beter/niet beter/slechter met reden; zie `025-verbanden-per-plek.md`).
 - **Score**: alleen bronnen dichtbij genoeg (peilbuis ≤ 500 m buiten het gebied, modelcel ≤ 1 cel) en alleen
   actuele metingen (`shared/fresh.ts`: hoogstens een week oud, dagscore de laatste dag); per dag/week/maand/jaar.
   NO₂/PM2,5 tegen een grens geschaald naar de vensterlengte (`referenceFor`), ammoniak 1 of 3 µg/m³ per plek uit de wilde
   korstmossen en mossen in GBIF (`shared/ammonia.ts`, `018-ammoniak-per-plek.md`; grafieken en tegels via `useGuideline`); neerslagtekort
   alleen in het groeiseizoen; ondergrens voor de spreiding; trend alleen over maatstaven die er een jaar eerder ook
-  waren. Water = grondwater (meting tot 92 dagen oud) + neerslagoverschot; klimaat en weer = neerslagtekort (groeiseizoen) + brandrisico (FWI tegen 11,2, hele jaar). **Weergave standaard de echte waarde** (per thema de slechtste maatstaf met grens of gewoonlijk; oordeel en "x van y goed"), 0–100 als instelling (`useScoreAs`, `Condition.tsx`; `021-score-en-vooruitkijken.md`). Zolang een bron laadt tonen alle scorevlakken een laadcirkel; een uitgevallen bron wordt apart gemeld.
+  waren. Water = grondwater (alle putten ≤ 500 m, tot vijf, elk tegen eigen jaren en gemiddeld via `combine`; meting tot 92 dagen
+  oud) + neerslagoverschot + bodemvocht diep (wortelzone, overal) + rivierafvoer (waar een rivier is); klimaat en weer = neerslagtekort (groeiseizoen) + brandrisico (FWI tegen 11,2, hele jaar). **Weergave standaard de echte waarde** (per thema de slechtste maatstaf met grens of gewoonlijk; oordeel en "x van y goed"), 0–100 als instelling (`useScoreAs`, `Condition.tsx`; `021-score-en-vooruitkijken.md`). Zolang een bron laadt tonen alle scorevlakken een laadcirkel; een uitgevallen bron wordt apart gemeld.
 - **Eigen gegevens**: zonder account in `localStorage`; met account (Supabase Auth, optioneel) in Supabase,
   persoonlijk of gedeeld met een groep, live bijgewerkt via Realtime (`src/data/items.ts`, `src/data/remote/`,
   `docs/decisions/005-groepen.md`). Uploads blijven in de browser.
@@ -226,7 +229,7 @@ server-kant (Worker, Supabase, cron, auth).
   `src/charts/format.ts` (komma in NL, punt in EN, `%` direct erachter); `TimeChart` vraagt een astitel (`yLabel`); tijdas
   alleen maandnamen (jaar bij januari als > 12 maanden, dagen onder 62 dagen); band vast 95%; afwijkingen vanaf z 2 met
   "Hoe bijzonder"; bronregel "Bron: metingen – BRO".
-- Laatste stand: 376 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers; axe, aanraakdoelen
+- Laatste stand: 391 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers; axe, aanraakdoelen
   van 44 px op een telefoon).
 
 **Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen, beheer, minste rechten, Realtime-kanalen). Beheerders staan in
