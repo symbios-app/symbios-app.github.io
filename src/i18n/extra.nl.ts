@@ -105,6 +105,8 @@ export const about = {
     hubeau: ['Grondwaterstanden per peilbuis in Frankrijk (BRGM, ADES), als diepte onder maaiveld.', 'Alleen waar een buis staat. Gecontroleerde metingen lopen soms weken achter.'],
     usgs: ['Grondwaterstanden per put in de VS: daggemiddelde diepte onder maaiveld, omgerekend van voet naar meter.', 'Alleen putten met dagwaarden; putten die met de hand worden gemeten ontbreken. Recente waarden zijn voorlopig.'],
     glofas: ['Afvoer van rivieren in m³/s (Copernicus GloFAS v4), per dag sinds 2016 en een week vooruit.', 'Een model in cellen van 5 km: alleen een rivier vanaf 10 m³/s binnen 5 km van het gebied telt; beken en sloten niet.'],
+    gfw: ['Kaartlaag boomkroonverlies: waar tussen 2001 en 2023 bos verdween (Hansen e.a., Landsat).', 'Verlies is niet altijd ontbossing: ook kap met herplant, storm en brand tellen. Bos dat terugkwam staat er niet op.'],
+    dem: ['Hoogte op hoogstens 100 punten over het gebied; daaruit de gemiddelde helling en de ligging (tabblad Bodem).', 'Een hoogtemodel van 90 m: dijken, sloten en kleine hoogteverschillen vallen weg. Bij grote gebieden liggen de punten te ver uit elkaar voor een helling.'],
     wdpa: ['Beschermde gebieden van de hele wereld: gekleurd op de kaart, aan te klikken en te openen met hun grens (UNEP-WCMC en IUCN, Protected Planet).', 'Door landen zelf aangeleverd; grenzen en namen verschillen in nauwkeurigheid. Grote gebieden zijn voor de weergave vereenvoudigd. Alleen niet-commercieel gebruik; de grenzen zijn niet te downloaden.'],
   },
   /** Waar, periode, resolutie (null: niet van toepassing) en licentie. */
@@ -130,6 +132,8 @@ export const about = {
     hubeau: ['Frankrijk, ook overzee', 'Verschilt per peilbuis', 'Per peilbuis', 'Licence Ouverte 2.0'],
     usgs: ['VS', 'Verschilt per put', 'Per put', 'Publiek domein'],
     glofas: ['Wereld', 'Sinds 2016, dagelijks', '5 km', 'CC BY 4.0'],
+    gfw: ['Wereld', '2001–2023', '30 m', 'CC BY 4.0'],
+    dem: ['Wereld', 'Vast (2011–2015)', '90 m', 'Vrij gebruik met bronvermelding'],
   } as Record<SourceId, [string, string | null, string | null, string]>,
   copernicus: 'ERA5 en CAMS zijn Copernicus-gegevens (Copernicus Climate Change Service en Copernicus Atmosphere Monitoring Service), opgehaald via Open-Meteo. Groenheid en kroonvocht bevatten aangepaste Copernicus Sentinel-gegevens (vanaf 2017), opgehaald via de Copernicus Data Space.',
   reliabilityTitle: 'Hoe betrouwbaar',

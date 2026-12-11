@@ -28,6 +28,8 @@ const LOOK: Record<SourceId, [Tone | null, 'warm' | 'air' | 'water' | 'life' | '
   hubeau: ['water', 'water'],
   usgs: ['water', 'water'],
   glofas: ['water', 'water'],
+  gfw: ['life', 'life'],
+  dem: ['earth', 'earth'],
 };
 
 /** Bronnen: per bron wat ze levert, waar en hoe fijn, over welke periode, licentie, wat eruit komt en waar je op let. */

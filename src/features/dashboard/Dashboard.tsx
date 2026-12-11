@@ -31,6 +31,7 @@ import { ScoreYears } from './YearCompare';
 import MapSection, { WellLegend } from './MapSection';
 import ScorePanel from './ScorePanel';
 import SoilCard from './SoilCard';
+import TerrainCard from './TerrainCard';
 import SurfaceWater from './SurfaceWater';
 import { ConditionHeadline, RankNote, ThemeValue, useNoScoreText } from './Condition';
 import { Drivers } from './Relations';
@@ -316,6 +317,7 @@ function Dashboard({ area }: { area: Area }) {
       )}
       {theme === 'water' && overlaps(area.bbox, NETHERLANDS) && <SurfaceWater area={area} />}
       {theme === 'soil' && <SoilCard area={area} />}
+      {theme === 'soil' && <TerrainCard area={area} />}
     </div>
     );
   };

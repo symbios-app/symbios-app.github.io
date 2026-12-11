@@ -4,6 +4,7 @@ import type { Period } from '../../../shared/aggregate';
 import { NETHERLANDS, overlaps } from '../../../shared/region';
 import { useMessages } from '../../app/preferences';
 import { useAsync } from '../../app/useAsync';
+import { clickable } from '../../data/live/featureInfo';
 import { loadRecords } from '../../data/live/gbif';
 import { wellSourcesFor } from '../../data/live/wells';
 import type { Area, SpeciesGroup, SpeciesRecord, Well } from '../../data/types';
@@ -93,7 +94,7 @@ export default function MapSection({ area, period, wells, nearby, selected, onWe
           />
           {overlay && (
             <div className="overlay-info">
-              <p className="muted small">{t.layers[overlay.id].about}{overlay.read && ` ${t.layers.clickHint}`}</p>
+              <p className="muted small">{t.layers[overlay.id].about}{clickable(overlay) && ` ${t.layers.clickHint}`}</p>
               {trouble === overlay.id && <p className="small" role="status">{t.layers.partial}</p>}
               {overlay.legend && (
                 <ul className="overlay-legend small" aria-label={t.layers[overlay.id].name}>

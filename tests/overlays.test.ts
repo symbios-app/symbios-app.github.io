@@ -1,16 +1,28 @@
 // Kaartlagen over het leefgebied: alleen waar ze bestaan, en wat een klik oplevert (src/features/map/overlays.ts).
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { clickable, loadFeatureInfo } from '../src/data/live/featureInfo';
 import { OVERLAYS, featureInfoUrl, habitatTypes, overlaysAt, readFeatures } from '../src/features/map/overlays';
 import { layers as en } from '../src/i18n/layers.en';
 import { layers as nl } from '../src/i18n/layers.nl';
+import { YELLOWSTONE, fakeFetch } from './fakeSources';
 
 const labels = { search: 'zoekgebied', locale: 'nl-NL', nitrogenUnit: 'mol N/ha per jaar' };
 const overlay = (id: string) => OVERLAYS.find((o) => o.id === id)!;
 
 describe('kaartlagen', () => {
-  it('toont Nederlandse lagen alleen in Nederland, landbedekking overal', () => {
-    expect(overlaysAt(51.57, 5.27).map((o) => o.id)).toEqual(['soilmap', 'habitat', 'natureNetwork', 'landcover', 'farmland', 'nitrogen']);
-    expect(overlaysAt(-1.29, 36.82).map((o) => o.id)).toEqual(['landcover']);
+  it('toont Nederlandse lagen alleen in Nederland, landbedekking, beschermde gebieden en kroonverlies overal', () => {
+    expect(overlaysAt(51.57, 5.27).map((o) => o.id))
+      .toEqual(['soilmap', 'habitat', 'natureNetwork', 'landcover', 'protected', 'treeLoss', 'farmland', 'nitrogen']);
+    expect(overlaysAt(-1.29, 36.82).map((o) => o.id)).toEqual(['landcover', 'protected', 'treeLoss']);
+  });
+
+  it('geeft bij een klik op de beschermde gebieden hun namen', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => fakeFetch(url)));
+    expect(clickable(overlay('protected'))).toBe(true);
+    expect(clickable(overlay('treeLoss'))).toBe(false);
+    expect(await loadFeatureInfo(overlay('protected'), YELLOWSTONE.lat, YELLOWSTONE.lon, 10, labels))
+      .toBe(['Yellowstone National Park (World Heritage Site (natural or mixed))', 'Yellowstone (National Park)'].join('\n'));
+    vi.unstubAllGlobals();
   });
 
   it('heeft voor elke kleur in de legenda een naam, in beide talen', () => {

@@ -27,8 +27,10 @@ export const protectedCredit = (label: (release: string | null) => string, relea
 };
 
 /** De laag, met de bronvermelding (eerst zonder uitgave, dan met maand en jaar zodra die bekend zijn). */
-export function protectedLayer(label: (release: string | null) => string, locale: string, opacity = 0.55) {
-  const layer = new ProtectedTiles('', { opacity, maxZoom: 18, className: 'natura-tiles', attribution: protectedCredit(label, null, locale) });
+export function protectedLayer(label: (release: string | null) => string, locale: string, opacity = 0.55, pane?: string) {
+  const layer = new ProtectedTiles('', {
+    opacity, maxZoom: 18, className: 'natura-tiles', attribution: protectedCredit(label, null, locale), ...(pane ? { pane } : {}),
+  });
   void wdpaRelease().then((release) => {
     if (!release) return;
     const map = (layer as unknown as { _map?: L.Map })._map;

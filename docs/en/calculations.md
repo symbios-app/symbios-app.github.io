@@ -226,6 +226,16 @@ cause, and only holds for the conditions in the measuring period.
   points to a nitrogen-rich soil.
 - Both are model estimates, not measurements.
 
+## Terrain
+
+- Elevation from the Copernicus 90 m elevation model, on a grid of at most 10 × 10 points across the area, never closer
+  than 90 m (`shared/terrain.ts`). Elevation, lowest and highest point come from the points inside the area.
+- **Slope:** for each point with four neighbours from the differences in height to the east and north (central
+  differences), averaged. Only if the points are at most 300 m apart; otherwise a slope says little.
+- **Aspect:** the direction the slopes face downhill (north, east, south or west). If more than half is flatter than
+  2°, "flat"; if no direction has 40 % of the sloping points, "all directions".
+- The terrain does not change and does not count in the score.
+
 ## What plays a part
 
 For every measure of the score that is not good, or that gets worse, the overview says in one sentence whether it will

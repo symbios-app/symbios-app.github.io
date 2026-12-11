@@ -28,6 +28,8 @@ Worker, die de antwoorden ook bewaart en de kosten bewaakt.
 | BIJ12 Habitattypenkaarten (NDVH) | Kaartlaag habitattypen; klik voor type, aandeel en jaar | Natura 2000 in Nederland | laatste kartering | vlak | Publiek domein |
 | BIJ12 Natuurnetwerk Nederland | Kaartlaag met de begrenzing; klik voor de verordening | Nederland | actueel | vlak | Publiek domein |
 | ESA WorldCover (Terrascope) | Kaartlaag landbedekking (elf klassen) | Wereld | 2021 | 10 m | CC BY 4.0 |
+| Global Forest Watch (Hansen/UMD, v1.11) | Kaartlaag boomkroonverlies | Wereld | 2001–2023 | 30 m | CC BY 4.0 |
+| Copernicus DEM GLO-90 (Open-Meteo) | Hoogte, helling en ligging (tabblad Bodem) | Wereld | vast | 90 m | Vrij gebruik met bronvermelding |
 | RVO Basisregistratie Gewaspercelen (PDOK) | Kaartlaag landbouwpercelen; klik voor gewas en jaar | Nederland | dit jaar | perceel | Publiek domein |
 | RIVM Grootschalige stikstofdepositie | Kaartlaag totale stikstofdepositie; klik voor de waarde (mol N/ha per jaar) | Nederland | 2025 | 1 km | Geen beperkingen |
 | OpenStreetMap en Photon | Achtergrondkaart en zoeken buiten Nederland | Wereld | – | – | ODbL |
@@ -167,6 +169,8 @@ laatste 3–4 maanden (7 à 9 aanroepen per punt) worden elke dag opnieuw gevraa
 | Natura 2000-grenzen en nationale parken | ja (PDOK) | ja (WDPA) | ja (WDPA) |
 | Kaartlagen bodemkaart, habitattypen, natuurnetwerk, landbouwpercelen, stikstofdepositie | ja | nee | nee |
 | Kaartlaag landbedekking (WorldCover) | ja | ja | ja |
+| Kaartlagen beschermde gebieden (WDPA) en boomkroonverlies | ja | ja | ja |
+| Hoogte, helling en ligging | ja | ja | ja |
 | Zoeken op adres | PDOK | Photon | Photon |
 | Achtergrondkaart | PDOK | OpenStreetMap | OpenStreetMap |
 

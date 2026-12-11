@@ -166,6 +166,7 @@ server-kant (Worker, Supabase, cron, auth).
   mag, anders ongeveer via `GET /api/plek` (Worker, `request.cf`, afgerond op 0,1°, niets bewaard); knop Naar mijn locatie.
   Peilbuizen uit BRO (NL), Hub'Eau (FR) en USGS (VS) achter één `loadWells` (`src/data/live/wells.ts`, kaders `FRANCE`/`USA`);
   rivierafvoer uit GloFAS (`src/data/live/river.ts`, `shared/river.ts`: proef op 5 × 5 cellen, ≥ 10 m³/s binnen 5 km), laadt na het weer.
+  Hoogte, helling en ligging op Bodem (`shared/terrain.ts`, Copernicus DEM via de Open-Meteo Elevation API, ≤ 100 punten).
 - **Pagina's:** `/` start, `/gebieden` verkennen (zoeken, klikken, tekenen, 184 beschermde gebieden),
   `/gebieden/:ref` dashboard (score, thema's, soorten, grafieken, kaart, Analyse, Beheer),
   `/gebieden/:ref/rapport` (afdrukken/PDF), `/vergelijken`, `/mijn`, `/instellingen`, `/inloggen`,
@@ -229,7 +230,7 @@ server-kant (Worker, Supabase, cron, auth).
   `src/charts/format.ts` (komma in NL, punt in EN, `%` direct erachter); `TimeChart` vraagt een astitel (`yLabel`); tijdas
   alleen maandnamen (jaar bij januari als > 12 maanden, dagen onder 62 dagen); band vast 95%; afwijkingen vanaf z 2 met
   "Hoe bijzonder"; bronregel "Bron: metingen – BRO".
-- Laatste stand: 391 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers; axe, aanraakdoelen
+- Laatste stand: 395 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers; axe, aanraakdoelen
   van 44 px op een telefoon).
 
 **Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen, beheer, minste rechten, Realtime-kanalen). Beheerders staan in
@@ -242,7 +243,7 @@ gebruiker: Auth-URL's, Google-provider en eigen SMTP (zie `docs/decisions/005-gr
 
 **Kaartlagen leefgebied** (`028-meer-gegevens.md`): op de gebiedskaart één laag van de bron zelf (`src/features/map/overlays.ts`,
 URL `kaartlaag`): BRO-bodemkaart, BIJ12-habitattypen, Natuurnetwerk Nederland, BRP-landbouwpercelen en RIVM-stikstofdepositie (alleen NL),
-ESA WorldCover (wereld). Klik →
+ESA WorldCover, WDPA-beschermde gebieden en GFW-boomkroonverlies v1.11 (wereld). Klik →
 GetFeatureInfo via de rem `kaartinfo`, door `escapeHtml()`. Eigen legenda's met de kleuren van de bron.
 
 **Meetstations lucht** (`024-luchtmeetnet.md`): op de tab Lucht in Nederland de daggemiddelden van het dichtstbijzijnde

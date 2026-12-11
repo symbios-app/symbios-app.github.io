@@ -6,7 +6,7 @@ import { NETHERLANDS, insideBox } from '../../../shared/region';
 import { formatNumber } from '../../charts/format';
 import type { SourceId } from '../../data/types';
 
-export type OverlayId = 'soilmap' | 'habitat' | 'natureNetwork' | 'landcover' | 'farmland' | 'nitrogen';
+export type OverlayId = 'soilmap' | 'habitat' | 'natureNetwork' | 'landcover' | 'farmland' | 'nitrogen' | 'protected' | 'treeLoss';
 
 type Properties = Record<string, unknown>;
 /** Woorden en notatie in de taal van de lezer. */
@@ -29,6 +29,8 @@ export type Overlay = {
   legend?: string[];
   /** Wat een klik op de kaart oplevert (GetFeatureInfo, JSON); null als het punt niets heeft. */
   read?: (properties: Properties, labels: ReadLabels) => string | null;
+  /** Een eigen laag in plaats van WMS of tegels: de beschermde gebieden van de WDPA (src/features/map/protectedLayer.ts). */
+  custom?: 'wdpa';
 };
 
 const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : null);
@@ -84,6 +86,18 @@ export const OVERLAYS: Overlay[] = [
     tiles: 'https://wmts.terrascope.be/?service=WMTS&request=GetTile&version=1.0.0&layer=esa-worldcover-map-10m-2021-v2_map&style=default&tilematrixset=EPSG:3857&tilematrix={z}&tilecol={x}&tilerow={y}&format=image/png&TIME=2021-01-01',
     // De elf klassen van ESA WorldCover met hun vaste kleuren (productbeschrijving), in de volgorde van layers.landcover.legend.
     legend: ['#006400', '#ffbb22', '#ffff4c', '#f096ff', '#fa0000', '#b4b4b4', '#f0f0f0', '#0064c8', '#0096a0', '#00cf75', '#fae6a0'],
+  },
+  {
+    // Beschermde gebieden wereldwijd (WDPA), dezelfde laag als op Verkennen; een klik zegt welke gebieden er liggen.
+    id: 'protected', source: 'wdpa', region: null, opacity: 0.55, custom: 'wdpa',
+  },
+  {
+    // Boomkroonverlies 2001–2023 (Hansen e.a., Landsat 30 m) van Global Forest Watch. Versie 1.11: alleen pixels met
+    // verlies, de rest doorzichtig (nieuwere versies kleuren ook bos zonder verlies). Rood = verlies, donkerder = minder.
+    id: 'treeLoss', source: 'gfw', region: null, opacity: 0.8,
+    credit: 'Hansen/UMD/Google/USGS/NASA',
+    tiles: 'https://tiles.globalforestwatch.org/umd_tree_cover_loss/v1.11/tcd_30/{z}/{x}/{y}.png',
+    legend: ['#ff0000'],
   },
   {
     // Menselijke invloed: landbouw rondom. De dienst tekent de percelen pas vanaf 1:50.000 (± zoom 13).

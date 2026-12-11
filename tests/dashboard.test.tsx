@@ -142,6 +142,10 @@ describe('gebiedsdashboard', () => {
     // De modelschatting van de bodem geeft hier een storing; de grafieken komen toch.
     await screen.findByText(nl.data.sourceError('ISRIC SoilGrids', null), {}, wait);
     expect((await screen.findAllByText(new RegExp(nl.variables.soilMoisture.name), {}, wait)).length).toBeGreaterThan(0);
+    // Het terrein uit het hoogtemodel: een helling op het zuiden.
+    const terrain = (await screen.findByRole('heading', { name: nl.dash.terrainTitle }, wait)).closest('section')!;
+    await within(terrain).findByText(nl.dash.aspects.S, {}, wait);
+    expect(terrain.textContent).toContain(nl.dash.terrainSlope);
   });
 
   it('zoekt ook buiten Nederland en zegt wat daar ontbreekt', { timeout: 60_000 }, async () => {
@@ -179,17 +183,17 @@ describe('gebiedsdashboard', () => {
     expect(within(table).getAllByText(nl.variables.riverDischarge.name).length).toBeGreaterThan(0);
   });
 
-  it('toont een kaartlaag uit de URL met legenda, en buiten Nederland alleen landbedekking', { timeout: 60_000 }, async () => {
+  it('toont een kaartlaag uit de URL met legenda, en buiten Nederland alleen de wereldlagen', { timeout: 60_000 }, async () => {
     open(`${areaPath(naturaRef('Naardermeer'))}?kaartlaag=habitat`);
     const select = await screen.findByLabelText(nl.layers.title, {}, wait) as HTMLSelectElement;
     expect(select.value).toBe('habitat');
     const legend = screen.getByRole('list', { name: nl.layers.habitat.name });
     expect(within(legend).getByText('Bossen')).toBeTruthy();
-    expect([...select.options].map((o) => o.value)).toEqual(['', 'soilmap', 'habitat', 'natureNetwork', 'landcover', 'farmland', 'nitrogen']);
+    expect([...select.options].map((o) => o.value)).toEqual(['', 'soilmap', 'habitat', 'natureNetwork', 'landcover', 'protected', 'treeLoss', 'farmland', 'nitrogen']);
     cleanup();
     open(`${areaPath(pointRef(-1.29, 36.82, 1000))}?kaartlaag=habitat`);
     const abroad = await screen.findByLabelText(nl.layers.title, {}, wait) as HTMLSelectElement;
-    expect([...abroad.options].map((o) => o.value)).toEqual(['', 'landcover']);
+    expect([...abroad.options].map((o) => o.value)).toEqual(['', 'landcover', 'protected', 'treeLoss']);
     expect(abroad.value).toBe('');
   });
 

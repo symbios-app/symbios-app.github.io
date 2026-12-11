@@ -65,4 +65,6 @@ export const SOURCES: Record<SourceId, { name: string; url: string; kind?: Sourc
   hubeau: { name: "Hub'Eau (BRGM, ADES)", url: 'https://hubeau.eaufrance.fr/page/api-piezometrie', kind: 'measurements' },
   usgs: { name: 'USGS Water Data', url: 'https://waterdata.usgs.gov/', kind: 'measurements' },
   glofas: { name: 'Copernicus GloFAS via Open-Meteo', url: 'https://open-meteo.com/en/docs/flood-api', kind: 'model' },
+  gfw: { name: 'Global Forest Watch (Hansen/UMD)', url: 'https://www.globalforestwatch.org/', kind: 'satellite' },
+  dem: { name: 'Copernicus DEM GLO-90 via Open-Meteo', url: 'https://open-meteo.com/en/docs/elevation-api', kind: 'satellite' },
 };

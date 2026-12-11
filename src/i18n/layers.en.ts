@@ -29,6 +29,8 @@ export const layers: typeof nl.layers = {
     about: 'Crop parcels of this year (BRP); visible when you zoom in.',
     legend: ['Grassland', 'Arable land', 'Nature land', 'Other', 'Fallow'],
   },
+  protected: { name: 'Protected areas', about: 'Protected areas of the whole world (WDPA).', legend: [] },
+  treeLoss: { name: 'Tree cover loss', about: 'Where forest disappeared between 2001 and 2023, per 30 m from Landsat images.', legend: ['Loss 2001–2023'] },
   nitrogen: {
     name: 'Nitrogen deposition',
     about: 'Total nitrogen deposition in mol N per hectare per year, calculated by RIVM (per km²).',

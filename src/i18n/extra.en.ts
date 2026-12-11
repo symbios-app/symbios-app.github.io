@@ -106,6 +106,8 @@ export const about: typeof nl.about = {
     hubeau: ['Groundwater levels per well in France (BRGM, ADES), as depth below ground.', 'Only where there is a well. Validated measurements sometimes lag by weeks.'],
     usgs: ['Groundwater levels per well in the US: daily mean depth below ground, converted from feet to metres.', 'Only wells with daily values; wells measured by hand are missing. Recent values are provisional.'],
     glofas: ['River discharge in m³/s (Copernicus GloFAS v4), daily since 2016 and a week ahead.', 'A model in 5 km cells: only a river of at least 10 m³/s within 5 km of the area counts; not streams or ditches.'],
+    gfw: ['Map layer of tree cover loss: where forest disappeared between 2001 and 2023 (Hansen et al., Landsat).', 'Loss is not always deforestation: felling with replanting, storms and fire count too. Forest that came back is not shown.'],
+    dem: ['Elevation at up to 100 points across the area; from that the mean slope and the aspect (Soil tab).', 'A 90 m elevation model: dikes, ditches and small differences in height disappear. In large areas the points are too far apart for a slope.'],
     wdpa: ['Protected areas of the whole world: coloured on the map, clickable and openable with their boundary (UNEP-WCMC and IUCN, Protected Planet).', 'Supplied by countries themselves; boundaries and names vary in accuracy. Large areas are simplified for display. Non-commercial use only; the boundaries cannot be downloaded.'],
   },
   facts: {
@@ -130,6 +132,8 @@ export const about: typeof nl.about = {
     hubeau: ['France, including overseas', 'Differs per well', 'Per well', 'Licence Ouverte 2.0'],
     usgs: ['United States', 'Differs per well', 'Per well', 'Public domain'],
     glofas: ['World', 'Since 2016, daily', '5 km', 'CC BY 4.0'],
+    gfw: ['World', '2001–2023', '30 m', 'CC BY 4.0'],
+    dem: ['World', 'Fixed (2011–2015)', '90 m', 'Free use with attribution'],
   },
   copernicus: 'ERA5 and CAMS are Copernicus data (Copernicus Climate Change Service and Copernicus Atmosphere Monitoring Service), retrieved through Open-Meteo. Greenness and canopy moisture contain modified Copernicus Sentinel data (from 2017), retrieved through the Copernicus Data Space.',
   reliabilityTitle: 'How reliable',

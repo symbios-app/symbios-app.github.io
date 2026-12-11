@@ -28,6 +28,8 @@ responses and guards the costs.
 | BIJ12 Habitat type maps (NDVH) | Map layer habitat types; click for type, share and year | Natura 2000 in the Netherlands | latest survey | polygon | Public domain |
 | BIJ12 Nature Network Netherlands | Map layer with the boundary; click for the regulation | Netherlands | current | polygon | Public domain |
 | ESA WorldCover (Terrascope) | Map layer land cover (eleven classes) | World | 2021 | 10 m | CC BY 4.0 |
+| Global Forest Watch (Hansen/UMD, v1.11) | Map layer tree cover loss | World | 2001–2023 | 30 m | CC BY 4.0 |
+| Copernicus DEM GLO-90 (Open-Meteo) | Elevation, slope and aspect (Soil tab) | World | fixed | 90 m | Free use with attribution |
 | RVO Basisregistratie Gewaspercelen (PDOK) | Map layer farm parcels; click for crop and year | Netherlands | this year | parcel | Public domain |
 | RIVM Grootschalige stikstofdepositie | Map layer total nitrogen deposition; click for the value (mol N/ha per year) | Netherlands | 2025 | 1 km | No restrictions |
 | OpenStreetMap and Photon | Base map and search outside the Netherlands | World | – | – | ODbL |
@@ -166,6 +168,8 @@ after about three months, so everything before that goes per calendar year and i
 | Natura 2000 boundaries and national parks | yes (PDOK) | yes (WDPA) | yes (WDPA) |
 | Map layers soil map, habitat types, nature network, farm parcels, nitrogen deposition | yes | no | no |
 | Map layer land cover (WorldCover) | yes | yes | yes |
+| Map layers protected areas (WDPA) and tree cover loss | yes | yes | yes |
+| Elevation, slope and aspect | yes | yes | yes |
 | Address search | PDOK | Photon | Photon |
 | Base map | PDOK | OpenStreetMap | OpenStreetMap |
 

@@ -51,6 +51,15 @@ moeten er overal zijn, niet alleen in Nederland. Symbios is niet-commercieel.
   - De rivier laadt pas na het weer, en vorst en zon pas daarna: samen zouden ze de minuutgrens van Open-Meteo raken.
 - Sentinel-2 blijft buiten de score: elk bezoek zou dan Copernicus-quotum kosten.
 
+**Kaartlagen en terrein wereldwijd (fase 3).**
+- Twee kaartlagen voor de hele wereld op de gebiedskaart (`src/features/map/overlays.ts`):
+  - `protected`: de WDPA-laag van Verkennen. Een klik geeft de namen en de soort bescherming (de puntquery).
+  - `treeLoss`: boomkroonverlies van Global Forest Watch (Hansen/UMD/Google/USGS/NASA, CC BY 4.0), versie 1.11
+    (2001–2023). Die tegels zijn doorzichtig buiten het verlies. Nieuwere versies (1.12, 1.13) leiden om naar
+    "dynamische" tegels die ook bos zonder verlies donker kleuren; die zijn zonder eigen kleurbewerking niet te lezen.
+- **Hoogte, helling en ligging** (Open-Meteo Elevation API, Copernicus DEM GLO-90): één aanvraag met hoogstens 100
+  punten, een jaar bewaard. Rekenwerk in `shared/terrain.ts`; tegels op Bodem, niet in de score.
+
 ## Gevolgen
 
 - Een nieuwe bron in de browser: `wdpa` in `src/data/live/http.ts` (rem 300 ms, twee tegelijk) en

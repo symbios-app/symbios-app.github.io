@@ -167,6 +167,10 @@ export function fakeFetch(url: string, init?: RequestInit): Response {
   if (u.host === 'archive-api.open-meteo.com') return json(perPoint(u, () => archive(u)));
   // De verwachting: `current` voor de omgevingskaart, `daily` voor de laatste dagen en de komende week.
   if (u.host === 'api.open-meteo.com') {
+    // Hoogte: oplopend naar het noorden (10 cm per meter breedte), een helling op het zuiden.
+    if (u.pathname === '/v1/elevation') {
+      return json({ elevation: (u.searchParams.get('latitude') ?? '').split(',').map((lat) => +(10 + (Number(lat) - 52) * 11_057).toFixed(1)) });
+    }
     if (u.searchParams.has('current')) return json(perPoint(u, () => current(u)));
     return u.searchParams.has('daily') ? json(perPoint(u, () => outlook(u))) : new Response('niet nagebootst', { status: 404 });
   }

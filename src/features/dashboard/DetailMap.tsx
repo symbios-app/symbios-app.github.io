@@ -6,10 +6,11 @@ import { formatDate } from '../../charts/format';
 import { useLocale, useMessages } from '../../app/preferences';
 import { lowerFirst } from '../../i18n';
 import type { Area, SpeciesRecord, Well } from '../../data/types';
-import { loadFeatureInfo } from '../../data/live/featureInfo';
+import { clickable, loadFeatureInfo } from '../../data/live/featureInfo';
 import { SOURCES } from '../../data/variables';
 import { baseMap, escapeHtml } from '../map/baseMap';
 import type { Overlay } from '../map/overlays';
+import { protectedLayer } from '../map/protectedLayer';
 import { addDays } from '../../../shared/dates';
 import { FRESH_DAYS } from '../../../shared/fresh';
 import { today } from './useSources';
@@ -71,9 +72,11 @@ export default function DetailMap({ area, wells, selected, records, onWell, over
       opacity: overlay.opacity, pane: 'kaartlaag', attribution: escapeHtml(credit), maxZoom: 19, minZoom: overlay.minZoom ?? 0,
       ...(overlay.region ? { bounds: L.latLngBounds(overlay.region) } : {}),
     };
-    const layer = overlay.wms
-      ? L.tileLayer.wms(overlay.wms.url, { layers: overlay.wms.layer, format: 'image/png', transparent: true, version: '1.3.0', ...options } as L.WMSOptions)
-      : L.tileLayer(overlay.tiles!, options);
+    const layer = overlay.custom === 'wdpa'
+      ? protectedLayer(t.explore.protectedAttribution, locale, overlay.opacity, 'kaartlaag')
+      : overlay.wms
+        ? L.tileLayer.wms(overlay.wms.url, { layers: overlay.wms.layer, format: 'image/png', transparent: true, version: '1.3.0', ...options } as L.WMSOptions)
+        : L.tileLayer(overlay.tiles!, options);
     // Een mislukte tegel (bv. 503 bij een drukke bron) nog twee keer proberen; daarna melden in plaats van een stille lege plek.
     let told = false;
     const timers: number[] = [];
@@ -100,7 +103,7 @@ export default function DetailMap({ area, wells, selected, records, onWell, over
         .then((found) => show(popup, found ? escapeHtml(found).split('\n').join('<br>') : escapeHtml(t.layers.nothing)))
         .catch(() => show(popup, escapeHtml(t.layers.failed)));
     };
-    if (overlay.read) map.on('click', click);
+    if (clickable(overlay)) map.on('click', click);
     return () => {
       timers.forEach((id) => window.clearTimeout(id));
       map.off('click', click);

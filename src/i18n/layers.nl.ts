@@ -28,6 +28,8 @@ export const layers = {
     about: 'Gewaspercelen van dit jaar (BRP); zichtbaar als je inzoomt.',
     legend: ['Grasland', 'Bouwland', 'Natuurterrein', 'Overige', 'Braakland'],
   },
+  protected: { name: 'Beschermde gebieden', about: 'Beschermde gebieden van de hele wereld (WDPA).', legend: [] as string[] },
+  treeLoss: { name: 'Boomkroonverlies', about: 'Waar tussen 2001 en 2023 bos verdween, per 30 m uit Landsat-beelden.', legend: ['Verlies 2001–2023'] },
   nitrogen: {
     name: 'Stikstofdepositie',
     about: 'Totale stikstofdepositie in mol N per hectare per jaar, berekend door het RIVM (per km²).',

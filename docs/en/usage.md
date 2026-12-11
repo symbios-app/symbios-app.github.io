@@ -91,8 +91,9 @@ export are under **More**.
   - See [Calculations](calculations.md#what-plays-a-part).
 - **Map** with the boundary of the place, wells and species observations (dark yellow).
   - Under **Map layer** you choose one layer from the source itself: soil map, habitat types, Nature Network
-    Netherlands, farm parcels (BRP, visible when you zoom in) and nitrogen deposition (RIVM), only in the Netherlands; or
-    land cover (ESA WorldCover, everywhere). With a legend; click the map for
+    Netherlands, farm parcels (BRP, visible when you zoom in) and nitrogen deposition (RIVM), only in the Netherlands; or,
+    everywhere, land cover (ESA WorldCover), protected areas (WDPA) and tree cover loss 2001–2023 (Global Forest Watch).
+    With a legend; click the map for
     what the layer says at that spot. The choice is in the URL (`kaartlaag`).
 - **Condition** (at the top, above the tabs): the assessment and how many measures are good (or the number from 0 to
   100), with a line saying why ("Mainly because of water and air") and the change compared with a year earlier in

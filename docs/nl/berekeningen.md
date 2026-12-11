@@ -226,6 +226,16 @@ minstens 2 is.
   een lage verhouding wijst op een stikstofrijke bodem.
 - Allebei modelschattingen, geen metingen.
 
+## Terrein
+
+- Hoogte uit het Copernicus-hoogtemodel van 90 m, op een raster van hoogstens 10 × 10 punten over het gebied, nooit
+  dichter dan 90 m (`shared/terrain.ts`). Hoogte, laagste en hoogste punt komen van de punten in het gebied.
+- **Helling:** per punt met vier buren uit de hoogteverschillen naar oost en noord (centrale verschillen), gemiddeld.
+  Alleen als de punten hoogstens 300 m uit elkaar liggen; anders zegt een helling weinig.
+- **Ligging:** de kant waar de hellingen naar beneden kijken (noord, oost, zuid of west). Is meer dan de helft vlakker
+  dan 2°, dan "vlak"; heeft geen kant 40 % van de hellende punten, dan "alle kanten".
+- Het terrein verandert niet en telt niet mee in de score.
+
 ## Wat speelt mee
 
 Voor elke maatstaf van de score die niet goed is, of die slechter wordt, zegt het overzicht in één zin of hij de

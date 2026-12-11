@@ -35,7 +35,7 @@ export type VariableId =
 export type SourceKind = 'observations' | 'measurements' | 'model' | 'satellite' | 'own';
 export type SourceId = 'openmeteo' | 'cams' | 'luchtmeetnet' | 'bro' | 'gbif' | 'sentinel2' | 'soilgrids' | 'ellenberg'
   | 'bodemkaart' | 'habitattypen' | 'nnn' | 'worldcover' | 'brp' | 'rivmdepositie' | 'rws' | 'pdok' | 'osm' | 'wdpa'
-  | 'hubeau' | 'usgs' | 'glofas';
+  | 'hubeau' | 'usgs' | 'glofas' | 'gfw' | 'dem';
 
 export type Variable = {
   id: VariableId;

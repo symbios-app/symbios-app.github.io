@@ -91,8 +91,9 @@ export staan onder **Meer**.
   - Zie [Berekeningen](berekeningen.md#wat-speelt-mee).
 - **Kaart** met de grens van de plek, peilbuizen en soortwaarnemingen (donkergeel).
   - Onder **Kaartlaag** kies je één laag van de bron zelf: bodemkaart, habitattypen, Natuurnetwerk Nederland,
-    landbouwpercelen (BRP, zichtbaar als je inzoomt) en stikstofdepositie (RIVM), alleen in Nederland; of landbedekking
-    (ESA WorldCover, overal). Met legenda; klik op de kaart voor wat de laag op die plek
+    landbouwpercelen (BRP, zichtbaar als je inzoomt) en stikstofdepositie (RIVM), alleen in Nederland; of overal
+    landbedekking (ESA WorldCover), beschermde gebieden (WDPA) en boomkroonverlies 2001–2023 (Global Forest Watch).
+    Met legenda; klik op de kaart voor wat de laag op die plek
     zegt. De keuze staat in de URL (`kaartlaag`).
 - **Toestand** (bovenaan, boven de tabbladen): het oordeel en hoeveel maatstaven goed zijn (of het getal van 0 tot
   100), met een regel die zegt waarom ("Vooral door water en lucht") en de verandering ten opzichte van een jaar
