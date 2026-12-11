@@ -68,14 +68,14 @@ export const WINDOW_DAYS: Record<ScoreWindow, number> = { day: 1, week: 7, month
  */
 export const MAX_LAG: Record<ScoreWindow, number> = { day: 1, week: 6, month: 6, year: 6 };
 
-export type Summary = 'mean' | 'max' | 'last' | 'sum';
+export type Summary = 'mean' | 'max' | 'last';
 
 export type Indicator = {
   id: string;
   theme: ScoreTheme;
   variable: string;
-  /** Hoe een jaar wordt samengevat; kortere vensters middelen (of nemen bij 'max' de laatste waarde, of tellen op). */
-  summary: 'mean' | 'max' | 'sum';
+  /** Hoe een jaar wordt samengevat; kortere vensters middelen (of nemen bij 'max' de laatste waarde). */
+  summary: 'mean' | 'max';
   /** Weinig metingen (bv. peilbuizen met de hand): één meting per kort venster, vier maanden per jaar. */
   sparse?: boolean;
   /** Alleen zinvol in deze maanden (bv. neerslagtekort: groeiseizoen); een jaarvenster telt altijd. */
@@ -84,10 +84,8 @@ export type Indicator = {
   maxLag?: number;
   /** Waar de punten staan als dat niet de variabele zelf is (een meetstation naast het model). */
   input?: string;
-  /** Een aanvulling: zonder gegevens valt hij weg zonder melding (meetstations, brandhaarden). */
+  /** Een aanvulling: zonder gegevens valt hij weg zonder melding (meetstations). */
   optional?: boolean;
-  /** Alleen in deze vensters (brandhaarden: de satelliet gaat tien dagen terug). */
-  windows?: ScoreWindow[];
 } & (
   | {
     method: 'norm';
@@ -137,17 +135,11 @@ export const INDICATORS: Indicator[] = [
   // normschaal valt 2× (22,4) vrijwel samen met de grens hoog en 4× (44,8) met zeer hoog. Telt het hele jaar, zodat
   // klimaat en weer ook buiten het groeiseizoen een score heeft.
   { id: 'fireRisk', theme: 'climate', variable: 'fireRisk', summary: 'mean', method: 'norm', reference: { max: 11.2 } },
-  // Brandhaarden (NASA FIRMS, VIIRS 375 m): hoeveel branden in of tot 1 km om het gebied in het venster. Geen
-  // gepubliceerde grens; voorlopig (docs/decisions/031): elke brand vraagt aandacht (1 brand = 45, de rand van
-  // 'slecht'), vanaf 2 slecht. Alleen dag en week: FIRMS gaat tien dagen terug.
-  { id: 'fires', theme: 'climate', variable: 'fires', optional: true, windows: ['day', 'week'], summary: 'sum', method: 'norm', reference: { max: 0.5 } },
+  // Brandhaarden (NASA FIRMS) staan alleen op de kaart, niet in de score (docs/decisions/031).
 ];
 
 /** De sleutel van de punten van een maatstaf (de variabele, of een meetstation ernaast). */
 export const inputOf = (indicator: Indicator) => indicator.input ?? indicator.variable;
-
-/** Telt deze maatstaf in dit venster? */
-export const inWindow = (indicator: Indicator, window: ScoreWindow) => !indicator.windows || indicator.windows.includes(window);
 
 /**
  * De advieswaarde die past bij de lengte van het venster. Hoe korter het gemiddelde, hoe hoger de waarden
@@ -167,6 +159,28 @@ export function referenceFor(indicator: Indicator, window: ScoreWindow): Referen
 
 export const THEME_WEIGHTS: Record<ScoreTheme, number> = { air: 0.35, water: 0.35, soil: 0.15, climate: 0.15 };
 
+/**
+ * Hoeveel elke maatstaf meeweegt in de score (samen 1): het gewicht van zijn thema, verdeeld over de thema's die er
+ * zijn, en binnen het thema gelijk over de maatstaven (de themascore is hun gemiddelde). Zie `health`.
+ */
+export function sharesOf(indicators: { id: string; theme: ScoreTheme }[]): Map<string, number> {
+  const count = new Map<ScoreTheme, number>();
+  for (const i of indicators) count.set(i.theme, (count.get(i.theme) ?? 0) + 1);
+  const total = [...count.keys()].reduce((a, theme) => a + THEME_WEIGHTS[theme], 0);
+  return new Map(indicators.map((i) => [i.id, THEME_WEIGHTS[i.theme] / total / count.get(i.theme)!]));
+}
+
+/** Aandelen als procenten op `step` afgerond, samen precies 100 (grootste rest): zo telt een kolom in een tabel op. */
+export function percents(shares: number[], step = 0.1): number[] {
+  if (!shares.length) return [];
+  const units = Math.round(100 / step);
+  const raw = shares.map((s) => s * units);
+  const out = raw.map((r) => Math.floor(r + 1e-9));
+  const missing = units - out.reduce((a, b) => a + b, 0);
+  raw.map((r, i) => [r - out[i], i] as const).sort((a, b) => b[0] - a[0]).slice(0, Math.max(0, missing)).forEach(([, i]) => { out[i] += 1; });
+  return out.map((u) => +(u * step).toFixed(6));
+}
+
 /** Genoeg gemeten om het venster een waarde te geven? */
 export function covered(inside: Dated[], window: ScoreWindow, sparse = false) {
   // Een jaar: metingen in minstens acht verschillende maanden (met de hand gemeten: vier).
@@ -176,7 +190,6 @@ export function covered(inside: Dated[], window: ScoreWindow, sparse = false) {
 }
 
 export function summarise(values: number[], summary: Summary) {
-  if (summary === 'sum') return values.reduce((a, b) => a + b, 0);
   return summary === 'max' ? Math.max(...values) : summary === 'last' ? values.at(-1)! : mean(values)!;
 }
 
@@ -253,7 +266,7 @@ export function spreadOf(values: number[], normal: number) {
 
 /** Hoe een venster wordt samengevat: een jaar volgens de maatstaf, kortere vensters gemiddeld (of de laatste stand). */
 export const summaryFor = (indicator: Indicator, window: ScoreWindow): Summary =>
-  (window === 'year' || indicator.summary === 'sum' ? indicator.summary : indicator.summary === 'max' ? 'last' : 'mean');
+  (window === 'year' ? indicator.summary : indicator.summary === 'max' ? 'last' : 'mean');
 
 /** Een waarde tegen dezelfde periode in eerdere jaren: gewoonlijk, hoeveel standaardafwijkingen slechter, en de score. */
 export function against(value: number, history: number[], worse: 'higher' | 'lower', minSpread: number) {
@@ -411,7 +424,6 @@ export function health(series: Record<string, Dated[] | undefined>, until: strin
   const far = options.far ?? {};
   const window = options.window ?? 'year';
   const indicators = INDICATORS.flatMap((indicator) => {
-    if (!inWindow(indicator, window)) return [];
     const key = inputOf(indicator);
     const rule = withReference(indicator, options.references);
     const members = options.members?.[key];
@@ -441,7 +453,7 @@ export function health(series: Record<string, Dated[] | undefined>, until: strin
   const comparable = total(themeScores(paired, 'score'));
   const previous = total(themeScores(paired, 'previousScore'));
   // Wat ontbreekt, te oud of te kort is: alleen voor de vaste maatstaven (een aanvulling valt stil weg).
-  const required = INDICATORS.filter((i) => !i.optional && inWindow(i, window));
+  const required = INDICATORS.filter((i) => !i.optional);
   const status = required.map((i) => {
     const points = series[i.variable] ? usable(series[i.variable]!) : [];
     const present = points.length > 0 && far[i.variable] === undefined;

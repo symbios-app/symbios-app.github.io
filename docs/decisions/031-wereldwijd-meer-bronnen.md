@@ -88,9 +88,6 @@ moeten er overal zijn, niet alleen in Nederland. Symbios is niet-commercieel.
 - **Score** (`shared/score.ts`):
   - Meetstations lucht zijn eigen, optionele maatstaven naast het model (`input: '<stof>@station'`), tegen dezelfde
     grenzen, voor dag, week en maand. Luchtmeetnet laadt daarom meteen, niet pas op de tab Lucht.
-  - Brandhaarden (`fires`, klimaat): het aantal branden in of tot 1 km om het gebied, alleen dag en week (`windows`),
-    opgeteld (`summary: 'sum'`). Twee detecties op dezelfde dag binnen ±500 m zijn één brand. **Voorlopige grens**
-    (geen gepubliceerde bron; beheerdersafspraak): geen brand 100, één 45 (aandacht), vanaf twee 0. Een detectie is een
-    acuut probleem (SPEC §3), daarom mag dit slecht worden.
   - Optionele maatstaven zonder gegevens worden niet als ontbrekend, te oud of te kort gemeld.
-- Brandhaarden staan als punten op de gebiedskaart en, als ze aandacht vragen, in "Wat speelt mee" (zonder verwachting).
+- **Brandhaarden alleen op de kaart** (gewijzigd 11-12-2026, op verzoek van de gebruiker): ze telden eerst mee bij klimaat
+  (dag en week, voorlopige grens 1 brand aandacht, 2 slecht). Nu staan ze alleen als punten op de gebiedskaart.

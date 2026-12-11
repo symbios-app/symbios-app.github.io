@@ -16,18 +16,17 @@ import type { Area, Point, Series, SourceId, VariableId, Well } from '../../data
 
 export const today = () => localToday();
 
-export type Group = 'weather' | 'climate' | 'air' | 'nature' | 'water' | 'river' | 'satellite' | 'fires';
+export type Group = 'weather' | 'climate' | 'air' | 'nature' | 'water' | 'river' | 'satellite';
 export const GROUP_OF: Record<VariableId, Group> = {
   temperature: 'weather', precipitation: 'weather', droughtDeficit: 'weather', soilTemperature: 'weather', soilMoisture: 'weather',
   maxTemperature: 'weather', minTemperature: 'climate', sunshine: 'climate', evaporation: 'weather', humidity: 'weather', wind: 'weather', fireRisk: 'weather', waterBalance: 'weather', deepSoilMoisture: 'weather',
-  fires: 'fires',
   ammonia: 'air', nitrogenDioxide: 'air', pm25: 'air',
   observations: 'nature', speciesCount: 'nature',
   groundwater: 'water', riverDischarge: 'river',
   ndvi: 'satellite', ndmi: 'satellite',
 };
 export const GROUP_SOURCE: Record<Group, SourceId> = {
-  weather: 'openmeteo', climate: 'openmeteo', air: 'cams', nature: 'gbif', water: 'bro', river: 'glofas', satellite: 'sentinel2', fires: 'firms',
+  weather: 'openmeteo', climate: 'openmeteo', air: 'cams', nature: 'gbif', water: 'bro', river: 'glofas', satellite: 'sentinel2',
 };
 
 /** De bron van een groep op deze plek: de peilbuizen komen van de BRO, Hub'Eau of de USGS. */
@@ -75,11 +74,8 @@ export function useSources(area: Area, wellId: string, want: { satellite?: boole
   // Gemeten bij een luchtmeetstation (Luchtmeetnet of OpenAQ): een eigen maatstaf in de score, naast het model.
   const stations = useGroup(`meetnet:${area.ref}`, () => loadStationAir(area, day));
   // Brandhaarden (NASA FIRMS via de Worker); null als de koppeling niet aanstaat.
-  const firesRaw = useGroup(`branden:${area.ref}`, () => loadFires(area, day));
-  const { data: fireData, loading: firesLoading, error: firesError, retry: firesRetry } = firesRaw;
-  const fires = useMemo<Loaded<Series[]>>(() => ({
-    loading: firesLoading, error: firesError, retry: firesRetry, data: fireData === undefined ? undefined : fireData?.series ?? NONE,
-  }), [fireData, firesLoading, firesError, firesRetry]);
+  // Brandhaarden: alleen voor de kaart, niet in de score.
+  const { data: fireData, retry: firesRetry } = useGroup(`branden:${area.ref}`, () => loadFires(area));
   // null: de koppeling met Copernicus staat (nog) niet aan.
   const satelliteRaw = useGroup(satelliteWanted ? `satelliet:${area.ref}` : '', async () => (satelliteWanted ? loadSatellite(area, day) : NONE));
   const { data: raw, loading: rawLoading, error: rawError, retry: rawRetry } = satelliteRaw;
@@ -129,19 +125,19 @@ export function useSources(area: Area, wellId: string, want: { satellite?: boole
       : undefined,
   }), [wells, well, wellSeries, members, memberSeries.loading, memberPoints]);
 
-  const groups: Record<Group, Loaded<Series[]>> = { weather, climate, air, nature, water, river, satellite, fires };
+  const groups: Record<Group, Loaded<Series[]>> = { weather, climate, air, nature, water, river, satellite };
   const all = useMemo(() => {
     const out: Partial<Record<VariableId, Series>> = {};
-    for (const group of [weather.data, climate.data, air.data, nature.data, water.data, river.data, satellite.data, fires.data]) for (const s of group ?? []) out[s.variable] = s;
+    for (const group of [weather.data, climate.data, air.data, nature.data, water.data, river.data, satellite.data]) for (const s of group ?? []) out[s.variable] = s;
     return out;
-  }, [weather.data, climate.data, air.data, nature.data, water.data, river.data, satellite.data, fires.data]);
+  }, [weather.data, climate.data, air.data, nature.data, water.data, river.data, satellite.data]);
 
   // Alles voor de score opnieuw laden (na het wissen van de bewaarde antwoorden). Waarnemingen tellen niet mee.
   const reload = () => {
     weather.retry(); air.retry(); wells.retry(); wellSeries.retry(); memberSeries.retry(); river.retry(); stations.retry(); firesRetry();
   };
 
-  return { groups, series: all, wells, well, reload, plants, ammonia, satelliteOff, stations, fires: fireData?.fires };
+  return { groups, series: all, wells, well, reload, plants, ammonia, satelliteOff, stations, fires: fireData ?? undefined };
 }
 
 export type Sources = ReturnType<typeof useSources>;

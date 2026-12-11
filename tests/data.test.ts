@@ -5,7 +5,7 @@ import { breached, recentValue } from '../shared/threshold';
 import { freshness } from '../shared/fresh';
 import { aggregate, choiceText, parseChoice, periodOf, previousPeriod, samePeriodEarlier, stepFor, usableStep } from '../shared/aggregate';
 import { addDays, addYears, daysBetween, dayOfYear } from '../shared/dates';
-import { INDICATORS, closeEnough, covered, health, isStale, judge, referenceFor, samePeriodValues, trendOf, valueScore, yearlyValues } from '../shared/score';
+import { INDICATORS, closeEnough, covered, health, isStale, judge, percents, referenceFor, samePeriodValues, sharesOf, trendOf, valueScore, yearlyValues } from '../shared/score';
 import { distanceToArea, samplePoints, type Polygon } from '../shared/geo';
 import { areaPath, circle, drawnRef, parsePlaces, pointRef, resolveArea, toPolygons, UnknownArea } from '../src/data/areas';
 import { joinWells, parseSeriesCsv } from '../src/data/live/bro';
@@ -639,4 +639,24 @@ describe('afgebroken antwoorden', () => {
       vi.unstubAllGlobals();
     }
   }, 20_000);
+});
+
+describe('wat elke maatstaf meeweegt', () => {
+  it("verdeelt het themagewicht over de maatstaven en de thema's die er zijn, samen 1", () => {
+    const shares = sharesOf([
+      { id: 'a', theme: 'air' }, { id: 'b', theme: 'air' }, { id: 'w', theme: 'water' }, { id: 'c', theme: 'climate' },
+    ]);
+    // Zonder bodem: 0,35 + 0,35 + 0,15 = 0,85; lucht 0,35 / 0,85 over twee maatstaven.
+    expect(shares.get('a')).toBeCloseTo(0.35 / 0.85 / 2, 10);
+    expect(shares.get('w')).toBeCloseTo(0.35 / 0.85, 10);
+    expect([...shares.values()].reduce((a, b) => a + b, 0)).toBeCloseTo(1, 10);
+  });
+
+  it('rondt af tot samen precies 100', () => {
+    expect(percents([1 / 3, 1 / 3, 1 / 3])).toEqual([33.4, 33.3, 33.3]);
+    expect(percents([0.35, 0.35, 0.15, 0.15], 1)).toEqual([35, 35, 15, 15]);
+    const six = percents([...Array(6).fill(0.35 / 6), 0.35, 0.15, 0.15]);
+    expect(six.reduce((a, b) => a + b, 0)).toBeCloseTo(100, 6);
+    expect(percents([])).toEqual([]);
+  });
 });

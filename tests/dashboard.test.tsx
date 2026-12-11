@@ -176,13 +176,15 @@ describe('gebiedsdashboard', () => {
     expect(within(table).getAllByText(nl.variables.groundwater.name).length).toBeGreaterThan(0);
     expect(within(table).getAllByText(nl.variables.deepSoilMoisture.name).length).toBeGreaterThan(0);
     expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('hubeau.eaufrance.fr/api/v1/niveaux_nappes/chroniques?code_bss=02945X0087%2FP2'))).toBe(true);
-    // Gemeten NO₂ bij een station van OpenAQ en een brand van gisteren tellen mee, met waar ze vandaan komen.
+    // Gemeten NO₂ bij een station van OpenAQ telt mee, met waar het vandaan komt; de brand van gisteren staat alleen op de kaart.
     expect(within(table).getByText(nl.dash.placeStation('Melun (Airparif)', '5,8'))).toBeTruthy();
-    expect(within(table).getByText(nl.variables.fires.name)).toBeTruthy();
-    expect(within(table).getByText(nl.dash.placeFires)).toBeTruthy();
-    const drivers = screen.getByRole('region', { name: nl.relations.title });
-    expect(within(drivers).getByText(new RegExp(nl.variables.fires.name))).toBeTruthy();
     expect(screen.getByLabelText(nl.dash.firesLayer(1))).toBeTruthy();
+    // Wat elke maatstaf meeweegt, telt op tot 100%.
+    const cells = [...table.querySelectorAll<HTMLElement>('.share')];
+    expect(cells.every((c) => /^\d+(,\d)?%$/.test(c.textContent ?? ''))).toBe(true);
+    const weights = cells.map((cell) => Number(cell.dataset.share));
+    expect(weights.length).toBeGreaterThan(3);
+    expect(weights.reduce((a, b) => a + b, 0)).toBeCloseTo(100, 6);
     // Hier loopt geen rivier van 10 m³/s langs: op Water staat de reden.
     fireEvent.click(screen.getByRole('tab', { name: nl.dash.tabs.water }));
     expect((await screen.findAllByText(nl.dash.noRiver, {}, wait)).length).toBeGreaterThan(0);

@@ -1,7 +1,6 @@
 // Brandhaarden uit NASA FIRMS: VIIRS op NOAA-20 en NOAA-21 (375 m, bijna realtime; SPEC §1.12). Pure functies voor de
-// Worker (CSV lezen, kader controleren) en de site (wat bij het gebied hoort, per dag geteld).
+// Worker (CSV lezen, kader controleren) en de site (wat bij het gebied hoort). Alleen voor de kaart, niet in de score.
 // Zie docs/decisions/031-wereldwijd-meer-bronnen.md.
-import { addDays } from './dates';
 import { distanceToArea, type Bbox, type Polygon } from './geo';
 
 export type Fire = {
@@ -19,8 +18,6 @@ export const FIRE_CELL = 0.05;
 export const FIRE_MAX_SIDE = 3;
 /** Hoogstens zoveel brandhaarden per antwoord (klein in de cache). */
 export const MAX_FIRES = 2000;
-/** Twee detecties op dezelfde dag binnen ±500 m zijn één brand (beide satellieten zien hem). */
-const SAME_FIRE = 0.005;
 
 const CONFIDENCE: Record<string, Fire['confidence'] | undefined> = { n: 'n', nominal: 'n', h: 'h', high: 'h' };
 
@@ -77,17 +74,3 @@ export const firesNear = (fires: Fire[], polygons: Polygon[]) =>
     const km = distanceToArea(polygons, f.lat, f.lon);
     return km <= FIRE_MARGIN_KM ? [{ ...f, km }] : [];
   });
-
-/** Per dag van `from` tot en met `to` het aantal branden (dezelfde plek op een dag telt één keer), ook dagen zonder. */
-export function fireDays(fires: Fire[], from: string, to: string): { observed_at: string; value: number }[] {
-  const cells = new Map<string, Set<string>>();
-  for (const f of fires) {
-    if (f.date < from || f.date > to) continue;
-    const set = cells.get(f.date) ?? new Set<string>();
-    set.add(`${Math.round(f.lat / SAME_FIRE)}:${Math.round(f.lon / SAME_FIRE)}`);
-    cells.set(f.date, set);
-  }
-  const out: { observed_at: string; value: number }[] = [];
-  for (let d = from; d <= to; d = addDays(d, 1)) out.push({ observed_at: d, value: cells.get(d)?.size ?? 0 });
-  return out;
-}

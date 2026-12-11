@@ -98,7 +98,7 @@ How the precipitation deficit, the fire risk and the satellite values are calcul
   - A second line next to the model in the Air charts, per day or week, and a measure of its own in the score for a
     day, week or month (see Calculations).
 - **Active fires** (NASA FIRMS): detections by VIIRS on NOAA-20 and NOAA-21 with nominal or high confidence, in or
-  within 1 km of the area. On the area map and in the score (day and week). Only for areas up to 3° per side.
+  within 1 km of the area. Only on the area map, not in the score. Only for areas up to 3° per side.
 - **Surface water** (Rijkswaterstaat):
   - Per quantity the nearest station up to 10 km outside the area, from a fixed list of stations that still measure
     (`public/data/rws-meetpunten.json`, made with `scripts/rws-meetpunten.mjs`).

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { INDICATORS, THEME_WEIGHTS, closeEnough, type Health, type IndicatorResult, type Placement } from '../../../shared/score';
+import { INDICATORS, closeEnough, percents, sharesOf, type Health, type IndicatorResult, type Placement } from '../../../shared/score';
 import type { StationAir } from '../../data/live/luchtmeetnet';
 import { formatDate, formatNumber, formatValue } from '../../charts/format';
 import { useLocale, useMessages, useScoreAs } from '../../app/preferences';
@@ -31,16 +31,18 @@ export default function ScorePanel({ health, series, busy = false, fold = false,
     // Een modelcel die het gebied dekt of eraan grenst: de afstand tot het celmidden zegt dan niets.
     return closeEnough(where, s!.resolution_m) || !where.km ? d.placeGrid(where.points ?? 1) : d.placeGridFar(km(where.km));
   };
-  // Waar een maatstaf gemeten is: een luchtmeetstation naast het model, de satelliet (brandhaarden), of de reeks zelf.
+  // Waar een maatstaf gemeten is: een luchtmeetstation naast het model, of de reeks zelf.
   const placeOf = (i: IndicatorResult) => {
     if (i.stations) return d.placeWells(i.stations);
-    if (i.variable === 'fires') return d.placeFires;
     if (INDICATORS.find((x) => x.id === i.id)?.input) {
       const station = stations.find((s) => s.variable === i.variable);
       return station ? d.placeStation(station.name, station.km ? km(station.km) : null) : '–';
     }
     return place(series[i.variable as VariableId]);
   };
+  // Hoeveel elke maatstaf meeweegt, samen precies 100%.
+  const shares = sharesOf(health.indicators);
+  const pct = new Map(health.indicators.map((i, n) => [i.id, percents(health.indicators.map((x) => shares.get(x.id)!))[n]]));
   const body = (
     <>
       <p className="muted">{d.scoreExplain}</p>
@@ -66,7 +68,7 @@ export default function ScorePanel({ health, series, busy = false, fold = false,
           rows={health.indicators}
           rowKey={(i) => i.id}
           columns={[
-            { key: 'theme', label: d.theme, render: (i) => <span className="nowrap">{t.themes[i.theme]} ({Math.round(THEME_WEIGHTS[i.theme] * 100)}%)</span> },
+            { key: 'theme', label: d.theme, render: (i) => <span className="nowrap">{t.themes[i.theme]}</span> },
             {
               key: 'name', label: d.variable,
               // Waar gemeten staat eronder: zo blijven de korte kolommen op één regel.
@@ -89,7 +91,7 @@ export default function ScorePanel({ health, series, busy = false, fold = false,
             },
             {
               key: 'ref', label: d.comparedWith,
-              render: (i) => (i.variable === 'fires' ? d.noFire : i.method === 'norm'
+              render: (i) => (i.method === 'norm'
                 ? d.normOf(value(i, i.reference ?? guidelineOf(i.variable as VariableId)!.max!))
                 : d.baselineOf(value(i, i.normal!), i.years!)),
             },
@@ -97,9 +99,14 @@ export default function ScorePanel({ health, series, busy = false, fold = false,
               key: 'score', label: scoreAs === 'score' ? d.partScore : d.partStatus, align: 'right',
               render: (i) => <StatusBadge status={statusOfScore(i.score)} label={scoreAs === 'score' ? String(Math.round(i.score)) : undefined} />,
             },
+            {
+              key: 'share', label: d.shareColumn, align: 'right',
+              render: (i) => <span className="share" data-share={pct.get(i.id)}>{formatValue(pct.get(i.id)!, '%', Number.isInteger(pct.get(i.id)!) ? 0 : 1, locale)}</span>,
+            },
           ]}
         />
       )}
+      {!busy && health.indicators.length > 0 && <p className="muted small">{d.shareNote}</p>}
       {children}
     </>
   );

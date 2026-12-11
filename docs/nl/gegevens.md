@@ -97,7 +97,7 @@ Hoe het neerslagtekort, het brandrisico en de satellietwaarden berekend worden, 
   - Een tweede lijn naast het model in de grafieken van Lucht, per dag of week, en een eigen maatstaf in de score voor
     een dag, week of maand (zie Berekeningen).
 - **Brandhaarden** (NASA FIRMS): detecties van VIIRS op NOAA-20 en NOAA-21 met betrouwbaarheid nominaal of hoog, in of
-  tot 1 km om het gebied. Op de gebiedskaart en in de score (dag en week). Alleen voor gebieden tot 3° per zijde.
+  tot 1 km om het gebied. Alleen op de gebiedskaart, niet in de score. Alleen voor gebieden tot 3° per zijde.
 
 - **Oppervlaktewater** (Rijkswaterstaat):
   - Per grootheid het dichtstbijzijnde meetpunt tot 10 km buiten het gebied, uit een vaste lijst van meetpunten die

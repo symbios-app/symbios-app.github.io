@@ -49,7 +49,7 @@ import { TONE_OF_TAB, TONE_OF_THEME, ToneChip, toneStyle } from '../../ui/tones'
 import type { Group } from './useSources';
 
 /** Welke bronnen elk thema van de score nodig heeft; water is grondwater, het weer (neerslagoverschot, wortelzone) en de rivier. */
-const SCORE_GROUPS: Record<ScoreTheme, Group[]> = { air: ['air'], water: ['water', 'weather', 'river'], soil: ['weather'], climate: ['weather', 'fires'] };
+const SCORE_GROUPS: Record<ScoreTheme, Group[]> = { air: ['air'], water: ['water', 'weather', 'river'], soil: ['weather'], climate: ['weather'] };
 const SCORE_THEMES = Object.keys(SCORE_GROUPS) as ScoreTheme[];
 
 /** Tabbladen met grafieken: daar staat de knop Weergave (stap, advieswaarde, maatregelen). */

@@ -168,9 +168,9 @@ server-kant (Worker, Supabase, cron, auth).
   rivierafvoer uit GloFAS (`src/data/live/river.ts`, `shared/river.ts`: proef op 5 × 5 cellen, ≥ 10 m³/s binnen 5 km), laadt na het weer.
   Hoogte, helling en ligging op Bodem (`shared/terrain.ts`, Copernicus DEM via de Open-Meteo Elevation API, ≤ 100 punten).
   Met sleutel via de Worker: luchtmeetstations buiten NL uit **OpenAQ** (`GET /api/air`, `OPENAQ_KEY`) en brandhaarden uit
-  **NASA FIRMS** (`GET /api/fires?bbox=`, `FIRMS_MAP_KEY`, VIIRS NOAA-20/21, 10 dagen; `shared/fires.ts`). Beide in de score:
-  meetstations als eigen optionele maatstaf naast het model (dag t/m maand), brandhaarden bij klimaat (dag en week,
-  voorlopige grens: 1 brand aandacht, 2 slecht). Zonder sleutel staan ze uit (`/api/health` → `air`, `fires`).
+  **NASA FIRMS** (`GET /api/fires?bbox=`, `FIRMS_MAP_KEY`, VIIRS NOAA-20/21, 10 dagen; `shared/fires.ts`). Meetstations tellen
+  als eigen optionele maatstaf naast het model in de score (dag t/m maand); brandhaarden staan alleen op de kaart, niet in de
+  score (gebruiker, 11-12-2026). Zonder sleutel staan ze uit (`/api/health` → `air`, `fires`).
 - **Pagina's:** `/` start, `/gebieden` verkennen (zoeken, klikken, tekenen, 184 beschermde gebieden),
   `/gebieden/:ref` dashboard (score, thema's, soorten, grafieken, kaart, Analyse, Beheer),
   `/gebieden/:ref/rapport` (afdrukken/PDF), `/vergelijken`, `/mijn`, `/instellingen`, `/inloggen`,

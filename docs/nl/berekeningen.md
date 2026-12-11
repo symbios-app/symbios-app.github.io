@@ -47,9 +47,6 @@ uitkomst; er zit geen AI in de cijfers. Dit document legt per onderdeel uit wat 
   25 km (Luchtmeetnet in Nederland, OpenAQ elders) zijn eigen maatstaven, tegen dezelfde grenzen. Alleen voor een dag,
   week of maand (het station levert vijf weken). Geen station: de maatstaf valt weg zonder melding. In "Wat speelt mee"
   één regel per stof; het model met zijn verwachting gaat voor.
-- **Brandhaarden** (bij klimaat en weer): het aantal branden in of tot 1 km om het gebied in het venster, alleen voor
-  een dag of week. Twee detecties op dezelfde dag binnen ±500 m zijn één brand (beide satellieten zien hem). Er is geen
-  gepubliceerde grens; voorlopig geldt: geen brand 100, één brand 45 (aandacht), vanaf twee 0 (slecht).
 
 ### Water, bodem en klimaat: tegen eerdere jaren op dezelfde plek
 
@@ -72,9 +69,11 @@ uitkomst; er zit geen AI in de cijfers. Dit document legt per onderdeel uit wat 
 
 ### Samen
 
-- **Per thema** het gemiddelde van de onderdelen.
+- **Per thema** het gemiddelde van de onderdelen: binnen een thema telt elke maatstaf even zwaar.
 - **Gewichten:** lucht 35%, water 35%, bodem 15%, klimaat 15%.
   - Ontbreekt een thema, dan tellen de andere samen voor 100%, en staat erbij wat ontbreekt.
+  - "Zo is de score opgebouwd" toont per maatstaf wat hij meeweegt (`sharesOf`): het themagewicht gedeeld door het
+    aantal maatstaven in dat thema. Afgerond op 0,1%, samen precies 100% (`percents`).
   - Zonder peilbuis in de buurt ontbreekt bijvoorbeeld grondwater; water telt dan met het weer en de rivier.
 - **Plafond:** scoort één thema onder 45, dan is het totaal hoogstens 69 ("matig").
 - **Biodiversiteit telt niet mee:** het aantal waarnemingen hangt vooral van waarnemers af.

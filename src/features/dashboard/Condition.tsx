@@ -68,7 +68,7 @@ export function useIndicatorText() {
     return formatValue(v, unit, digits, locale);
   };
   // Brandhaarden: elke brand telt; een grens van een halve brand zegt niemand iets.
-  const versus = (i: IndicatorResult) => (i.variable === 'fires' ? t.dash.noFire : i.method === 'norm'
+  const versus = (i: IndicatorResult) => (i.method === 'norm'
     ? (i.reference === undefined ? '' : `${t.dash.limitShort} ${value(i.variable, i.reference)}`)
     : (i.normal === undefined ? '' : `${t.dash.usualShort} ${value(i.variable, i.normal)}`));
   return { number, value, versus };

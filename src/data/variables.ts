@@ -28,7 +28,6 @@ export const VARIABLES: Record<VariableId, Variable> = {
   sunshine: v('sunshine', 'climate', 'uur', 1, 'openmeteo', { resolution_m: 9000, aggregate: 'sum' }),
   fireRisk: v('fireRisk', 'climate', '', 1, 'openmeteo', { resolution_m: 9000 }),
   // Branden in of tot 1 km om het gebied per dag (NASA FIRMS, VIIRS 375 m); alleen de laatste tien dagen.
-  fires: v('fires', 'climate', '', 0, 'firms', { aggregate: 'sum', resolution_m: 375, confidence_tier: 2, listed: false }),
   ammonia: v('ammonia', 'air', 'µg/m³', 1, 'cams', { resolution_m: 11000 }),
   nitrogenDioxide: v('nitrogenDioxide', 'air', 'µg/m³', 1, 'cams', { resolution_m: 11000 }),
   pm25: v('pm25', 'air', 'µg/m³', 1, 'cams', { resolution_m: 11000 }),
@@ -38,7 +37,7 @@ export const VARIABLES: Record<VariableId, Variable> = {
 };
 
 /** De meetwaarden met een reeks (tegels, grafieken, vergelijken, analyse); de brandhaarden staan er niet in. */
-export const VARIABLE_IDS = (Object.keys(VARIABLES) as VariableId[]).filter((id) => VARIABLES[id].listed !== false);
+export const VARIABLE_IDS = Object.keys(VARIABLES) as VariableId[];
 export const THEMES: ThemeId[] = ['biodiversity', 'water', 'soil', 'climate', 'air'];
 export const variablesOfTheme = (theme: ThemeId) => VARIABLE_IDS.filter((id) => VARIABLES[id].theme === theme);
 

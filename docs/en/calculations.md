@@ -47,9 +47,6 @@ result; there is no AI in the numbers. This document explains per part what happ
   25 km (Luchtmeetnet in the Netherlands, OpenAQ elsewhere) are measures of their own, against the same limits. Only
   for a day, week or month (the station gives five weeks). No station: the measure drops out without a message. In
   "What plays a part" one line per substance; the model with its expectation comes first.
-- **Active fires** (under climate and weather): the number of fires in or within 1 km of the area in the window, only
-  for a day or week. Two detections on the same day within ±500 m are one fire (both satellites see it). There is no
-  published limit; for now: no fire 100, one fire 45 (attention), two or more 0 (poor).
 
 ### Water, soil and climate: against earlier years at the same place
 
@@ -72,9 +69,11 @@ result; there is no AI in the numbers. This document explains per part what happ
 
 ### Together
 
-- **Per theme** the mean of its parts.
+- **Per theme** the mean of its parts: within a theme every measure counts equally.
 - **Weights:** air 35%, water 35%, soil 15%, climate 15%.
   - If a theme is missing, the others together count for 100%, and the missing part is shown.
+  - "How the score is built up" shows for each measure how much it weighs (`sharesOf`): the theme weight divided by the
+    number of measures in that theme. Rounded to 0.1%, together exactly 100% (`percents`).
   - Without a well nearby, for example, groundwater is missing; water then counts with the weather and the river.
 - **Cap:** if one theme scores below 45, the total is at most 69 ("fair").
 - **Biodiversity does not count:** the number of observations mainly depends on observers.

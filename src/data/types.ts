@@ -27,7 +27,7 @@ export type VariableId =
   | 'groundwater' | 'waterBalance' | 'riverDischarge'
   | 'soilMoisture' | 'deepSoilMoisture' | 'soilTemperature'
   | 'temperature' | 'maxTemperature' | 'minTemperature' | 'precipitation' | 'evaporation' | 'droughtDeficit' | 'humidity' | 'wind'
-  | 'sunshine' | 'fireRisk' | 'fires'
+  | 'sunshine' | 'fireRisk'
   | 'ammonia' | 'nitrogenDioxide' | 'pm25'
   | 'ndvi' | 'ndmi';
 
@@ -47,8 +47,6 @@ export type Variable = {
   source: SourceId;
   resolution_m: number | null;
   confidence_tier: 1 | 2 | 3;
-  /** false: alleen recente gegevens (brandhaarden); geen tegel, grafiek, vergelijking of analyse, wel in de score. */
-  listed?: false;
 };
 
 export type Point = { observed_at: string; value: number; status?: 'ok' | 'suspect' };

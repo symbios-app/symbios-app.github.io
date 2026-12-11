@@ -159,7 +159,7 @@ export function Drivers({ health, series, busy, references = {}, latitude = 0 }:
       const id = result.variable as VariableId;
       const base = INDICATORS.find((i) => i.id === result.id)!;
       // Alleen recente gegevens (brandhaarden) of een meetstation naast het model: geen eigen verwachting, wel de stand.
-      if (VARIABLES[id].listed === false || base.input) return statusOfScore(result.score) !== 'good' ? [{ result, verdict: null }] : [];
+      if (base.input) return statusOfScore(result.score) !== 'good' ? [{ result, verdict: null }] : [];
       const indicator = withReference(base, references);
       const points = series[id]?.points ?? [];
       const own = prospect(indicator, result, points, expected(id, result.until, window, summaryFor(indicator, window)), window, latitude);
