@@ -6,7 +6,7 @@ import App from '../src/app/App';
 import { PreferencesProvider } from '../src/app/preferences';
 import { en } from '../src/i18n/en';
 import { nl } from '../src/i18n/nl';
-import { statusOfScore } from '../src/ui/components';
+import { nearZone, statusOfScore } from '../src/ui/components';
 import { mapStyle } from '../src/data/local';
 
 const open = (path: string) => render(
@@ -73,6 +73,11 @@ describe('platform', () => {
   it('deelt scores in', () => {
     expect([statusOfScore(70), statusOfScore(69), statusOfScore(45), statusOfScore(44), statusOfScore(null)])
       .toEqual(['good', 'attention', 'attention', 'poor', 'unknown']);
+  });
+
+  it('zegt bij welke kleur een toestand dicht in de buurt ligt', () => {
+    expect([69, 62, 57, 53, 45, 44, 30, 29, 79, 80].map(nearZone))
+      .toEqual(['good', 'good', null, 'poor', 'poor', 'attention', 'attention', null, 'attention', null]);
   });
 });
 

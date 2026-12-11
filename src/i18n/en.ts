@@ -200,6 +200,7 @@ export const en: Messages = {
       ? `${name} is receiving too many requests. Wait a moment and try again.`
       : `${name} is not answering${status ? ` (HTTP ${status})` : ''}. The rest of the page still works.`),
     scoreLabel: (score) => `Score ${score} out of 100`,
+    almost: (status) => `close to ${status}`,
   },
   notFound: { home: 'To the home page', title: 'This page does not exist', text: 'Check the address, or continue from the home page.' },
   crash: { title: 'Something went wrong on this page', text: 'Reload the page. If it keeps happening, please report it.', reload: 'Reload the page' },

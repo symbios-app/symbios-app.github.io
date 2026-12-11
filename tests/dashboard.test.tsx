@@ -35,8 +35,11 @@ describe('gebiedsdashboard', () => {
   it('toont voor elk punt een score uit de bronnen en meldt wat ontbreekt', { timeout: 60_000 }, async () => {
     open(areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek'));
     expect((await screen.findByRole('heading', { level: 1 }, wait)).textContent).toBe('Proefplek');
-    // Standaard de echte waarde: een oordeel en hoeveel maatstaven goed zijn.
+    // Standaard de echte waarde: een oordeel en hoeveel maatstaven goed zijn, met de peilschaal zonder getallen.
     await screen.findByText(SETTLED, {}, wait);
+    const gauge = screen.getByRole('img', { name: new RegExp(`^(${nl.status.good}|${nl.status.attention}|${nl.status.poor})`) });
+    expect(gauge.querySelector('.marker')).toBeTruthy();
+    expect(gauge.querySelector('text')).toBeNull();
     const table = screen.getByRole('region', { name: nl.data.tableOf(nl.dash.scoreParts) });
     // Ammoniak van het model en van het meetstation van Luchtmeetnet, elk een eigen regel.
     expect(within(table).getAllByText(nl.variables.ammonia.name).length).toBeGreaterThan(0);

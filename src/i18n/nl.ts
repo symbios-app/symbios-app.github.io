@@ -207,6 +207,7 @@ export const nl = {
       ? `${name} krijgt nu te veel vragen. Wacht even en probeer het opnieuw.`
       : `${name} antwoordt niet${status ? ` (HTTP ${status})` : ''}. De rest van de pagina werkt gewoon.`),
     scoreLabel: (score: number) => `Score ${score} van 100`,
+    almost: (status: string) => `bijna ${status}`,
   },
   notFound: { home: 'Naar de startpagina', title: 'Deze pagina bestaat niet', text: 'Controleer het adres, of ga verder vanaf de startpagina.' },
   crash: { title: 'Er ging iets mis op deze pagina', text: 'Laad de pagina opnieuw. Blijft het gebeuren, meld het dan.', reload: 'Pagina opnieuw laden' },

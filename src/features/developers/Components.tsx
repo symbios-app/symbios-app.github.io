@@ -56,6 +56,7 @@ export default function Components() {
           <StaffGauge score={82} />
           <StaffGauge score={54} />
           <StaffGauge score={null} />
+          <StaffGauge score={64} plain />
         </div>
       </section>
       <section className="section">

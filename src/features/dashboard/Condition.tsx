@@ -113,6 +113,8 @@ export function ConditionHeadline({ health, score, diff, busy, spinner }: {
         {score !== null && health.trend && <TrendLabel trend={health.trend} text={t.dash.yearChange(health.trend, null)} />}
       </div>
       {why}
+      {/* Waar de toestand binnen zijn kleur ligt (oranje maar bijna groen), zonder het getal. */}
+      <StaffGauge score={score} plain />
     </>
   );
 }

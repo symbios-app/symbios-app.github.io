@@ -117,21 +117,37 @@ export function Spinner({ label, size = 'm' }: { label?: string; size?: 's' | 'm
 export const statusOfScore = (score: number | null): Status =>
   score === null ? 'unknown' : score >= 70 ? 'good' : score >= 45 ? 'attention' : 'poor';
 
-/** Peilschaal van 0 tot 100: maatstreepjes zoals op een waterpeilschaal, met een wijzer op de score. */
-export function StaffGauge({ score }: { score: number | null }) {
+/**
+ * Ligt een score in het laatste derde van zijn zone, dan de buurzone waar hij dicht bij zit: "aandacht, bijna goed".
+ * Zones: slecht 0–45, aandacht 45–70, goed 70–100.
+ */
+export function nearZone(score: number): Status | null {
+  if (score >= 70) return score < 80 ? 'attention' : null;
+  if (score >= 45) return score >= 70 - 25 / 3 ? 'good' : score < 45 + 25 / 3 ? 'poor' : null;
+  return score >= 30 ? 'attention' : null;
+}
+
+/**
+ * Peilschaal van 0 tot 100: maatstreepjes zoals op een waterpeilschaal, met een wijzer op de score. `plain`: zonder
+ * getallen (bij de echte waarde): alleen de zones en waar de toestand daarin ligt.
+ */
+export function StaffGauge({ score, plain = false }: { score: number | null; plain?: boolean }) {
   const t = useMessages();
   const x = (v: number) => 4 + v * 2.92;
-  const label = score === null ? t.status.unknown : t.data.scoreLabel(Math.round(score));
+  const near = score === null ? null : nearZone(score);
+  const label = score === null ? t.status.unknown
+    : plain ? `${t.status[statusOfScore(score)]}${near ? `, ${t.data.almost(t.status[near].toLowerCase())}` : ''}`
+      : t.data.scoreLabel(Math.round(score));
   return (
     <div className="gauge">
-      <svg viewBox="0 0 300 38" role="img" aria-label={label}>
+      <svg viewBox={plain ? '0 0 300 31' : '0 0 300 38'} role="img" aria-label={label}>
         <rect className="zone-poor" x={x(0)} y="16" width={x(45) - x(0) - 1} height="5" />
         <rect className="zone-attention" x={x(45)} y="16" width={x(70) - x(45) - 1} height="5" />
         <rect className="zone-good" x={x(70)} y="16" width={x(100) - x(70)} height="5" />
         {Array.from({ length: 21 }, (_, i) => i * 5).map((v) => (
           <line key={v} className="tick" x1={x(v)} x2={x(v)} y1="22" y2={v % 25 === 0 ? 30 : 26} />
         ))}
-        {[0, 25, 50, 75, 100].map((v) => (
+        {!plain && [0, 25, 50, 75, 100].map((v) => (
           <text key={v} x={x(v)} y="38" textAnchor={v === 0 ? 'start' : v === 100 ? 'end' : 'middle'}>{v}</text>
         ))}
         {score !== null && <path className="marker" d={`M${x(score)} 15l-6 -11h12z`} />}
