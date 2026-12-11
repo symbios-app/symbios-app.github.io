@@ -54,11 +54,15 @@ describe('metingen laden', () => {
     expect(measurements()).toHaveLength(asked.length);
   });
 
-  it('buiten Nederland niets, en zonder vragen', async () => {
+  it('buiten Nederland OpenAQ via onze Worker, nooit Luchtmeetnet', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => fakeFetch(String(url), init)));
     const { loadStationAir } = await import('../src/data/live/luchtmeetnet');
-    expect(await loadStationAir(await resolveArea(pointRef(48.85, 2.35, 1000)), localToday())).toEqual([]);
-    expect(vi.mocked(fetch)).not.toHaveBeenCalled();
+    expect(await loadStationAir(await resolveArea(pointRef(52.52, 13.4, 1000)), localToday())).toEqual([]);
+    const found = await loadStationAir(await resolveArea(pointRef(48.4, 2.7, 500)), localToday());
+    expect(found.map((s) => [s.variable, s.name, s.source])).toEqual([['nitrogenDioxide', 'Melun (Airparif)', 'openaq']]);
+    const urls = vi.mocked(fetch).mock.calls.map(([url]) => String(url));
+    expect(urls.some((u) => u.startsWith('/api/air?lat=48.4000&lon=2.7000'))).toBe(true);
+    expect(urls.some((u) => u.includes('luchtmeetnet'))).toBe(false);
   });
 
   it('meldt een storing als geen enkele stof lukt', async () => {

@@ -18,6 +18,8 @@ const LINKS_ONLY = new Set([
   'www.broloket.nl', 'www.ndvh.nl', 'www.bij12.nl', 'esa-worldcover.org', 'www.rivm.nl', 'www.protectedplanet.net', 'waterdata.usgs.gov',
   // Tegels van een kaartlaag vallen onder img-src (https:), niet onder connect-src.
   'wmts.terrascope.be', 'tiles.globalforestwatch.org', 'www.globalforestwatch.org',
+  // Via onze Worker (sleutel), dus niet vanuit de browser.
+  'openaq.org', 'firms.modaps.eosdis.nasa.gov',
 ]);
 
 function files(dir: string): string[] {

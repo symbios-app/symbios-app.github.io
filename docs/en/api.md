@@ -7,18 +7,22 @@ budget guard and are cached.
 
 | Route | What | Kept |
 | --- | --- | --- |
-| `GET /api/health` | Whether the Worker is running and what works (`features`: `knmi`, `satellite`, `water`; never which keys exist) | no |
+| `GET /api/health` | Whether the Worker is running and what works (`features`: `knmi`, `satellite`, `water`, `air`, `fires`; never which keys exist) | no |
 | `GET /api/knmi/stations` | KNMI weather stations | 30 days |
 | `GET /api/knmi/nearest?lat=51.57&lon=5.27` | The nearest station | 10 minutes |
 | `GET /api/knmi/daily?station=…&from=2026-10-01&to=2026-10-31` | Daily values of a station | 30 days |
 | `GET /api/knmi/wms?layer=neerslag` | KNMI map layer (precipitation) | 1 day |
 | `POST /api/satellite` with `{ "shape": [[[[lon, lat], …]]], "year": 2025 }` | Sentinel-2: NDVI and NDMI per ten days for a shape and a year | current year 1 day, earlier 180 days |
 | `GET /api/water/hoekvanholland` | Rijkswaterstaat: latest measurement (water temperature, water level, turbidity) of a station from `public/data/rws-meetpunten.json`; any other station gives 404 | 1 hour |
+| `GET /api/plek` | Roughly where the visitor is (Cloudflare, rounded to 0.1°; nothing stored); 204 if unknown | no |
+| `GET /api/air?lat=48.40&lon=2.70` | OpenAQ: daily means of NO₂ and PM2.5 (µg/m³) over the last 5 weeks at the nearest reference station within 25 km | stations 7 days, daily values 1 hour |
+| `GET /api/fires?bbox=51.95,4.95,52.10,5.10` | NASA FIRMS: fires of the last 10 days (VIIRS NOAA-20/21, nominal or high) in a box south,west,north,east on 0.05°, at most 3° per side | current 5 days 30 minutes, earlier 2 days |
 
 The KNMI routes only work once the Worker secrets `KNMI_EDR_KEY` and `WORKER_TOKEN` are set (the Worker's own key for
 the budget guard, see `docs/decisions/020-worker-toegang.md`). The satellite needs `COPERNICUS_CLIENT_ID`,
 `COPERNICUS_CLIENT_SECRET` and `WORKER_TOKEN`; the shape has outer rings only and at most 1,000 points
-(`docs/decisions/022-satelliet.md`). Surface water has no key and only needs `WORKER_TOKEN`.
+(`docs/decisions/022-satelliet.md`). Surface water has no key and only needs `WORKER_TOKEN`. Stations need `OPENAQ_KEY`, active fires `FIRMS_MAP_KEY`
+(plus `WORKER_TOKEN`); without a key they return 503 without calling anything.
 
 For all routes (`docs/decisions/026-zero-trust.md`):
 

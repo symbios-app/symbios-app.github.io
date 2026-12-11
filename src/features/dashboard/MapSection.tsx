@@ -5,6 +5,7 @@ import { NETHERLANDS, overlaps } from '../../../shared/region';
 import { useMessages } from '../../app/preferences';
 import { useAsync } from '../../app/useAsync';
 import { clickable } from '../../data/live/featureInfo';
+import type { NearFire } from '../../data/live/fires';
 import { loadRecords } from '../../data/live/gbif';
 import { wellSourcesFor } from '../../data/live/wells';
 import type { Area, SpeciesGroup, SpeciesRecord, Well } from '../../data/types';
@@ -16,6 +17,7 @@ import { overlaysAt, type OverlayId } from '../map/overlays';
 const DetailMap = lazy(() => import('./DetailMap'));
 const NONE: SpeciesRecord[] = [];
 const NO_WELLS: Well[] = [];
+const NO_FIRES: NearFire[] = [];
 
 /** Gevuld = meting in de afgelopen week; hol = alleen oudere metingen. */
 export function WellLegend() {
@@ -28,11 +30,14 @@ export function WellLegend() {
   );
 }
 
-export default function MapSection({ area, period, wells, nearby, selected, onWell }: {
+export default function MapSection({ area, period, wells, nearby, selected, onWell, fires }: {
   area: Area; period: Period; wells?: Well[]; nearby?: boolean; selected?: string; onWell: (id: string) => void;
+  /** Brandhaarden van de laatste tien dagen; undefined als de koppeling niet aanstaat. */
+  fires?: NearFire[];
 }) {
   const t = useMessages();
   const [showWells, setShowWells] = useState(true);
+  const [showFires, setShowFires] = useState(true);
   const [showRecords, setShowRecords] = useState(true);
   const [group, setGroup] = useState<SpeciesGroup | ''>('');
   const records = useAsync(`punten:${area.ref}:${period.from}:${period.to}`, () => loadRecords(area, period.from, period.to));
@@ -40,6 +45,7 @@ export default function MapSection({ area, period, wells, nearby, selected, onWe
   const found = useMemo(() => (records.data?.records ?? NONE).filter((r) => !group || r.group === group), [records.data, group]);
   const shownRecords = showRecords ? found : NONE;
   const shownWells = showWells ? wells ?? NO_WELLS : NO_WELLS;
+  const shownFires = showFires ? fires ?? NO_FIRES : NO_FIRES;
   const groups = [...new Set((records.data?.records ?? NONE).map((r) => r.group))];
   // Kaartlaag uit de URL (?kaartlaag=habitat); alleen lagen die op deze plek bestaan.
   const [params, setParams] = useSearchParams();
@@ -59,7 +65,7 @@ export default function MapSection({ area, period, wells, nearby, selected, onWe
       <h2 id="gebiedskaart">{t.dash.mapTitle}</h2>
       <div className="mapgrid">
         <Lazy className="map map-detail">
-          <DetailMap area={area} wells={shownWells} selected={selected} records={shownRecords} onWell={onWell} overlay={overlay} onTrouble={onTrouble} />
+          <DetailMap area={area} wells={shownWells} selected={selected} records={shownRecords} onWell={onWell} overlay={overlay} onTrouble={onTrouble} fires={shownFires} />
         </Lazy>
         <fieldset className="layers">
           <legend>{t.dash.layers}</legend>
@@ -73,6 +79,13 @@ export default function MapSection({ area, period, wells, nearby, selected, onWe
             <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle className="map-observation" cx="12" cy="12" r="7" /></svg>
             {t.dash.observationsLayer}
           </label>
+          {fires && (
+            <label className="check">
+              <input type="checkbox" checked={showFires} onChange={(e) => setShowFires(e.target.checked)} />
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle className="legend-fire" cx="12" cy="12" r="7" /></svg>
+              {t.dash.firesLayer(fires.length)}
+            </label>
+          )}
           <Select<SpeciesGroup | ''>
             label={t.dash.group}
             value={group}
@@ -107,7 +120,7 @@ export default function MapSection({ area, period, wells, nearby, selected, onWe
           )}
         </fieldset>
       </div>
-      <SourceInfo source={[SOURCES.gbif.name, ...wellSourcesFor(area.bbox).map((s) => SOURCES[s].name), overlaps(area.bbox, NETHERLANDS) ? 'PDOK' : 'OpenStreetMap', overlay && SOURCES[overlay.source].name].filter(Boolean).join('; ')} />
+      <SourceInfo source={[SOURCES.gbif.name, ...wellSourcesFor(area.bbox).map((s) => SOURCES[s].name), fires && SOURCES.firms.name, overlaps(area.bbox, NETHERLANDS) ? 'PDOK' : 'OpenStreetMap', overlay && SOURCES[overlay.source].name].filter(Boolean).join('; ')} />
     </section>
   );
 }

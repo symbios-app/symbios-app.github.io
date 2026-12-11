@@ -143,6 +143,24 @@ function flood(u: URL) {
 
 /** Hub'Eau: één peilbuis bij Fontainebleau met een reeks tot gisteren. */
 export const FONTAINEBLEAU = { lat: 48.4, lon: 2.7 };
+
+/** OpenAQ via de Worker: bij Fontainebleau een station met NO₂ van 30 µg/m³ (aandacht), elders niets. */
+function openAq(u: URL) {
+  const near = Math.abs(Number(u.searchParams.get('lat')) - FONTAINEBLEAU.lat) < 0.2 && Math.abs(Number(u.searchParams.get('lon')) - FONTAINEBLEAU.lon) < 0.2;
+  const points = Array.from({ length: 35 }, (_, i) => ({ observed_at: addDays(TODAY, i - 35), value: 30, status: 'ok' }));
+  return { source: 'OpenAQ', stale: false, stations: near
+    ? [{ variable: 'nitrogenDioxide', id: 4242, name: 'Melun', provider: 'Airparif', lat: 48.45, lon: 2.66, km: 6, unit: 'µg/m³', points }]
+    : [] };
+}
+
+/** NASA FIRMS via de Worker: gisteren één brand midden in Fontainebleau, elders niets. */
+function firms(u: URL) {
+  const [s, w, n, e] = (u.searchParams.get('bbox') ?? '').split(',').map(Number);
+  const inside = FONTAINEBLEAU.lat > s && FONTAINEBLEAU.lat < n && FONTAINEBLEAU.lon > w && FONTAINEBLEAU.lon < e;
+  return { source: 'NASA FIRMS', from: addDays(TODAY, -9), to: TODAY, stale: false, fires: inside
+    ? [{ lat: FONTAINEBLEAU.lat, lon: FONTAINEBLEAU.lon, date: addDays(TODAY, -1), time: '12:48', frp: 3.2, confidence: 'n', satellite: 'N20' }]
+    : [] };
+}
 function hubeau(u: URL) {
   if (u.pathname.endsWith('/stations')) {
     const [w, s, e, n] = (u.searchParams.get('bbox') ?? '').split(',').map(Number);
@@ -157,7 +175,9 @@ function hubeau(u: URL) {
 
 export function fakeFetch(url: string, init?: RequestInit): Response {
   // Onze eigen Worker: alle sleutels aanwezig, en Sentinel-2 per jaar.
-  if (url === '/api/health') return Response.json({ ok: true, features: { knmi: true, satellite: true, water: true } });
+  if (url === '/api/health') return Response.json({ ok: true, features: { knmi: true, satellite: true, water: true, air: true, fires: true } });
+  if (url.startsWith('/api/air?')) return Response.json(openAq(new URL(url, 'http://x')));
+  if (url.startsWith('/api/fires?')) return Response.json(firms(new URL(url, 'http://x')));
   if (url === '/api/satellite') return Response.json(satelliteYear(Number(JSON.parse(String(init?.body ?? '{}')).year)));
   if (url.startsWith('/api/water/')) return Response.json(surfaceWater(decodeURIComponent(url.slice('/api/water/'.length))));
   // Eigen bestanden van de site (zoals /data/ellenberg.json) komen uit public/.

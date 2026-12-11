@@ -139,7 +139,7 @@ export default function VariableChart({ series, state, global, measures, station
           {measured.length > 0 && (
             <>
               <p className="muted small">{t.dash.stationNote(station!.km ? formatNumber(station!.km, 1, locale) : null)}</p>
-              <SourceInfo source={SOURCES.luchtmeetnet.name} url={SOURCES.luchtmeetnet.url} updated={station!.points.at(-1)?.observed_at} kind="measurements" />
+              <SourceInfo source={SOURCES[station!.source ?? 'luchtmeetnet'].name} url={SOURCES[station!.source ?? 'luchtmeetnet'].url} updated={station!.points.at(-1)?.observed_at} kind="measurements" />
             </>
           )}
         </>

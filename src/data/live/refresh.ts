@@ -1,5 +1,6 @@
 // Een plek opnieuw laten berekenen: de bewaarde antwoorden van de bronnen voor de score weggooien
 // (weer, lucht, grondwater), met een rem van 10 minuten per plek om de bronnen te sparen.
+import { firesBox } from '../../../shared/fires';
 import type { Area, Well } from '../types';
 import { clearCacheFor } from './http';
 import { RIVER_KEY } from './river';
@@ -14,7 +15,11 @@ const session: Record<string, number> = {};
 /** De cachesleutels waar de score van deze plek op rust. */
 export function scorePrefixes(area: Area, wells: Pick<Well, 'gld' | 'source'>[]) {
   const at = gridPoints(modelPoints(area));
-  return [`${WEATHER_KEY}:${at}:`, `${AIR_KEY}:${at}:`, `${WELLS_KEY}:${area.ref}`, `${RIVER_KEY}:${area.ref}:`, ...wells.map(seriesKey)];
+  const box = firesBox(area.bbox);
+  return [
+    `${WEATHER_KEY}:${at}:`, `${AIR_KEY}:${at}:`, `${WELLS_KEY}:${area.ref}`, `${RIVER_KEY}:${area.ref}:`, `openaq:${area.ref}`,
+    ...(box ? [`branden:${box.flat().join(',')}`] : []), ...wells.map(seriesKey),
+  ];
 }
 
 function read(): Record<string, number> {

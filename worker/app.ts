@@ -7,11 +7,15 @@ import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { secureHeaders } from 'hono/secure-headers';
 import { supabaseGuardStore, type GuardStore } from './lib/guard';
+import { air } from './routes/air';
+import { fires } from './routes/fires';
 import { knmi, type KnmiDeps } from './routes/knmi';
 import { place } from './routes/place';
 import { satellite } from './routes/satellite';
 import { water } from './routes/water';
 import type { CopernicusDeps } from './sources/copernicus';
+import type { FirmsDeps } from './sources/firms';
+import type { OpenAqDeps } from './sources/openaq';
 import type { RwsDeps } from './sources/rws';
 
 export interface Env {
@@ -20,6 +24,9 @@ export interface Env {
   KNMI_WMS_KEY?: string;
   COPERNICUS_CLIENT_ID?: string;
   COPERNICUS_CLIENT_SECRET?: string;
+  /** Meetstations lucht (OpenAQ) en brandhaarden (NASA FIRMS). */
+  OPENAQ_KEY?: string;
+  FIRMS_MAP_KEY?: string;
   /** Openbaar (wrangler.jsonc, vars). */
   SUPABASE_URL?: string;
   SUPABASE_KEY?: string;
@@ -40,6 +47,8 @@ export function featuresOf(env: Env | undefined) {
     satellite: guard && Boolean(env?.COPERNICUS_CLIENT_ID && env.COPERNICUS_CLIENT_SECRET),
     // Rijkswaterstaat heeft geen sleutel: alleen de budgetbewaking moet er zijn.
     water: guard,
+    air: guard && Boolean(env?.OPENAQ_KEY),
+    fires: guard && Boolean(env?.FIRMS_MAP_KEY),
   };
 }
 
@@ -68,10 +77,12 @@ const closedStore: GuardStore = {
 };
 
 /** Voor tests: nep-opslag, nep-fetch, vaste tijd en nep-sleutels. */
-type Overrides = Partial<KnmiDeps & CopernicusDeps>;
+type Overrides = Partial<KnmiDeps & CopernicusDeps & { openaqKey: string; firmsKey: string }>;
 
 export function createApp(overrides: Overrides = {}) {
-  const app = new Hono<{ Bindings: Env; Variables: { knmi: KnmiDeps; satellite: CopernicusDeps; water: RwsDeps } }>();
+  const app = new Hono<{
+    Bindings: Env; Variables: { knmi: KnmiDeps; satellite: CopernicusDeps; water: RwsDeps; air: OpenAqDeps; fires: FirmsDeps };
+  }>();
 
   // Elk antwoord: niet in een frame, niet door een andere site te gebruiken, geen eigen inhoud die iets uitvoert.
   app.use('/api/*', secureHeaders({
@@ -138,6 +149,23 @@ export function createApp(overrides: Overrides = {}) {
     await next();
   });
   app.route('/api/water', water);
+
+  // Bronnen met een sleutel: zonder sleutel antwoorden ze 503 zonder iets aan te roepen.
+  const common = (env: Env | undefined) => ({
+    store: overrides.store ?? storeFor(env),
+    fetch: overrides.fetch ?? ((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init)),
+    now: overrides.now ?? Date.now,
+  });
+  app.use('/api/air', async (c, next) => {
+    c.set('air', { ...common(c.env), key: overrides.openaqKey ?? c.env?.OPENAQ_KEY });
+    await next();
+  });
+  app.route('/api/air', air);
+  app.use('/api/fires', async (c, next) => {
+    c.set('fires', { ...common(c.env), key: overrides.firmsKey ?? c.env?.FIRMS_MAP_KEY });
+    await next();
+  });
+  app.route('/api/fires', fires);
 
   app.all('/api/*', (c) => c.json({ error: 'Onbekend API-endpoint' }, 404));
   // Vangnet: zou niet voorkomen door run_worker_first, maar dan toch de website tonen.

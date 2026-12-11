@@ -1,0 +1,36 @@
+{
+  "_toelichting": "Opgebouwd uit de voorbeelden in de documentatie van OpenAQ v3 (docs.openaq.org, 11-12-2026); geen echte aanroep (geen sleutel).",
+  "meta": { "name": "openaq-api", "page": 1, "limit": 200, "found": 3 },
+  "results": [
+    {
+      "id": 2178, "name": "Del Norte", "locality": "Albuquerque", "timezone": "America/Denver",
+      "provider": { "id": 119, "name": "AirNow" }, "isMobile": false, "isMonitor": true,
+      "sensors": [
+        { "id": 3920, "name": "pm25 µg/m³", "parameter": { "id": 2, "name": "pm25", "units": "µg/m³", "displayName": "PM2.5" } },
+        { "id": 3916, "name": "no2 ppm", "parameter": { "id": 7, "name": "no2", "units": "ppm", "displayName": "NO₂" } },
+        { "id": 3917, "name": "o3 ppm", "parameter": { "id": 10, "name": "o3", "units": "ppm", "displayName": "O₃" } }
+      ],
+      "coordinates": { "latitude": 35.1353, "longitude": -106.584702 }, "distance": null,
+      "datetimeFirst": { "utc": "2016-03-06T20:00:00Z", "local": "2016-03-06T13:00:00-07:00" },
+      "datetimeLast": { "utc": "2026-12-10T22:00:00Z", "local": "2026-12-10T15:00:00-07:00" }
+    },
+    {
+      "id": 2179, "name": "South Valley", "locality": "Albuquerque", "timezone": "America/Denver",
+      "provider": { "id": 119, "name": "AirNow" }, "isMobile": false, "isMonitor": true,
+      "sensors": [
+        { "id": 4001, "name": "pm25 µg/m³", "parameter": { "id": 2, "name": "pm25", "units": "µg/m³", "displayName": "PM2.5" } }
+      ],
+      "coordinates": { "latitude": 35.0154, "longitude": -106.657 }, "distance": null,
+      "datetimeFirst": { "utc": "2016-03-06T20:00:00Z", "local": "2016-03-06T13:00:00-07:00" },
+      "datetimeLast": { "utc": "2026-12-10T21:00:00Z", "local": "2026-12-10T14:00:00-07:00" }
+    },
+    {
+      "id": 2180, "name": "Stil gevallen", "provider": { "id": 119, "name": "AirNow" }, "isMonitor": true,
+      "sensors": [
+        { "id": 5001, "name": "no2 ppm", "parameter": { "id": 7, "name": "no2", "units": "ppm", "displayName": "NO₂" } }
+      ],
+      "coordinates": { "latitude": 35.13, "longitude": -106.58 },
+      "datetimeLast": { "utc": "2025-01-01T00:00:00Z", "local": "2024-12-31T17:00:00-07:00" }
+    }
+  ]
+}

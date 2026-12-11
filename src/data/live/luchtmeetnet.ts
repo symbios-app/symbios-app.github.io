@@ -7,11 +7,16 @@ import { NETHERLANDS, insideBox } from '../../../shared/region';
 import { dailyMeans, nearestStation, weekBlocks, type Formula, type Hourly, type Station } from '../../../shared/stations';
 import type { Area, Point } from '../types';
 import { DAY, HOUR, SourceError, cached, getJson } from './http';
+import { loadOpenAq } from './openaq';
 
 export const LUCHTMEETNET_API = 'https://api.luchtmeetnet.nl/open_api';
 
 export type StationVariable = 'nitrogenDioxide' | 'pm25' | 'ammonia';
-export type StationAir = { variable: StationVariable; number: string; name: string; km: number; points: Point[] };
+export type StationAir = {
+  variable: StationVariable; number: string; name: string; km: number; points: Point[];
+  /** Luchtmeetnet in Nederland, OpenAQ elders. */
+  source?: 'luchtmeetnet' | 'openaq';
+};
 
 const FORMULA: Record<StationVariable, Formula> = { nitrogenDioxide: 'NO2', pm25: 'PM25', ammonia: 'NH3' };
 
@@ -44,11 +49,12 @@ function week(number: string, formula: Formula, block: { from: string; to: strin
 }
 
 /**
- * Daggemiddelden van de laatste ±5 weken per stof, van het dichtstbijzijnde achtergrondstation binnen 25 km. Alleen in
- * Nederland; geen station dichtbij = niets. Lukt geen enkele stof, dan is de bron niet bereikbaar.
+ * Daggemiddelden van de laatste ±5 weken per stof, van het dichtstbijzijnde achtergrondstation binnen 25 km. In
+ * Nederland Luchtmeetnet, elders OpenAQ (via de Worker); geen station dichtbij = niets. Lukt geen enkele stof, dan is de
+ * bron niet bereikbaar.
  */
 export async function loadStationAir(area: Area, today: string): Promise<StationAir[]> {
-  if (!insideBox(area.centre.lat, area.centre.lon, NETHERLANDS)) return [];
+  if (!insideBox(area.centre.lat, area.centre.lon, NETHERLANDS)) return loadOpenAq(area);
   const all = await stations();
   const blocks = weekBlocks(today);
   const results = await Promise.allSettled((Object.keys(FORMULA) as StationVariable[]).map(async (variable): Promise<StationAir | null> => {
@@ -56,7 +62,7 @@ export async function loadStationAir(area: Area, today: string): Promise<Station
     if (!near) return null;
     const weeks = await Promise.all(blocks.map((block) => week(near.station.number, FORMULA[variable], block)));
     const points = dailyMeans(weeks.flat()).filter((p) => p.observed_at <= today);
-    return points.length ? { variable, number: near.station.number, name: near.station.name, km: near.km, points } : null;
+    return points.length ? { variable, number: near.station.number, name: near.station.name, km: near.km, points, source: 'luchtmeetnet' } : null;
   }));
   const found = results.flatMap((r) => (r.status === 'fulfilled' && r.value ? [r.value] : []));
   const failure = results.find((r): r is PromiseRejectedResult => r.status === 'rejected');

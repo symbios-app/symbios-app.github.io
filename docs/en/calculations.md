@@ -43,6 +43,13 @@ result; there is no AI in the numbers. This document explains per part what happ
   - The limit runs from the WHO daily limit (25 and 15 µg/m³) to the annual limit, scaled as a power law:
     `limit(T) = year × (day / year)^(ln(365/T) / ln(365))`.
   - A week comes to 18.5 and 10.4 µg/m³, a month to 14.7 and 8 µg/m³.
+- **Station next to the model:** measured nitrogen dioxide, fine particles and ammonia at the nearest station within
+  25 km (Luchtmeetnet in the Netherlands, OpenAQ elsewhere) are measures of their own, against the same limits. Only
+  for a day, week or month (the station gives five weeks). No station: the measure drops out without a message. In
+  "What plays a part" one line per substance; the model with its expectation comes first.
+- **Active fires** (under climate and weather): the number of fires in or within 1 km of the area in the window, only
+  for a day or week. Two detections on the same day within ±500 m are one fire (both satellites see it). There is no
+  published limit; for now: no fire 100, one fire 45 (attention), two or more 0 (poor).
 
 ### Water, soil and climate: against earlier years at the same place
 

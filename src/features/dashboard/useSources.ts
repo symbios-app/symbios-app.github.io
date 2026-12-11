@@ -6,7 +6,8 @@ import { useAsync } from '../../app/useAsync';
 import { SourceError } from '../../data/live/http';
 import { ammoniaLevel } from '../../../shared/ammonia';
 import { loadNature, loadPlantBasis } from '../../data/live/gbif';
-import { loadStationAir, type StationAir } from '../../data/live/luchtmeetnet';
+import { loadFires } from '../../data/live/fires';
+import { loadStationAir } from '../../data/live/luchtmeetnet';
 import { loadRiver } from '../../data/live/river';
 import { loadSatellite } from '../../data/live/satellite';
 import { HISTORY_START, loadAir, loadClimate, loadWeather, series } from '../../data/live/weather';
@@ -15,17 +16,18 @@ import type { Area, Point, Series, SourceId, VariableId, Well } from '../../data
 
 export const today = () => localToday();
 
-export type Group = 'weather' | 'climate' | 'air' | 'nature' | 'water' | 'river' | 'satellite';
+export type Group = 'weather' | 'climate' | 'air' | 'nature' | 'water' | 'river' | 'satellite' | 'fires';
 export const GROUP_OF: Record<VariableId, Group> = {
   temperature: 'weather', precipitation: 'weather', droughtDeficit: 'weather', soilTemperature: 'weather', soilMoisture: 'weather',
   maxTemperature: 'weather', minTemperature: 'climate', sunshine: 'climate', evaporation: 'weather', humidity: 'weather', wind: 'weather', fireRisk: 'weather', waterBalance: 'weather', deepSoilMoisture: 'weather',
+  fires: 'fires',
   ammonia: 'air', nitrogenDioxide: 'air', pm25: 'air',
   observations: 'nature', speciesCount: 'nature',
   groundwater: 'water', riverDischarge: 'river',
   ndvi: 'satellite', ndmi: 'satellite',
 };
 export const GROUP_SOURCE: Record<Group, SourceId> = {
-  weather: 'openmeteo', climate: 'openmeteo', air: 'cams', nature: 'gbif', water: 'bro', river: 'glofas', satellite: 'sentinel2',
+  weather: 'openmeteo', climate: 'openmeteo', air: 'cams', nature: 'gbif', water: 'bro', river: 'glofas', satellite: 'sentinel2', fires: 'firms',
 };
 
 /** De bron van een groep op deze plek: de peilbuizen komen van de BRO, Hub'Eau of de USGS. */
@@ -39,7 +41,6 @@ export const onlyOnClimateTab = (id: VariableId) => GROUP_OF[id] === 'climate';
 
 const NONE: Series[] = [];
 const NO_POINTS: Point[][] = [];
-const NO_STATIONS: StationAir[] = [];
 
 export type Loaded<T> = { data?: T; error?: { status: number | null }; loading: boolean; retry: () => void };
 
@@ -62,20 +63,23 @@ function useGroup<T>(key: string, load: () => Promise<T>): Loaded<T> {
 }
 
 /**
- * Pas laden als iemand ernaar kijkt: `satellite` (Sentinel-2, een jaar kost processing units van een gedeeld dagquotum),
- * `stations` (Luchtmeetnet, alleen op de tab Lucht) en `climate` (vorst en zon: een tweede Open-Meteo-aanvraag, alleen op
- * Klimaat en weer). Eenmaal geladen blijft het staan.
+ * Pas laden als iemand ernaar kijkt: `satellite` (Sentinel-2, een jaar kost processing units van een gedeeld dagquotum)
+ * en `climate` (vorst en zon: een tweede Open-Meteo-aanvraag, alleen op Klimaat en weer). Eenmaal geladen blijft het staan.
  */
-export function useSources(area: Area, wellId: string, want: { satellite?: boolean; stations?: boolean; climate?: boolean } = {}) {
+export function useSources(area: Area, wellId: string, want: { satellite?: boolean; climate?: boolean } = {}) {
   const day = today();
   const [climateWanted, setClimateWanted] = useState(!!want.climate);
   if (want.climate && !climateWanted) setClimateWanted(true);
   const [satelliteWanted, setSatelliteWanted] = useState(!!want.satellite);
   if (want.satellite && !satelliteWanted) setSatelliteWanted(true);
-  const [stationsWanted, setStationsWanted] = useState(!!want.stations);
-  if (want.stations && !stationsWanted) setStationsWanted(true);
-  // Gemeten bij een meetstation: los van de groepen, telt niet mee in de score.
-  const stations = useGroup(stationsWanted ? `meetnet:${area.ref}` : '', async () => (stationsWanted ? loadStationAir(area, day) : NO_STATIONS));
+  // Gemeten bij een luchtmeetstation (Luchtmeetnet of OpenAQ): een eigen maatstaf in de score, naast het model.
+  const stations = useGroup(`meetnet:${area.ref}`, () => loadStationAir(area, day));
+  // Brandhaarden (NASA FIRMS via de Worker); null als de koppeling niet aanstaat.
+  const firesRaw = useGroup(`branden:${area.ref}`, () => loadFires(area, day));
+  const { data: fireData, loading: firesLoading, error: firesError, retry: firesRetry } = firesRaw;
+  const fires = useMemo<Loaded<Series[]>>(() => ({
+    loading: firesLoading, error: firesError, retry: firesRetry, data: fireData === undefined ? undefined : fireData?.series ?? NONE,
+  }), [fireData, firesLoading, firesError, firesRetry]);
   // null: de koppeling met Copernicus staat (nog) niet aan.
   const satelliteRaw = useGroup(satelliteWanted ? `satelliet:${area.ref}` : '', async () => (satelliteWanted ? loadSatellite(area, day) : NONE));
   const { data: raw, loading: rawLoading, error: rawError, retry: rawRetry } = satelliteRaw;
@@ -125,17 +129,19 @@ export function useSources(area: Area, wellId: string, want: { satellite?: boole
       : undefined,
   }), [wells, well, wellSeries, members, memberSeries.loading, memberPoints]);
 
-  const groups: Record<Group, Loaded<Series[]>> = { weather, climate, air, nature, water, river, satellite };
+  const groups: Record<Group, Loaded<Series[]>> = { weather, climate, air, nature, water, river, satellite, fires };
   const all = useMemo(() => {
     const out: Partial<Record<VariableId, Series>> = {};
-    for (const group of [weather.data, climate.data, air.data, nature.data, water.data, river.data, satellite.data]) for (const s of group ?? []) out[s.variable] = s;
+    for (const group of [weather.data, climate.data, air.data, nature.data, water.data, river.data, satellite.data, fires.data]) for (const s of group ?? []) out[s.variable] = s;
     return out;
-  }, [weather.data, climate.data, air.data, nature.data, water.data, river.data, satellite.data]);
+  }, [weather.data, climate.data, air.data, nature.data, water.data, river.data, satellite.data, fires.data]);
 
   // Alles voor de score opnieuw laden (na het wissen van de bewaarde antwoorden). Waarnemingen tellen niet mee.
-  const reload = () => { weather.retry(); air.retry(); wells.retry(); wellSeries.retry(); memberSeries.retry(); river.retry(); };
+  const reload = () => {
+    weather.retry(); air.retry(); wells.retry(); wellSeries.retry(); memberSeries.retry(); river.retry(); stations.retry(); firesRetry();
+  };
 
-  return { groups, series: all, wells, well, reload, plants, ammonia, satelliteOff, stations };
+  return { groups, series: all, wells, well, reload, plants, ammonia, satelliteOff, stations, fires: fireData?.fires };
 }
 
 export type Sources = ReturnType<typeof useSources>;

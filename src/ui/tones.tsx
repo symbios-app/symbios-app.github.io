@@ -23,6 +23,7 @@ export const TONE_OF_VARIABLE: Record<VariableId, Tone> = {
   droughtDeficit: 'dry',
   evaporation: 'dry',
   fireRisk: 'dry',
+  fires: 'dry',
   wind: 'air',
   ammonia: 'air',
   nitrogenDioxide: 'air',

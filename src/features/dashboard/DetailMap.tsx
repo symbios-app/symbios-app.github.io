@@ -9,14 +9,19 @@ import type { Area, SpeciesRecord, Well } from '../../data/types';
 import { clickable, loadFeatureInfo } from '../../data/live/featureInfo';
 import { SOURCES } from '../../data/variables';
 import { baseMap, escapeHtml } from '../map/baseMap';
+import type { NearFire } from '../../data/live/fires';
 import type { Overlay } from '../map/overlays';
 import { protectedLayer } from '../map/protectedLayer';
 import { addDays } from '../../../shared/dates';
 import { FRESH_DAYS } from '../../../shared/fresh';
 import { today } from './useSources';
 
-export default function DetailMap({ area, wells, selected, records, onWell, overlay, onTrouble }: {
+const NO_FIRES: NearFire[] = [];
+
+export default function DetailMap({ area, wells, selected, records, onWell, overlay, onTrouble, fires = NO_FIRES }: {
   area: Area; wells: Well[]; selected?: string; records: SpeciesRecord[]; onWell: (id: string) => void;
+  /** Brandhaarden in of tot 1 km om het gebied (NASA FIRMS). */
+  fires?: NearFire[];
   /** Een kaartlaag van de bron zelf (WMS/WMTS), onder de grens en de punten. */
   overlay?: Overlay;
   /** Een tegel van de kaartlaag bleef na twee nieuwe pogingen mislukken. */
@@ -62,7 +67,12 @@ export default function DetailMap({ area, wells, selected, records, onWell, over
       L.circleMarker([well.lat, well.lon], { radius: chosen ? 10 : fresh ? 8 : 6, weight: 2.5, fillOpacity: fresh || chosen ? 1 : 0.95, bubblingMouseEvents: false, className: `map-well${chosen ? ' on' : ''}${fresh ? '' : ' old'}` })
         .on('click', () => onWell(well.id)).bindTooltip(escapeHtml(label)).addTo(group);
     }
-  }, [records, wells, selected, locale, t, area, onWell]);
+    for (const fire of fires) {
+      L.circleMarker([fire.lat, fire.lon], { radius: 6, weight: 2, className: 'map-fire', fillOpacity: 1 })
+        .bindTooltip(escapeHtml(t.dash.fireSeen(formatDate(fire.date, 'day', locale), fire.time)))
+        .addTo(group);
+    }
+  }, [records, wells, selected, locale, t, area, onWell, fires]);
 
   useEffect(() => {
     const map = mapRef.current;

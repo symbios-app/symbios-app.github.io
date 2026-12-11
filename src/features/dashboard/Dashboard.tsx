@@ -49,7 +49,7 @@ import { TONE_OF_TAB, TONE_OF_THEME, ToneChip, toneStyle } from '../../ui/tones'
 import type { Group } from './useSources';
 
 /** Welke bronnen elk thema van de score nodig heeft; water is grondwater, het weer (neerslagoverschot, wortelzone) en de rivier. */
-const SCORE_GROUPS: Record<ScoreTheme, Group[]> = { air: ['air'], water: ['water', 'weather', 'river'], soil: ['weather'], climate: ['weather'] };
+const SCORE_GROUPS: Record<ScoreTheme, Group[]> = { air: ['air'], water: ['water', 'weather', 'river'], soil: ['weather'], climate: ['weather', 'fires'] };
 const SCORE_THEMES = Object.keys(SCORE_GROUPS) as ScoreTheme[];
 
 /** Tabbladen met grafieken: daar staat de knop Weergave (stap, advieswaarde, maatregelen). */
@@ -200,9 +200,9 @@ function Dashboard({ area }: { area: Area }) {
   const scoreAs = useScoreAs();
   const [state, change] = useDashboardState();
   const measures = useMeasureItems(area.ref);
-  // Satellietgegevens, stationsmetingen en vorst en zon pas laden op de tabbladen die ze tonen.
+  // Satellietgegevens en vorst en zon pas laden op de tabbladen die ze tonen.
   const sources = useSources(area, state.well, {
-    satellite: state.tab === 'biodiversity' || state.tab === 'analysis', stations: state.tab === 'air', climate: state.tab === 'climate',
+    satellite: state.tab === 'biodiversity' || state.tab === 'analysis', climate: state.tab === 'climate',
   });
   const { groups, series, wells, well } = sources;
 
@@ -212,14 +212,14 @@ function Dashboard({ area }: { area: Area }) {
   const period = useMemo(() => periodOfTime(state.time, HISTORY_START, last, state.from, state.to), [state.time, state.from, state.to, last]);
   const scoreWindow = windowOf(state.time);
   const references = useMemo(() => ({ ammonia: sources.ammonia.max }), [sources.ammonia.max]);
-  const health = useHealth(series, last, scoreWindow, area.centre.lat, references);
+  const health = useHealth(series, last, scoreWindow, area.centre.lat, references, sources.stations.data);
 
   // Biodiversiteit telt niet mee in de score en hoeft er dus niet op te wachten.
   // Welke bron hoort bij welk thema van de score; een thema rekent nog zolang zijn bron laadt.
   const pending = (theme: ScoreTheme) => {
-    // Lucht wacht ook op de soorten: die bepalen de grens voor ammoniak.
+    // Lucht wacht ook op de soorten (die bepalen de grens voor ammoniak) en op het meetstation.
     return SCORE_GROUPS[theme].some((id) => groups[id].loading || (groups[id].data === undefined && !groups[id].error))
-      || (theme === 'air' && sources.plants.loading);
+      || (theme === 'air' && (sources.plants.loading || sources.stations.loading));
   };
   const failed = (theme: ScoreTheme) => SCORE_GROUPS[theme].some((id) => !!groups[id].error && groups[id].data === undefined);
   const settled = SCORE_THEMES.every((theme) => !pending(theme));
@@ -364,9 +364,9 @@ function Dashboard({ area }: { area: Area }) {
       </section>
 
       <Drivers health={health} series={series} busy={!settled} references={references} latitude={area.centre.lat} />
-      <MapSection area={area} period={period} wells={wells.data?.wells} nearby={wells.data?.nearby} selected={well?.id} onWell={choose} />
+      <MapSection area={area} period={period} wells={wells.data?.wells} nearby={wells.data?.nearby} selected={well?.id} onWell={choose} fires={sources.fires} />
       {/* De opbouw en eerdere jaren: ingeklapt, voor wie wil weten waar het oordeel vandaan komt. */}
-      <ScorePanel health={health} series={series} busy={!settled} fold>
+      <ScorePanel health={health} series={series} busy={!settled} fold stations={sources.stations.data}>
         {settled && <ScoreYears series={series} until={last} window={scoreWindow} latitude={area.centre.lat} />}
       </ScorePanel>
     </div>

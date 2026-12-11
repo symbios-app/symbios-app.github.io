@@ -89,7 +89,8 @@ export are under **More**.
   - the value now and what it will probably be then, with the limit or what is usual.
   - The relationships, and how long they take to have an effect, come from the data of the place itself.
   - See [Calculations](calculations.md#what-plays-a-part).
-- **Map** with the boundary of the place, wells and species observations (dark yellow).
+- **Map** with the boundary of the place, wells, species observations (dark yellow) and active fires of the last ten
+  days (orange, NASA FIRMS).
   - Under **Map layer** you choose one layer from the source itself: soil map, habitat types, Nature Network
     Netherlands, farm parcels (BRP, visible when you zoom in) and nitrogen deposition (RIVM), only in the Netherlands; or,
     everywhere, land cover (ESA WorldCover), protected areas (WDPA) and tree cover loss 2001–2023 (Global Forest Watch).
@@ -129,8 +130,8 @@ Per theme you see:
   - A soil profile down to 2 m: for each layer the texture as a bar and the main properties.
 - For biodiversity also **greenness and canopy moisture** from Sentinel-2, per month. They only load when you open the
   tab.
-- For air in the Netherlands also the **measurement at the nearest station** (Luchtmeetnet) as a second line, per day or
-  week over the last five weeks.
+- For air also the **measurement at the nearest station** (Luchtmeetnet in the Netherlands, OpenAQ elsewhere) as a
+  second line, per day or week over the last five weeks.
 
 Measures per theme:
 

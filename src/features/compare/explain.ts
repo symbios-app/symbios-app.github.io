@@ -9,7 +9,7 @@ export type Kind = 'soilWater' | 'depth' | 'rain' | 'dry' | 'warm' | 'air' | 'hu
 
 export const KIND_OF: Record<VariableId, Kind> = {
   soilMoisture: 'soilWater', deepSoilMoisture: 'soilWater', groundwater: 'depth',
-  precipitation: 'rain', waterBalance: 'rain', riverDischarge: 'rain', droughtDeficit: 'dry', evaporation: 'dry', fireRisk: 'dry',
+  precipitation: 'rain', waterBalance: 'rain', riverDischarge: 'rain', droughtDeficit: 'dry', evaporation: 'dry', fireRisk: 'dry', fires: 'dry',
   temperature: 'warm', maxTemperature: 'warm', minTemperature: 'warm', soilTemperature: 'warm', sunshine: 'sun',
   ammonia: 'air', nitrogenDioxide: 'air', pm25: 'air', humidity: 'humid', wind: 'wind',
   observations: 'count', speciesCount: 'count', ndvi: 'green', ndmi: 'green',

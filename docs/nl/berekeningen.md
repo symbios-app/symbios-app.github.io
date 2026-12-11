@@ -43,6 +43,13 @@ uitkomst; er zit geen AI in de cijfers. Dit document legt per onderdeel uit wat 
   - De grens loopt van de WHO-daggrens (25 en 15 µg/m³) naar de jaargrens, machtsmatig geschaald:
     `grens(T) = jaar × (dag / jaar)^(ln(365/T) / ln(365))`.
   - Een week komt zo op 18,5 en 10,4 µg/m³, een maand op 14,7 en 8 µg/m³.
+- **Meetstation naast het model:** gemeten stikstofdioxide, fijnstof en ammoniak bij het dichtstbijzijnde station tot
+  25 km (Luchtmeetnet in Nederland, OpenAQ elders) zijn eigen maatstaven, tegen dezelfde grenzen. Alleen voor een dag,
+  week of maand (het station levert vijf weken). Geen station: de maatstaf valt weg zonder melding. In "Wat speelt mee"
+  één regel per stof; het model met zijn verwachting gaat voor.
+- **Brandhaarden** (bij klimaat en weer): het aantal branden in of tot 1 km om het gebied in het venster, alleen voor
+  een dag of week. Twee detecties op dezelfde dag binnen ±500 m zijn één brand (beide satellieten zien hem). Er is geen
+  gepubliceerde grens; voorlopig geldt: geen brand 100, één brand 45 (aandacht), vanaf twee 0 (slecht).
 
 ### Water, bodem en klimaat: tegen eerdere jaren op dezelfde plek
 

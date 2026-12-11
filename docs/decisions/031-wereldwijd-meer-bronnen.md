@@ -72,3 +72,25 @@ moeten er overal zijn, niet alleen in Nederland. Symbios is niet-commercieel.
   alleen het laatste stuk, en het rivierarchief wordt per cel gedeeld.
 - Water heeft nu vier maatstaven. Zonder peilbuis blijven er drie (overschot, wortelzone en, als er een rivier is,
   afvoer).
+
+**Bronnen met een sleutel via de Worker (fase 4).**
+- **OpenAQ v3** (`worker/sources/openaq.ts`, `GET /api/air?lat=&lon=`, secret `OPENAQ_KEY`): buiten Nederland per stof
+  het dichtstbijzijnde referentiestation (`monitor=true`) tot 25 km dat de laatste twee weken iets meldde;
+  daggemiddelden van de laatste 5 weken, dagen met minder dan 75% van de uren vallen weg. NO₂ in ppm of ppb wordt
+  omgerekend bij 25 °C (`shared/units.ts`). OpenAQ kent geen CORS en vraagt een sleutel, dus via de Worker; `api_quota`
+  15/min en 10.000/dag (officieel 60/min, 2.000/uur). In Nederland blijft Luchtmeetnet de bron.
+- **NASA FIRMS** (`worker/sources/firms.ts`, `GET /api/fires?bbox=`, secret `FIRMS_MAP_KEY`): VIIRS NOAA-20 en NOAA-21
+  NRT, betrouwbaarheid nominaal of hoog. Op aanvraag in plaats van de centrale cron uit SPEC §4: zonder opslag in de
+  database en zonder cron-trigger, met dezelfde budgetbewaking. De area-API geeft hoogstens 5 dagen; daarom twee
+  blokken per satelliet (de lopende vijf dagen 30 minuten bewaard, de vijf daarvoor 2 dagen), kosten 5 per blok. Kaders
+  op 0,05° (eindig aantal sleutels), hoogstens 3° per zijde. Het WorldCover-filter uit de SPEC kan niet binnen 10 ms
+  CPU; een fakkel of heet dak kan dus meetellen.
+- **Score** (`shared/score.ts`):
+  - Meetstations lucht zijn eigen, optionele maatstaven naast het model (`input: '<stof>@station'`), tegen dezelfde
+    grenzen, voor dag, week en maand. Luchtmeetnet laadt daarom meteen, niet pas op de tab Lucht.
+  - Brandhaarden (`fires`, klimaat): het aantal branden in of tot 1 km om het gebied, alleen dag en week (`windows`),
+    opgeteld (`summary: 'sum'`). Twee detecties op dezelfde dag binnen ±500 m zijn één brand. **Voorlopige grens**
+    (geen gepubliceerde bron; beheerdersafspraak): geen brand 100, één 45 (aandacht), vanaf twee 0. Een detectie is een
+    acuut probleem (SPEC §3), daarom mag dit slecht worden.
+  - Optionele maatstaven zonder gegevens worden niet als ontbrekend, te oud of te kort gemeld.
+- Brandhaarden staan als punten op de gebiedskaart en, als ze aandacht vragen, in "Wat speelt mee" (zonder verwachting).

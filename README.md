@@ -46,7 +46,9 @@ Alle cijfers komen live van open bronnen; er worden geen waarden verzonnen. Zie
 | Grondwaterstand | BRO-peilbuizen (Nederland) | vanaf 2016 | diepte onder maaiveld, per buis |
 | Weer, neerslagtekort, bodemvocht en -temperatuur | Open-Meteo (ERA5) | vanaf 2016 | model, 9 km, middelpunt; niet-commercieel |
 | Ammoniak, NO₂, PM2,5 | Copernicus CAMS via Open-Meteo | vanaf 2022 | model, 11 km |
-| Gemeten NO₂, PM2,5, ammoniak | RIVM Luchtmeetnet (Nederland) | laatste 5 weken | dichtstbijzijnde achtergrondstation ≤ 25 km; niet in de score |
+| Gemeten NO₂, PM2,5, ammoniak | RIVM Luchtmeetnet (Nederland) | laatste 5 weken | dichtstbijzijnde achtergrondstation ≤ 25 km; in de score (dag t/m maand) |
+| Gemeten NO₂, PM2,5 | OpenAQ (via de Worker, sleutel) | laatste 5 weken | buiten Nederland, referentiestation ≤ 25 km; in de score (dag t/m maand) |
+| Actieve branden | NASA FIRMS VIIRS (via de Worker, sleutel) | laatste 10 dagen | in of tot 1 km om het gebied; in de score (dag en week) |
 | Watertemperatuur, waterstand, troebelheid | Rijkswaterstaat (via de Worker) | laatste meting | dichtstbijzijnde meetpunt ≤ 10 km, grote wateren; niet in de score |
 | pH, CEC, koolstof | ISRIC SoilGrids | momentopname | modelschatting, soms onbereikbaar |
 | Grenzen, zoeken, achtergrondkaart | PDOK | | |
@@ -131,6 +133,8 @@ Zie `docs/decisions/002-api-verkenner.md`.
 | `/api/knmi/nearest` | `?lat=51.57&lon=5.27` | 10 min per station |
 | `/api/knmi/daily` | `?station=…&from=2026-10-01&to=2026-10-31` (max. 1 jaar) | 30 dagen / 1 uur lopend jaar |
 | `/api/knmi/wms` | `?layer=neerslag|verdamping|temperatuur|minimum` | 1 dag |
+| `/api/air` | `?lat=48.40&lon=2.70` (OpenAQ, `OPENAQ_KEY`) | stations 7 dagen, dagwaarden 1 uur |
+| `/api/fires` | `?bbox=51.95,4.95,52.10,5.10` (FIRMS, `FIRMS_MAP_KEY`; raster 0,05°, ≤ 3°) | 30 min / 2 dagen |
 
 KNMI werkt pas met de Worker-secrets `KNMI_EDR_KEY`, `KNMI_WMS_KEY`, `SUPABASE_URL`,
 `SUPABASE_SERVICE_ROLE_KEY` en de migraties; zonder die geeft de API 503 (er wordt dan niets aangeroepen).

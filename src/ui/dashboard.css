@@ -325,6 +325,7 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 .map path.map-me { fill: var(--link); stroke: var(--surface); stroke-width: 3; }
 .map .map-locate { display: grid; place-items: center; }
 .map-observation { fill: var(--tone-bloom); stroke: var(--surface); }
+.map path.map-fire, .legend-fire { fill: var(--tone-warm); fill-opacity: 1; stroke: color-mix(in srgb, var(--tone-warm) 40%, #000); stroke-width: 2; }
 /* Peilbuizen: blauw met een donkerblauwe rand, goed te zien op de grijze kaart en naast de gebiedsgrens. Zonder recente
    meting kleiner en doorschijnend met een gestippelde rand, in dezelfde kleur (geen wit of grijs). */
 .map path.map-well, .legend-well { fill: var(--tone-water); fill-opacity: 1; stroke: color-mix(in srgb, var(--tone-water) 45%, #000); stroke-width: 2.5; }

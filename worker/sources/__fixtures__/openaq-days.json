@@ -1,0 +1,27 @@
+{
+  "_toelichting": "Opgebouwd uit het schema van /v3/sensors/{id}/days in de documentatie van OpenAQ v3 (11-12-2026); geen echte aanroep.",
+  "meta": { "name": "openaq-api", "page": 1, "limit": 100, "found": 3 },
+  "results": [
+    {
+      "value": 0.012, "parameter": { "id": 7, "name": "no2", "units": "ppm", "displayName": "NO₂" },
+      "period": { "label": "1 day", "interval": "24:00:00",
+        "datetimeFrom": { "utc": "2026-12-08T07:00:00Z", "local": "2026-12-08T00:00:00-07:00" },
+        "datetimeTo": { "utc": "2026-12-09T07:00:00Z", "local": "2026-12-09T00:00:00-07:00" } },
+      "coverage": { "expectedCount": 24, "observedCount": 23, "percentComplete": 95.8, "percentCoverage": 95.8 }
+    },
+    {
+      "value": 0.02, "parameter": { "id": 7, "name": "no2", "units": "ppm", "displayName": "NO₂" },
+      "period": { "label": "1 day", "interval": "24:00:00",
+        "datetimeFrom": { "utc": "2026-12-09T07:00:00Z", "local": "2026-12-09T00:00:00-07:00" },
+        "datetimeTo": { "utc": "2026-12-10T07:00:00Z", "local": "2026-12-10T00:00:00-07:00" } },
+      "coverage": { "expectedCount": 24, "observedCount": 10, "percentComplete": 41.7, "percentCoverage": 41.7 }
+    },
+    {
+      "value": 0.009, "parameter": { "id": 7, "name": "no2", "units": "ppm", "displayName": "NO₂" },
+      "period": { "label": "1 day", "interval": "24:00:00",
+        "datetimeFrom": { "utc": "2026-12-07T07:00:00Z", "local": "2026-12-07T00:00:00-07:00" },
+        "datetimeTo": { "utc": "2026-12-08T07:00:00Z", "local": "2026-12-08T00:00:00-07:00" } },
+      "coverage": { "expectedCount": 24, "observedCount": 24, "percentComplete": 100, "percentCoverage": 100 }
+    }
+  ]
+}

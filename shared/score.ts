@@ -68,20 +68,26 @@ export const WINDOW_DAYS: Record<ScoreWindow, number> = { day: 1, week: 7, month
  */
 export const MAX_LAG: Record<ScoreWindow, number> = { day: 1, week: 6, month: 6, year: 6 };
 
-export type Summary = 'mean' | 'max' | 'last';
+export type Summary = 'mean' | 'max' | 'last' | 'sum';
 
 export type Indicator = {
   id: string;
   theme: ScoreTheme;
   variable: string;
-  /** Hoe een jaar wordt samengevat; kortere vensters middelen (of nemen bij 'max' de laatste waarde). */
-  summary: 'mean' | 'max';
+  /** Hoe een jaar wordt samengevat; kortere vensters middelen (of nemen bij 'max' de laatste waarde, of tellen op). */
+  summary: 'mean' | 'max' | 'sum';
   /** Weinig metingen (bv. peilbuizen met de hand): één meting per kort venster, vier maanden per jaar. */
   sparse?: boolean;
   /** Alleen zinvol in deze maanden (bv. neerslagtekort: groeiseizoen); een jaarvenster telt altijd. */
   season?: [from: number, to: number];
   /** Hoe ver (dagen) de nieuwste meting achter mag liggen, als dat langer is dan MAX_LAG (traag veranderend). */
   maxLag?: number;
+  /** Waar de punten staan als dat niet de variabele zelf is (een meetstation naast het model). */
+  input?: string;
+  /** Een aanvulling: zonder gegevens valt hij weg zonder melding (meetstations, brandhaarden). */
+  optional?: boolean;
+  /** Alleen in deze vensters (brandhaarden: de satelliet gaat tien dagen terug). */
+  windows?: ScoreWindow[];
 } & (
   | {
     method: 'norm';
@@ -105,6 +111,14 @@ export const INDICATORS: Indicator[] = [
   // WHO-advieswaarden 2021 (gezondheid van mensen): jaargemiddeld NO₂ 10 en PM2,5 5 µg/m³, 24-uursgemiddeld 25 en 15.
   { id: 'nitrogenDioxide', theme: 'air', variable: 'nitrogenDioxide', summary: 'mean', method: 'norm', reference: { max: 10 }, short: { days: 1, max: 25 } },
   { id: 'pm25', theme: 'air', variable: 'pm25', summary: 'mean', method: 'norm', reference: { max: 5 }, short: { days: 1, max: 15 } },
+  // Gemeten bij het dichtstbijzijnde luchtmeetstation tot 25 km (Luchtmeetnet in Nederland, OpenAQ elders), naast het
+  // model en tegen dezelfde grenzen. Alleen de laatste weken, dus niet voor een jaar; geen station: geen melding.
+  { id: 'ammoniaStation', theme: 'air', variable: 'ammonia', input: 'ammonia@station', optional: true, summary: 'mean', method: 'norm', reference: { max: 3 } },
+  {
+    id: 'nitrogenDioxideStation', theme: 'air', variable: 'nitrogenDioxide', input: 'nitrogenDioxide@station', optional: true,
+    summary: 'mean', method: 'norm', reference: { max: 10 }, short: { days: 1, max: 25 },
+  },
+  { id: 'pm25Station', theme: 'air', variable: 'pm25', input: 'pm25@station', optional: true, summary: 'mean', method: 'norm', reference: { max: 5 }, short: { days: 1, max: 15 } },
   // Grondwater in m onder maaiveld (hoger = droger), bodemvocht in volumeprocent, neerslagtekort in mm. Grondwater
   // verandert traag en peilbuismetingen komen vaak weken later binnen: een meting tot drie maanden oud telt nog.
   { id: 'groundwater', theme: 'water', variable: 'groundwater', summary: 'mean', method: 'baseline', worse: 'higher', sparse: true, minSpread: 0.05, maxLag: 92 },
@@ -123,7 +137,17 @@ export const INDICATORS: Indicator[] = [
   // normschaal valt 2× (22,4) vrijwel samen met de grens hoog en 4× (44,8) met zeer hoog. Telt het hele jaar, zodat
   // klimaat en weer ook buiten het groeiseizoen een score heeft.
   { id: 'fireRisk', theme: 'climate', variable: 'fireRisk', summary: 'mean', method: 'norm', reference: { max: 11.2 } },
+  // Brandhaarden (NASA FIRMS, VIIRS 375 m): hoeveel branden in of tot 1 km om het gebied in het venster. Geen
+  // gepubliceerde grens; voorlopig (docs/decisions/031): elke brand vraagt aandacht (1 brand = 45, de rand van
+  // 'slecht'), vanaf 2 slecht. Alleen dag en week: FIRMS gaat tien dagen terug.
+  { id: 'fires', theme: 'climate', variable: 'fires', optional: true, windows: ['day', 'week'], summary: 'sum', method: 'norm', reference: { max: 0.5 } },
 ];
+
+/** De sleutel van de punten van een maatstaf (de variabele, of een meetstation ernaast). */
+export const inputOf = (indicator: Indicator) => indicator.input ?? indicator.variable;
+
+/** Telt deze maatstaf in dit venster? */
+export const inWindow = (indicator: Indicator, window: ScoreWindow) => !indicator.windows || indicator.windows.includes(window);
 
 /**
  * De advieswaarde die past bij de lengte van het venster. Hoe korter het gemiddelde, hoe hoger de waarden
@@ -152,6 +176,7 @@ export function covered(inside: Dated[], window: ScoreWindow, sparse = false) {
 }
 
 export function summarise(values: number[], summary: Summary) {
+  if (summary === 'sum') return values.reduce((a, b) => a + b, 0);
   return summary === 'max' ? Math.max(...values) : summary === 'last' ? values.at(-1)! : mean(values)!;
 }
 
@@ -228,7 +253,7 @@ export function spreadOf(values: number[], normal: number) {
 
 /** Hoe een venster wordt samengevat: een jaar volgens de maatstaf, kortere vensters gemiddeld (of de laatste stand). */
 export const summaryFor = (indicator: Indicator, window: ScoreWindow): Summary =>
-  (window === 'year' ? indicator.summary : indicator.summary === 'max' ? 'last' : 'mean');
+  (window === 'year' || indicator.summary === 'sum' ? indicator.summary : indicator.summary === 'max' ? 'last' : 'mean');
 
 /** Een waarde tegen dezelfde periode in eerdere jaren: gewoonlijk, hoeveel standaardafwijkingen slechter, en de score. */
 export function against(value: number, history: number[], worse: 'higher' | 'lower', minSpread: number) {
@@ -386,14 +411,16 @@ export function health(series: Record<string, Dated[] | undefined>, until: strin
   const far = options.far ?? {};
   const window = options.window ?? 'year';
   const indicators = INDICATORS.flatMap((indicator) => {
+    if (!inWindow(indicator, window)) return [];
+    const key = inputOf(indicator);
     const rule = withReference(indicator, options.references);
-    const members = options.members?.[indicator.variable];
+    const members = options.members?.[key];
     if (members?.length) {
       const result = combine(members.flatMap((points) => judge(rule, points, until, window, options.latitude) ?? []));
       return result ? [result] : [];
     }
-    const usable = series[indicator.variable] && far[indicator.variable] === undefined;
-    const result = usable ? judge(rule, series[indicator.variable]!, until, window, options.latitude) : null;
+    const usable = series[key] && far[key] === undefined;
+    const result = usable ? judge(rule, series[key]!, until, window, options.latitude) : null;
     return result ? [result] : [];
   });
   // Per thema het gemiddelde van de maatstaven; daarna gewogen over de thema's die er zijn.
@@ -413,7 +440,9 @@ export function health(series: Record<string, Dated[] | undefined>, until: strin
   const paired = indicators.filter((i) => i.previousScore !== null);
   const comparable = total(themeScores(paired, 'score'));
   const previous = total(themeScores(paired, 'previousScore'));
-  const status = INDICATORS.map((i) => {
+  // Wat ontbreekt, te oud of te kort is: alleen voor de vaste maatstaven (een aanvulling valt stil weg).
+  const required = INDICATORS.filter((i) => !i.optional && inWindow(i, window));
+  const status = required.map((i) => {
     const points = series[i.variable] ? usable(series[i.variable]!) : [];
     const present = points.length > 0 && far[i.variable] === undefined;
     const stale = present && isStale(points, until, window, i.maxLag);
@@ -434,6 +463,6 @@ export function health(series: Record<string, Dated[] | undefined>, until: strin
     stale: status.flatMap((x) => (x.stale ? [{ variable: x.i.variable, until: x.points.at(-1)!.observed_at }] : [])),
     offSeason: status.flatMap((x) => (x.season ? [x.i.variable] : [])),
     short: status.flatMap((x) => (x.present && !x.stale && !x.judged && !x.season ? [x.i.variable] : [])),
-    far: INDICATORS.flatMap((i) => (far[i.variable] !== undefined && series[i.variable]?.length ? [{ variable: i.variable, km: far[i.variable]! }] : [])),
+    far: required.flatMap((i) => (far[i.variable] !== undefined && series[i.variable]?.length ? [{ variable: i.variable, km: far[i.variable]! }] : [])),
   };
 }

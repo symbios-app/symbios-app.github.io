@@ -30,6 +30,8 @@ Worker, die de antwoorden ook bewaart en de kosten bewaakt.
 | ESA WorldCover (Terrascope) | Kaartlaag landbedekking (elf klassen) | Wereld | 2021 | 10 m | CC BY 4.0 |
 | Global Forest Watch (Hansen/UMD, v1.11) | Kaartlaag boomkroonverlies | Wereld | 2001–2023 | 30 m | CC BY 4.0 |
 | Copernicus DEM GLO-90 (Open-Meteo) | Hoogte, helling en ligging (tabblad Bodem) | Wereld | vast | 90 m | Vrij gebruik met bronvermelding |
+| OpenAQ (via de Worker) | Gemeten stikstofdioxide en fijnstof (PM2,5) bij het dichtstbijzijnde referentiestation | Wereld, buiten Nederland | laatste 5 weken | station | Per meetnet; OpenAQ en het meetnet vermelden |
+| NASA FIRMS, VIIRS NOAA-20/21 (via de Worker) | Actieve branden in of tot 1 km om het gebied | Wereld | laatste 10 dagen | 375 m | NASA, vrij met bronvermelding |
 | RVO Basisregistratie Gewaspercelen (PDOK) | Kaartlaag landbouwpercelen; klik voor gewas en jaar | Nederland | dit jaar | perceel | Publiek domein |
 | RIVM Grootschalige stikstofdepositie | Kaartlaag totale stikstofdepositie; klik voor de waarde (mol N/ha per jaar) | Nederland | 2025 | 1 km | Geen beperkingen |
 | OpenStreetMap en Photon | Achtergrondkaart en zoeken buiten Nederland | Wereld | – | – | ODbL |
@@ -87,12 +89,15 @@ Hoe het neerslagtekort, het brandrisico en de satellietwaarden berekend worden, 
   - Voor de score telt alleen een buis in het gebied of hoogstens 500 m erbuiten.
   - Buizen met een recente meting gaan voor.
 - **Soorten:** waarnemingen binnen de grens van het gebied (een vereenvoudigde vorm).
-- **Meetstations lucht** (Luchtmeetnet):
+- **Meetstations lucht** (Luchtmeetnet in Nederland, OpenAQ elders):
   - Per stof het dichtstbijzijnde achtergrondstation tot 25 km buiten het gebied: landelijk, anders stedelijk.
-    Verkeers- en industriestations en gemengde stations (havens, industrieterreinen) tellen niet mee.
-  - Daggemiddelde in Nederlandse tijd, alleen met minstens 18 uurwaarden.
-  - Een tweede lijn naast het model in de grafieken van Lucht, per dag of week. Telt niet mee in de score: het station
-    meet zijn eigen plek, niet het gebied.
+    Verkeers- en industriestations en gemengde stations (havens, industrieterreinen) tellen niet mee. Bij OpenAQ alleen
+    referentiestations (geen goedkope sensoren) die de laatste twee weken iets meldden.
+  - Daggemiddelde over de plaatselijke dag, alleen met minstens 18 uurwaarden (OpenAQ: 75% van de uren).
+  - Een tweede lijn naast het model in de grafieken van Lucht, per dag of week, en een eigen maatstaf in de score voor
+    een dag, week of maand (zie Berekeningen).
+- **Brandhaarden** (NASA FIRMS): detecties van VIIRS op NOAA-20 en NOAA-21 met betrouwbaarheid nominaal of hoog, in of
+  tot 1 km om het gebied. Op de gebiedskaart en in de score (dag en week). Alleen voor gebieden tot 3° per zijde.
 
 - **Oppervlaktewater** (Rijkswaterstaat):
   - Per grootheid het dichtstbijzijnde meetpunt tot 10 km buiten het gebied, uit een vaste lijst van meetpunten die
@@ -114,8 +119,8 @@ Hoe het neerslagtekort, het brandrisico en de satellietwaarden berekend worden, 
   score, maar staan wel in de grafiek.
 - **Satelliet** (Sentinel-2): een opname per 2–3 dagen, maar bij bewolking geen waarde. Per maand; de lopende maand
   vult zich nog. Laadt pas op de tabbladen Biodiversiteit en Analyse.
-- **Meetstations** (Luchtmeetnet): elk uur bijgewerkt; de laatste dagen kunnen nog worden gecorrigeerd. Laadt pas op
-  het tabblad Lucht.
+- **Meetstations** (Luchtmeetnet, OpenAQ): elk uur bijgewerkt; de laatste dagen kunnen nog worden gecorrigeerd.
+- **Brandhaarden** (FIRMS): enkele uren na een passage, rond 13:30 en 01:30 plaatselijke tijd.
 - **Oppervlaktewater** (Rijkswaterstaat): elke 10 minuten gemeten, nog niet gecontroleerd. Alleen een meting van
   hoogstens een week oud wordt getoond. Laadt pas op het tabblad Water.
 - **Actueel** betekent in Symbios: hoogstens een week oud. Oudere waarden staan in grafieken, maar tellen niet
@@ -137,6 +142,8 @@ America/New_York).
 | Bodemkaart (SoilGrids) | 180 dagen |
 | Satelliet (Sentinel-2), lopend jaar / eerdere jaren | 1 dag / 90 dagen (in de Worker 180 dagen) |
 | Meetstations (Luchtmeetnet), lopende week / eerdere weken | 1 uur / 30 dagen |
+| Meetstations (OpenAQ), stations / dagwaarden | 7 dagen / 1 uur (in de Worker ook) |
+| Brandhaarden (FIRMS) | 30 minuten (in de Worker: lopende vijf dagen 30 minuten, de vijf daarvoor 2 dagen) |
 | Oppervlaktewater (Rijkswaterstaat) | 1 uur (in de Worker ook 1 uur) |
 | Grenzen van gebieden | 30 dagen |
 | Zoekresultaten | 7 dagen |
@@ -161,7 +168,8 @@ laatste 3–4 maanden (7 à 9 aanroepen per punt) worden elke dag opnieuw gevraa
 | Ammoniak | ja | ja | nee |
 | Grondwater | ja (BRO) | Frankrijk (Hub'Eau) | VS (USGS) |
 | Rivierafvoer (GloFAS) | ja | ja | ja |
-| Meetstations lucht | ja (Luchtmeetnet) | nee | nee |
+| Meetstations lucht | ja (Luchtmeetnet) | ja (OpenAQ, waar meetnetten delen) | ja (OpenAQ, waar meetnetten delen) |
+| Brandhaarden (FIRMS) | ja | ja | ja |
 | Oppervlaktewater | ja (Rijkswaterstaat, grote wateren) | nee | nee |
 | Soorten (GBIF) | ja | ja | ja |
 | Groenheid en kroonvocht (Sentinel-2) | ja | ja | ja |

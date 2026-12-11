@@ -71,7 +71,7 @@ describe('beveiliging van de API', () => {
     const app = createApp();
     const env = { SUPABASE_URL: 'https://x', SUPABASE_KEY: 'k', WORKER_TOKEN: 't', COPERNICUS_CLIENT_ID: 'a', COPERNICUS_CLIENT_SECRET: 'b' } as Env;
     const body = await (await app.request('/api/health', {}, env)).json() as { features: unknown };
-    expect(body.features).toEqual({ knmi: false, satellite: true, water: true });
+    expect(body.features).toEqual({ knmi: false, satellite: true, water: true, air: false, fires: false });
     expect(JSON.stringify(body)).not.toMatch(/COPERNICUS|WORKER_TOKEN|SUPABASE/);
   });
 

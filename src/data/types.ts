@@ -27,7 +27,7 @@ export type VariableId =
   | 'groundwater' | 'waterBalance' | 'riverDischarge'
   | 'soilMoisture' | 'deepSoilMoisture' | 'soilTemperature'
   | 'temperature' | 'maxTemperature' | 'minTemperature' | 'precipitation' | 'evaporation' | 'droughtDeficit' | 'humidity' | 'wind'
-  | 'sunshine' | 'fireRisk'
+  | 'sunshine' | 'fireRisk' | 'fires'
   | 'ammonia' | 'nitrogenDioxide' | 'pm25'
   | 'ndvi' | 'ndmi';
 
@@ -35,7 +35,7 @@ export type VariableId =
 export type SourceKind = 'observations' | 'measurements' | 'model' | 'satellite' | 'own';
 export type SourceId = 'openmeteo' | 'cams' | 'luchtmeetnet' | 'bro' | 'gbif' | 'sentinel2' | 'soilgrids' | 'ellenberg'
   | 'bodemkaart' | 'habitattypen' | 'nnn' | 'worldcover' | 'brp' | 'rivmdepositie' | 'rws' | 'pdok' | 'osm' | 'wdpa'
-  | 'hubeau' | 'usgs' | 'glofas' | 'gfw' | 'dem';
+  | 'hubeau' | 'usgs' | 'glofas' | 'gfw' | 'dem' | 'openaq' | 'firms';
 
 export type Variable = {
   id: VariableId;
@@ -47,6 +47,8 @@ export type Variable = {
   source: SourceId;
   resolution_m: number | null;
   confidence_tier: 1 | 2 | 3;
+  /** false: alleen recente gegevens (brandhaarden); geen tegel, grafiek, vergelijking of analyse, wel in de score. */
+  listed?: false;
 };
 
 export type Point = { observed_at: string; value: number; status?: 'ok' | 'suspect' };

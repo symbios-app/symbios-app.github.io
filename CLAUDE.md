@@ -167,6 +167,10 @@ server-kant (Worker, Supabase, cron, auth).
   Peilbuizen uit BRO (NL), Hub'Eau (FR) en USGS (VS) achter één `loadWells` (`src/data/live/wells.ts`, kaders `FRANCE`/`USA`);
   rivierafvoer uit GloFAS (`src/data/live/river.ts`, `shared/river.ts`: proef op 5 × 5 cellen, ≥ 10 m³/s binnen 5 km), laadt na het weer.
   Hoogte, helling en ligging op Bodem (`shared/terrain.ts`, Copernicus DEM via de Open-Meteo Elevation API, ≤ 100 punten).
+  Met sleutel via de Worker: luchtmeetstations buiten NL uit **OpenAQ** (`GET /api/air`, `OPENAQ_KEY`) en brandhaarden uit
+  **NASA FIRMS** (`GET /api/fires?bbox=`, `FIRMS_MAP_KEY`, VIIRS NOAA-20/21, 10 dagen; `shared/fires.ts`). Beide in de score:
+  meetstations als eigen optionele maatstaf naast het model (dag t/m maand), brandhaarden bij klimaat (dag en week,
+  voorlopige grens: 1 brand aandacht, 2 slecht). Zonder sleutel staan ze uit (`/api/health` → `air`, `fires`).
 - **Pagina's:** `/` start, `/gebieden` verkennen (zoeken, klikken, tekenen, 184 beschermde gebieden),
   `/gebieden/:ref` dashboard (score, thema's, soorten, grafieken, kaart, Analyse, Beheer),
   `/gebieden/:ref/rapport` (afdrukken/PDF), `/vergelijken`, `/mijn`, `/instellingen`, `/inloggen`,
@@ -230,7 +234,7 @@ server-kant (Worker, Supabase, cron, auth).
   `src/charts/format.ts` (komma in NL, punt in EN, `%` direct erachter); `TimeChart` vraagt een astitel (`yLabel`); tijdas
   alleen maandnamen (jaar bij januari als > 12 maanden, dagen onder 62 dagen); band vast 95%; afwijkingen vanaf z 2 met
   "Hoe bijzonder"; bronregel "Bron: metingen – BRO".
-- Laatste stand: 395 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers; axe, aanraakdoelen
+- Laatste stand: 410 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers; axe, aanraakdoelen
   van 44 px op een telefoon).
 
 **Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen, beheer, minste rechten, Realtime-kanalen). Beheerders staan in
@@ -246,8 +250,9 @@ URL `kaartlaag`): BRO-bodemkaart, BIJ12-habitattypen, Natuurnetwerk Nederland, B
 ESA WorldCover, WDPA-beschermde gebieden en GFW-boomkroonverlies v1.11 (wereld). Klik →
 GetFeatureInfo via de rem `kaartinfo`, door `escapeHtml()`. Eigen legenda's met de kleuren van de bron.
 
-**Meetstations lucht** (`024-luchtmeetnet.md`): op de tab Lucht in Nederland de daggemiddelden van het dichtstbijzijnde
-achtergrondstation van Luchtmeetnet (≤ 25 km, laatste 5 weken) als tweede lijn naast CAMS; telt niet mee in de score.
+**Meetstations lucht** (`024-luchtmeetnet.md`, `031`): in Nederland de daggemiddelden van het dichtstbijzijnde
+achtergrondstation van Luchtmeetnet (≤ 25 km, laatste 5 weken), elders OpenAQ; tweede lijn naast CAMS op Lucht en een eigen
+maatstaf in de score (dag, week, maand).
 
 **Oppervlaktewater** (028 stap 4): op de tab Water in Nederland de laatste meting (watertemperatuur, waterstand t.o.v. NAP,
 troebelheid) bij het dichtstbijzijnde meetpunt van Rijkswaterstaat (≤ 10 km), via `GET /api/water/:code` (DD-API 2.0 kent
@@ -257,7 +262,7 @@ geen CORS; `guarded()`, bron `rws`, 20/min en 1000/dag zonder officiële limiet)
 **Weerarchief in stukken** (`023-archief-in-stukken.md`): definitieve jaren 180 dagen bewaard, alleen de laatste 3–4
 maanden elke dag opnieuw (±7–9 Open-Meteo-aanroepen per punt in plaats van ±285).
 
-**Open:** e-mailmeldingen; bronnen via de Worker met gedeelde cache; chemische waterkwaliteit, KNMI-metingen op het dashboard, Sentinel-1 en Landsat, branden (FIRMS). De oude tabel `api_snapshots` staat nog in Supabase.
+**Open:** e-mailmeldingen; bronnen via de Worker met gedeelde cache; chemische waterkwaliteit, KNMI-metingen op het dashboard, Sentinel-1 en Landsat. De oude tabel `api_snapshots` staat nog in Supabase.
 
 De API-testpagina toont de bronnen zonder sleutel, inclusief BGT-bostype (`shared/bgt.ts`:
 `bgtNaarBostype()`), en kan gebieden volgen. De Worker (`worker/app.ts`) heeft `/api/health` en

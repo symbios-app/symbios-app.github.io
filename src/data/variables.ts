@@ -27,6 +27,8 @@ export const VARIABLES: Record<VariableId, Variable> = {
   // Uren zon per dag (ERA5, berekend uit de straling); per week of maand opgeteld.
   sunshine: v('sunshine', 'climate', 'uur', 1, 'openmeteo', { resolution_m: 9000, aggregate: 'sum' }),
   fireRisk: v('fireRisk', 'climate', '', 1, 'openmeteo', { resolution_m: 9000 }),
+  // Branden in of tot 1 km om het gebied per dag (NASA FIRMS, VIIRS 375 m); alleen de laatste tien dagen.
+  fires: v('fires', 'climate', '', 0, 'firms', { aggregate: 'sum', resolution_m: 375, confidence_tier: 2, listed: false }),
   ammonia: v('ammonia', 'air', 'µg/m³', 1, 'cams', { resolution_m: 11000 }),
   nitrogenDioxide: v('nitrogenDioxide', 'air', 'µg/m³', 1, 'cams', { resolution_m: 11000 }),
   pm25: v('pm25', 'air', 'µg/m³', 1, 'cams', { resolution_m: 11000 }),
@@ -35,7 +37,8 @@ export const VARIABLES: Record<VariableId, Variable> = {
   ndmi: v('ndmi', 'biodiversity', '', 2, 'sentinel2', { frequency: 'month', resolution_m: 20, confidence_tier: 2 }),
 };
 
-export const VARIABLE_IDS = Object.keys(VARIABLES) as VariableId[];
+/** De meetwaarden met een reeks (tegels, grafieken, vergelijken, analyse); de brandhaarden staan er niet in. */
+export const VARIABLE_IDS = (Object.keys(VARIABLES) as VariableId[]).filter((id) => VARIABLES[id].listed !== false);
 export const THEMES: ThemeId[] = ['biodiversity', 'water', 'soil', 'climate', 'air'];
 export const variablesOfTheme = (theme: ThemeId) => VARIABLE_IDS.filter((id) => VARIABLES[id].theme === theme);
 
@@ -66,5 +69,7 @@ export const SOURCES: Record<SourceId, { name: string; url: string; kind?: Sourc
   usgs: { name: 'USGS Water Data', url: 'https://waterdata.usgs.gov/', kind: 'measurements' },
   glofas: { name: 'Copernicus GloFAS via Open-Meteo', url: 'https://open-meteo.com/en/docs/flood-api', kind: 'model' },
   gfw: { name: 'Global Forest Watch (Hansen/UMD)', url: 'https://www.globalforestwatch.org/', kind: 'satellite' },
+  openaq: { name: 'OpenAQ', url: 'https://openaq.org/', kind: 'measurements' },
+  firms: { name: 'NASA FIRMS (VIIRS)', url: 'https://firms.modaps.eosdis.nasa.gov/', kind: 'satellite' },
   dem: { name: 'Copernicus DEM GLO-90 via Open-Meteo', url: 'https://open-meteo.com/en/docs/elevation-api', kind: 'satellite' },
 };

@@ -89,7 +89,8 @@ export staan onder **Meer**.
   - de waarde nu en wat ze dan waarschijnlijk is, met de grens of wat gewoon is.
   - De verbanden, en na hoeveel tijd ze doorwerken, komen uit de gegevens van de plek zelf.
   - Zie [Berekeningen](berekeningen.md#wat-speelt-mee).
-- **Kaart** met de grens van de plek, peilbuizen en soortwaarnemingen (donkergeel).
+- **Kaart** met de grens van de plek, peilbuizen, soortwaarnemingen (donkergeel) en brandhaarden van de laatste tien
+  dagen (oranje, NASA FIRMS).
   - Onder **Kaartlaag** kies je één laag van de bron zelf: bodemkaart, habitattypen, Natuurnetwerk Nederland,
     landbouwpercelen (BRP, zichtbaar als je inzoomt) en stikstofdepositie (RIVM), alleen in Nederland; of overal
     landbedekking (ESA WorldCover), beschermde gebieden (WDPA) en boomkroonverlies 2001–2023 (Global Forest Watch).
@@ -129,8 +130,8 @@ Per thema zie je:
     stikstof, C/N-verhouding, dichtheid en grind.
   - Een bodemprofiel tot 2 m: per laag de textuur als balk en de belangrijkste eigenschappen.
 - Bij biodiversiteit ook **groenheid en kroonvocht** uit Sentinel-2, per maand. Ze laden pas als je het tabblad opent.
-- Bij lucht in Nederland ook de **meting van het dichtstbijzijnde station** (Luchtmeetnet) als tweede lijn, per dag of
-  week over de laatste vijf weken.
+- Bij lucht ook de **meting van het dichtstbijzijnde station** (Luchtmeetnet in Nederland, OpenAQ elders) als tweede
+  lijn, per dag of week over de laatste vijf weken.
 
 Meetwaarden per thema:
 

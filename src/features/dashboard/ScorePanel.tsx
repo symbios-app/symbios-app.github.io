@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { THEME_WEIGHTS, closeEnough, type Health, type IndicatorResult, type Placement } from '../../../shared/score';
+import { INDICATORS, THEME_WEIGHTS, closeEnough, type Health, type IndicatorResult, type Placement } from '../../../shared/score';
+import type { StationAir } from '../../data/live/luchtmeetnet';
 import { formatDate, formatNumber, formatValue } from '../../charts/format';
 import { useLocale, useMessages, useScoreAs } from '../../app/preferences';
 import type { Series, VariableId } from '../../data/types';
@@ -11,8 +12,8 @@ import { guidelineOf } from './references';
  * Per maatstaf wat gemeten is, waar, waarmee vergeleken wordt en wat dat oplevert. `fold`: ingeklapt onder de kop (op
  * het overzicht); `children` komt eronder (de toestand in eerdere jaren).
  */
-export default function ScorePanel({ health, series, busy = false, fold = false, children }: {
-  health: Health; series: Partial<Record<VariableId, Series>>; busy?: boolean; fold?: boolean; children?: ReactNode;
+export default function ScorePanel({ health, series, busy = false, fold = false, stations = [], children }: {
+  health: Health; series: Partial<Record<VariableId, Series>>; busy?: boolean; fold?: boolean; stations?: StationAir[]; children?: ReactNode;
 }) {
   const t = useMessages();
   const d = t.dash;
@@ -29,6 +30,16 @@ export default function ScorePanel({ health, series, busy = false, fold = false,
     if (where.kind === 'station') return where.km ? d.placeOutside(km(where.km)) : d.placeInside;
     // Een modelcel die het gebied dekt of eraan grenst: de afstand tot het celmidden zegt dan niets.
     return closeEnough(where, s!.resolution_m) || !where.km ? d.placeGrid(where.points ?? 1) : d.placeGridFar(km(where.km));
+  };
+  // Waar een maatstaf gemeten is: een luchtmeetstation naast het model, de satelliet (brandhaarden), of de reeks zelf.
+  const placeOf = (i: IndicatorResult) => {
+    if (i.stations) return d.placeWells(i.stations);
+    if (i.variable === 'fires') return d.placeFires;
+    if (INDICATORS.find((x) => x.id === i.id)?.input) {
+      const station = stations.find((s) => s.variable === i.variable);
+      return station ? d.placeStation(station.name, station.km ? km(station.km) : null) : '–';
+    }
+    return place(series[i.variable as VariableId]);
   };
   const body = (
     <>
@@ -62,7 +73,7 @@ export default function ScorePanel({ health, series, busy = false, fold = false,
               render: (i) => (
                 <>
                   <span className="nowrap">{`${t.variables[i.variable as VariableId].name}${i.variable === 'droughtDeficit' ? ` (${health.window === 'year' ? d.annualMax : d.lastValue})` : ''}`}</span>
-                  <br /><span className="muted small">{i.stations ? d.placeWells(i.stations) : place(series[i.variable as VariableId])}</span>
+                  <br /><span className="muted small">{placeOf(i)}</span>
                 </>
               ),
             },
@@ -78,7 +89,7 @@ export default function ScorePanel({ health, series, busy = false, fold = false,
             },
             {
               key: 'ref', label: d.comparedWith,
-              render: (i) => (i.method === 'norm'
+              render: (i) => (i.variable === 'fires' ? d.noFire : i.method === 'norm'
                 ? d.normOf(value(i, i.reference ?? guidelineOf(i.variable as VariableId)!.max!))
                 : d.baselineOf(value(i, i.normal!), i.years!)),
             },

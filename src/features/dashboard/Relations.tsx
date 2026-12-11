@@ -127,6 +127,7 @@ function DriverRow({ result, verdict, window }: Row & { window: ScoreWindow }) {
             {sentence(verdict, window)}
           </p>
         )}
+        {!ahead && <p className="small num muted">{`${r.now} ${value(result.value)}`}</p>}
         {ahead && (
           <p className="small num muted">
             {scoreAs === 'value'
@@ -154,9 +155,12 @@ export function Drivers({ health, series, busy, references = {}, latitude = 0 }:
   const rows = useMemo(() => {
     if (busy) return [];
     const len = WINDOW_DAYS[window];
-    return health.indicators.flatMap((result): Row[] => {
+    const found = health.indicators.flatMap((result): Row[] => {
       const id = result.variable as VariableId;
-      const indicator = withReference(INDICATORS.find((i) => i.id === result.id)!, references);
+      const base = INDICATORS.find((i) => i.id === result.id)!;
+      // Alleen recente gegevens (brandhaarden) of een meetstation naast het model: geen eigen verwachting, wel de stand.
+      if (VARIABLES[id].listed === false || base.input) return statusOfScore(result.score) !== 'good' ? [{ result, verdict: null }] : [];
+      const indicator = withReference(base, references);
       const points = series[id]?.points ?? [];
       const own = prospect(indicator, result, points, expected(id, result.until, window, summaryFor(indicator, window)), window, latitude);
       // Een jaar is te lang voor verbanden van dagen tot een maand: dan alleen de eigen voorspelling.
@@ -164,7 +168,11 @@ export function Drivers({ health, series, busy, references = {}, latitude = 0 }:
       const related = via ? prospect(indicator, result, points, { value: via.value, via: 'relation' }, window, latitude) : null;
       const verdict = verdictOf(id, own, related, via);
       return statusOfScore(result.score) !== 'good' || verdict?.change === 'worse' ? [{ result, verdict }] : [];
-    }).sort((a, b) => a.result.score - b.result.score);
+    });
+    // Eén regel per stof: het model met zijn verwachting gaat voor het meetstation.
+    return found.filter((row) => !found.some((other) => other !== row && other.result.variable === row.result.variable && !!other.verdict && !row.verdict))
+      .filter((row, i, rows) => rows.findIndex((other) => other.result.variable === row.result.variable) === i)
+      .sort((a, b) => a.result.score - b.result.score);
   }, [busy, health, series, of, expected, references, latitude, window]);
   if (rows.length === 0) return null;
   return (

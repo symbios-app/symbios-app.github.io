@@ -30,6 +30,8 @@ responses and guards the costs.
 | ESA WorldCover (Terrascope) | Map layer land cover (eleven classes) | World | 2021 | 10 m | CC BY 4.0 |
 | Global Forest Watch (Hansen/UMD, v1.11) | Map layer tree cover loss | World | 2001–2023 | 30 m | CC BY 4.0 |
 | Copernicus DEM GLO-90 (Open-Meteo) | Elevation, slope and aspect (Soil tab) | World | fixed | 90 m | Free use with attribution |
+| OpenAQ (through the Worker) | Measured nitrogen dioxide and fine particles (PM2.5) at the nearest reference station | World, outside the Netherlands | last 5 weeks | station | Per network; credit OpenAQ and the network |
+| NASA FIRMS, VIIRS NOAA-20/21 (through the Worker) | Active fires in or within 1 km of the area | World | last 10 days | 375 m | NASA, free with attribution |
 | RVO Basisregistratie Gewaspercelen (PDOK) | Map layer farm parcels; click for crop and year | Netherlands | this year | parcel | Public domain |
 | RIVM Grootschalige stikstofdepositie | Map layer total nitrogen deposition; click for the value (mol N/ha per year) | Netherlands | 2025 | 1 km | No restrictions |
 | OpenStreetMap and Photon | Base map and search outside the Netherlands | World | – | – | ODbL |
@@ -88,12 +90,15 @@ How the precipitation deficit, the fire risk and the satellite values are calcul
   - For the score only a well in the area or at most 500 m outside it counts.
   - Wells with a recent measurement come first.
 - **Species:** observations within the boundary of the area (a simplified shape).
-- **Air quality stations** (Luchtmeetnet):
+- **Air quality stations** (Luchtmeetnet in the Netherlands, OpenAQ elsewhere):
   - Per substance the nearest background station up to 25 km outside the area: rural, otherwise urban. Traffic,
-    industrial and mixed stations (ports, industrial estates) do not count.
-  - Daily mean in Dutch time, only with at least 18 hourly values.
-  - A second line next to the model in the Air charts, per day or week. Does not count in the score: the station
-    measures its own place, not the area.
+    industrial and mixed stations (ports, industrial estates) do not count. With OpenAQ only reference stations (no
+    low-cost sensors) that reported something in the last two weeks.
+  - Daily mean over the local day, only with at least 18 hourly values (OpenAQ: 75% of the hours).
+  - A second line next to the model in the Air charts, per day or week, and a measure of its own in the score for a
+    day, week or month (see Calculations).
+- **Active fires** (NASA FIRMS): detections by VIIRS on NOAA-20 and NOAA-21 with nominal or high confidence, in or
+  within 1 km of the area. On the area map and in the score (day and week). Only for areas up to 3° per side.
 - **Surface water** (Rijkswaterstaat):
   - Per quantity the nearest station up to 10 km outside the area, from a fixed list of stations that still measure
     (`public/data/rws-meetpunten.json`, made with `scripts/rws-meetpunten.mjs`).
@@ -114,7 +119,8 @@ How the precipitation deficit, the fire risk and the satellite values are calcul
   are still shown in the chart.
 - **Satellite** (Sentinel-2): an image every 2–3 days, but no value under clouds. Per month; the current month is
   still filling up. Only loads on the Biodiversity and Analysis tabs.
-- **Stations** (Luchtmeetnet): updated every hour; the last days may still be corrected. Only loads on the Air tab.
+- **Stations** (Luchtmeetnet, OpenAQ): updated every hour; the last days may still be corrected.
+- **Active fires** (FIRMS): a few hours after an overpass, around 13:30 and 01:30 local time.
 - **Surface water** (Rijkswaterstaat): measured every 10 minutes, not yet validated. Only a measurement of at most a
   week old is shown. Loads only on the Water tab.
 - **Current** means in Symbios: at most a week old. Older values are shown in charts but do not count for tiles,
@@ -136,6 +142,8 @@ America/New_York in Manhattan).
 | Soil map (SoilGrids) | 180 days |
 | Satellite (Sentinel-2), current year / earlier years | 1 day / 90 days (180 days in the Worker) |
 | Stations (Luchtmeetnet), current week / earlier weeks | 1 hour / 30 days |
+| Stations (OpenAQ), stations / daily values | 7 days / 1 hour (the same in the Worker) |
+| Active fires (FIRMS) | 30 minutes (in the Worker: current five days 30 minutes, the five before 2 days) |
 | Surface water (Rijkswaterstaat) | 1 hour (also 1 hour in the Worker) |
 | Area boundaries | 30 days |
 | Search results | 7 days |
@@ -160,7 +168,8 @@ after about three months, so everything before that goes per calendar year and i
 | Ammonia | yes | yes | no |
 | Groundwater | yes (BRO) | France (Hub'Eau) | United States (USGS) |
 | River discharge (GloFAS) | yes | yes | yes |
-| Air quality stations | yes (Luchtmeetnet) | no | no |
+| Air quality stations | yes (Luchtmeetnet) | yes (OpenAQ, where networks share) | yes (OpenAQ, where networks share) |
+| Active fires (FIRMS) | yes | yes | yes |
 | Surface water | yes (Rijkswaterstaat, large waters) | no | no |
 | Species (GBIF) | yes | yes | yes |
 | Greenness and canopy moisture (Sentinel-2) | yes | yes | yes |

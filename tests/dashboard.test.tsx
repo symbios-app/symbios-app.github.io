@@ -38,7 +38,9 @@ describe('gebiedsdashboard', () => {
     // Standaard de echte waarde: een oordeel en hoeveel maatstaven goed zijn.
     await screen.findByText(SETTLED, {}, wait);
     const table = screen.getByRole('region', { name: nl.data.tableOf(nl.dash.scoreParts) });
-    expect(within(table).getByText(nl.variables.ammonia.name)).toBeTruthy();
+    // Ammoniak van het model en van het meetstation van Luchtmeetnet, elk een eigen regel.
+    expect(within(table).getAllByText(nl.variables.ammonia.name).length).toBeGreaterThan(0);
+    expect(within(table).getAllByText(/^Meetstation /).length).toBeGreaterThan(0);
     // Er is hier geen peilbuis, maar water telt toch mee: met het neerslagoverschot.
     expect(within(table).queryByText(nl.variables.groundwater.name)).toBeNull();
     expect(within(table).getAllByText(nl.variables.waterBalance.name).length).toBeGreaterThan(0);
@@ -171,6 +173,13 @@ describe('gebiedsdashboard', () => {
     expect(within(table).getAllByText(nl.variables.groundwater.name).length).toBeGreaterThan(0);
     expect(within(table).getAllByText(nl.variables.deepSoilMoisture.name).length).toBeGreaterThan(0);
     expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('hubeau.eaufrance.fr/api/v1/niveaux_nappes/chroniques?code_bss=02945X0087%2FP2'))).toBe(true);
+    // Gemeten NO₂ bij een station van OpenAQ en een brand van gisteren tellen mee, met waar ze vandaan komen.
+    expect(within(table).getByText(nl.dash.placeStation('Melun (Airparif)', '5,8'))).toBeTruthy();
+    expect(within(table).getByText(nl.variables.fires.name)).toBeTruthy();
+    expect(within(table).getByText(nl.dash.placeFires)).toBeTruthy();
+    const drivers = screen.getByRole('region', { name: nl.relations.title });
+    expect(within(drivers).getByText(new RegExp(nl.variables.fires.name))).toBeTruthy();
+    expect(screen.getByLabelText(nl.dash.firesLayer(1))).toBeTruthy();
     // Hier loopt geen rivier van 10 m³/s langs: op Water staat de reden.
     fireEvent.click(screen.getByRole('tab', { name: nl.dash.tabs.water }));
     expect((await screen.findAllByText(nl.dash.noRiver, {}, wait)).length).toBeGreaterThan(0);
@@ -369,12 +378,14 @@ describe('vorst en zon na het weer', () => {
 });
 
 describe('meetstations', () => {
-  it('laadt Luchtmeetnet pas op het tabblad Lucht, als tweede lijn naast het model', { timeout: 60_000 }, async () => {
+  it('laadt Luchtmeetnet meteen voor de score, en toont het op Lucht als tweede lijn naast het model', { timeout: 60_000 }, async () => {
     const stations = () => vi.mocked(fetch).mock.calls.filter(([url]) => String(url).includes('api.luchtmeetnet.nl')).length;
     const before = stations();
     open(areaPath(pointRef(52.32, 5.13, 1000), 'Bij Almere'));
     await screen.findByText(SETTLED, {}, wait);
-    expect(stations()).toBe(before);
+    // Al in de score, voordat iemand de tab Lucht opent (de weken kunnen al bewaard zijn van een eerdere plek).
+    const table = screen.getByRole('region', { name: nl.data.tableOf(nl.dash.scoreParts) });
+    expect(within(table).getAllByText(/^Meetstation /).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('tab', { name: nl.dash.tabs.air }));
     // Bij een stof met een station dichtbij (hier stikstofdioxide en fijnstof) een tweede lijn met legenda en bron.
     const label = new RegExp(`^${nl.dash.stationLine('')}`);
@@ -388,7 +399,6 @@ describe('meetstations', () => {
     expect((await screen.findAllByText(label, {}, wait)).length).toBe(1);
     fireEvent.click(tile('ammonia'));
     await vi.waitFor(() => expect(screen.queryAllByText(label)).toHaveLength(0));
-    expect(stations() - before).toBeGreaterThan(0);
     expect(stations() - before).toBeLessThanOrEqual(15);
   });
 });
@@ -630,10 +640,11 @@ describe('wat speelt mee', () => {
 
 describe('score: laadcirkels en uitgevallen bronnen', () => {
   it('toont laadcirkels zolang de score rekent, en zegt welke bron niet antwoordt', { timeout: 60_000 }, async () => {
-    // Lucht (CAMS) valt uit op een plek die nog niet in de browseropslag staat.
+    // Lucht (CAMS en het meetstation) valt uit op een plek die nog niet in de browseropslag staat.
     vi.mocked(fetch).mockImplementation(async (url: RequestInfo | URL) => {
       const u = String(url);
-      return u.includes('air-quality-api') && !u.includes('current=') ? new Response('stuk', { status: 404 }) : fakeFetch(u);
+      return (u.includes('air-quality-api') && !u.includes('current=')) || u.includes('api.luchtmeetnet.nl')
+        ? new Response('stuk', { status: 404 }) : fakeFetch(u);
     });
     try {
       open(areaPath(pointRef(51.5, 4.5, 1000), 'Elders'));
