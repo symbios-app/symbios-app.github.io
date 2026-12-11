@@ -367,6 +367,17 @@ The lows and peaks give one pattern (b against a):
 - **Fits:** at most one class apart. Both sides are rough: the soil map is a model at 250 m, the species depend on what
   was reported.
 
+## How many species
+
+The number of reported species follows the observers: where hardly anyone comes, a place looks poor. So Symbios
+estimates how many species there are at least, with Chao1 (`shared/richness.ts`):
+
+- **Estimate:** reported species + (n − 1)/n · f1 · (f1 − 1) / (2 · (f2 + 1)), with n the number of wild observations,
+  f1 the species reported once and f2 the species reported twice (Chao 1984, bias-corrected).
+- **Notice:** when less than 70% of the estimated species has been reported, it says "Few observations: probably at
+  least … species" (overview, tile, Species tab). The chart shows the estimate as a dotted line.
+- No estimate with fewer than two observations. It remains a lower bound: conspicuous species are reported more often.
+
 ## Greenness and canopy moisture (Sentinel-2)
 
 `shared/satellite.ts`, through the Worker (`POST /api/satellite`; see `docs/decisions/022-satelliet.md`).

@@ -6,7 +6,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type P
 import { stepDays, type Step } from '../../shared/aggregate';
 import { daysBetween, toTime } from '../../shared/dates';
 import { useLocale, useMessages } from '../app/preferences';
-import { formatAxisValue, formatDate, formatValue, tickDigits, timeTicks } from './format';
+import { formatAxisValue, formatDate, formatValue, startsAtZero, tickDigits, timeTicks } from './format';
 
 export type ChartPoint = { date: string; value: number; low?: number; high?: number };
 export type ChartSeries = {
@@ -35,6 +35,8 @@ type Props = {
   marks?: Mark[];
   anomalies?: ChartPoint[];
   height?: number;
+  /** De as vanaf 0 laten beginnen; standaard volgens de eenheid (startsAtZero: niet bij temperatuur, pH, NAP). */
+  zero?: boolean;
 };
 
 const MARGIN = { top: 14, right: 14, bottom: 26 };
@@ -61,7 +63,9 @@ function typicalSpacing(points: ChartPoint[]) {
   return gaps[gaps.length >> 1];
 }
 
-export default function TimeChart({ title, yLabel, series, step, unit, digits, within, type = 'line', reference, marks = [], anomalies = [], height = 260 }: Props) {
+export default function TimeChart({
+  title, yLabel, series, step, unit, digits, within, type = 'line', reference, marks = [], anomalies = [], height = 260, zero,
+}: Props) {
   const t = useMessages();
   const locale = useLocale();
   const [ref, width] = useWidth();
@@ -77,15 +81,17 @@ export default function TimeChart({ title, yLabel, series, step, unit, digits, w
   const values = series.flatMap((s) => s.points.flatMap((p) => [p.value, p.low ?? p.value, p.high ?? p.value]));
   let min = Math.min(...values);
   let max = Math.max(...values);
-  if (type === 'bar') min = Math.min(0, min);
+  // De as begint bij 0 (staven altijd), zodat kleine verschillen niet groot lijken; onder 0 loopt hij door.
+  const fromZero = type === 'bar' || (zero ?? startsAtZero(unit));
+  if (fromZero) { min = Math.min(0, min); max = Math.max(0, max); }
   // Eén waarde (bv. één peilbuismeting in een week): een kleine marge rond die waarde, niet ±1 in elke eenheid.
-  if (min === max) { const spread = min === 0 ? 1 : Math.abs(min) * 0.25; min -= spread; max += spread; }
+  if (min === max) { const spread = min === 0 ? 1 : Math.abs(min) * 0.25; min = fromZero && min >= 0 ? 0 : min - spread; max += spread; }
   const pad = (max - min) * 0.08;
 
   const first = toTime(dates[0]);
   const last = toTime(dates.at(-1)!);
   const half = (stepDays(step) * 86_400_000) / 2;
-  const y = scaleLinear().domain([type === 'bar' ? min : min - pad, max + pad]).nice(5).range([innerHeight, 0]);
+  const y = scaleLinear().domain([fromZero && min === 0 ? 0 : min - pad, fromZero && max === 0 ? 0 : max + pad]).nice(5).range([innerHeight, 0]);
   const yTicks = y.ticks(5);
   const yDigits = tickDigits(yTicks);
   const yLabels = yTicks.map((tick) => formatAxisValue(tick, unit, yDigits, locale));

@@ -3,6 +3,7 @@
 // dierentuin, botanische tuin of kinderboerderij gehouden of gekweekt wordt.
 import { LICHEN_KEYS, MOSS_KEYS, VASCULAR_PHYLUM, isLichen, isMoss, type PlantBasis } from '../../../shared/ammonia';
 import { toWkt } from '../../../shared/geo';
+import { richness } from '../../../shared/richness';
 import type { Area, Point, Series, SpeciesGroup, SpeciesRecord, SpeciesRow } from '../types';
 import { DAY, HOUR, cached, getJson } from './http';
 import { HISTORY_START, series } from './weather';
@@ -81,16 +82,21 @@ export async function loadNature(area: Area, today: string): Promise<Series[]> {
   const now = Number(today.slice(0, 4));
   const years = Array.from({ length: now - first + 1 }, (_, i) => first + i);
   const parts = await Promise.all(years.map((year) =>
-    cached(`gbif-jaar2:${area.ref}:${year}`, year === now ? 6 * HOUR : 14 * DAY, async () => {
+    cached(`gbif-jaar3:${area.ref}:${year}`, year === now ? 6 * HOUR : 14 * DAY, async () => {
       const query = `year=${year}`;
       const facets = 'facet=month&facet=speciesKey';
       const result = await search(area, `${query}&limit=0&${facets}&facetLimit=${PAGE}`);
       const tame = await tameFor(area, query, facets);
-      return yearPoints(year, result, today.slice(0, 7), (await speciesCounts(area, query, result, tame)).length, tame);
+      const counts = await speciesCounts(area, query, result, tame);
+      return { ...yearPoints(year, result, today.slice(0, 7), counts.length, tame), estimate: richness(counts.map((c) => c.count)).estimate };
     })));
   return [
     series('observations', parts.flatMap((p) => p.months)),
-    series('speciesCount', parts.map((p, i) => ({ observed_at: `${years[i]}-01-01`, value: p.species }))),
+    {
+      ...series('speciesCount', parts.map((p, i) => ({ observed_at: `${years[i]}-01-01`, value: p.species }))),
+      // Hoeveel soorten er naar schatting minstens zijn: weinig gemelde soorten zegt vaak vooral dat er weinig wordt gekeken.
+      estimate: parts.flatMap((p, i) => (p.estimate === null ? [] : [{ observed_at: `${years[i]}-01-01`, value: p.estimate }])),
+    },
   ];
 }
 
@@ -145,7 +151,8 @@ const taxon = (key: number) => cached(`soort2:${key}`, 90 * DAY, async () => {
 const dates = (from: string, to: string) => `eventDate=${from},${to}`;
 export const SPECIES_SHOWN = 25;
 
-export type SpeciesList = { total: number; speciesTotal: number; rows: SpeciesRow[] };
+/** `estimate`: hoeveel soorten er naar schatting minstens zijn (Chao1), of null bij te weinig waarnemingen. */
+export type SpeciesList = { total: number; speciesTotal: number; estimate?: number | null; rows: SpeciesRow[] };
 
 /** Filter per soortgroep, met de vaste sleutels uit de GBIF-taxonomie. */
 export const GROUP_QUERY: Record<Exclude<SpeciesGroup, 'other'>, string> = {
@@ -173,7 +180,7 @@ export function loadSpecies(area: Area, from: string, to: string, groups: (keyof
     const rows = await Promise.all(counts.slice(0, SPECIES_SHOWN).map(async (c) => ({
       key: Number(c.name), records: c.count, ...(await taxon(Number(c.name))),
     })));
-    return { total: Math.max(0, result.count - tameRecords), speciesTotal: counts.length, rows };
+    return { total: Math.max(0, result.count - tameRecords), speciesTotal: counts.length, estimate: richness(counts.map((c) => c.count)).estimate, rows };
   });
 }
 

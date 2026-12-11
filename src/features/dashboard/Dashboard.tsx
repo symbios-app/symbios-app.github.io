@@ -39,7 +39,7 @@ import SourceState from './SourceState';
 import SpeciesTab from './SpeciesTab';
 import { PlaceReferencesContext } from './references';
 import VariableChart from './VariableChart';
-import VariableTile from './VariableTile';
+import VariableTile, { incompleteEstimate } from './VariableTile';
 import { DryTile, FrostTile } from './ClimateTiles';
 import { TAB_IDS, TIME_CHOICES, periodOfTime, useDashboardState, windowOf, type StepChoice, type TabId } from './useDashboardState';
 import { GROUP_OF, groupSource, today, useSources } from './useSources';
@@ -332,6 +332,7 @@ function Dashboard({ area }: { area: Area }) {
             const theme = health.themes.find((x) => x.theme === (id as ScoreTheme));
             const value = theme?.score == null ? null : Math.round(theme.score);
             const species = series.speciesCount?.points.at(-1);
+            const few = incompleteEstimate(series.speciesCount, species);
             return (
               <button key={id} type="button" className="kpi kpi-button kpi-toned" style={toneStyle(TONE_OF_THEME[id])} onClick={() => change({ tab: id })}>
                 <span className="kpi-head"><ToneChip tone={TONE_OF_THEME[id]} /><span className="kpi-label">{t.themes[id]}</span></span>
@@ -341,6 +342,7 @@ function Dashboard({ area }: { area: Area }) {
                   <>
                     <span className="kpi-value">{species ? species.value.toLocaleString(locale) : '–'}</span>
                     <span className="muted small">{species ? `${t.variables.speciesCount.name} ${species.observed_at.slice(0, 4)}` : t.dash.noScore}</span>
+                    {few !== null && <span className="muted small">{t.dash.fewRecords(few.toLocaleString(locale))}</span>}
                   </>
                 ) : (
                   <>

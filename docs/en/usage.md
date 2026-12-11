@@ -74,8 +74,9 @@ the coming days behind it as a dotted line (weather 7 days, air 4–5).
 
 Every chart has an axis title on the left with the quantity and unit ("Groundwater level (m below ground)"). The time
 axis shows months ("Jan", "Feb"; the year at January when the chart covers more than 12 months), and days ("30 Nov")
-when it covers less than two months. Below the title it says which days or months the chart really shows. Table and
-export are under **More**.
+when it covers less than two months. The axis starts at 0, except for temperature, pH and heights relative to NAP:
+there 0 means nothing. Below the title it says which days or months the chart really shows. Table and export are
+under **More**.
 
 ### Overview
 
@@ -147,7 +148,8 @@ Measures per theme:
   - Lowest temperature and sunshine only load on this tab (a second request to Open-Meteo); they are not in the
     analysis and not in the warnings.
 - **Air:** ammonia, nitrogen dioxide, fine particles (PM2.5).
-- **Biodiversity:** observations per month and species per year (GBIF).
+- **Biodiversity:** observations per month and species per year (GBIF). When few people look, it adds how many
+  species there probably are at least.
 
 ### Species
 

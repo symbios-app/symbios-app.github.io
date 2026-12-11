@@ -58,6 +58,9 @@ export default function VariableChart({ series, state, global, measures, station
   const measured = useMemo(() => (station && (step === 'day' || step === 'week') ? aggregate(within(station.points, wide), step, 'mean') : []),
     [station, step, wide]);
   const measuredAt = new Map(measured.map((b) => [b.date, b.value]));
+  // Soorten per jaar: hoeveel er naar schatting minstens zijn (Chao1), als stippellijn bij de staven.
+  const estimated = useMemo(() => (series.estimate ? within(series.estimate, wide) : []), [series, wide]);
+  const estimatedAt = new Map(estimated.map((p) => [p.observed_at, p.value]));
   const rows = [
     ...coming.map((p) => ({ date: p.observed_at, value: p.value, min: p.value, max: p.value, n: 1, coming: true })).reverse(),
     ...[...buckets].reverse().map((b) => ({ ...b, coming: false })),
@@ -94,9 +97,10 @@ export default function VariableChart({ series, state, global, measures, station
         name: `${series.variable}-${period.from}-${period.to}`,
         rows: [
           [t.dash.date, variable.aggregate === 'sum' ? t.dash.total : t.dash.average, 'min', 'max', 'n', t.data.source,
-            ...(measured.length ? [t.dash.stationLine(station!.name)] : [])],
+            ...(measured.length ? [t.dash.stationLine(station!.name)] : []), ...(estimated.length ? [t.dash.estimateLine] : [])],
           ...buckets.map((b) => [b.date, +b.value.toFixed(3), +b.min.toFixed(3), +b.max.toFixed(3), b.n, source.name,
-            ...(measured.length ? [measuredAt.has(b.date) ? +measuredAt.get(b.date)!.toFixed(3) : ''] : [])]),
+            ...(measured.length ? [measuredAt.has(b.date) ? +measuredAt.get(b.date)!.toFixed(3) : ''] : []),
+            ...(estimated.length ? [estimatedAt.get(b.date) ?? ''] : [])]),
           ...coming.map((p) => [p.observed_at, +p.value.toFixed(3), '', '', '', `${source.name} (${t.dash.outlookLine.toLowerCase()})`]),
         ],
       }}
@@ -115,6 +119,10 @@ export default function VariableChart({ series, state, global, measures, station
                 key: 'station', label: t.dash.stationLine(station!.name), align: 'right' as const,
                 render: (b: { date: string }) => (measuredAt.has(b.date) ? number(measuredAt.get(b.date)!) : ''),
               }] : []),
+              ...(estimated.length ? [{
+                key: 'estimate', label: t.dash.estimateLine, align: 'right' as const,
+                render: (b: { date: string }) => (estimatedAt.has(b.date) ? number(estimatedAt.get(b.date)!) : ''),
+              }] : []),
             ]}
           />
         </div>
@@ -125,6 +133,12 @@ export default function VariableChart({ series, state, global, measures, station
             <ul className="legend">
               <li><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="var(--tone, var(--primary))" strokeWidth="2" /></svg>{t.dash.modelLine} ({source.name})</li>
               <li><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="var(--series-2)" strokeWidth="2" strokeDasharray="9 3" /></svg>{t.dash.stationLine(station!.name)}</li>
+            </ul>
+          )}
+          {estimated.length > 0 && (
+            <ul className="legend">
+              <li><svg width="12" height="10" aria-hidden="true"><rect width="12" height="10" rx="2" fill="var(--tone, var(--primary))" opacity="0.85" /></svg>{t.dash.reportedLine}</li>
+              <li><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="var(--tone, var(--primary))" strokeWidth="2.5" strokeDasharray="1.5 4" /></svg>{t.dash.estimateLine}</li>
             </ul>
           )}
           {stationFailed && <p className="quiet-note small">{t.dash.stationFailed}</p>}
@@ -154,6 +168,10 @@ export default function VariableChart({ series, state, global, measures, station
           ...(measured.length ? [{
             id: 'station', label: t.dash.stationLine(station!.name), slot: 2 as const,
             points: measured.map((b) => ({ date: b.date, value: b.value })),
+          }] : []),
+          ...(estimated.length ? [{
+            id: 'schatting', label: t.dash.estimateLine, kind: 'computed' as const,
+            points: estimated.map((p) => ({ date: p.observed_at, value: p.value })),
           }] : []),
           ...(coming.length ? [{
             id: 'verwachting', label: t.dash.outlookLine, kind: 'forecast' as const,

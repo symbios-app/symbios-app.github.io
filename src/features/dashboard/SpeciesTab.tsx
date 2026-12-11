@@ -1,4 +1,5 @@
 import { useSearchParams } from 'react-router';
+import { fewObservations } from '../../../shared/richness';
 import { AMMONIA_PLANTS, AMMONIA_SENSITIVE, type AmmoniaLevel } from '../../../shared/ammonia';
 import type { Period } from '../../../shared/aggregate';
 import { formatNumber } from '../../charts/format';
@@ -108,7 +109,11 @@ export default function SpeciesTab({ area, period, ammonia, groundwater }: { are
           <>
         <div className="grid grid-3">
           <KpiTile tone="bloom" label={t.dash.records} value={formatNumber(data.total, 0, locale)} />
-          <KpiTile tone="bloom" label={t.dash.speciesTotal} value={formatNumber(data.speciesTotal, 0, locale)} />
+          <KpiTile tone="bloom" label={t.dash.speciesTotal} value={formatNumber(data.speciesTotal, 0, locale)}>
+            {fewObservations({ species: data.speciesTotal, estimate: data.estimate ?? null }) && (
+              <span className="muted small">{t.dash.fewRecords(formatNumber(data.estimate!, 0, locale))}</span>
+            )}
+          </KpiTile>
         </div>
         <DataTable
           stack

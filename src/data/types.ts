@@ -75,6 +75,8 @@ export type Series = {
   provisionalFrom?: string;
   /** De weersverwachting voor de komende dagen (vanaf vandaag). Geen meting: staat los van `points` en telt nergens mee. */
   outlook?: Point[];
+  /** Geschatte aantallen bij `points`, op dezelfde datums: bij soorten per jaar hoeveel er minstens zijn (Chao1, shared/richness.ts). */
+  estimate?: Point[];
 };
 
 /** Waar de peilbuizen vandaan komen: de BRO (Nederland), Hub'Eau (Frankrijk) of de USGS (VS). */

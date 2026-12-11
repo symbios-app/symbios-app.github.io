@@ -1,6 +1,6 @@
 // Getallen, eenheden, datums en de tijdas in beide talen (src/charts/format.ts).
 import { describe, expect, it } from 'vitest';
-import { axisTitle, formatAxisValue, formatDate, formatNumber, formatValue, spanText, timeTicks, unitText } from '../src/charts/format';
+import { axisTitle, formatAxisValue, formatDate, formatNumber, formatValue, spanText, startsAtZero, timeTicks, unitText } from '../src/charts/format';
 
 const NL = 'nl-NL';
 const EN = 'en-GB';
@@ -36,6 +36,13 @@ describe('getallen en eenheden', () => {
     expect(axisTitle('Aantal waarnemingen', '', NL)).toBe('Aantal waarnemingen');
     expect(formatAxisValue(1.5, 'm -mv', 1, NL)).toBe('1,5 m');
     expect(formatAxisValue(40, '%', 0, EN)).toBe('40%');
+  });
+});
+
+describe('as vanaf 0', () => {
+  it('begint bij 0, behalve als 0 geen natuurlijk nulpunt is', () => {
+    expect(['mm', '%', 'm -mv', 'µg/m³', 'm³/s', '', 'uur'].every(startsAtZero)).toBe(true);
+    expect(['°C', 'pH', 'cm NAP', 'm NAP', 'hPa', 'K'].some(startsAtZero)).toBe(false);
   });
 });
 

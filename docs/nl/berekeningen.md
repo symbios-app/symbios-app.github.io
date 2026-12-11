@@ -366,6 +366,17 @@ Uit dalen en pieken volgt één patroon (b tegenover a):
 - **Past:** hoogstens één klasse verschil. Beide kanten zijn ruw: de bodemkaart is een model op 250 m, de soorten
   hangen af van wat er gemeld is.
 
+## Hoeveel soorten
+
+Het aantal gemelde soorten volgt de waarnemers: waar zelden iemand komt, lijkt het arm. Daarom schat Symbios hoeveel
+soorten er minstens zijn, met Chao1 (`shared/richness.ts`):
+
+- **Schatting:** gemelde soorten + (n − 1)/n · f1 · (f1 − 1) / (2 · (f2 + 1)), met n het aantal wilde waarnemingen,
+  f1 de soorten die één keer en f2 de soorten die twee keer gemeld zijn (Chao 1984, met biascorrectie).
+- **Melding:** is minder dan 70% van de geschatte soorten gemeld, dan staat er "Weinig waarnemingen: waarschijnlijk
+  minstens … soorten" (overzicht, tegel, tabblad Soorten). In de grafiek staat de schatting als stippellijn.
+- Bij minder dan twee waarnemingen geen schatting. Het blijft een ondergrens: opvallende soorten worden vaker gemeld.
+
 ## Groenheid en kroonvocht (Sentinel-2)
 
 `shared/satellite.ts`, via de Worker (`POST /api/satellite`; zie `docs/decisions/022-satelliet.md`).

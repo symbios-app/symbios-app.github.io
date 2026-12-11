@@ -6,7 +6,7 @@ export const chart = {
 
 export const variables = {
   observations: { name: 'Waarnemingen', axis: 'Aantal waarnemingen', about: 'Aantal gemelde waarnemingen per periode.' },
-  speciesCount: { name: 'Soorten per jaar', axis: 'Aantal soorten', about: 'Aantal verschillende soorten dat in een jaar is gemeld. Het lopende jaar is nog niet compleet.' },
+  speciesCount: { name: 'Soorten per jaar', axis: 'Aantal soorten', about: 'Aantal verschillende soorten dat in een jaar is gemeld. Dat hangt af van hoe vaak er iemand kijkt; de stippellijn schat hoeveel soorten er minstens zijn (Chao1). Het lopende jaar is nog niet compleet.' },
   groundwater: { name: 'Grondwaterstand', about: 'Diepte onder maaiveld: een hoger getal betekent droger.' },
   soilMoisture: { name: 'Bodemvocht', about: 'Volumeprocent water in de bovenste 7 cm (model).' },
   soilTemperature: { name: 'Bodemtemperatuur', about: 'Temperatuur in de bovenste 7 cm (model).' },
@@ -58,6 +58,9 @@ export const dash = {
   showMeasures: 'Maatregelen tonen',
   showReference: 'Advieswaarde tonen',
   outlookLine: 'Verwachting',
+  fewRecords: (n: string) => `Weinig waarnemingen: waarschijnlijk minstens ${n} soorten`,
+  estimateLine: 'Geschat (Chao1)',
+  reportedLine: 'Gemeld',
   modelLine: 'Model',
   stationLine: (name: string) => `Gemeten: ${name}`,
   stationNote: (km: string | null) => `Gemeten bij een meetstation ${km ? `${km} km buiten het gebied` : 'in het gebied'}; telt mee in de score (dag, week en maand).`,

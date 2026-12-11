@@ -73,8 +73,9 @@ tot gisteren loopt, staat de verwachting voor de komende dagen erachter als stip
 
 Elke grafiek heeft links een astitel met de grootheid en eenheid ("Grondwaterstand (m onder maaiveld)"). Op de
 tijdas staan maanden ("jan", "feb"; het jaar bij januari als de grafiek meer dan 12 maanden beslaat), bij minder dan
-twee maanden dagen ("30 nov"). Onder de titel staat welke dagen of maanden de grafiek echt laat zien. Tabel en
-export staan onder **Meer**.
+twee maanden dagen ("30 nov"). De as begint bij 0, behalve bij temperatuur, pH en hoogtes ten opzichte van NAP:
+daar zegt 0 niets. Onder de titel staat welke dagen of maanden de grafiek echt laat zien. Tabel en export staan
+onder **Meer**.
 
 ### Overzicht
 
@@ -147,7 +148,8 @@ Meetwaarden per thema:
   - Laagste temperatuur en zonneschijn laden pas op dit tabblad (een tweede aanvraag bij Open-Meteo); ze staan niet in
     de analyse en niet bij de waarschuwingen.
 - **Lucht:** ammoniak, stikstofdioxide, fijnstof (PM2,5).
-- **Biodiversiteit:** waarnemingen per maand en soorten per jaar (GBIF).
+- **Biodiversiteit:** waarnemingen per maand en soorten per jaar (GBIF). Wordt er weinig gekeken, dan staat erbij
+  hoeveel soorten er waarschijnlijk minstens zijn.
 
 ### Soorten
 

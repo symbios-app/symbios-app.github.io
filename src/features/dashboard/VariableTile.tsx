@@ -1,11 +1,12 @@
 import { aggregate, previousPeriod, stepDays, stepFor, usableStep, within, type Period } from '../../../shared/aggregate';
 import { daysBetween } from '../../../shared/dates';
 import { freshness } from '../../../shared/fresh';
+import { fewObservations } from '../../../shared/richness';
 import { mean, trendOf, valueScore } from '../../../shared/score';
 import Sparkline from '../../charts/Sparkline';
 import { differenceUnit, formatDate, formatNumber, formatValue, unitText } from '../../charts/format';
 import { useLocale, useMessages } from '../../app/preferences';
-import type { Series } from '../../data/types';
+import type { Point, Series } from '../../data/types';
 import { VARIABLES } from '../../data/variables';
 import { KpiTile, statusOfScore, type Trend } from '../../ui/components';
 import { TONE_OF_VARIABLE } from '../../ui/tones';
@@ -29,6 +30,12 @@ export function summarise(series: Series, period: Period) {
     trend = trendOf(current, before, Math.max(Math.abs(before) * 0.02, 10 ** -variable.digits)) ?? undefined;
   }
   return { value: current, previous: before, change: current !== null && before !== null ? current - before : null, trend };
+}
+
+/** Bij soorten per jaar: het geschatte aantal (Chao1) als het gemelde aantal duidelijk onvolledig is, anders null. */
+export function incompleteEstimate(series: Series | undefined, at: Point | undefined): number | null {
+  const estimate = at && series?.estimate?.find((e) => e.observed_at === at.observed_at)?.value;
+  return at && estimate !== undefined && fewObservations({ species: at.value, estimate }) ? estimate : null;
 }
 
 /** Met `onSelect` kiest de tegel de grafiek eronder (zie KpiTile). */
@@ -58,6 +65,7 @@ export default function VariableTile({ series, period, onSelect, selected, contr
   const depth = series.unit === 'm -mv';
   const shownTrend: Trend | undefined = depth && trend ? ({ up: 'down', down: 'up', flat: 'flat' } as const)[trend] : trend;
   const shownChange = depth && change !== null ? -change : change;
+  const few = yearly ? incompleteEstimate(series, latest) : null;
 
   return (
     <KpiTile
@@ -73,6 +81,7 @@ export default function VariableTile({ series, period, onSelect, selected, contr
       controls={controls}
     >
       {!current && latest && <span className="muted small">{t.dash.lastMeasured(formatDate(latest.observed_at, 'day', locale))}</span>}
+      {few !== null && <span className="muted small">{t.dash.fewRecords(formatNumber(few, 0, locale))}</span>}
       <Sparkline values={spark} />
     </KpiTile>
   );

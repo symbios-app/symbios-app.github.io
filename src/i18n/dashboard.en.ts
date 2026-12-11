@@ -8,7 +8,7 @@ export const chart: typeof nl.chart = {
 
 export const variables: typeof nl.variables = {
   observations: { name: 'Observations', axis: 'Number of observations', about: 'Number of reported observations per period.' },
-  speciesCount: { name: 'Species per year', axis: 'Number of species', about: 'Number of different species reported in a year. The current year is not complete yet.' },
+  speciesCount: { name: 'Species per year', axis: 'Number of species', about: 'Number of different species reported in a year. This depends on how often someone looks; the dotted line estimates how many species there are at least (Chao1). The current year is not complete yet.' },
   groundwater: { name: 'Groundwater level', about: 'Depth below ground: a higher number means drier.' },
   soilMoisture: { name: 'Soil moisture', about: 'Volume percentage of water in the top 7 cm (model).' },
   soilTemperature: { name: 'Soil temperature', about: 'Temperature in the top 7 cm (model).' },
@@ -58,6 +58,9 @@ export const dash: typeof nl.dash = {
   steps: { auto: 'Automatic', day: 'Day', week: 'Week', month: 'Month', year: 'Year' },
   showMeasures: 'Show measures',
   outlookLine: 'Forecast',
+  fewRecords: (n) => `Few observations: probably at least ${n} species`,
+  estimateLine: 'Estimated (Chao1)',
+  reportedLine: 'Reported',
   modelLine: 'Model',
   stationLine: (name) => `Measured: ${name}`,
   stationNote: (km) => `Measured at a station ${km ? `${km} km outside the area` : 'inside the area'}; counts in the score (day, week and month).`,

@@ -513,6 +513,23 @@ describe('alleen actuele metingen in de tegels', () => {
   });
 });
 
+describe('weinig waarnemingen', () => {
+  it('zegt bij een onvolledige soortenlijst hoeveel soorten er waarschijnlijk minstens zijn', async () => {
+    const { default: VariableTile } = await import('../src/features/dashboard/VariableTile');
+    const { PreferencesProvider: Provider } = await import('../src/app/preferences');
+    const species = (estimate: number) => ({
+      variable: 'speciesCount' as const, unit: '', source: 'gbif' as const, resolution_m: null, confidence_tier: 2 as const,
+      points: [{ observed_at: '2025-01-01', value: 19 }], estimate: [{ observed_at: '2025-01-01', value: estimate }],
+    });
+    const period = { from: '2025-01-01', to: '2025-12-31' };
+    const { rerender } = render(<Provider><VariableTile series={species(92)} period={period} /></Provider>);
+    expect(screen.getByText(nl.dash.fewRecords('92'))).toBeTruthy();
+    // Bijna alle geschatte soorten gemeld: niets te melden.
+    rerender(<Provider><VariableTile series={species(21)} period={period} /></Provider>);
+    expect(screen.queryByText(nl.dash.fewRecords('21'))).toBeNull();
+  });
+});
+
 describe('een eigen periode per grafiek', () => {
   it('kiest bij één grafiek een andere periode, ook met eigen data; standaard is het een week', { timeout: 60_000 }, async () => {
     open(`${areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek')}&tab=klimaat`);

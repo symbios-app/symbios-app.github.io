@@ -233,8 +233,11 @@ server-kant (Worker, Supabase, cron, auth).
 - **Notatie en grafieken** (`027-grafieken-en-notatie.md`): getallen en eenheden altijd via `formatValue`/`unitText` uit
   `src/charts/format.ts` (komma in NL, punt in EN, `%` direct erachter); `TimeChart` vraagt een astitel (`yLabel`); tijdas
   alleen maandnamen (jaar bij januari als > 12 maanden, dagen onder 62 dagen); band vast 95%; afwijkingen vanaf z 2 met
-  "Hoe bijzonder"; bronregel "Bron: metingen – BRO".
-- Laatste stand: 411 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers; axe, aanraakdoelen
+  "Hoe bijzonder"; bronregel "Bron: metingen – BRO". As vanaf 0, behalve temperatuur, pH, NAP en luchtdruk (`startsAtZero`,
+  `032-assen-en-soortenrijkdom.md`).
+- **Soorten bij weinig waarnemingen** (032): Chao1 in `shared/richness.ts`; onder 70% gemeld → "Weinig waarnemingen: waarschijnlijk
+  minstens … soorten" bij het aantal, schatting als stippellijn in de grafiek (`Series.estimate`).
+- Laatste stand: 416 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers; axe, aanraakdoelen
   van 44 px op een telefoon).
 
 **Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen, beheer, minste rechten, Realtime-kanalen). Beheerders staan in

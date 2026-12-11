@@ -50,6 +50,16 @@ export function formatAxisValue(value: number, unit: string, digits: number, loc
 }
 
 /** Hoeveel decimalen maatstrepen nodig hebben om van elkaar te verschillen (0,5 en 1 → 1 decimaal). */
+/**
+ * Begint de as van een grafiek bij 0? Ja, tenzij 0 geen natuurlijk nulpunt is: temperatuur (°C, °F, K), pH, hoogtes ten
+ * opzichte van NAP en luchtdruk. Daar zou een as vanaf 0 alle verschillen platdrukken. Elders maakt een as die niet bij
+ * 0 begint kleine verschillen groot. Zie docs/decisions/027-grafieken-en-notatie.md.
+ */
+export function startsAtZero(unit: string) {
+  const u = unit.trim().toLowerCase();
+  return !['°c', '°f', 'k', 'ph', 'hpa', 'mbar'].includes(u) && !u.includes('nap');
+}
+
 export const tickDigits = (ticks: number[]) => Math.max(0, ...ticks.map((tick) => (String(tick).split('.')[1] ?? '').length));
 
 /** Een astitel: grootheid en eenheid voluit ("Grondwaterstand (m onder maaiveld)"); zonder eenheid alleen de grootheid. */
