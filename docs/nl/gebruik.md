@@ -234,16 +234,19 @@ periode.
 - **Twee jaren:** een plek, twee jaren, en welke maanden (bijvoorbeeld april–september).
 - **Meetwaarde:** alle 17 meetwaarden zijn te kiezen.
 
+Elke plek verschijnt zodra die geladen is; een plek die nog laadt staat eronder vermeld.
+
 Je krijgt een grafiek, een samenvatting (gemiddelde, minimum, maximum, aantal maanden) en daaronder **Wat betekent
 dit?**. Die uitleg bestaat uit vier delen:
 
 1. **Wat je ziet**, met de getallen. Bijvoorbeeld: "De dalen (de droogste maanden) van Veluwe en Biesbosch liggen
    ongeveer even hoog, maar de pieken (de natste maanden) van Biesbosch liggen veel hoger."
-2. **Wat dat betekent** voor die soort meetwaarde. Bij bodemvocht: in droge tijd drogen beide even ver uit, maar in
-   natte tijd houdt de Biesbosch meer water vast (klei of veen tegenover zand, aanvoer door rivier of kwel). Bij
-   grondwater, temperatuur, lucht, neerslag, droogte en brandrisico, luchtvochtigheid, wind en waarnemingen staat er
-   een eigen uitleg.
-3. **Wanneer de pieken vallen** (eerder of later) en of de reeksen **samen op en neer gaan**, ook zonder het seizoen.
+2. **Wat dat betekent** voor die soort meetwaarde, met **mogelijke oorzaken** (die meet Symbios niet). Bij bodemvocht:
+   in droge tijd drogen beide even ver uit, maar in natte tijd wordt de Biesbosch natter; mogelijke oorzaken zijn klei
+   of veen tegenover zand, of aanvoer door rivier of kwel. Elke soort meetwaarde heeft een eigen uitleg. Bij
+   temperatuur en zon staat erbij hoeveel graden een plek dichter bij of verder van de evenaar ligt.
+3. **Wanneer de pieken vallen** (eerder, later, of omgekeerd op het andere halfrond) en of de reeksen **samen op en
+   neer gaan**: over het jaar en los van het seizoen, ook als ze juist tegengesteld lopen.
 4. **Waar je op moet letten.**
    - Liggen twee plekken in dezelfde modelcel, dan zeggen verschillen weinig.
    - Modelwaarden zien geen plaatselijke verschillen zoals een sloot of bosrand.

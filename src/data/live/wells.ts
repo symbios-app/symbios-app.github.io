@@ -1,6 +1,6 @@
 // Peilbuizen overal waar een open bron ze heeft: de BRO (Nederland), Hub'Eau (Frankrijk) en de USGS (VS). Elke reeks
 // is de diepte van het grondwater onder maaiveld in meter, in alle drie dezelfde betekenis (docs/decisions/031).
-import { addDays } from '../../../shared/dates';
+import { addDays, localToday } from '../../../shared/dates';
 import { contains, distanceToArea, type Bbox } from '../../../shared/geo';
 import { FRANCE, NETHERLANDS, USA, overlapsAny } from '../../../shared/region';
 import { STATION_MAX_KM } from '../../../shared/score';
@@ -139,6 +139,12 @@ const LOADERS: Record<WellSource, (well: Well, from: string) => Promise<Point[]>
     + `&datetime=${from}/..&sortby=time&properties=time,value&skipGeometry=true&limit=20000&f=json`, { timeout: 90_000 })).features ?? [], from),
 };
 
+/**
+ * Hoe lang een reeks bewaard blijft. Een put die de afgelopen week nog mat: een dag. Een put die al langer niets meldt
+ * verandert pas als de putlijst (zelf een week bewaard) een nieuwere laatste meting noemt; die datum zit in de sleutel.
+ */
+export const seriesTtl = (last: string, today: string) => (last >= addDays(today, -7) ? DAY : 30 * DAY);
+
 export function loadWellSeries(well: Well, from: string): Promise<Point[]> {
-  return cached(seriesKey(well), DAY, () => LOADERS[well.source ?? 'bro'](well, from));
+  return cached(`${seriesKey(well)}:${well.last}`, seriesTtl(well.last, localToday()), () => LOADERS[well.source ?? 'bro'](well, from));
 }

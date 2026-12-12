@@ -1,6 +1,6 @@
 // Twee of drie plekken naast elkaar, of twee jaren van dezelfde plek, met een korte uitleg van het verschil.
 // Alle keuzes staan in de URL.
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { contrast } from '../../../shared/contrast';
 import { monthStart, monthly, type Month } from '../../../shared/monthly';
@@ -8,7 +8,6 @@ import { CAMS_EUROPE, insideBox } from '../../../shared/region';
 import TimeChart from '../../charts/TimeChart';
 import { formatDate, formatNumber, formatValue, unitText, variableAxis } from '../../charts/format';
 import { useLocale, useMessages } from '../../app/preferences';
-import { useAsync } from '../../app/useAsync';
 import { useTitle } from '../../app/useTitle';
 import { areaPath, pointRef, resolveArea, type Place } from '../../data/areas';
 import { useFollowedAreas } from '../../data/items';
@@ -34,7 +33,27 @@ const decode = (values: string[]): Item[] => values.slice(0, 3).map((v) => {
   return { ref, name };
 });
 
-type Loaded = { ref: string; name: string; months: Month[]; series: Series; centre: { lat: number; lon: number } };
+/** Een geladen plek; `slot` is zijn plaats in de keuze (kleur en lijn), ook als een andere plek nog laadt of faalt. */
+type Loaded = { ref: string; name: string; slot: (typeof SLOTS)[number]; months: Month[]; series: Series; centre: { lat: number; lon: number } };
+type Failed = { ref: string; name: string; failed: true };
+
+/** Elke plek apart laden en tonen zodra hij binnen is; antwoorden van een eerdere keuze tellen niet mee. */
+function useEach<T>(key: string, count: number, load: (i: number) => Promise<T>) {
+  const [state, setState] = useState<{ key: string; done: Record<number, T> }>({ key, done: {} });
+  useEffect(() => {
+    let current = true;
+    for (let i = 0; i < count; i++) {
+      void load(i).then((value) => {
+        if (current) setState((s) => ({ key, done: { ...(s.key === key ? s.done : {}), [i]: value } }));
+      });
+    }
+    return () => { current = false; };
+    // `load` en `count` horen bij `key`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  const done = state.key === key ? state.done : {};
+  return Array.from({ length: count }, (_, i): T | undefined => done[i]);
+}
 const MONTHS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'];
 
 /** Maanden binnen een jaar uit de URL (`maanden=4-9`); standaard het hele jaar. */
@@ -84,21 +103,23 @@ export default function Compare() {
 
   const used = mode === 'periods' ? items.slice(0, 1) : items;
   const key = `${variable}|${used.map((i) => i.ref).join('|')}`;
-  const { data, loading } = useAsync(key, () => Promise.all(used.map(async (item): Promise<Loaded | { ref: string; name: string; failed: true }> => {
+  const data = useEach(key, used.length, async (i): Promise<Loaded | Failed> => {
+    const item = used[i];
     let name = item.name ?? item.ref.split('~')[1];
     try {
       const area = await resolveArea(item.ref, item.name);
       name = area.name;
       const series = await loadVariable(area, variable);
       const info = VARIABLES[variable];
-      return { ref: item.ref, name, series, centre: area.centre, months: monthly(series.points, info.aggregate, today(), info.frequency === 'month' ? 'month' : 'day') };
+      return { ref: item.ref, name, slot: SLOTS[i], series, centre: area.centre, months: monthly(series.points, info.aggregate, today(), info.frequency === 'month' ? 'month' : 'day') };
     } catch {
       return { ref: item.ref, name, failed: true };
     }
-  })));
-
-  const ok = (data ?? []).filter((d): d is Loaded => !('failed' in d));
-  const failed = (data ?? []).filter((d) => 'failed' in d);
+  });
+  const nameOf = (item: Item, i: number) => data[i]?.name ?? item.name ?? item.ref.split('~')[1];
+  const waiting = used.filter((_, i) => data[i] === undefined);
+  const ok = data.filter((d): d is Loaded => !!d && !('failed' in d));
+  const failed = data.filter((d): d is Failed => !!d && 'failed' in d);
   const info = VARIABLES[variable];
   const label = `${t.variables[variable].name}${info.unit ? ` (${unitText(info.unit, locale)})` : ''}`;
   const number = (v: number | null) => (v === null ? '–' : formatValue(v, info.unit, info.digits, locale));
@@ -115,8 +136,8 @@ export default function Compare() {
       }));
     }
     const [from, to] = [period.from.slice(0, 7), period.to.slice(0, 7)];
-    return ok.map((d, i) => ({
-      id: d.ref, label: d.name, slot: SLOTS[i],
+    return ok.map((d) => ({
+      id: d.ref, label: d.name, slot: d.slot,
       points: d.months.flatMap((m) => (m.value === null || m.month < from || m.month > to ? [] : [{ date: monthStart(m.month), value: m.value }])),
     }));
   }, [ok, mode, yearA, yearB, monthFrom, monthTo, period]);
@@ -150,11 +171,12 @@ export default function Compare() {
   const input = { kind: KIND_OF[variable], value, number: (v: number, d: number) => formatNumber(v, d, locale), monthName: (m: number) => monthName(String(m).padStart(2, '0')) };
   if (mode === 'periods' && lines.length === 2) {
     explanations.push({ key: 'jaren', title: null, text: explain(contrast(toMonths(lines[1]), toMonths(lines[0]), 'years'), { ...input, a: yearB, b: yearA, mode: 'years', caveats: [] }, e) });
-  } else if (mode === 'areas' && lines.length >= 2) {
+  } else if (mode === 'areas' && lines.length >= 2 && ok[0].slot === 1) {
+    // Elke plek tegenover de eerste gekozen plek, zodra die en de andere binnen zijn.
     for (let i = 1; i < lines.length; i++) {
       const [first, other] = [ok[0], ok[i]];
       explanations.push({
-        key: other.ref, title: lines.length > 2 ? e.pair(other.name, first.name) : null,
+        key: other.ref, title: used.length > 2 ? e.pair(other.name, first.name) : null,
         text: explain(contrast(toMonths(lines[0]), toMonths(lines[i])), {
           ...input, a: first.name, b: other.name, mode: 'places', caveats: caveatsFor(first, other), where: { a: first.centre, b: other.centre },
         }, e),
@@ -182,7 +204,7 @@ export default function Compare() {
         {items.length > 0 && (
           <ul className="chips">
             {used.map((item, i) => {
-              const name = data?.find((d) => d.ref === item.ref)?.name ?? item.name ?? item.ref.split('~')[1];
+              const name = nameOf(item, i);
               return (
                 <li key={item.ref}>
                   {mode === 'areas' && <i className="key" style={{ background: `var(--series-${i + 1})` }} />}
@@ -227,7 +249,9 @@ export default function Compare() {
       )}
 
       {!items.length && <EmptyState title={c.title}>{c.none}</EmptyState>}
-      {!!items.length && loading && <div className="loadingbox" role="status"><span className="muted small">{c.loading(t.variables[variable].name)}</span><Loading lines={6} /></div>}
+      {!!items.length && waiting.length > 0 && (ok.length === 0
+        ? <div className="loadingbox" role="status"><span className="muted small">{c.loading(t.variables[variable].name)}</span><Loading lines={6} /></div>
+        : <p className="muted small" role="status">{waiting.map((item) => c.loading(nameOf(item, used.indexOf(item)))).join(' ')}</p>)}
       {failed.map((f) => <p key={f.ref} className="notice" role="alert">{c.failed(f.name)}</p>)}
 
       {ok.length > 0 && (

@@ -219,7 +219,7 @@ function Dashboard({ area }: { area: Area }) {
   const pending = (theme: ScoreTheme) => {
     // Lucht wacht ook op de soorten (die bepalen de grens voor ammoniak) en op het meetstation.
     return SCORE_GROUPS[theme].some((id) => groups[id].loading || (groups[id].data === undefined && !groups[id].error))
-      || (theme === 'air' && (sources.plants.loading || sources.stations.loading));
+      || (theme === 'air' && (sources.plants.loading || sources.stations.loading)) || (theme === 'water' && sources.membersLoading);
   };
   const failed = (theme: ScoreTheme) => SCORE_GROUPS[theme].some((id) => !!groups[id].error && groups[id].data === undefined);
   const settled = SCORE_THEMES.every((theme) => !pending(theme));
@@ -336,7 +336,7 @@ function Dashboard({ area }: { area: Area }) {
             return (
               <button key={id} type="button" className="kpi kpi-button kpi-toned" style={toneStyle(TONE_OF_THEME[id])} onClick={() => change({ tab: id })}>
                 <span className="kpi-head"><ToneChip tone={TONE_OF_THEME[id]} /><span className="kpi-label">{t.themes[id]}</span></span>
-                {id === 'biodiversity' && (groups.nature.loading || (groups.nature.data === undefined && !groups.nature.error)) ? (
+                {id === 'biodiversity' && (groups.species.loading || (groups.species.data === undefined && !groups.species.error)) ? (
                   <span className="kpi-busy"><Spinner />{t.data.loading}…</span>
                 ) : id === 'biodiversity' ? (
                   <>

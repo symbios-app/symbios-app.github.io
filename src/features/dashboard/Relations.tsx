@@ -35,22 +35,28 @@ const MIN_STEP: Partial<Record<VariableId, number>> = {
 const summaryOf = (id: VariableId): Summary => (id === 'droughtDeficit' ? 'last' : 'mean');
 
 /**
+ * Bewaard per reeks (zolang het dezelfde reeks is) en per venster: komt er een bron bij, dan hoeven de andere reeksen
+ * niet opnieuw (±6 ms per reeks over tien jaar).
+ */
+const anomalyMemo = new WeakMap<Series, Map<string, Anomalies | null>>();
+
+/**
  * Vensters zonder seizoen per meetwaarde, voor één vensterlengte; eenmaal berekend per reeks. Een maatstaf van de
  * score wordt samengevat zoals de score (het neerslagtekort als stand), en de weersverwachting loopt erin door.
  */
 function useAnomalies(series: All, window: ScoreWindow): AnomaliesOf {
   return useMemo(() => {
-    const memo = new Map<string, Anomalies | null>();
     const len = WINDOW_DAYS[window];
     return (id: string) => {
-      if (memo.has(id)) return memo.get(id)!;
       const s = series[id as VariableId];
+      if (!s?.points.length || VARIABLES[id as VariableId].frequency !== 'day') return null;
       const indicator = INDICATORS.find((i) => i.variable === id);
-      const result = s?.points.length && VARIABLES[id as VariableId].frequency === 'day'
-        ? anomalies(s.points, s.outlook ?? [], len, indicator ? summaryFor(indicator, window) : summaryOf(id as VariableId), indicator?.sparse)
-        : null;
-      memo.set(id, result);
-      return result;
+      const summary = indicator ? summaryFor(indicator, window) : summaryOf(id as VariableId);
+      const key = `${len}:${summary}:${indicator?.sparse ? 1 : 0}`;
+      let memo = anomalyMemo.get(s);
+      if (!memo) anomalyMemo.set(s, (memo = new Map()));
+      if (!memo.has(key)) memo.set(key, anomalies(s.points, s.outlook ?? [], len, summary, indicator?.sparse));
+      return memo.get(key)!;
     };
   }, [series, window]);
 }

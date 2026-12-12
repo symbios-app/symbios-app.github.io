@@ -1,5 +1,5 @@
 // Eén meetwaarde van een plek ophalen, zonder de rest van het dashboard.
-import { loadNature } from '../../data/live/gbif';
+import { loadObservations, loadSpeciesYears } from '../../data/live/gbif';
 import { loadRiver } from '../../data/live/river';
 import { loadSatellite } from '../../data/live/satellite';
 import { HISTORY_START, loadAir, loadClimate, loadWeather, series as toSeries } from '../../data/live/weather';
@@ -20,6 +20,7 @@ export async function loadVariable(area: Area, id: VariableId): Promise<Series> 
     const all = await loadSatellite(area, day);
     return all?.find((s) => s.variable === id) ?? toSeries(id, []);
   }
-  const all = group === 'weather' ? await loadWeather(area, day) : group === 'climate' ? await loadClimate(area, day) : group === 'air' ? await loadAir(area, day) : await loadNature(area, day);
+  const all = group === 'weather' ? await loadWeather(area, day) : group === 'climate' ? await loadClimate(area, day) : group === 'air' ? await loadAir(area, day)
+    : group === 'species' ? await loadSpeciesYears(area, day) : await loadObservations(area, day);
   return all.find((s) => s.variable === id)!;
 }

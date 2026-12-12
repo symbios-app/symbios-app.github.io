@@ -10,7 +10,7 @@ import { distanceToArea, samplePoints, type Polygon } from '../shared/geo';
 import { areaPath, circle, drawnRef, parsePlaces, pointRef, resolveArea, toPolygons, UnknownArea } from '../src/data/areas';
 import { joinWells, parseSeriesCsv } from '../src/data/live/bro';
 import { rankWells } from '../src/data/live/wells';
-import { dutchName, geometryQuery, groupOf, parseRecords, withoutTame, yearPoints } from '../src/data/live/gbif';
+import { dutchName, geometryQuery, groupOf, parseRecords, withoutTame, yearMonths, yearTtl, yearsNewestFirst } from '../src/data/live/gbif';
 import { parseSoil } from '../src/data/live/soil';
 import { appendOutlook, archiveParts, averageSeries, dailyMean, droughtDeficit, fillRecent, joinDaily, parseArchive, parseClimate, placementOf, series as makeSeries } from '../src/data/live/weather';
 import { matchAreas } from '../src/features/explore/PlaceSearch';
@@ -188,12 +188,14 @@ describe('bronnen lezen', () => {
     const result = { count: 3, results: [], facets: [
       { field: 'MONTH', counts: [{ name: '2', count: 3 }] }, { field: 'SPECIES_KEY', counts: [{ name: '1', count: 2 }, { name: '2', count: 1 }] },
     ] };
-    const parsed = yearPoints(2026, result, '2026-03', 2);
-    expect(parsed.months.map((p) => p.value)).toEqual([0, 3, 0]);
-    expect(parsed.species).toBe(2);
+    expect(yearMonths(2026, result, '2026-03').map((p) => p.value)).toEqual([0, 3, 0]);
     // Wat gehouden of gekweekt is gaat eraf.
     const tame = { count: 1, results: [], facets: [{ field: 'MONTH', counts: [{ name: '2', count: 1 }] }] };
-    expect(yearPoints(2026, result, '2026-03', 2, tame).months.map((p) => p.value)).toEqual([0, 2, 0]);
+    expect(yearMonths(2026, result, '2026-03', tame).map((p) => p.value)).toEqual([0, 2, 0]);
+    // Nieuwste jaar eerst in de rij; het lopende jaar kort bewaard, vorig jaar een week, oudere twee maanden.
+    expect(yearsNewestFirst('2026-12-12').slice(0, 3)).toEqual([2026, 2025, 2024]);
+    expect(yearsNewestFirst('2026-12-12').at(-1)).toBe(2016);
+    expect([2026, 2025, 2020].map((y) => yearTtl(y, 2026) / 3_600_000)).toEqual([6, 7 * 24, 60 * 24]);
     expect(withoutTame([{ name: '1', count: 2 }, { name: '2', count: 5 }], [{ name: '1', count: 2 }, { name: '2', count: 1 }])).toEqual([{ name: '2', count: 4 }]);
     expect(groupOf({ kingdom: 'Fungi', class: 'Lecanoromycetes' })).toBe('mosses');
     expect(groupOf({ kingdom: 'Plantae', phylum: 'Bryophyta' })).toBe('mosses');

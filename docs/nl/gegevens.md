@@ -137,7 +137,8 @@ America/New_York).
 | Vorst en zon (ERA5), op dezelfde manier | 12 uur / 180 dagen |
 | Luchtkwaliteit | 1 dag |
 | Omgevingskaart nu / een dag in het verleden | 30 minuten / 30 dagen |
-| Peilbuizen in een gebied / reeks van een buis | 7 dagen / 1 dag |
+| Peilbuizen in een gebied / reeks van een buis die nog meet / die al een week niets meldt | 7 dagen / 1 dag / 30 dagen (opnieuw zodra de putlijst een nieuwere meting noemt) |
+| Waarnemingen en soorten per jaar: lopend jaar / vorig jaar / eerdere jaren | 6 uur / 7 dagen / 60 dagen |
 | Soorten (lijst, kaart) / soortnamen | 6 tot 12 uur / 90 dagen |
 | Bodemkaart (SoilGrids) | 180 dagen |
 | Satelliet (Sentinel-2), lopend jaar / eerdere jaren | 1 dag / 90 dagen (in de Worker 180 dagen) |
@@ -149,8 +150,11 @@ America/New_York).
 | Zoekresultaten | 7 dagen |
 | Klik op een kaartlaag | 1 uur |
 
-Per bron houdt de browser afstand tussen aanvragen en doet hij er maar een paar tegelijk. Bij te veel aanvragen
-(429) of een storing (5xx) wacht hij even en probeert hij het opnieuw. Een antwoord dat halverwege afbreekt, vraagt hij
+Per bron houdt de browser afstand tussen aanvragen en doet hij er maar een paar tegelijk. Bij een storing (5xx) wacht
+hij even en probeert hij het opnieuw. Bij te veel aanvragen (429) wacht de hele rij van die bron (zo lang als de bron
+vraagt), en daarna gaat die bron voor de rest van het bezoek één tegelijk met minstens 2 seconden ertussen. GBIF noemt
+geen vaste grens: bij drukte weigert het al na een stuk of acht snelle aanvragen. Daarom haalt één aanvraag per jaar
+zowel de waarnemingen per maand als de soorten op. Een antwoord dat halverwege afbreekt, vraagt hij
 één keer opnieuw. Valt een bron uit, dan meldt het dashboard dat apart, en werkt de rest gewoon.
 
 Open-Meteo telt een aanvraag over lange tijd als meerdere aanroepen: elke twee weken per modelpunt telt als één. De

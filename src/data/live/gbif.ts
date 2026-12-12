@@ -68,36 +68,68 @@ export function loadPlantNames(area: Area, today: string): Promise<string[]> {
     (await allCounts(area, `year=${year - 9},${year}&taxonKey=${VASCULAR_PHYLUM}`, 'scientificName')).map((c) => c.name));
 }
 
-export function yearPoints(year: number, result: Search, currentMonth: string, species: number, tame: Search | null = null): { months: Point[]; species: number } {
+/** Wilde waarnemingen per maand van één jaar, tot en met de lopende maand. */
+export function yearMonths(year: number, result: Search, currentMonth: string, tame: Search | null = null): Point[] {
   const counts = new Map(withoutTame(facet(result, 'MONTH'), facet(tame, 'MONTH')).map((c) => [Number(c.name), c.count]));
-  const months = Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, '0')}-01`)
+  return Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, '0')}-01`)
     .filter((date) => date.slice(0, 7) <= currentMonth)
     .map((observed_at) => ({ observed_at, value: counts.get(Number(observed_at.slice(5, 7))) ?? 0 }));
-  return { months, species };
 }
 
-/** Waarnemingen per maand en soorten per jaar, vanaf 2016. Eén aanvraag per jaar (meer bij veel soorten). */
-export async function loadNature(area: Area, today: string): Promise<Series[]> {
+/** De jaren vanaf 2016, nieuwste eerst: die staan als eerste in de rij, zodat het begin van de grafiek er snel is. */
+export function yearsNewestFirst(today: string): number[] {
   const first = Number(HISTORY_START.slice(0, 4));
   const now = Number(today.slice(0, 4));
-  const years = Array.from({ length: now - first + 1 }, (_, i) => first + i);
-  const parts = await Promise.all(years.map((year) =>
-    cached(`gbif-jaar3:${area.ref}:${year}`, year === now ? 6 * HOUR : 14 * DAY, async () => {
-      const query = `year=${year}`;
-      const facets = 'facet=month&facet=speciesKey';
-      const result = await search(area, `${query}&limit=0&${facets}&facetLimit=${PAGE}`);
-      const tame = await tameFor(area, query, facets);
-      const counts = await speciesCounts(area, query, result, tame);
-      return { ...yearPoints(year, result, today.slice(0, 7), counts.length, tame), estimate: richness(counts.map((c) => c.count)).estimate };
-    })));
-  return [
-    series('observations', parts.flatMap((p) => p.months)),
-    {
-      ...series('speciesCount', parts.map((p, i) => ({ observed_at: `${years[i]}-01-01`, value: p.species }))),
-      // Hoeveel soorten er naar schatting minstens zijn: weinig gemelde soorten zegt vaak vooral dat er weinig wordt gekeken.
-      estimate: parts.flatMap((p, i) => (p.estimate === null ? [] : [{ observed_at: `${years[i]}-01-01`, value: p.estimate }])),
-    },
-  ];
+  return Array.from({ length: now - first + 1 }, (_, i) => now - i);
+}
+
+/** Het lopende jaar verandert nog elke dag, vorig jaar door late meldingen nog wat; oudere jaren nauwelijks. */
+export const yearTtl = (year: number, now: number) => (year === now ? 6 * HOUR : year === now - 1 ? 7 * DAY : 60 * DAY);
+
+/**
+ * Eén aanvraag per jaar geeft de waarnemingen per maand én de eerste 1000 soorten met hun aantal (genoeg voor Chao1).
+ * GBIF weigert bij drukte (429), dus zo min mogelijk aanvragen: waarnemingen en soorten delen deze.
+ */
+type YearFacets = { months: Point[]; counts: number[]; more: boolean };
+const yearFacets = (area: Area, year: number, today: string) =>
+  cached(`gbif-jaar4:${area.ref}:${year}`, yearTtl(year, Number(today.slice(0, 4))), async (): Promise<YearFacets> => {
+    const query = `year=${year}`;
+    const facets = 'facet=month&facet=speciesKey';
+    const result = await search(area, `${query}&limit=0&${facets}&facetLimit=${PAGE}`);
+    const tame = await tameFor(area, query, facets);
+    const first = facet(result, 'SPECIES_KEY');
+    return {
+      months: yearMonths(year, result, today.slice(0, 7), tame),
+      counts: withoutTame(first, facet(tame, 'SPECIES_KEY')).map((c) => c.count),
+      more: first.length === PAGE,
+    };
+  });
+
+/** Waarnemingen per maand vanaf 2016, nieuwste jaar eerst in de rij. */
+export async function loadObservations(area: Area, today: string): Promise<Series[]> {
+  const parts = await Promise.all(yearsNewestFirst(today).map((year) => yearFacets(area, year, today)));
+  return [series('observations', parts.reverse().flatMap((p) => p.months))];
+}
+
+/**
+ * Soorten per jaar vanaf 2016, met de Chao1-schatting. Gebruikt dezelfde aanvragen als de waarnemingen; alleen een
+ * jaar met 1000 soorten of meer vraagt de rest in pagina's.
+ */
+export async function loadSpeciesYears(area: Area, today: string): Promise<Series[]> {
+  const now = Number(today.slice(0, 4));
+  const parts = await Promise.all(yearsNewestFirst(today).map(async (year) => {
+    const facets = await yearFacets(area, year, today);
+    const counts = facets.more
+      ? await cached(`gbif-soortjaar1:${area.ref}:${year}`, yearTtl(year, now), async () => (await speciesCounts(area, `year=${year}`)).map((c) => c.count))
+      : facets.counts;
+    return { year, species: counts.length, estimate: richness(counts).estimate };
+  }));
+  const ordered = parts.reverse();
+  return [{
+    ...series('speciesCount', ordered.map((p) => ({ observed_at: `${p.year}-01-01`, value: p.species }))),
+    // Hoeveel soorten er naar schatting minstens zijn: weinig gemelde soorten zegt vaak vooral dat er weinig wordt gekeken.
+    estimate: ordered.flatMap((p) => (p.estimate === null ? [] : [{ observed_at: `${p.year}-01-01`, value: p.estimate }])),
+  }];
 }
 
 /**

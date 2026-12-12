@@ -27,7 +27,8 @@ describe('platform', () => {
   it.each(['/', '/gebieden', '/vergelijken', '/instellingen', '/mijn', '/bronnen', '/documentatie', '/documentatie/api', '/developers', '/developers/componenten', '/bestaat-niet', '/documentatie/bestaat-niet'])(
     'toont %s met precies één hoofdkop', async (path) => {
       open(path);
-      expect(await screen.findAllByRole('heading', { level: 1 })).toHaveLength(1);
+      // Pagina's laden lui; met twee testwerkers tegelijk duurt de eerste keer soms langer dan de standaard 1 s.
+      expect(await screen.findAllByRole('heading', { level: 1 }, { timeout: 5000 })).toHaveLength(1);
     },
   );
 

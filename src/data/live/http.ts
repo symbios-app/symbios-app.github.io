@@ -10,6 +10,7 @@ export type Source = 'openmeteo' | 'air' | 'gbif' | 'bro' | 'pdok' | 'locatie' |
 const LIMITS: Record<Source, { gap: number; parallel: number }> = {
   openmeteo: { gap: 250, parallel: 2 },
   air: { gap: 250, parallel: 2 },
+  // GBIF noemt geen vaste grens: bij drukte antwoordt het met 429, dan remt slowDown() de hele rij.
   gbif: { gap: 350, parallel: 2 },
   bro: { gap: 500, parallel: 2 },
   pdok: { gap: 100, parallel: 4 },
@@ -129,20 +130,42 @@ export function cached<T>(key: string, ttl: number, load: () => Promise<T>): Pro
   return hit;
 }
 
-type Queue = { running: number; last: number; waiting: (() => void)[] };
+/**
+ * `pause`: tot wanneer de hele bron wacht na een 429. Daarna voor de rest van het bezoek één tegelijk (`parallel`) en
+ * minstens `SLOW_GAP` ertussen (`gap`), zodat de grens niet steeds opnieuw geraakt wordt.
+ */
+type Queue = { running: number; last: number; pause: number; parallel: number; gap: number; waiting: (() => void)[] };
+/** Tussenruimte na een 429. GBIF liet na een eerste golf van ±8 aanvragen ongeveer één per 2 s toe (12-12-2026). */
+export const SLOW_GAP = 2000;
 const queues = new Map<Source, Queue>();
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
-async function slot<T>(source: Source, task: () => Promise<T>): Promise<T> {
-  const limit = LIMITS[source];
-  const queue = queues.get(source) ?? { running: 0, last: 0, waiting: [] };
+function queueOf(source: Source): Queue {
+  const queue = queues.get(source) ?? { running: 0, last: 0, pause: 0, parallel: LIMITS[source].parallel, gap: LIMITS[source].gap, waiting: [] };
   queues.set(source, queue);
-  while (queue.running >= limit.parallel) await new Promise<void>((next) => queue.waiting.push(next));
+  return queue;
+}
+
+/**
+ * Een bron zegt "te veel" (429): de hele rij wacht, niet alleen deze aanvraag, en daarna één tegelijk. Anders vraagt de
+ * andere plek in de rij gewoon door en krijgt ook 429 (gemeten bij GBIF: 20 weigeringen op één pagina).
+ */
+export function slowDown(source: Source, ms: number, now = Date.now()) {
+  const queue = queueOf(source);
+  queue.pause = Math.max(queue.pause, now + ms);
+  queue.parallel = 1;
+  queue.gap = Math.max(queue.gap, SLOW_GAP);
+}
+
+async function slot<T>(source: Source, task: () => Promise<T>): Promise<T> {
+  const queue = queueOf(source);
+  while (queue.running >= queue.parallel) await new Promise<void>((next) => queue.waiting.push(next));
   queue.running++;
   try {
-    const wait = queue.last + limit.gap - Date.now();
-    queue.last = Math.max(Date.now(), queue.last + limit.gap);
-    if (wait > 0) await sleep(wait);
+    const start = Math.max(queue.last + queue.gap, queue.pause, Date.now());
+    queue.last = start;
+    // Wachten op de beurt; zegt de bron intussen "te veel", dan ook tot die pauze voorbij is.
+    for (let wait = start - Date.now(); wait > 0; wait = Math.max(start, queue.pause) - Date.now()) await sleep(wait);
     return await task();
   } finally {
     queue.running--;
@@ -154,6 +177,9 @@ export async function request(source: Source, url: string, { timeout = 60_000, r
   return slot(source, async () => {
     for (let attempt = 0; ; attempt++) {
       let response: Response;
+      // Ook een nieuwe poging telt als aanvraag voor de tussenruimte.
+      const queue = queueOf(source);
+      queue.last = Math.max(queue.last, Date.now());
       try {
         response = await fetch(url, { ...init, signal: AbortSignal.timeout(timeout) });
       } catch {
@@ -163,7 +189,9 @@ export async function request(source: Source, url: string, { timeout = 60_000, r
       const retryable = response.status === 429 || response.status >= 500;
       if (!retryable || attempt >= retries) throw new SourceError(source, response.status, `HTTP ${response.status}`);
       const asked = Number(response.headers.get('Retry-After')) * 1000;
-      await sleep(Math.min(30_000, asked || 2000 * 3 ** attempt));
+      const wait = Math.min(30_000, asked || 2000 * 3 ** attempt);
+      if (response.status === 429) slowDown(source, wait);
+      await sleep(wait);
     }
   });
 }

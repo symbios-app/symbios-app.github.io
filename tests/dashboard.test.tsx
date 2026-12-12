@@ -279,10 +279,33 @@ describe('analyse en vergelijken', () => {
     open('/vergelijken?v=precipitation&plek=punt~52.3,5.11,1000!Eerste&plek=n2000~Naardermeer');
     const table = await screen.findByRole('region', { name: nl.data.tableOf(nl.compare.tableTitle) }, wait);
     expect(within(table).getByText('Eerste')).toBeTruthy();
-    expect(within(table).getByText('Naardermeer')).toBeTruthy();
+    expect(await within(table).findByText('Naardermeer', {}, wait)).toBeTruthy();
     // Met uitleg, en de waarschuwing dat deze plekken in dezelfde modelcel liggen.
     expect(await screen.findByRole('heading', { name: nl.compare.explain.title }, wait)).toBeTruthy();
     expect(screen.getByText(nl.compare.explain.sameCell(9))).toBeTruthy();
+  });
+
+  it('toont een plek zodra die binnen is, ook als een andere nog laadt', { timeout: 60_000 }, async () => {
+    // Het weer van de tweede plek blijft hangen tot het einde van de test.
+    let release = () => {};
+    const held = new Promise<void>((done) => { release = done; });
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      if (String(url).includes('open-meteo') && String(url).includes('latitude=51.7')) await held;
+      return fakeFetch(String(url), init);
+    });
+    try {
+      open('/vergelijken?v=humidity&plek=punt~52.3,5.11,1000!Eerste&plek=punt~51.7,4.9,1000!Tweede');
+      const table = await screen.findByRole('region', { name: nl.data.tableOf(nl.compare.tableTitle) }, wait);
+      expect(within(table).getByText('Eerste')).toBeTruthy();
+      expect(within(table).queryByText('Tweede')).toBeNull();
+      expect(screen.getByText(nl.compare.loading('Tweede'))).toBeTruthy();
+      release();
+      expect(await within(table).findByText('Tweede', {}, wait)).toBeTruthy();
+      expect(screen.queryByText(nl.compare.loading('Tweede'))).toBeNull();
+    } finally {
+      release();
+      vi.mocked(fetch).mockImplementation(async (url, init) => fakeFetch(String(url), init));
+    }
   });
 });
 

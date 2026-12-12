@@ -233,17 +233,19 @@ appear.
 - **Two years:** one place, two years, and which months (for example April to September).
 - **Measure:** all 17 measures can be chosen.
 
+Each place appears as soon as it has loaded; a place that is still loading is listed below.
+
 You get a chart, a summary (mean, minimum, maximum, number of months) and below it **What does this mean?**. That
 explanation has four parts:
 
 1. **What you see**, with the numbers. For example: "The lows (the driest months) of Veluwe and Biesbosch are at
    about the same height, but the peaks (the wettest months) of Biesbosch are much higher."
-2. **What that means** for that kind of measure. For soil moisture: in dry times both dry out equally far, but in wet
-   times the Biesbosch holds more water (clay or peat against sand, supply from a river or seepage). Groundwater,
-   temperature, air, precipitation, drought and fire risk, humidity, wind and observations each have their own
-   explanation.
-3. **When the peaks come** (earlier or later) and whether the series **rise and fall together**, also without the
-   season.
+2. **What that means** for that kind of measure, with **possible causes** (Symbios does not measure those). For soil
+   moisture: in dry times both dry out equally far, but in wet times the Biesbosch gets wetter; possible causes are
+   clay or peat against sand, or supply from a river or seepage. Each kind of measure has its own explanation. For
+   temperature and sun it says how many degrees a place lies closer to or further from the equator.
+3. **When the peaks come** (earlier, later, or reversed in the other hemisphere) and whether the series **rise and
+   fall together**: over the year and apart from the season, also when they move in opposite directions.
 4. **What to watch out for.**
    - If two places share a model cell, differences mean little.
    - Model values do not see local differences such as a ditch or a forest edge.

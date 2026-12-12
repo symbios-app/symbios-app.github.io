@@ -137,7 +137,8 @@ America/New_York in Manhattan).
 | Frost and sun (ERA5), the same way | 12 hours / 180 days |
 | Air quality | 1 day |
 | Environment map now / a day in the past | 30 minutes / 30 days |
-| Wells in an area / series of a well | 7 days / 1 day |
+| Wells in an area / series of a well that still measures / that reported nothing for a week | 7 days / 1 day / 30 days (again as soon as the well list names a newer measurement) |
+| Observations and species per year: current year / last year / earlier years | 6 hours / 7 days / 60 days |
 | Species (list, map) / species names | 6 to 12 hours / 90 days |
 | Soil map (SoilGrids) | 180 days |
 | Satellite (Sentinel-2), current year / earlier years | 1 day / 90 days (180 days in the Worker) |
@@ -149,8 +150,11 @@ America/New_York in Manhattan).
 | Search results | 7 days |
 | Click on a map layer | 1 hour |
 
-Per source, the browser keeps a gap between requests and only makes a few at a time. On too many requests (429) or
-a failure (5xx) it waits a moment and tries again. A response that breaks off halfway is requested once more. If a
+Per source, the browser keeps a gap between requests and only makes a few at a time. On a failure (5xx) it waits a
+moment and tries again. On too many requests (429) the whole queue of that source waits (as long as the source asks),
+and after that the source goes one at a time with at least 2 seconds in between for the rest of the visit. GBIF names
+no fixed limit: when busy it refuses after about eight quick requests. That is why one request per year fetches both
+the observations per month and the species. A response that breaks off halfway is requested once more. If a
 source fails, the dashboard reports it separately and the rest keeps working.
 
 Open-Meteo counts a request over a long time as several calls: every two weeks per model point counts as one. The

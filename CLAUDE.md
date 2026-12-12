@@ -237,7 +237,13 @@ server-kant (Worker, Supabase, cron, auth).
   `032-assen-en-soortenrijkdom.md`).
 - **Soorten bij weinig waarnemingen** (032): Chao1 in `shared/richness.ts`; onder 70% gemeld → "Weinig waarnemingen: waarschijnlijk
   minstens … soorten" bij het aantal, schatting als stippellijn in de grafiek (`Series.estimate`).
-- Laatste stand: 416 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers; axe, aanraakdoelen
+- **Eerlijke teksten en laden** (`033-eerlijke-teksten-en-sneller-laden.md`): oorzaken die we niet meten als "Mogelijke
+  oorzaken", verwachtingen als verwachting, sterktewoorden volgen het getal (met teken); vergelijken kent het halfrond en
+  de evenaar. Rem: na een 429 wacht de hele rij van een bron, daarna één tegelijk en ≥ 2 s ertussen. GBIF: één aanvraag
+  per jaar voor maanden én soorten (`yearFacets`), groepen `nature` en `species`. Water wacht niet op de andere putten
+  (alleen de score, `membersLoading`). Vergelijken toont elke plek zodra die binnen is. Analyse bewaart maandreeksen en
+  weekafwijkingen per reeks (geen Web Worker nodig).
+- Laatste stand: 421 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers; axe, aanraakdoelen
   van 44 px op een telefoon).
 
 **Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen, beheer, minste rechten, Realtime-kanalen). Beheerders staan in

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { combine, health, type Dated } from '../shared/score';
-import { parseHubeauSeries, parseHubeauStations, parseUsgsSeries, parseUsgsWells, scoreWells, seriesKey } from '../src/data/live/wells';
+import { parseHubeauSeries, parseHubeauStations, parseUsgsSeries, parseUsgsWells, scoreWells, seriesKey, seriesTtl } from '../src/data/live/wells';
 import type { Well } from '../src/data/types';
 
 describe('peilbuizen buiten Nederland', () => {
@@ -37,6 +37,13 @@ describe('peilbuizen buiten Nederland', () => {
     expect(seriesKey({ gld: 'GLD1' })).toBe('reeks:GLD1');
     expect(seriesKey({ gld: 'GLD1', source: 'bro' })).toBe('reeks:GLD1');
     expect(seriesKey({ gld: '02945X0087/P2', source: 'hubeau' })).toBe('reeks:hubeau:02945X0087/P2');
+  });
+
+  it('bewaart de reeks van een put die al een tijd niets meldt langer', () => {
+    const day = 24 * 3_600_000;
+    expect(seriesTtl('2026-12-08', '2026-12-12')).toBe(day);
+    expect(seriesTtl('2026-12-05', '2026-12-12')).toBe(day);
+    expect(seriesTtl('2026-09-30', '2026-12-12')).toBe(30 * day);
   });
 
   it('laat voor de score hoogstens vijf putten tot 500 m buiten het gebied meetellen', () => {
