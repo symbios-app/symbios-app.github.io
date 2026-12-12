@@ -5,7 +5,7 @@ import { breached, recentValue } from '../shared/threshold';
 import { freshness } from '../shared/fresh';
 import { aggregate, choiceText, parseChoice, periodOf, previousPeriod, samePeriodEarlier, stepFor, usableStep } from '../shared/aggregate';
 import { addDays, addYears, daysBetween, dayOfYear } from '../shared/dates';
-import { INDICATORS, closeEnough, covered, health, isStale, judge, percents, referenceFor, samePeriodValues, sharesOf, trendOf, valueScore, yearlyValues } from '../shared/score';
+import { AIR_LIMITS, INDICATORS, THEME_WEIGHTS, closeEnough, withReference, covered, health, isStale, judge, percents, referenceFor, samePeriodValues, sharesOf, trendOf, valueScore, yearlyValues } from '../shared/score';
 import { distanceToArea, samplePoints, type Polygon } from '../shared/geo';
 import { areaPath, circle, drawnRef, parsePlaces, pointRef, resolveArea, toPolygons, UnknownArea } from '../src/data/areas';
 import { joinWells, parseSeriesCsv } from '../src/data/live/bro';
@@ -654,11 +654,52 @@ describe('wat elke maatstaf meeweegt', () => {
     expect([...shares.values()].reduce((a, b) => a + b, 0)).toBeCloseTo(1, 10);
   });
 
+  it('volgt eigen gewichten; een thema met gewicht 0 krijgt 0', () => {
+    const shares = sharesOf([{ id: 'a', theme: 'air' }, { id: 'w', theme: 'water' }], { air: 0, water: 50, soil: 15, climate: 15 });
+    expect(shares.get('a')).toBe(0);
+    expect(shares.get('w')).toBe(1);
+  });
+
   it('rondt af tot samen precies 100', () => {
     expect(percents([1 / 3, 1 / 3, 1 / 3])).toEqual([33.4, 33.3, 33.3]);
     expect(percents([0.35, 0.35, 0.15, 0.15], 1)).toEqual([35, 35, 15, 15]);
     const six = percents([...Array(6).fill(0.35 / 6), 0.35, 0.15, 0.15]);
     expect(six.reduce((a, b) => a + b, 0)).toBeCloseTo(100, 6);
     expect(percents([])).toEqual([]);
+  });
+});
+
+describe('eigen scoreinstellingen', () => {
+  const until = '2026-11-30';
+  const flat = (value: number) => Array.from({ length: 400 }, (_, i) => ({ observed_at: addDays(until, -i), value }));
+
+  it('rekent NO₂ en PM2,5 tegen WHO 2021, EU vanaf 2030 of EU nu', () => {
+    const no2 = INDICATORS.find((i) => i.id === 'nitrogenDioxide')!;
+    expect(withReference(no2).method === 'norm' && referenceFor(withReference(no2), 'year')).toEqual({ max: 10 });
+    expect(referenceFor(withReference(no2, {}, 'eu2030'), 'year')).toEqual({ max: AIR_LIMITS.eu2030.nitrogenDioxide.year });
+    expect(referenceFor(withReference(no2, {}, 'eu2030'), 'day')).toEqual({ max: 50 });
+    // EU nu kent voor NO₂ geen 24-uursgrens: dan geldt de jaargrens voor elk venster.
+    expect(referenceFor(withReference(no2, {}, 'eu'), 'day')).toEqual({ max: 40 });
+    // Ammoniak blijft zoals het is.
+    const nh3 = INDICATORS.find((i) => i.id === 'ammonia')!;
+    expect(withReference(nh3, { ammonia: 1 }, 'eu')).toMatchObject({ reference: { max: 1 } });
+    const who = health({ nitrogenDioxide: flat(15) }, until, { window: 'year' }).indicators[0];
+    const eu = health({ nitrogenDioxide: flat(15) }, until, { window: 'year', air: 'eu' }).indicators[0];
+    expect(who.score).toBeLessThan(70);
+    expect(eu.score).toBeCloseTo(88.75, 6); // 15 / 40 van de grens: goed
+    expect(eu.reference).toBe(40);
+  });
+
+  it('laat een thema met gewicht 0 niet meetellen, ook niet voor de grens bij een slecht thema', () => {
+    // Lucht slecht (NO₂ 4× de WHO-grens), klimaat goed (geen brandrisico).
+    const series = { nitrogenDioxide: flat(40), fireRisk: flat(0) };
+    const standard = health(series, until, { window: 'year' });
+    expect(standard.limited || standard.score! <= 69).toBe(true);
+    const noAir = health(series, until, { window: 'year', weights: { ...THEME_WEIGHTS, air: 0 } });
+    expect(noAir.score).toBe(100);
+    expect(noAir.limited).toBe(false);
+    // Een thema zonder gewicht dat ontbreekt, wordt niet als ontbrekend gemeld.
+    expect(noAir.missing).not.toContain('air');
+    expect(health({ fireRisk: flat(0) }, until, { window: 'year', weights: { ...THEME_WEIGHTS, air: 0 } }).missing).not.toContain('air');
   });
 });

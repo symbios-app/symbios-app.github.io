@@ -223,6 +223,15 @@ export const settings = {
   details: 'Meer details tonen',
   detailsHelp: 'Waar gemeten is (modelcel, afstand), r-waarden en uitleg bij vensters en gewichten. Meldingen die ertoe doen staan er altijd.',
   resetAll: 'Alles terugzetten',
+  score: 'Score',
+  scoreLead: 'Verandert hoe de toestand berekend wordt. Bij de toestand staat dan "Eigen scoreinstellingen".',
+  air: 'Grenzen voor de lucht (NO₂, PM2,5)',
+  airOptions: { who: 'WHO 2021', eu2030: 'EU vanaf 2030', eu: 'EU nu' },
+  airHelp: 'WHO 2021: NO₂ 10 en PM2,5 5 µg/m³ per jaar (gezondheid). EU vanaf 2030 (Richtlijn 2024/2881): 20 en 10. EU nu (Richtlijn 2008/50/EG): 40 en 25. Ammoniak blijft per plek.',
+  weights: 'Gewicht per thema',
+  weightOf: (theme: string, n: number) => `${theme}: ${n}`,
+  weightsHelp: 'Alleen de verhouding telt; 0 is niet meetellen. Biodiversiteit telt nooit mee.',
+  atLeastOneTheme: 'Minstens één thema telt mee.',
 };
 
 export const account = {

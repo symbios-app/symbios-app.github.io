@@ -13,7 +13,7 @@ import { SOURCES, VARIABLES } from '../../data/variables';
 import { usePlaceReferences } from './references';
 import { ChartFrame, DataTable, SourceInfo, StatusBadge, statusOfScore } from '../../ui/components';
 import { TONE_OF_VARIABLE } from '../../ui/tones';
-import { scoreInput } from './useHealth';
+import { scoreInput, useScoreSettings } from './useHealth';
 import { today } from './useSources';
 
 /** Hoogstens een jaar: "dezelfde vijf jaar per jaar" bestaat niet. */
@@ -102,8 +102,9 @@ export function ScoreYears({ series, until, window, latitude }: {
   const t = useMessages();
   const scoreAs = useScoreAs();
   const references = usePlaceReferences();
+  const settings = useScoreSettings();
   const years = useMemo(() => {
-    const { points, options } = scoreInput(series, latitude, references);
+    const { points, options } = scoreInput(series, latitude, references, [], settings);
     const out: { year: string; score: number }[] = [];
     for (let back = 1; back <= 12; back++) {
       const end = addYears(until, -back);
@@ -115,7 +116,7 @@ export function ScoreYears({ series, until, window, latitude }: {
       if (score !== null) out.push({ year: end.slice(0, 4), score });
     }
     return out;
-  }, [series, until, window, latitude, references]);
+  }, [series, until, window, latitude, references, settings]);
   if (!years.length) return null;
   return (
     <div className="score-years">

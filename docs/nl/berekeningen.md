@@ -33,7 +33,9 @@ uitkomst; er zit geen AI in de cijfers. Dit document legt per onderdeel uit wat 
     20% van de wilde soorten korstmos, mos en vaatplant die de laatste 10 jaar in het gebied gezien zijn (GBIF,
     `shared/ammonia.ts`). Geijkt op 13 plekken: heide en duin 26–39%; stad, dierentuin, botanische tuin,
     kinderboerderij en landbouwgebied 6–19%. Zonder gegevens geldt 3;
-  - stikstofdioxide 10 µg/m³ en PM2,5 5 µg/m³ per jaar: WHO 2021, gezondheid van mensen;
+  - stikstofdioxide 10 µg/m³ en PM2,5 5 µg/m³ per jaar: WHO 2021, gezondheid van mensen. Onder Instellingen → Score
+    kan ook EU vanaf 2030 (Richtlijn 2024/2881: 20 en 10, per dag 50 en 25) of EU nu (Richtlijn 2008/50/EG: 40 en 25,
+    geen daggrens; dan geldt de jaargrens voor elk venster) (`AIR_LIMITS`);
   - brandrisico (FWI, bij klimaat en weer) 11,2: de grens tussen laag en matig van EFFIS, voor elk venster. Twee keer
     die grens (22,4) valt vrijwel samen met de grens hoog (21,3), vier keer (44,8) met zeer hoog.
 - **Score:** schone lucht 100, precies op het advies 70, twee keer het advies 45, vier keer het advies 0, daartussen
@@ -70,7 +72,9 @@ uitkomst; er zit geen AI in de cijfers. Dit document legt per onderdeel uit wat 
 ### Samen
 
 - **Per thema** het gemiddelde van de onderdelen: binnen een thema telt elke maatstaf even zwaar.
-- **Gewichten:** lucht 35%, water 35%, bodem 15%, klimaat 15%.
+- **Gewichten:** lucht 35%, water 35%, bodem 15%, klimaat 15%. Onder Instellingen → Score in te stellen (0–100, alleen
+  de verhouding telt; 0 = telt niet mee, ook niet voor het plafond). Bij de toestand staat dan "Eigen
+  scoreinstellingen", in het rapport welke.
   - Ontbreekt een thema, dan tellen de andere samen voor 100%, en staat erbij wat ontbreekt.
   - "Zo is de score opgebouwd" toont per maatstaf wat hij meeweegt (`sharesOf`): het themagewicht gedeeld door het
     aantal maatstaven in dat thema. Afgerond op 0,1%, samen precies 100% (`percents`).

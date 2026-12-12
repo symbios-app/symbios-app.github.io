@@ -31,5 +31,19 @@ Kaarten, Leesbaarheid en Geavanceerd.
   Meldingen die ertoe doen (niet actueel, bron uitgevallen, geen gegevens) staan er altijd. `public/theme.js` zet
   tekstgrootte en beweging al vóór het eerste beeld.
 
+**Besluit (deel b, score).**
+
+- **Luchtgrenzen** (`AIR_LIMITS`, `withAirLimits` in `shared/score.ts`): WHO 2021 (standaard), EU vanaf 2030 (Richtlijn
+  (EU) 2024/2881: NO₂ 20 en 50 per dag, PM2,5 10 en 25) of EU nu (Richtlijn 2008/50/EG: 40 en 25, geen 24-uursgrens).
+  Geldt voor het model en de meetstations, voor de score, Wat speelt mee en de advieswaarde in grafieken en tegels.
+  Ammoniak blijft per plek.
+- **Gewicht per thema** 0–100 in stappen van 5 (`HealthOptions.weights`, `sharesOf(…, weights)`). Dat dekt ook "thema
+  aan of uit". Het plafond bij een slecht thema geldt alleen voor thema's die meetellen; een thema met gewicht 0 dat
+  ontbreekt, wordt niet gemeld. Minstens één thema telt mee.
+- **Eerlijk melden:** wijkt iets af van de standaard, dan staat bij de toestand de link "Eigen scoreinstellingen" en
+  zegt het rapport welke grenzen en gewichten. Een themategel die niet meetelt zegt dat. Alles via `useHealth` /
+  `scoreInput`, zodat toestand, eerdere jaren en rapport hetzelfde rekenen.
+
 **Gevolgen.** Meer keuzes, maar elk met een gewone standaard. Wie een link deelt, deelt alleen de keuzes die in de URL
-staan (periode, stap, advieswaarden, maatregelen, Eerdere jaren); eenheden en details blijven van wie kijkt.
+staan (periode, stap, advieswaarden, maatregelen, Eerdere jaren); eenheden, details en scoreinstellingen blijven van
+wie kijkt. Twee mensen kunnen dus een andere toestand zien voor dezelfde link; daarom de melding bij de toestand.

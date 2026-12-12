@@ -158,16 +158,41 @@ export function referenceFor(indicator: Indicator, window: ScoreWindow): Referen
 }
 
 export const THEME_WEIGHTS: Record<ScoreTheme, number> = { air: 0.35, water: 0.35, soil: 0.15, climate: 0.15 };
+/** Eigen gewichten per thema (Instellingen → Score), elk 0–100; 0 = telt niet mee. Alleen de verhouding telt. */
+export type ThemeWeights = Record<ScoreTheme, number>;
 
 /**
  * Hoeveel elke maatstaf meeweegt in de score (samen 1): het gewicht van zijn thema, verdeeld over de thema's die er
- * zijn, en binnen het thema gelijk over de maatstaven (de themascore is hun gemiddelde). Zie `health`.
+ * zijn, en binnen het thema gelijk over de maatstaven (de themascore is hun gemiddelde). Zie `health`. Een thema met
+ * gewicht 0 krijgt 0.
  */
-export function sharesOf(indicators: { id: string; theme: ScoreTheme }[]): Map<string, number> {
+export function sharesOf(indicators: { id: string; theme: ScoreTheme }[], weights: ThemeWeights = THEME_WEIGHTS): Map<string, number> {
   const count = new Map<ScoreTheme, number>();
   for (const i of indicators) count.set(i.theme, (count.get(i.theme) ?? 0) + 1);
-  const total = [...count.keys()].reduce((a, theme) => a + THEME_WEIGHTS[theme], 0);
-  return new Map(indicators.map((i) => [i.id, THEME_WEIGHTS[i.theme] / total / count.get(i.theme)!]));
+  const total = [...count.keys()].reduce((a, theme) => a + weights[theme], 0);
+  return new Map(indicators.map((i) => [i.id, total ? weights[i.theme] / total / count.get(i.theme)! : 0]));
+}
+
+/**
+ * Welke grenzen voor de lucht (NO₂ en PM2,5, µg/m³), jaargemiddeld en 24-uursgemiddeld:
+ * - `who`: WHO-advieswaarden 2021 (gezondheid van mensen), de standaard;
+ * - `eu2030`: Richtlijn (EU) 2024/2881, grenswaarden vanaf 2030;
+ * - `eu`: Richtlijn 2008/50/EG, de grenswaarden die nu gelden (geen 24-uursgrens voor deze twee).
+ * Ammoniak blijft per plek (shared/ammonia.ts).
+ */
+export type AirLimits = 'who' | 'eu2030' | 'eu';
+export const AIR_LIMITS: Record<AirLimits, Record<'nitrogenDioxide' | 'pm25', { year: number; day?: number }>> = {
+  who: { nitrogenDioxide: { year: 10, day: 25 }, pm25: { year: 5, day: 15 } },
+  eu2030: { nitrogenDioxide: { year: 20, day: 50 }, pm25: { year: 10, day: 25 } },
+  eu: { nitrogenDioxide: { year: 40 }, pm25: { year: 25 } },
+};
+
+/** De maatstaf met de gekozen luchtgrenzen; andere maatstaven blijven zoals ze zijn. */
+export function withAirLimits(indicator: Indicator, air: AirLimits = 'who'): Indicator {
+  const limit = AIR_LIMITS[air][indicator.variable as 'nitrogenDioxide' | 'pm25'];
+  if (indicator.method !== 'norm' || !limit) return indicator;
+  const { short: _old, ...rest } = indicator;
+  return { ...rest, reference: { ...indicator.reference, max: limit.year }, ...(limit.day ? { short: { days: 1, max: limit.day } } : {}) };
 }
 
 /** Aandelen als procenten op `step` afgerond, samen precies 100 (grootste rest): zo telt een kolom in een tabel op. */
@@ -384,10 +409,17 @@ export type HealthOptions = {
   members?: Partial<Record<string, Dated[][]>>;
   /** Een andere jaargrens voor een norm op deze plek (ammoniak: 1 of 3 µg/m³, zie shared/ammonia.ts). */
   references?: Partial<Record<string, number>>;
+  /** Luchtgrenzen (standaard WHO 2021) en gewichten per thema (standaard THEME_WEIGHTS): Instellingen → Score. */
+  air?: AirLimits;
+  weights?: ThemeWeights;
 };
 
-/** De maatstaf met een eigen jaargrens voor deze plek (ammoniak: 1 of 3 µg/m³, zie shared/ammonia.ts). */
-export function withReference(indicator: Indicator, references?: Partial<Record<string, number>>): Indicator {
+/**
+ * De maatstaf met de gekozen luchtgrenzen en een eigen jaargrens voor deze plek (ammoniak: 1 of 3 µg/m³, zie
+ * shared/ammonia.ts).
+ */
+export function withReference(given: Indicator, references?: Partial<Record<string, number>>, air?: AirLimits): Indicator {
+  const indicator = withAirLimits(given, air);
   const own = references?.[indicator.variable];
   return indicator.method === 'norm' && own !== undefined ? { ...indicator, reference: { ...indicator.reference, max: own } } : indicator;
 }
@@ -425,7 +457,7 @@ export function health(series: Record<string, Dated[] | undefined>, until: strin
   const window = options.window ?? 'year';
   const indicators = INDICATORS.flatMap((indicator) => {
     const key = inputOf(indicator);
-    const rule = withReference(indicator, options.references);
+    const rule = withReference(indicator, options.references, options.air);
     const members = options.members?.[key];
     if (members?.length) {
       const result = combine(members.flatMap((points) => judge(rule, points, until, window, options.latitude) ?? []));
@@ -440,12 +472,15 @@ export function health(series: Record<string, Dated[] | undefined>, until: strin
     theme,
     score: mean(list.filter((i) => i.theme === theme).map((i) => i[key]!)),
   }));
+  // Een thema met gewicht 0 telt niet mee, ook niet voor de grens bij een slecht thema.
+  const weights = options.weights ?? THEME_WEIGHTS;
+  const counted = (parts: ThemeScore[]) => parts.filter((t) => t.score !== null && weights[t.theme] > 0);
   const weighted = (parts: ThemeScore[]) => {
-    const present = parts.filter((t) => t.score !== null);
-    const total = present.reduce((a, t) => a + THEME_WEIGHTS[t.theme], 0);
-    return total ? present.reduce((a, t) => a + t.score! * THEME_WEIGHTS[t.theme], 0) / total : null;
+    const present = counted(parts);
+    const total = present.reduce((a, t) => a + weights[t.theme], 0);
+    return total ? present.reduce((a, t) => a + t.score! * weights[t.theme], 0) / total : null;
   };
-  const total = (parts: ThemeScore[]) => capped(weighted(parts), parts.map((t) => t.score));
+  const total = (parts: ThemeScore[]) => capped(weighted(parts), counted(parts).map((t) => t.score));
   const themes = themeScores(indicators, 'score');
   const score = total(themes);
   // De trend vergelijkt gelijk met gelijk: alleen maatstaven die nu én een jaar eerder een oordeel hebben.
@@ -470,7 +505,7 @@ export function health(series: Record<string, Dated[] | undefined>, until: strin
     indicators,
     average: weighted(themes),
     limited: score !== null && score !== weighted(themes),
-    missing: themes.filter((t) => t.score === null).map((t) => t.theme),
+    missing: themes.filter((t) => t.score === null && weights[t.theme] > 0).map((t) => t.theme),
     window,
     stale: status.flatMap((x) => (x.stale ? [{ variable: x.i.variable, until: x.points.at(-1)!.observed_at }] : [])),
     offSeason: status.flatMap((x) => (x.season ? [x.i.variable] : [])),

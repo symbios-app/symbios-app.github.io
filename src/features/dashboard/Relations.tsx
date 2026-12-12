@@ -21,6 +21,7 @@ import { DataTable, StatusBadge, statusOfScore } from '../../ui/components';
 import { TONE_OF_VARIABLE, ToneChip } from '../../ui/tones';
 import { monthlyOf } from './months';
 import type { PlaceReferences } from './references';
+import { useDefaults } from '../../data/local';
 import { today } from './useSources';
 
 type All = Partial<Record<VariableId, Series>>;
@@ -156,6 +157,8 @@ export function Drivers({ health, series, busy, references = {}, latitude = 0 }:
 }) {
   const r = useMessages().relations;
   const window = health.window;
+  // Dezelfde luchtgrenzen als de score (Instellingen → Score).
+  const { air } = useDefaults();
   const of = useAnomalies(series, window);
   const expected = useExpected(series);
   const rows = useMemo(() => {
@@ -166,7 +169,7 @@ export function Drivers({ health, series, busy, references = {}, latitude = 0 }:
       const base = INDICATORS.find((i) => i.id === result.id)!;
       // Alleen recente gegevens (brandhaarden) of een meetstation naast het model: geen eigen verwachting, wel de stand.
       if (base.input) return statusOfScore(result.score) !== 'good' ? [{ result, verdict: null }] : [];
-      const indicator = withReference(base, references);
+      const indicator = withReference(base, references, air);
       const points = series[id]?.points ?? [];
       const own = prospect(indicator, result, points, expected(id, result.until, window, summaryFor(indicator, window)), window, latitude);
       // Een jaar is te lang voor verbanden van dagen tot een maand: dan alleen de eigen voorspelling.
@@ -179,7 +182,7 @@ export function Drivers({ health, series, busy, references = {}, latitude = 0 }:
     return found.filter((row) => !found.some((other) => other !== row && other.result.variable === row.result.variable && !!other.verdict && !row.verdict))
       .filter((row, i, rows) => rows.findIndex((other) => other.result.variable === row.result.variable) === i)
       .sort((a, b) => a.result.score - b.result.score);
-  }, [busy, health, series, of, expected, references, latitude, window]);
+  }, [busy, health, series, of, expected, references, latitude, window, air]);
   if (rows.length === 0) return null;
   return (
     <section className="section" aria-labelledby="meespelen">

@@ -247,8 +247,10 @@ server-kant (Worker, Supabase, cron, auth).
   verwachting, meetstation, Eerdere jaren standaard), eenheden (°F, m/s, Beaufort, mph, inch via `shared/units.ts` en
   `shownAs`/`formatValue` in `format.ts`; getal en eenheid altijd samen; score en CSV metrisch), grondwater t.o.v. NAP (alleen
   BRO, `useShownSeries`; score met de diepte), kaartachtergrond luchtfoto (PDOK/EOX) en lagen standaard aan/uit, tekstgrootte,
-  minder beweging en **Meer details** (`<Detail>`/`useDetails()`: technische regels standaard verborgen).
-- Laatste stand: 434 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers; axe, aanraakdoelen
+  minder beweging en **Meer details** (`<Detail>`/`useDetails()`: technische regels standaard verborgen). Score: luchtgrenzen
+  WHO 2021 (standaard), EU 2030 of EU nu (`AIR_LIMITS`) en gewicht per thema 0–100 (`HealthOptions.weights`); afwijkend →
+  "Eigen scoreinstellingen" bij de toestand en in het rapport (`customScore`, `useScoreSettings` in `useHealth.ts`).
+- Laatste stand: 438 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers; axe, aanraakdoelen
   van 44 px op een telefoon).
 
 **Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen, beheer, minste rechten, Realtime-kanalen). Beheerders staan in

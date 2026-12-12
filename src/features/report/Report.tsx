@@ -20,7 +20,8 @@ import { HISTORY_START } from '../../data/live/weather';
 import { ConditionHeadline } from '../dashboard/Condition';
 import ScorePanel from '../dashboard/ScorePanel';
 import { today, useSources } from '../dashboard/useSources';
-import { useHealth } from '../dashboard/useHealth';
+import { customScore, useHealth, useWeightText } from '../dashboard/useHealth';
+import { useDefaults } from '../../data/local';
 
 const CHARTS: VariableId[] = ['temperature', 'precipitation', 'groundwater', 'soilMoisture', 'ammonia', 'observations'];
 
@@ -56,6 +57,9 @@ function Report({ area }: { area: Area }) {
   const species = useAsync(`rapport-soorten:${area.ref}`, () => loadSpecies(area, addDays(until, -364), until));
   const references = useMemo(() => ({ ammonia: sources.ammonia.max }), [sources.ammonia.max]);
   const health = useHealth(series, until, 'year', area.centre.lat, references);
+  // Eigen luchtgrenzen of gewichten: het rapport zegt welke.
+  const defaults = useDefaults();
+  const weightText = useWeightText();
   // De score rekent zolang weer, lucht of water nog laadt (en de soorten, die bepalen de grens voor ammoniak).
   const busy = [groups.weather, groups.air, groups.water, groups.river].some((g) => g.loading || (g.data === undefined && !g.error)) || sources.plants.loading || sources.membersLoading;
   const score = health.score === null || busy ? null : Math.round(health.score);
@@ -84,6 +88,7 @@ function Report({ area }: { area: Area }) {
             spinner={<div className="score-busy"><Spinner size="l" label={t.dash.scoreBusy} /><span aria-hidden="true">{t.dash.scoreBusy}…</span></div>} />
         </div>
         <p className="small">{r.disclaimer}</p>
+        {customScore(defaults) && <p className="small">{t.dash.customScoreNote(t.settings.airOptions[defaults.air], weightText)}</p>}
       </section>
 
       <ScorePanel health={health} series={series} busy={busy} />

@@ -7,6 +7,7 @@ import type { Series, VariableId } from '../../data/types';
 import { VARIABLES } from '../../data/variables';
 import { DataTable, Detail, Spinner, StatusBadge, statusOfScore } from '../../ui/components';
 import { guidelineOf } from './references';
+import { useScoreSettings, useWeightText } from './useHealth';
 
 /**
  * Per maatstaf wat gemeten is, waar, waarmee vergeleken wordt en wat dat oplevert. `fold`: ingeklapt onder de kop (op
@@ -41,7 +42,9 @@ export default function ScorePanel({ health, series, busy = false, fold = false,
     return place(series[i.variable as VariableId]);
   };
   // Hoeveel elke maatstaf meeweegt, samen precies 100%.
-  const shares = sharesOf(health.indicators);
+  const settings = useScoreSettings();
+  const shares = sharesOf(health.indicators, settings.weights);
+  const weightText = useWeightText();
   const pct = new Map(health.indicators.map((i, n) => [i.id, percents(health.indicators.map((x) => shares.get(x.id)!))[n]]));
   const body = (
     <>
@@ -92,7 +95,7 @@ export default function ScorePanel({ health, series, busy = false, fold = false,
             {
               key: 'ref', label: d.comparedWith,
               render: (i) => (i.method === 'norm'
-                ? d.normOf(value(i, i.reference ?? guidelineOf(i.variable as VariableId)!.max!))
+                ? d.normOf(value(i, i.reference ?? guidelineOf(i.variable as VariableId, settings.air)!.max!))
                 : d.baselineOf(value(i, i.normal!), i.years!)),
             },
             {
@@ -106,7 +109,7 @@ export default function ScorePanel({ health, series, busy = false, fold = false,
           ]}
         />
       )}
-      {!busy && health.indicators.length > 0 && <Detail><p className="muted small">{d.shareNote}</p></Detail>}
+      {!busy && health.indicators.length > 0 && <Detail><p className="muted small">{d.shareNote(weightText)}</p></Detail>}
       {children}
     </>
   );

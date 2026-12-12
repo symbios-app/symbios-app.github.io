@@ -440,7 +440,7 @@ describe('meer details', () => {
     open(areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek'));
     await screen.findByText(SETTLED, {}, wait);
     expect(screen.queryByText(nl.dash.windowNote.week)).toBeNull();
-    expect(screen.queryByText(nl.dash.shareNote)).toBeNull();
+    expect(screen.queryByText(/^Gewicht per thema/)).toBeNull();
     // Meldingen die ertoe doen blijven: de tabel met de opbouw staat er gewoon.
     expect(screen.getByRole('region', { name: nl.data.tableOf(nl.dash.scoreParts) })).toBeTruthy();
     cleanup();
@@ -459,6 +459,20 @@ describe('eenheden', () => {
     cleanup();
     open(`${areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek')}&tab=klimaat`);
     await screen.findByLabelText(`${nl.dash.period} (${nl.variables.temperature.name} (°F))`, {}, wait);
+  });
+});
+
+describe('eigen scoreinstellingen', () => {
+  it('meldt eigen instellingen bij de toestand en zegt welk thema niet meetelt', { timeout: 60_000 }, async () => {
+    open(areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek'));
+    await screen.findByText(SETTLED, {}, wait);
+    expect(screen.queryByRole('link', { name: nl.dash.customScore })).toBeNull();
+    cleanup();
+    setDefaults({ weightSoil: 0, air: 'eu' });
+    open(areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek'));
+    await screen.findByText(SETTLED, {}, wait);
+    expect(screen.getByRole('link', { name: nl.dash.customScore }).getAttribute('href')).toBe('/instellingen#score');
+    expect(screen.getAllByText(nl.dash.notCounted).length).toBe(1);
   });
 });
 

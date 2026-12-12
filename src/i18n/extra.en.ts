@@ -223,6 +223,15 @@ export const settings: typeof nl.settings = {
   details: 'Show more details',
   detailsHelp: 'Where it was measured (model cell, distance), r values and notes on windows and weights. Notices that matter are always shown.',
   resetAll: 'Reset everything',
+  score: 'Score',
+  scoreLead: 'Changes how the condition is calculated. The condition then says "Own score settings".',
+  air: 'Limits for air (NO₂, PM2.5)',
+  airOptions: { who: 'WHO 2021', eu2030: 'EU from 2030', eu: 'EU now' },
+  airHelp: 'WHO 2021: NO₂ 10 and PM2.5 5 µg/m³ per year (health). EU from 2030 (Directive 2024/2881): 20 and 10. EU now (Directive 2008/50/EC): 40 and 25. Ammonia stays per place.',
+  weights: 'Weight per theme',
+  weightOf: (theme, n) => `${theme}: ${n}`,
+  weightsHelp: 'Only the ratio counts; 0 means not counted. Biodiversity never counts.',
+  atLeastOneTheme: 'At least one theme counts.',
 };
 
 export const account: typeof nl.account = {

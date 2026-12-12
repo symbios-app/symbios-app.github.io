@@ -43,7 +43,8 @@ import VariableTile, { incompleteEstimate } from './VariableTile';
 import { DryTile, FrostTile } from './ClimateTiles';
 import { TAB_IDS, TIME_CHOICES, periodOfTime, useDashboardState, windowOf, type StepChoice, type TabId } from './useDashboardState';
 import { GROUP_OF, groupSource, today, useSources } from './useSources';
-import { useHealth } from './useHealth';
+import { customScore, useHealth, useScoreSettings } from './useHealth';
+import { useDefaults } from '../../data/local';
 import Lazy from '../map/Lazy';
 import { TONE_OF_TAB, TONE_OF_THEME, ToneChip, toneStyle } from '../../ui/tones';
 import type { Group } from './useSources';
@@ -213,6 +214,9 @@ function Dashboard({ area }: { area: Area }) {
   const scoreWindow = windowOf(state.time);
   const references = useMemo(() => ({ ammonia: sources.ammonia.max }), [sources.ammonia.max]);
   const health = useHealth(series, last, scoreWindow, area.centre.lat, references, sources.stations.data);
+  // Eigen luchtgrenzen of gewichten (Instellingen → Score): dat staat bij de toestand.
+  const scoreSettings = useScoreSettings();
+  const custom = customScore(useDefaults());
 
   // Biodiversiteit telt niet mee in de score en hoeft er dus niet op te wachten.
   // Welke bron hoort bij welk thema van de score; een thema rekent nog zolang zijn bron laadt.
@@ -357,6 +361,7 @@ function Dashboard({ area }: { area: Area }) {
                         <StatusBadge status={statusOfScore(value)} />
                       </>
                     )}
+                    {scoreSettings.weights[id as ScoreTheme] === 0 && <span className="muted small">{t.dash.notCounted}</span>}
                   </>
                 )}
               </button>
@@ -413,6 +418,7 @@ function Dashboard({ area }: { area: Area }) {
               {noSource.length > 0 && <> {t.dash.scoreFailed(noSource.map((m) => t.themes[m].toLowerCase()).join(', '))}</>}
             </p>
           )}
+          {custom && <p className="small no-print"><Link to="/instellingen#score">{t.dash.customScore}</Link></p>}
         </div>
         <div className="banner-shape" aria-hidden="true"><AreaShape area={area} size={320} /></div>
       </header>

@@ -303,6 +303,9 @@ On `/instellingen`, stored in this browser:
   - Text size normal, large or larger; motion like the device or less.
   - More details (off by default): where it was measured (model cell, distance), r values in Compare, notes on windows
     and weights, texture parts and C/N. Notices that matter (not current, source down) are always shown.
+- **Score:** limits for air (WHO 2021, default; EU from 2030; EU now) and the weight per theme (0–100, 0 = not
+  counted). If anything differs from the default, the condition says "Own score settings" and the report says which.
+  See [Calculations](calculations.md).
 - **Advanced** (button at the bottom): the default choices for every place.
   - Period (a week by default) and step in charts.
   - Forecast: method, how far ahead and base period.

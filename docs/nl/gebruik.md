@@ -302,6 +302,9 @@ Op `/instellingen`, bewaard in deze browser:
   - Tekstgrootte normaal, groot of groter; beweging zoals het apparaat of minder.
   - Meer details (standaard uit): waar gemeten is (modelcel, afstand), r-waarden bij Vergelijken, uitleg bij vensters
     en gewichten, textuurdelen en C/N. Meldingen die ertoe doen (niet actueel, bron uitgevallen) staan er altijd.
+- **Score:** grenzen voor de lucht (WHO 2021, standaard; EU vanaf 2030; EU nu) en het gewicht per thema (0–100, 0 =
+  telt niet mee). Wijkt iets af van de standaard, dan staat bij de toestand "Eigen scoreinstellingen" en zegt het
+  rapport welke. Zie [Berekeningen](berekeningen.md).
 - **Geavanceerd** (knop onderaan): de standaardkeuzes voor elk gebied.
   - Periode (standaard een week) en stap in grafieken.
   - Voorspellen: methode, hoe ver vooruit en basisperiode.

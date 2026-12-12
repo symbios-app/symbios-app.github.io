@@ -2,6 +2,7 @@
 // waarschuwingsgrenzen, geüploade metingen, kaartweergave en standaardkeuzes.
 import { useSyncExternalStore } from 'react';
 import type { RainUnit, TemperatureUnit, WindUnit } from '../../shared/units';
+import type { AirLimits } from '../../shared/score';
 import type { ForecastMethod } from '../../shared/forecast';
 import type { Operator } from '../../shared/threshold';
 import type { Measure, MeasureKind, VariableId } from './types';
@@ -140,6 +141,12 @@ export type Defaults = {
   temperature: TemperatureUnit;
   wind: WindUnit;
   rain: RainUnit;
+  /** De score: luchtgrenzen en gewicht per thema (0–100, stappen van 5; 0 = telt niet mee). */
+  air: AirLimits;
+  weightAir: number;
+  weightWater: number;
+  weightSoil: number;
+  weightClimate: number;
 };
 export type DefaultPeriod = 'day' | 'week' | 'month' | 'year' | '5year' | 'all';
 export type DefaultStep = 'auto' | 'day' | 'week' | 'month' | 'year';
@@ -152,8 +159,11 @@ export const DEFAULTS: Defaults = {
   axis: 'zero', outlook: true, stations: true, years: false, details: false, text: 'normal', motion: 'system',
   basemap: 'map', showWells: true, showObservations: true, showFires: true, groundwater: 'depth',
   temperature: 'C', wind: 'kmh', rain: 'mm',
+  air: 'who', weightAir: 35, weightWater: 35, weightSoil: 15, weightClimate: 15,
 };
 
+/** Gewichten per thema: 0 tot 100 in stappen van 5. */
+export const WEIGHTS = Array.from({ length: 21 }, (_, i) => i * 5);
 const ALLOWED: { [K in keyof Defaults]: readonly Defaults[K][] } = {
   period: DEFAULT_PERIODS, step: DEFAULT_STEPS,
   method: FORECAST_METHODS, horizon: ['3', '6', '12', '24'], base: ['3', '5', '0'],
@@ -162,6 +172,7 @@ const ALLOWED: { [K in keyof Defaults]: readonly Defaults[K][] } = {
   text: ['normal', 'large', 'larger'], motion: ['system', 'reduce'], basemap: ['map', 'photo'],
   showWells: [true, false], showObservations: [true, false], showFires: [true, false], groundwater: ['depth', 'level'],
   temperature: ['C', 'F'], wind: ['kmh', 'ms', 'bft', 'mph'], rain: ['mm', 'inch'],
+  air: ['who', 'eu2030', 'eu'], weightAir: WEIGHTS, weightWater: WEIGHTS, weightSoil: WEIGHTS, weightClimate: WEIGHTS,
 };
 
 /** Wat er bewaard is, aangevuld en gecontroleerd: een oude of kapotte waarde valt terug op de standaard. */

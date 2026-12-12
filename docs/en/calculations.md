@@ -33,7 +33,9 @@ result; there is no AI in the numbers. This document explains per part what happ
     20% of the wild lichen, moss and vascular plant species seen in the area in the last 10 years (GBIF,
     `shared/ammonia.ts`). Calibrated on 13 places: heath and dunes 26–39%; city, zoo, botanical garden, petting farm
     and farmland 6–19%. Without data 3 applies;
-  - nitrogen dioxide 10 µg/m³ and PM2.5 5 µg/m³ per year: WHO 2021, human health;
+  - nitrogen dioxide 10 µg/m³ and PM2.5 5 µg/m³ per year: WHO 2021, human health. Under Settings → Score you can also
+    choose EU from 2030 (Directive 2024/2881: 20 and 10, per day 50 and 25) or EU now (Directive 2008/50/EC: 40 and
+    25, no daily limit; the annual limit then applies to every window) (`AIR_LIMITS`);
   - fire risk (FWI, under climate and weather) 11.2: the EFFIS boundary between low and moderate, for every window.
     Twice that limit (22.4) almost coincides with the boundary of high (21.3), four times (44.8) with very high.
 - **Score:** clean air 100, exactly at the guideline 70, twice the guideline 45, four times the guideline 0, gradual
@@ -70,7 +72,8 @@ result; there is no AI in the numbers. This document explains per part what happ
 ### Together
 
 - **Per theme** the mean of its parts: within a theme every measure counts equally.
-- **Weights:** air 35%, water 35%, soil 15%, climate 15%.
+- **Weights:** air 35%, water 35%, soil 15%, climate 15%. Adjustable under Settings → Score (0–100, only the ratio
+  counts; 0 = not counted, not for the cap either). The condition then says "Own score settings", the report which.
   - If a theme is missing, the others together count for 100%, and the missing part is shown.
   - "How the score is built up" shows for each measure how much it weighs (`sharesOf`): the theme weight divided by the
     number of measures in that theme. Rounded to 0.1%, together exactly 100% (`percents`).

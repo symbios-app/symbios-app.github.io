@@ -64,6 +64,43 @@ function Advanced() {
   );
 }
 
+const WEIGHT_KEYS = { air: 'weightAir', water: 'weightWater', soil: 'weightSoil', climate: 'weightClimate' } as const;
+
+/** Hoe de toestand berekend wordt: luchtgrenzen en gewicht per thema (shared/score.ts, health). */
+function ScoreSettings() {
+  const t = useMessages();
+  const s = t.settings;
+  const d = useDefaults();
+  const total = Object.values(WEIGHT_KEYS).reduce((a, key) => a + d[key], 0);
+  return (
+    <section className="section card" id="score" aria-labelledby="score-kop">
+      <h2 id="score-kop" className="card-title">{s.score}</h2>
+      <p className="muted small">{s.scoreLead}</p>
+      <div className="row">
+        <Select<Defaults['air']> label={s.air} value={d.air} onChange={(air) => setDefaults({ air })}
+          options={(['who', 'eu2030', 'eu'] as const).map((value) => ({ value, label: s.airOptions[value] }))} />
+      </div>
+      <p className="muted small">{s.airHelp}</p>
+      <fieldset className="settings-fields settings-grid">
+        <legend>{s.weights}</legend>
+        {(Object.keys(WEIGHT_KEYS) as (keyof typeof WEIGHT_KEYS)[]).map((theme) => {
+          const key = WEIGHT_KEYS[theme];
+          // Minstens één thema telt mee: het laatste kan niet naar 0.
+          const last = total === d[key];
+          return (
+            <label key={theme} className="field settings-range">
+              <span>{s.weightOf(t.themes[theme], d[key])}</span>
+              <input type="range" min={last ? 5 : 0} max={100} step={5} value={d[key]}
+                onChange={(e) => setDefaults({ [key]: Number(e.target.value) })} aria-valuetext={String(d[key])} />
+            </label>
+          );
+        })}
+      </fieldset>
+      <p className="muted small">{s.weightsHelp}{Object.values(WEIGHT_KEYS).some((key) => total === d[key]) && ` ${s.atLeastOneTheme}`}</p>
+    </section>
+  );
+}
+
 /** Een vinkje voor een aan/uit-instelling. */
 function Check({ name, children }: { name: { [K in keyof Defaults]: Defaults[K] extends boolean ? K : never }[keyof Defaults]; children: ReactNode }) {
   const d = useDefaults();
@@ -197,6 +234,8 @@ export default function Settings() {
           <p className="muted small">{s.detailsHelp}</p>
         </fieldset>
       </section>
+
+      <ScoreSettings />
 
       <div className="section row">
         <Button variant="ghost" aria-expanded={advanced} aria-controls="geavanceerd" onClick={() => setAdvanced((open) => !open)}>

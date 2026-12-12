@@ -19,6 +19,8 @@ body {
 }
 /* Letterafstand hangt af van de grootte: grote koppen strakker, kleine tekst bijna neutraal. */
 h1, h2, h3 { margin: 0; text-wrap: balance; }
+/* Lange woorden ("Ontwerponderdelen", gebiedsnamen) breken af bij grote tekst op een telefoon. */
+h1, h2 { overflow-wrap: anywhere; hyphens: auto; }
 h1 { font-size: var(--text-2xl); font-weight: 700; letter-spacing: -0.028em; line-height: 1.07; }
 h2 { font-size: var(--text-xl); font-weight: 680; letter-spacing: -0.022em; line-height: 1.125; }
 /* Koppen en merknaam in de DIN-achtige letter van de vallei: strak, iets ruimer gezet. */
