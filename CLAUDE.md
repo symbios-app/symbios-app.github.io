@@ -243,7 +243,12 @@ server-kant (Worker, Supabase, cron, auth).
   per jaar voor maanden én soorten (`yearFacets`), groepen `nature` en `species`. Water wacht niet op de andere putten
   (alleen de score, `membersLoading`). Vergelijken toont elke plek zodra die binnen is. Analyse bewaart maandreeksen en
   weekafwijkingen per reeks (geen Web Worker nodig).
-- Laatste stand: 421 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers; axe, aanraakdoelen
+- **Instellingen** (`034-instellingen.md`): alles in `Defaults` (`src/data/local.ts`). Grafieken (as vanaf 0 of rond de waarden,
+  verwachting, meetstation, Eerdere jaren standaard), eenheden (°F, m/s, Beaufort, mph, inch via `shared/units.ts` en
+  `shownAs`/`formatValue` in `format.ts`; getal en eenheid altijd samen; score en CSV metrisch), grondwater t.o.v. NAP (alleen
+  BRO, `useShownSeries`; score met de diepte), kaartachtergrond luchtfoto (PDOK/EOX) en lagen standaard aan/uit, tekstgrootte,
+  minder beweging en **Meer details** (`<Detail>`/`useDetails()`: technische regels standaard verborgen).
+- Laatste stand: 434 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers; axe, aanraakdoelen
   van 44 px op een telefoon).
 
 **Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen, beheer, minste rechten, Realtime-kanalen). Beheerders staan in

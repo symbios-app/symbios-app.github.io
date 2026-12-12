@@ -153,7 +153,8 @@ export default function AnalysisTab({ series, areaRef }: { series: Partial<Recor
   ];
   const label = (id: string) => { const c = byId.get(id); return c ? `${c.name}${c.unit ? ` (${unitText(c.unit, locale)})` : ''}` : id; };
   const unit = chosen.unit;
-  const number = (v: number, digits = chosen.digits) => formatValue(v, unit, digits, locale);
+  // `difference`: een fout of marge, bij omrekenen (°F …) alleen de schaal.
+  const number = (v: number, digits = chosen.digits, difference = false) => formatValue(v, unit, digits, locale, { difference });
 
   // Hoeveel van het verleden de grafiek toont; de voorspelling rekent altijd met de gekozen gegevens.
   const shownFrom = `${viewPeriod.from.slice(0, 7)}-01`;
@@ -176,19 +177,19 @@ export default function AnalysisTab({ series, areaRef }: { series: Partial<Recor
   const pct = (v: number) => Math.round(Math.max(0, v) * 100);
   const relationNote = !short || !relation ? null
     : relation === 'tooFew' ? a.relationTooFew(MIN_OVERLAP)
-      : relation.strong ? a.relationUsed(months.filter((m) => m.value !== null).length, relation.drivers.map(driverName).join(a.and), pct(relation.r2), number(relation.mae, chosen.digits + 1))
+      : relation.strong ? a.relationUsed(months.filter((m) => m.value !== null).length, relation.drivers.map(driverName).join(a.and), pct(relation.r2), number(relation.mae, chosen.digits + 1, true))
         : a.relationWeak(pct(relation.r2), pct(MIN_R2));
   // Wat de grafiek echt laat zien, van de eerste gemeten of berekende maand tot de laatste voorspelde.
   const chartDates = lines.flatMap((l) => l.points.map((p) => p.date)).sort();
   const chartSpan = chartDates.length ? spanText(chartDates[0], chartDates.at(-1)!, 'month', locale) : undefined;
-  const accuracy = typeof result === 'string' ? null : accuracyText(result, (v) => number(v, chosen.digits + 1), a);
+  const accuracy = typeof result === 'string' ? null : accuracyText(result, (v) => number(v, chosen.digits + 1, true), a);
 
   // Verbanden: een vraag als titel, de getallen met een woord, en één zin als conclusie.
   const xChoice = byId.get(x);
   const yChoice = byId.get(y);
   const later = lag === '0' ? '' : a.lagMonths(Number(lag));
   const way = (id: string, up: boolean) => (id === 'groundwater' ? (up ? a.ways.deeper : a.ways.shallower) : up ? a.ways.higher : a.ways.lower);
-  const deviationAxis = (c: Choice | undefined, id: string) => (c ? a.deviationOf(c.name, unitText(differenceUnit(c.unit), locale, true)) : id);
+  const deviationAxis = (c: Choice | undefined, id: string) => (c ? a.deviationOf(c.name, unitText(differenceUnit(c.unit), locale, true, true)) : id);
   const conclusion = r === null || !xChoice || !yChoice ? null : a.conclusion({
     x: lowerFirst(xChoice.name), y: lowerFirst(yChoice.name), later, usual: season === 'uit',
     xUp: way(x, true), yWay: way(y, r > 0), strength: a.strengthWord[strength(r)], level: strength(r), pct: Math.round(r * r * 100),
@@ -234,7 +235,7 @@ export default function AnalysisTab({ series, areaRef }: { series: Partial<Recor
                   { key: 'value', label: a.predicted, align: 'right', render: (p) => number(p.value) },
                   { key: 'low', label: a.lower, align: 'right', render: (p) => number(p.low) },
                   { key: 'high', label: a.upper, align: 'right', render: (p) => number(p.high) },
-                  { key: 'error', label: a.expectedError, align: 'right', render: (p) => (p.error === null ? '–' : `± ${number(p.error, chosen.digits + 1)}`) },
+                  { key: 'error', label: a.expectedError, align: 'right', render: (p) => (p.error === null ? '–' : `± ${number(p.error, chosen.digits + 1, true)}`) },
                 ]}
               />
             ) : undefined}
@@ -323,6 +324,7 @@ export default function AnalysisTab({ series, areaRef }: { series: Partial<Recor
                 xUnit={season === 'uit' ? differenceUnit(xChoice.unit) : xChoice.unit}
                 yUnit={season === 'uit' ? differenceUnit(yChoice.unit) : yChoice.unit}
                 digits={Math.max(xChoice.digits, yChoice.digits)}
+                difference={season === 'uit'}
               />
             </div>
             <ul className="legend">

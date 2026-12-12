@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router';
 import { Segmented } from '../ui/components';
 import { useMessages, usePreferences, type Theme } from './preferences';
 import { account, seesDeveloperPages, startAccount } from '../data/remote/account';
+import { useDefaults } from '../data/local';
 
 /** Rechts in de kop: alleen account en instellingen, zoals de globale navigatie van apple.com. */
 function Settings() {
@@ -93,6 +94,16 @@ export default function Layout({ children }: { children: ReactNode }) {
 
   // Een bestaande sessie oppakken; zonder sessie wordt er niets geladen.
   useEffect(() => { void startAccount(); }, []);
+
+  // Tekstgrootte en beweging uit Instellingen (public/theme.js zet ze al vóór het eerste beeld).
+  const { text, motion } = useDefaults();
+  useEffect(() => {
+    const root = document.documentElement;
+    if (text === 'normal') delete root.dataset.text;
+    else root.dataset.text = text;
+    if (motion === 'reduce') root.dataset.motion = 'reduce';
+    else delete root.dataset.motion;
+  }, [text, motion]);
 
   // Na navigeren: bovenaan beginnen en de focus op de inhoud (ook voor schermlezers).
   useEffect(() => {

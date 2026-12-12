@@ -1,4 +1,6 @@
 import { upperFirst } from './case';
+/** De r-waarde tussen haakjes, alleen met Meer details (anders leeg). */
+const rr = (r: string) => (r ? ` (r = ${r})` : '');
 /** Hoe vaak het samengaat, naar de sterkte van het verband. */
 const HOW_OFTEN = { none: '', weak: 'iets vaker', moderate: 'vaak', strong: 'meestal' };
 
@@ -129,19 +131,19 @@ export const compare = {
     equator: (b: string, closer: boolean, degrees: number) => `${b} ligt ${degrees}° ${closer ? 'dichter bij' : 'verder van'} de evenaar.`,
     /** Over het hele jaar, met het seizoen erin. */
     season: {
-      strong: (r: string) => `Door het jaar gaan ze sterk samen op en neer (r = ${r}).`,
-      some: (r: string) => `Door het jaar gaan ze deels samen op en neer (r = ${r}).`,
-      none: (r: string) => `Door het jaar lopen ze weinig gelijk op (r = ${r}).`,
-      opposite: (r: string) => `Door het jaar lopen ze tegengesteld (r = ${r}).`,
-      reversed: (r: string) => `Door de omgekeerde seizoenen lopen ze tegengesteld (r = ${r}).`,
+      strong: (r: string) => `Door het jaar gaan ze sterk samen op en neer${rr(r)}.`,
+      some: (r: string) => `Door het jaar gaan ze deels samen op en neer${rr(r)}.`,
+      none: (r: string) => `Door het jaar lopen ze weinig gelijk op${rr(r)}.`,
+      opposite: (r: string) => `Door het jaar lopen ze tegengesteld${rr(r)}.`,
+      reversed: (r: string) => `Door de omgekeerde seizoenen lopen ze tegengesteld${rr(r)}.`,
     },
     /** Los van het seizoen: de afwijkingen van het gewone niveau van elke maand. */
     anomaly: {
-      strong: (r: string) => `Ook los van het seizoen gaan ze sterk samen op en neer (r = ${r}): waarschijnlijk stuurt hetzelfde weer beide.`,
-      some: (r: string) => `Los van het seizoen gaan ze deels samen op en neer (r = ${r}).`,
-      weak: (r: string) => `Los van het seizoen gaan ze nauwelijks samen op en neer (r = ${r}).`,
-      none: (r: string) => `Los van het seizoen hangen ze niet samen (r = ${r}).`,
-      opposite: (r: string) => `Los van het seizoen lopen ze tegengesteld (r = ${r}).`,
+      strong: (r: string) => `Ook los van het seizoen gaan ze sterk samen op en neer${rr(r)}: waarschijnlijk stuurt hetzelfde weer beide.`,
+      some: (r: string) => `Los van het seizoen gaan ze deels samen op en neer${rr(r)}.`,
+      weak: (r: string) => `Los van het seizoen gaan ze nauwelijks samen op en neer${rr(r)}.`,
+      none: (r: string) => `Los van het seizoen hangen ze niet samen${rr(r)}.`,
+      opposite: (r: string) => `Los van het seizoen lopen ze tegengesteld${rr(r)}.`,
     },
     far: 'Op deze afstand is dat te verwachten: het weer is er anders.',
     sameCell: (km: number) => `Let op: deze plekken liggen dichter bij elkaar dan een modelcel groot is (ongeveer ${km} km). Ze delen dus (bijna) dezelfde modelwaarden, en verschillen zeggen hier weinig.`,

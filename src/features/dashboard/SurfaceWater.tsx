@@ -1,6 +1,6 @@
 // Oppervlaktewater: de laatste meting bij het dichtstbijzijnde meetpunt van Rijkswaterstaat (alleen in Nederland).
 import type { WaterMeasure } from '../../../shared/water';
-import { formatMoment, formatNumber, unitText } from '../../charts/format';
+import { formatMoment, formatNumber, shownAs, unitText } from '../../charts/format';
 import { useLocale, useMessages } from '../../app/preferences';
 import { useAsync } from '../../app/useAsync';
 import { loadSurfaceWater } from '../../data/live/water';
@@ -29,7 +29,7 @@ export default function SurfaceWater({ area }: { area: Area }) {
           <div className="grid grid-4">
             {data.readings.map((r) => (
               <KpiTile key={r.measure} tone="water" label={t.surface.measures[r.measure]}
-                value={formatNumber(r.value, DIGITS[r.measure], locale)} unit={unitText(r.unit, locale)}>
+                value={((s) => formatNumber(s.value, s.digits, locale))(shownAs(r.value, r.unit, DIGITS[r.measure]))} unit={unitText(r.unit, locale)}>
                 <span className="muted small">
                   {t.surface.where(r.point, r.km ? formatNumber(r.km, 1, locale) : null)} · {formatMoment(r.observed_at, locale)}
                 </span>

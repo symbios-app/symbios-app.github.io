@@ -4,6 +4,7 @@ import type * as nl from './analysis.nl';
 // A measure with its article in a sentence: "the precipitation", "the number of observations".
 const the = (name: string) => (['observations', 'species'].some((w) => name.startsWith(w)) ? `the number of ${name}` : `the ${name}`);
 
+const rr = (r: string) => (r ? ` (r = ${r})` : '');
 const HOW_OFTEN = { none: '', weak: 'slightly more often', moderate: 'often', strong: 'usually' };
 
 export const analysis: typeof nl.analysis = {
@@ -132,18 +133,18 @@ export const compare: typeof nl.compare = {
     reversed: (south, peakB, peakA) => `The seasons are reversed: ${south} lies in the southern hemisphere (peaks in ${peakB} against ${peakA}).`,
     equator: (b, closer, degrees) => `${b} lies ${degrees}° ${closer ? 'closer to' : 'further from'} the equator.`,
     season: {
-      strong: (r) => `Over the year they rise and fall closely together (r = ${r}).`,
-      some: (r) => `Over the year they partly rise and fall together (r = ${r}).`,
-      none: (r) => `Over the year they move little alike (r = ${r}).`,
-      opposite: (r) => `Over the year they move in opposite directions (r = ${r}).`,
-      reversed: (r) => `Because the seasons are reversed, they move in opposite directions (r = ${r}).`,
+      strong: (r) => `Over the year they rise and fall closely together${rr(r)}.`,
+      some: (r) => `Over the year they partly rise and fall together${rr(r)}.`,
+      none: (r) => `Over the year they move little alike${rr(r)}.`,
+      opposite: (r) => `Over the year they move in opposite directions${rr(r)}.`,
+      reversed: (r) => `Because the seasons are reversed, they move in opposite directions${rr(r)}.`,
     },
     anomaly: {
-      strong: (r) => `Apart from the season they also rise and fall closely together (r = ${r}): probably the same weather drives both.`,
-      some: (r) => `Apart from the season they partly rise and fall together (r = ${r}).`,
-      weak: (r) => `Apart from the season they hardly rise and fall together (r = ${r}).`,
-      none: (r) => `Apart from the season they are not related (r = ${r}).`,
-      opposite: (r) => `Apart from the season they move in opposite directions (r = ${r}).`,
+      strong: (r) => `Apart from the season they also rise and fall closely together${rr(r)}: probably the same weather drives both.`,
+      some: (r) => `Apart from the season they partly rise and fall together${rr(r)}.`,
+      weak: (r) => `Apart from the season they hardly rise and fall together${rr(r)}.`,
+      none: (r) => `Apart from the season they are not related${rr(r)}.`,
+      opposite: (r) => `Apart from the season they move in opposite directions${rr(r)}.`,
     },
     far: 'At this distance that is to be expected: the weather is different there.',
     sameCell: (km) => `Note: these places are closer together than a model cell is wide (about ${km} km). They share (almost) the same model values, so differences mean little here.`,

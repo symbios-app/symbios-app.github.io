@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react';
 import { useLocale, useMessages } from '../../app/preferences';
 import type { Point } from '../../../shared/geo';
 import { baseMap } from '../map/baseMap';
+import { currentDefaults } from '../../data/local';
 import { preciseLocation, startLocation } from '../map/locate';
 import { protectedLayer } from '../map/protectedLayer';
 
@@ -42,7 +43,7 @@ export default function PickMap({ spot, radius, drawing, natura, onPick, onLocat
   useEffect(() => { pick.current = onPick; failed.current = onLocateFailed; chosen.current = spot !== null; }, [onPick, onLocateFailed, spot]);
 
   useEffect(() => {
-    const created = baseMap(element.current!, t.explore);
+    const created = baseMap(element.current!, t.explore, { photo: currentDefaults().basemap === 'photo' });
     const current = created.map;
     current.fitBounds(NETHERLANDS);
     current.on('click', (e: L.LeafletMouseEvent) => pick.current(+e.latlng.lat.toFixed(5), +e.latlng.lng.toFixed(5)));

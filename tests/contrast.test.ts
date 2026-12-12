@@ -10,7 +10,7 @@ const months = (value: (season: number, i: number) => number, n = 48, from = '20
   Array.from({ length: n }, (_, i) => ({ month: nextMonth(from, i), value: value(-Math.cos((2 * Math.PI * i) / 12), i) }));
 const base = months((s) => 25 + 8 * s);
 const input = {
-  a: 'Veluwe', b: 'Biesbosch', kind: 'soilWater' as const, mode: 'places' as const, caveats: [],
+  a: 'Veluwe', b: 'Biesbosch', kind: 'soilWater' as const, mode: 'places' as const, caveats: [], details: true,
   value: (v: number) => `${v.toFixed(1).replace('.', ',')} %`, number: (v: number, d: number) => v.toFixed(d).replace('.', ','),
   monthName: (m: number) => ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'][m - 1],
 };
@@ -102,5 +102,12 @@ describe('twee reeksen vergelijken', () => {
     const years = explain(result, { ...input, a: '2023', b: '2024', kind: 'warm', mode: 'years', where }, nl.compare.explain) as Explanation;
     expect(years.place).toBeNull();
     expect(years.timing ?? '').not.toMatch(/omgekeerd/);
+  });
+
+  it('noemt de r-waarden alleen met Meer details', () => {
+    const later = months((_, i) => 25 + 8 * -Math.cos((2 * Math.PI * (i - 1)) / 12));
+    const plain = explain(contrast(base, later), { ...input, details: false }, nl.compare.explain) as Explanation;
+    expect(plain.together).toMatch(/^Door het jaar gaan ze sterk samen op en neer\./);
+    expect(plain.together).not.toContain('r =');
   });
 });

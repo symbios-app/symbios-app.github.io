@@ -2,7 +2,7 @@
 import { useState, type FormEvent } from 'react';
 import { localToday } from '../../../shared/dates';
 import { breached, recentValue, type Operator } from '../../../shared/threshold';
-import { formatDate, formatValue, unitText } from '../../charts/format';
+import { formatDate, formatValue, fromShown, unitText } from '../../charts/format';
 import { useLocale, useMessages } from '../../app/preferences';
 import { upperFirst } from '../../i18n';
 import { addThresholdItem, removeThresholdItem, shareThreshold, useThresholdItems } from '../../data/items';
@@ -46,8 +46,10 @@ export default function Limits({ area, series }: { area: Area; series: Partial<R
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const limit = Number(value.replace(',', '.'));
-    if (value.trim() === '' || !Number.isFinite(limit)) return;
+    const typed = Number(value.replace(',', '.'));
+    if (value.trim() === '' || !Number.isFinite(typed)) return;
+    // Ingevuld in de gekozen eenheid (°F …), bewaard in de interne (°C …).
+    const limit = +fromShown(typed, VARIABLES[variable].unit).toFixed(4);
     setError(null);
     addThresholdItem({ ref: area.ref, area: area.name, variable, operator, limit }, owner || null)
       .then(() => setValue(''), (err) => setError(message(err)));

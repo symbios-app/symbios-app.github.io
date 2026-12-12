@@ -124,6 +124,7 @@ export function useSources(area: Area, wellId: string, want: { satellite?: boole
       ? [{
         ...series('groundwater', well ? wellSeries.data! : [], well?.id),
         ...(well ? { where: { kind: 'station' as const, km: well.km ?? null }, source: well.source ?? 'bro' } : {}),
+        ...(well && (well.source ?? 'bro') === 'bro' && typeof well.ground === 'number' ? { ground: well.ground } : {}),
         ...(memberPoints?.length ? { members: memberPoints } : {}),
       }]
       : undefined,

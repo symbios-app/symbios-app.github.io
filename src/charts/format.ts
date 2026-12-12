@@ -2,8 +2,33 @@
 // zodat Nederlands overal een komma heeft (-0,3%) en Engels een punt (-0.3%).
 import type { Step } from '../../shared/aggregate';
 import { addDays, toTime } from '../../shared/dates';
+import { conversionOf, type DisplayUnits } from '../../shared/units';
+import { currentDefaults } from '../data/local';
 
 const isDutch = (locale: string) => locale.startsWith('nl');
+
+/**
+ * Een waarde zoals de lezer hem ziet (Instellingen → Eenheden): °F, m/s, Beaufort, mph of inch in plaats van °C, km/u of
+ * mm. Wat al omgerekend is (°F …) blijft zoals het is. `difference`: een verschil, alleen de schaal.
+ */
+export function shownAs(value: number, unit: string, digits: number, difference = false, units: DisplayUnits = currentDefaults()) {
+  const conversion = conversionOf(unit, units, difference);
+  return conversion ? { value: conversion.convert(value), unit: conversion.unit, digits: digits + conversion.extraDigits } : { value, unit, digits };
+}
+
+/** Om een hele grafiek om te rekenen (ronde getallen op de as): de omrekening en de eenheid daarna. */
+export function converterFor(unit: string, digits: number, units: DisplayUnits = currentDefaults(), difference = false) {
+  const conversion = conversionOf(unit, units, difference);
+  return conversion
+    ? { unit: conversion.unit, digits: digits + conversion.extraDigits, convert: conversion.convert, same: false }
+    : { unit, digits, convert: (v: number) => v, same: true };
+}
+
+/** Terug van wat de lezer invult (°F …) naar de interne eenheid (°C …), bijvoorbeeld voor een eigen grens. */
+export const fromShown = (value: number, unit: string) => conversionOf(unit, currentDefaults())?.back(value) ?? value;
+
+/** De eenheid zoals de lezer hem ziet (°F in plaats van °C …). */
+export const shownUnit = (unit: string) => shownAs(0, unit, 0).unit;
 
 /** Een getal met vaste decimalen; met `sign` ook een plus ("+0,3"). Iets wat op nul afrondt, krijgt nooit een min ("-0,0"). */
 export function formatNumber(value: number, digits: number, locale: string, sign = false) {
@@ -17,11 +42,15 @@ export function formatNumber(value: number, digits: number, locale: string, sign
  */
 const UNITS: Record<string, { nl: [string, string]; en: [string, string] }> = {
   'm -mv': { nl: ['m -mv', 'm onder maaiveld'], en: ['m below ground', 'm below ground'] },
+  'm NAP': { nl: ['m NAP', 'm ten opzichte van NAP'], en: ['m NAP', 'm relative to NAP (Dutch sea level)'] },
+  inch: { nl: ['inch', 'inch'], en: ['in', 'inches'] },
   'km/u': { nl: ['km/u', 'km/u'], en: ['km/h', 'km/h'] },
   uur: { nl: ['uur', 'uur'], en: ['h', 'hours'] },
 };
 
-export function unitText(unit: string, locale: string, long = false) {
+/** De eenheid in de taal van de lezer, en in de gekozen weergave (°F …): alleen naast een getal dat ook zo getoond wordt. */
+export function unitText(unit: string, locale: string, long = false, difference = false) {
+  unit = shownAs(0, unit, 0, difference).unit;
   const known = UNITS[unit];
   if (!known) return unit;
   return known[isDutch(locale) ? 'nl' : 'en'][long ? 1 : 0];
@@ -32,9 +61,11 @@ export function unitText(unit: string, locale: string, long = false) {
  * elke andere eenheid met een spatie ertussen. Zonder eenheid alleen het getal.
  */
 /** De eenheid van een verschil: een verschil in diepte onder maaiveld is gewoon een aantal meters. */
-export const differenceUnit = (unit: string) => (unit === 'm -mv' ? 'm' : unit);
+export const differenceUnit = (unit: string) => (unit === 'm -mv' || unit === 'm NAP' ? 'm' : unit);
 
-export function formatValue(value: number, unit: string, digits: number, locale: string, options: { sign?: boolean; long?: boolean } = {}) {
+/** `difference` (standaard bij `sign`): een verschil, bij omrekenen alleen de schaal (+2 °C = +3,6 °F). */
+export function formatValue(value: number, unit: string, digits: number, locale: string, options: { sign?: boolean; long?: boolean; difference?: boolean } = {}) {
+  ({ value, unit, digits } = shownAs(value, unit, digits, options.difference ?? options.sign));
   const number = formatNumber(value, digits, locale, options.sign);
   const shown = unitText(unit, locale, options.long);
   if (!shown) return number;
@@ -46,7 +77,7 @@ export function formatValue(value: number, unit: string, digits: number, locale:
  * grondwaterstand volstaat "m".
  */
 export function formatAxisValue(value: number, unit: string, digits: number, locale: string) {
-  return formatValue(value, unit === 'm -mv' ? 'm' : unit, digits, locale);
+  return formatValue(value, unit === 'm -mv' || unit === 'm NAP' ? 'm' : unit, digits, locale);
 }
 
 /** Hoeveel decimalen maatstrepen nodig hebben om van elkaar te verschillen (0,5 en 1 → 1 decimaal). */

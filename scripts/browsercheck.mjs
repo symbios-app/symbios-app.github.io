@@ -4,6 +4,8 @@
 //   npm run build && npx wrangler dev --port 8787   (in een andere terminal)
 //   node scripts/browsercheck.mjs [basis-url] [map-voor-schermafbeeldingen]
 //
+// Met STANDAARD='{"text":"larger","details":true}' gelden die instellingen (src/data/local.ts, Defaults) vooraf.
+//
 // Chrome wordt gezocht op de gewone Windows-plek; anders: zet CHROME_PATH.
 import { mkdirSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
@@ -26,6 +28,7 @@ const problems = [];
 for (const [size, viewport] of Object.entries(SIZES)) {
   for (const scheme of ['light', 'dark']) {
     const context = await browser.newContext({ viewport, colorScheme: scheme, reducedMotion: 'reduce' });
+    if (process.env.STANDAARD) await context.addInitScript((json) => localStorage.setItem('symbios:standaard', json), process.env.STANDAARD);
     const page = await context.newPage();
     let where = '';
     page.on('pageerror', (e) => problems.push(`${where}: ${e.message}`));

@@ -48,6 +48,12 @@ a { color: var(--link); text-underline-offset: 0.2em; text-decoration-thickness:
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+/* Instellingen → Leesbaarheid: minder beweging los van het apparaat, en grotere tekst (alles is in rem). */
+html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-motion="reduce"] *::after {
+  animation: none !important; transition: none !important; scroll-behavior: auto !important;
+}
+html[data-text="large"] { font-size: 112.5%; }
+html[data-text="larger"] { font-size: 125%; }
 
 /* ---------- Layout ---------- */
 .skip { position: absolute; left: var(--s4); top: -4rem; z-index: 2000; padding: var(--s2) var(--s4); background: var(--accent); color: var(--on-accent); border-radius: var(--radius-s); }
@@ -383,6 +389,7 @@ a { color: var(--link); text-underline-offset: 0.2em; text-decoration-thickness:
 .settings-grid { grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); column-gap: var(--s4); }
 .settings-grid legend { grid-column: 1 / -1; }
 #geavanceerd { gap: var(--s5); }
+.settings-subtitle { font-size: var(--text-m); margin-top: var(--s4); }
 .settings-range input { width: 100%; accent-color: var(--primary); }
 .settings-figure { margin: 0; display: grid; gap: var(--s2); }
 .settings-preview { width: 100%; height: auto; }

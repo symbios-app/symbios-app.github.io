@@ -8,6 +8,7 @@ import { clickable } from '../../data/live/featureInfo';
 import type { NearFire } from '../../data/live/fires';
 import { loadRecords } from '../../data/live/gbif';
 import { wellSourcesFor } from '../../data/live/wells';
+import { useDefaults } from '../../data/local';
 import type { Area, SpeciesGroup, SpeciesRecord, Well } from '../../data/types';
 import { SOURCES } from '../../data/variables';
 import { Select, SourceInfo } from '../../ui/components';
@@ -36,11 +37,14 @@ export default function MapSection({ area, period, wells, nearby, selected, onWe
   fires?: NearFire[];
 }) {
   const t = useMessages();
-  const [showWells, setShowWells] = useState(true);
-  const [showFires, setShowFires] = useState(true);
-  const [showRecords, setShowRecords] = useState(true);
+  // Welke lagen eerst aan staan: Instellingen → Kaarten. Waarnemingen worden pas opgehaald als die laag aan is.
+  const shown = useDefaults();
+  const [showWells, setShowWells] = useState(shown.showWells);
+  const [showFires, setShowFires] = useState(shown.showFires);
+  const [showRecords, setShowRecords] = useState(shown.showObservations);
   const [group, setGroup] = useState<SpeciesGroup | ''>('');
-  const records = useAsync(`punten:${area.ref}:${period.from}:${period.to}`, () => loadRecords(area, period.from, period.to));
+  const records = useAsync(showRecords ? `punten:${area.ref}:${period.from}:${period.to}` : '',
+    async () => (showRecords ? loadRecords(area, period.from, period.to) : null));
 
   const found = useMemo(() => (records.data?.records ?? NONE).filter((r) => !group || r.group === group), [records.data, group]);
   const shownRecords = showRecords ? found : NONE;
@@ -93,7 +97,7 @@ export default function MapSection({ area, period, wells, nearby, selected, onWe
             options={[{ value: '', label: t.dash.allGroups }, ...groups.map((g) => ({ value: g, label: t.speciesGroups[g] }))]}
           />
           <p className="muted small" role="status">
-            {records.error ? t.data.sourceError(SOURCES.gbif.name, null)
+            {!showRecords ? '' : records.error ? t.data.sourceError(SOURCES.gbif.name, null)
               : !records.data ? t.data.loadingFrom(SOURCES.gbif.name)
                 : t.dash.observationsShown(found.length, group ? found.length : records.data.total)}
           </p>

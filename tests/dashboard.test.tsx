@@ -6,7 +6,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import App from '../src/app/App';
 import { PreferencesProvider } from '../src/app/preferences';
 import { pointRef, areaPath, naturaRef } from '../src/data/areas';
-import { defaults, followed, measures, thresholds, uploads } from '../src/data/local';
+import { defaults, followed, measures, setDefaults, thresholds, uploads } from '../src/data/local';
 import { nl } from '../src/i18n/nl';
 import { FONTAINEBLEAU, TODAY, fakeFetch } from './fakeSources';
 import { addDays } from '../shared/dates';
@@ -33,6 +33,7 @@ const SETTLED = /van [0-9]+ maatstaven goed/;
 
 describe('gebiedsdashboard', () => {
   it('toont voor elk punt een score uit de bronnen en meldt wat ontbreekt', { timeout: 60_000 }, async () => {
+    setDefaults({ details: true }); // de regels hieronder staan onder Meer details
     open(areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek'));
     expect((await screen.findByRole('heading', { level: 1 }, wait)).textContent).toBe('Proefplek');
     // Standaard de echte waarde: een oordeel en hoeveel maatstaven goed zijn, met de peilschaal zonder getallen.
@@ -107,6 +108,7 @@ describe('gebiedsdashboard', () => {
   });
 
     it('opent een Natura 2000-gebied met soorten en een eigen maatregel', { timeout: 60_000 }, async () => {
+    setDefaults({ details: true }); // de regels hieronder staan onder Meer details
     open(areaPath(naturaRef('Naardermeer')));
     expect((await screen.findByRole('heading', { level: 1 }, wait)).textContent).toBe('Naardermeer');
     fireEvent.click(screen.getByRole('tab', { name: nl.dash.tabs.species }));
@@ -170,6 +172,7 @@ describe('gebiedsdashboard', () => {
   });
 
   it("rekent in Frankrijk met de peilbuizen van Hub'Eau en zegt het als er geen rivier is", { timeout: 60_000 }, async () => {
+    setDefaults({ details: true }); // de regels hieronder staan onder Meer details
     open(areaPath(pointRef(FONTAINEBLEAU.lat, FONTAINEBLEAU.lon, 500), 'Fontainebleau'));
     await screen.findByText(SETTLED, {}, wait);
     const table = screen.getByRole('region', { name: nl.data.tableOf(nl.dash.scoreParts) });
@@ -407,6 +410,7 @@ describe('vorst en zon na het weer', () => {
 
 describe('meetstations', () => {
   it('laadt Luchtmeetnet meteen voor de score, en toont het op Lucht als tweede lijn naast het model', { timeout: 60_000 }, async () => {
+    setDefaults({ details: true }); // de regels hieronder staan onder Meer details
     const stations = () => vi.mocked(fetch).mock.calls.filter(([url]) => String(url).includes('api.luchtmeetnet.nl')).length;
     const before = stations();
     open(areaPath(pointRef(52.32, 5.13, 1000), 'Bij Almere'));
@@ -431,8 +435,36 @@ describe('meetstations', () => {
   });
 });
 
+describe('meer details', () => {
+  it('verbergt technische regels standaard en toont ze met Meer details', { timeout: 60_000 }, async () => {
+    open(areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek'));
+    await screen.findByText(SETTLED, {}, wait);
+    expect(screen.queryByText(nl.dash.windowNote.week)).toBeNull();
+    expect(screen.queryByText(nl.dash.shareNote)).toBeNull();
+    // Meldingen die ertoe doen blijven: de tabel met de opbouw staat er gewoon.
+    expect(screen.getByRole('region', { name: nl.data.tableOf(nl.dash.scoreParts) })).toBeTruthy();
+    cleanup();
+    setDefaults({ details: true });
+    open(areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek'));
+    await screen.findByText(nl.dash.windowNote.week, {}, wait);
+  });
+});
+
+describe('eenheden', () => {
+  it('toont temperatuur in °F na de keuze in Instellingen, de score blijft hetzelfde', { timeout: 60_000 }, async () => {
+    open('/instellingen');
+    const group = await screen.findByRole('group', { name: nl.settings.temperature }, wait);
+    fireEvent.click(within(group).getByRole('radio', { name: '°F' }));
+    expect(JSON.parse(localStorage.getItem('symbios:standaard')!)).toMatchObject({ temperature: 'F' });
+    cleanup();
+    open(`${areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek')}&tab=klimaat`);
+    await screen.findByLabelText(`${nl.dash.period} (${nl.variables.temperature.name} (°F))`, {}, wait);
+  });
+});
+
 describe('score per periode', () => {
   it('rekent de score standaard over een week, en over een jaar als je dat kiest', { timeout: 60_000 }, async () => {
+    setDefaults({ details: true }); // de regels hieronder staan onder Meer details
     open(areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek'));
     await screen.findByText(SETTLED, {}, wait);
     await screen.findByText(nl.dash.windowNote.week, {}, wait);
@@ -453,6 +485,7 @@ describe('score per periode', () => {
   });
 
   it('neemt de standaardperiodes uit Instellingen → Geavanceerd', { timeout: 60_000 }, async () => {
+    setDefaults({ details: true }); // de regels hieronder staan onder Meer details
     open('/instellingen');
     const button = await screen.findByRole('button', { name: nl.settings.advanced }, wait);
     expect(button.getAttribute('aria-expanded')).toBe('false');

@@ -3,20 +3,30 @@
 import { scaleLinear } from 'd3-scale';
 import { regression } from '../../shared/forecast';
 import { useLocale } from '../app/preferences';
-import { formatAxisValue, formatDate, formatValue, tickDigits } from './format';
+import { converterFor, formatAxisValue, formatDate, formatValue, tickDigits } from './format';
+import { useDefaults } from '../data/local';
 
 const W = 560;
 const H = 360;
 
-export default function Scatter({ points, xLabel, yLabel, xUnit, yUnit, digits = 2 }: {
+export default function Scatter({ points: given, xLabel, yLabel, xUnit: givenX, yUnit: givenY, digits = 2, difference = false }: {
   points: { month: string; x: number; y: number }[];
   /** Astitels met eenheid, bv. "Neerslag (mm)". */
   xLabel: string; yLabel: string;
   xUnit: string; yUnit: string;
   /** Decimalen in de tooltip van een punt. */
   digits?: number;
+  /** Afwijkingen in plaats van waarden: bij omrekenen (°F …) alleen de schaal. */
+  difference?: boolean;
 }) {
   const locale = useLocale();
+  // Instellingen → Eenheden: eerst omrekenen, zodat de assen ronde getallen krijgen.
+  const { temperature, wind, rain } = useDefaults();
+  const cx = converterFor(givenX, digits, { temperature, wind, rain }, difference);
+  const cy = converterFor(givenY, digits, { temperature, wind, rain }, difference);
+  const points = cx.same && cy.same ? given : given.map((p) => ({ ...p, x: cx.convert(p.x), y: cy.convert(p.y) }));
+  const xUnit = cx.unit;
+  const yUnit = cy.unit;
   const xs = points.map((p) => p.x);
   const ys = points.map((p) => p.y);
   const yScale = scaleLinear().domain([Math.min(...ys), Math.max(...ys)]).nice(5);

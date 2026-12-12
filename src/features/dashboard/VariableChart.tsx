@@ -9,7 +9,7 @@ import { useLocale, useMessages } from '../../app/preferences';
 import type { StationAir } from '../../data/live/luchtmeetnet';
 import type { Measure, Series } from '../../data/types';
 import { SOURCES, VARIABLES } from '../../data/variables';
-import { ChartFrame, DataTable, SourceInfo } from '../../ui/components';
+import { ChartFrame, DataTable, Detail, SourceInfo } from '../../ui/components';
 import { PeriodPicker, chartRange, resolvePeriod, usePeriodParam } from '../../ui/PeriodPicker';
 import { TONE_OF_VARIABLE } from '../../ui/tones';
 import { addDays } from '../../../shared/dates';
@@ -17,6 +17,8 @@ import { HISTORY_START } from '../../data/live/weather';
 import { chartRangeOf, type DashboardState } from './useDashboardState';
 import { today } from './useSources';
 import { useGuideline } from './references';
+import { useShownSeries } from './shownSeries';
+import { useDefaults } from '../../data/local';
 import { YearChart } from './YearCompare';
 
 
@@ -24,10 +26,12 @@ import { YearChart } from './YearCompare';
  * `station`: gemeten bij een meetstation (lucht), als tweede lijn naast het model; telt nergens mee. `global`: de periode
  * die bovenaan gekozen is (bij Eigen de data zelf). `onYears`: de schakelaar "Eerdere jaren" aan of uit.
  */
-export default function VariableChart({ series, state, global, measures, station, stationFailed = false, onYears }: {
+export default function VariableChart({ series: given, state, global, measures, station, stationFailed = false, onYears }: {
   series: Series; state: DashboardState; global: Period; measures: Measure[]; station?: StationAir; stationFailed?: boolean;
   onYears: (on: boolean) => void;
 }) {
+  // Grondwater als diepte onder maaiveld of als stand t.o.v. NAP (Instellingen → Eenheden).
+  const { series, missingGround } = useShownSeries(given);
   const t = useMessages();
   const locale = useLocale();
   const variable = VARIABLES[series.variable];
@@ -53,10 +57,12 @@ export default function VariableChart({ series, state, global, measures, station
     : [];
   // De komende dagen uit de weersverwachting, als stippellijn achter de metingen: alleen per dag en als de grafiek
   // tot de laatste dag loopt. Een verwachting is geen meting en telt nergens mee.
-  const coming = step === 'day' && period.to >= last && series.outlook?.length ? series.outlook : [];
+  // Uit te zetten onder Instellingen → Grafieken, net als de lijn van een meetstation.
+  const lines = useDefaults();
+  const coming = lines.outlook && step === 'day' && period.to >= last && series.outlook?.length ? series.outlook : [];
   // De stationsmeting beslaat alleen de laatste weken: per dag of per week, anders zou een maand half gevuld zijn.
-  const measured = useMemo(() => (station && (step === 'day' || step === 'week') ? aggregate(within(station.points, wide), step, 'mean') : []),
-    [station, step, wide]);
+  const measured = useMemo(() => (lines.stations && station && (step === 'day' || step === 'week') ? aggregate(within(station.points, wide), step, 'mean') : []),
+    [lines.stations, station, step, wide]);
   const measuredAt = new Map(measured.map((b) => [b.date, b.value]));
   // Soorten per jaar: hoeveel er naar schatting minstens zijn (Chao1), als stippellijn bij de staven.
   const estimated = useMemo(() => (series.estimate ? within(series.estimate, wide) : []), [series, wide]);
@@ -96,7 +102,8 @@ export default function VariableChart({ series, state, global, measures, station
       csv={{
         name: `${series.variable}-${period.from}-${period.to}`,
         rows: [
-          [t.dash.date, variable.aggregate === 'sum' ? t.dash.total : t.dash.average, 'min', 'max', 'n', t.data.source,
+          // Altijd in de interne eenheid (°C, km/u, mm, m -mv), ook als de site °F of inch toont: die staat in de kop.
+          [t.dash.date, `${variable.aggregate === 'sum' ? t.dash.total : t.dash.average}${series.unit ? ` (${series.unit})` : ''}`, 'min', 'max', 'n', t.data.source,
             ...(measured.length ? [t.dash.stationLine(station!.name)] : []), ...(estimated.length ? [t.dash.estimateLine] : [])],
           ...buckets.map((b) => [b.date, +b.value.toFixed(3), +b.min.toFixed(3), +b.max.toFixed(3), b.n, source.name,
             ...(measured.length ? [measuredAt.has(b.date) ? +measuredAt.get(b.date)!.toFixed(3) : ''] : []),
@@ -147,12 +154,14 @@ export default function VariableChart({ series, state, global, measures, station
             {info.about}
             {guideline?.max !== undefined && ` ${t.dash.guideline}: ${t.dash.atMost(formatValue(guideline.max, series.unit, Number.isInteger(guideline.max) ? 0 : 1, locale))}.`}
             {series.variable === 'groundwater' && series.note && ` ${series.note}.`}
+            {series.unit === 'm NAP' && series.ground !== undefined && ` ${t.dash.levelNote(formatValue(series.ground, 'm NAP', 2, locale))}`}
+            {missingGround && ` ${t.dash.noGround}`}
             {series.provisionalFrom && ` ${t.dash.provisional(formatDate(series.provisionalFrom, 'day', locale))}.`}
           </p>
           <SourceInfo source={source.name} url={source.url} updated={series.points.at(-1)?.observed_at} kind={source.kind} />
           {measured.length > 0 && (
             <>
-              <p className="muted small">{t.dash.stationNote(station!.km ? formatNumber(station!.km, 1, locale) : null)}</p>
+              <Detail><p className="muted small">{t.dash.stationNote(station!.km ? formatNumber(station!.km, 1, locale) : null)}</p></Detail>
               <SourceInfo source={SOURCES[station!.source ?? 'luchtmeetnet'].name} url={SOURCES[station!.source ?? 'luchtmeetnet'].url} updated={station!.points.at(-1)?.observed_at} kind="measurements" />
             </>
           )}

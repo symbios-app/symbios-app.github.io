@@ -235,7 +235,7 @@ function Dashboard({ area }: { area: Area }) {
   const chartSlot = useRef<HTMLDivElement>(null);
   const pickChart = (id: VariableId) => {
     change({ chart: id });
-    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const still = document.documentElement.dataset.motion === 'reduce' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     requestAnimationFrame(() => chartSlot.current?.scrollIntoView?.({ block: 'nearest', behavior: still ? 'auto' : 'smooth' }));
   };
 

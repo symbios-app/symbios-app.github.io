@@ -4,13 +4,14 @@ import { freshness } from '../../../shared/fresh';
 import { fewObservations } from '../../../shared/richness';
 import { mean, trendOf, valueScore } from '../../../shared/score';
 import Sparkline from '../../charts/Sparkline';
-import { differenceUnit, formatDate, formatNumber, formatValue, unitText } from '../../charts/format';
+import { differenceUnit, formatDate, formatNumber, formatValue, shownAs, unitText } from '../../charts/format';
 import { useLocale, useMessages } from '../../app/preferences';
 import type { Point, Series } from '../../data/types';
 import { VARIABLES } from '../../data/variables';
 import { KpiTile, statusOfScore, type Trend } from '../../ui/components';
 import { TONE_OF_VARIABLE } from '../../ui/tones';
 import { useGuideline } from './references';
+import { useShownSeries } from './shownSeries';
 import { today } from './useSources';
 
 /** Samenvatting van een meetwaarde in de periode, vergeleken met de even lange periode ervoor. */
@@ -39,9 +40,10 @@ export function incompleteEstimate(series: Series | undefined, at: Point | undef
 }
 
 /** Met `onSelect` kiest de tegel de grafiek eronder (zie KpiTile). */
-export default function VariableTile({ series, period, onSelect, selected, controls }: {
+export default function VariableTile({ series: given, period, onSelect, selected, controls }: {
   series: Series; period: Period; onSelect?: () => void; selected?: boolean; controls?: string;
 }) {
+  const { series } = useShownSeries(given);
   const t = useMessages();
   const locale = useLocale();
   const variable = VARIABLES[series.variable];
@@ -70,7 +72,7 @@ export default function VariableTile({ series, period, onSelect, selected, contr
   return (
     <KpiTile
       label={yearly && latest ? `${t.variables[series.variable].name} (${latest.observed_at.slice(0, 4)})` : t.variables[series.variable].name}
-      value={value === null ? '–' : formatNumber(value, variable.digits, locale)}
+      value={value === null ? '–' : ((s) => formatNumber(s.value, s.digits, locale))(shownAs(value, series.unit, variable.digits))}
       unit={unitText(series.unit, locale)}
       trend={shownTrend}
       trendDetail={shownTrend && shownChange !== null ? formatValue(shownChange, differenceUnit(series.unit), variable.digits, locale, { sign: true }) : undefined}

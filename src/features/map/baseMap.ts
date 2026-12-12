@@ -8,6 +8,10 @@ import type { Messages } from '../../i18n';
 const PDOK = 'https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/grijs/EPSG:3857/{z}/{x}/{y}.png';
 const WORLD = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const EMPTY = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+/** Luchtfoto (Instellingen → Kaarten): in Nederland PDOK (Beeldmateriaal Nederland, CC BY 4.0), elders Sentinel-2
+ * cloudless 2023 van EOX (CC BY-NC-SA 4.0, niet-commercieel; 10 m, dus vanaf zoom 15 niet scherper). */
+const PDOK_PHOTO = 'https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/{z}/{x}/{y}.jpeg';
+const WORLD_PHOTO = 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2023_3857/default/g/{z}/{y}/{x}.jpg';
 
 /** OpenStreetMap, behalve waar de PDOK-kaart alles al bedekt. */
 class WorldLayer extends L.TileLayer {
@@ -20,12 +24,18 @@ class WorldLayer extends L.TileLayer {
 export const escapeHtml = (text: string) =>
   text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-export function baseMap(element: HTMLElement, labels: Messages['explore']) {
+/** `photo`: luchtfoto in plaats van de kaart (niet bij de omgevingskaarten: daar ligt een gekleurd raster over). */
+export function baseMap(element: HTMLElement, labels: Messages['explore'], { photo = false } = {}) {
   const map = L.map(element, { scrollWheelZoom: false, zoomSnap: 0.25, zoomControl: false, minZoom: 2, worldCopyJump: true });
   L.control.zoom({ zoomInTitle: labels.zoomIn, zoomOutTitle: labels.zoomOut }).addTo(map);
   map.attributionControl.setPrefix(false);
-  new WorldLayer(WORLD, { attribution: labels.worldAttribution, maxZoom: 18, className: 'base-tiles world-tiles' }).addTo(map);
-  L.tileLayer(PDOK, { attribution: labels.attribution, maxZoom: 18, minZoom: 5, bounds: L.latLngBounds(NETHERLANDS), className: 'base-tiles' }).addTo(map);
+  if (photo) {
+    new WorldLayer(WORLD_PHOTO, { attribution: labels.photoWorldAttribution, maxZoom: 18, maxNativeZoom: 15, className: 'photo-tiles' }).addTo(map);
+    L.tileLayer(PDOK_PHOTO, { attribution: labels.photoAttribution, maxZoom: 19, minZoom: 5, bounds: L.latLngBounds(NETHERLANDS), className: 'photo-tiles' }).addTo(map);
+  } else {
+    new WorldLayer(WORLD, { attribution: labels.worldAttribution, maxZoom: 18, className: 'base-tiles world-tiles' }).addTo(map);
+    L.tileLayer(PDOK, { attribution: labels.attribution, maxZoom: 18, minZoom: 5, bounds: L.latLngBounds(NETHERLANDS), className: 'base-tiles' }).addTo(map);
+  }
   map.on('popupopen', ({ popup }) => popup.getElement()?.querySelector('.leaflet-popup-close-button')?.setAttribute('aria-label', labels.close));
   const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => map.invalidateSize());
   resize?.observe(element);

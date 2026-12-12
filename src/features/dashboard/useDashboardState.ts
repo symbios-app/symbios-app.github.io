@@ -65,7 +65,7 @@ export function stateFrom(params: URLSearchParams, d: Defaults = DEFAULTS): Dash
     layer: params.get('kaart') ?? '',
     moment: /^\d{4}-\d{2}-\d{2}$/.test(params.get('moment') ?? '') ? params.get('moment')! : 'now',
     chart: params.get('grafiek') ?? '',
-    years: params.get('jaren') === 'aan',
+    years: onOff(params.get('jaren'), d.years),
   };
 }
 
@@ -83,7 +83,7 @@ export function paramsFrom(state: DashboardState, base = new URLSearchParams(), 
   set('kaart', state.layer);
   set('moment', state.moment === 'now' ? '' : state.moment);
   set('grafiek', state.chart);
-  set('jaren', state.years ? 'aan' : '');
+  set('jaren', state.years === d.years ? '' : state.years ? 'aan' : 'uit');
   // Van vóór de ene tijdkeuze.
   for (const old of ['score', 'vgl', 'venster', 'einde']) params.delete(old);
   return params;

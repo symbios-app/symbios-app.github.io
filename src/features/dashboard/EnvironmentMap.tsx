@@ -12,7 +12,7 @@ import { mapStyle } from '../../data/local';
 import type { Area } from '../../data/types';
 import { Link } from 'react-router';
 import { SOURCES } from '../../data/variables';
-import { Button, DataTable, ErrorState, Segmented, Select, SourceInfo } from '../../ui/components';
+import { Button, DataTable, ErrorState, Segmented, Select, SourceInfo, Detail, useDetails } from '../../ui/components';
 import Lazy from '../map/Lazy';
 import type { Wms } from './GridMapView';
 import { today } from './useSources';
@@ -74,6 +74,7 @@ export default function EnvironmentMap({ area, layers, layer: wanted, moment: wa
   const minKm = spec ? MIN_CELL_KM[spec.group][moment === 'now' ? 'now' : 'day'] : 0.25;
   const style = mapStyle.use();
   const [atMax, setAtMax] = useState(false);
+  const details = useDetails();
   const wantedGrid = useMemo(() => (view ? gridForView(view, minKm) : home), [view, minKm, home]);
   const gridKey = `${wantedGrid.points.length}:${wantedGrid.points[0].lat.toFixed(3)}:${wantedGrid.points[0].lon.toFixed(3)}:${wantedGrid.step.lat.toFixed(4)}`;
 
@@ -181,10 +182,10 @@ export default function EnvironmentMap({ area, layers, layer: wanted, moment: wa
                 {scale.max !== scale.min && <span>{scale.above ? `≥ ${number(scale.max)}` : number(scale.max)}</span>}
               </p>
               <p className="small">{d.envWhen(when)}</p>
-              {d.envNotes[layer] && <p className="muted small">{moment === 'now' ? d.envNotes[layer]!.now : d.envNotes[layer]!.day}</p>}
+              {d.envNotes[layer] && <Detail><p className="muted small">{moment === 'now' ? d.envNotes[layer]!.now : d.envNotes[layer]!.day}</p></Detail>}
             </>
           ) : <p className="muted small">{d.noData}</p>}
-          <p className="muted small" role="status">{atMax ? d.envAtMax(formatNumber(minKm, minKm < 1 ? 2 : 0, locale)) : ''}</p>
+          <p className="muted small" role="status">{atMax && details ? d.envAtMax(formatNumber(minKm, minKm < 1 ? 2 : 0, locale)) : ''}</p>
           <p className="small no-print"><Link to="/instellingen#kaarten">{d.envStyleLink}</Link></p>
           {!isWms(layer) && (
             <>

@@ -13,7 +13,7 @@ import { areaPath, pointRef, resolveArea, type Place } from '../../data/areas';
 import { useFollowedAreas } from '../../data/items';
 import type { Series, VariableId } from '../../data/types';
 import { SOURCES, VARIABLE_IDS, VARIABLES } from '../../data/variables';
-import { Button, ChartFrame, DataTable, EmptyState, Loading, Segmented, Select, SourceInfo } from '../../ui/components';
+import { Button, ChartFrame, DataTable, EmptyState, Loading, Segmented, Select, SourceInfo, useDetails } from '../../ui/components';
 import { PeriodPicker, resolvePeriod, usePeriodParam } from '../../ui/PeriodPicker';
 import { addDays } from '../../../shared/dates';
 import { HISTORY_START } from '../../data/live/weather';
@@ -70,6 +70,7 @@ export default function Compare() {
   useTitle(c.title);
   const [params, setParams] = useSearchParams();
   const list = useFollowedAreas();
+  const details = useDetails();
 
   const mode = params.get('modus') === 'jaren' ? 'periods' : 'areas';
   const items = decode(params.getAll('plek'));
@@ -168,7 +169,7 @@ export default function Compare() {
     return [{ id: distanceKm(first.centre, other.centre) < km ? 'sameCell' : 'model', km }];
   };
   const explanations: { key: string; title: string | null; text: Explanation | string }[] = [];
-  const input = { kind: KIND_OF[variable], value, number: (v: number, d: number) => formatNumber(v, d, locale), monthName: (m: number) => monthName(String(m).padStart(2, '0')) };
+  const input = { kind: KIND_OF[variable], value, details, number: (v: number, d: number) => formatNumber(v, d, locale), monthName: (m: number) => monthName(String(m).padStart(2, '0')) };
   if (mode === 'periods' && lines.length === 2) {
     explanations.push({ key: 'jaren', title: null, text: explain(contrast(toMonths(lines[1]), toMonths(lines[0]), 'years'), { ...input, a: yearB, b: yearA, mode: 'years', caveats: [] }, e) });
   } else if (mode === 'areas' && lines.length >= 2 && ok[0].slot === 1) {

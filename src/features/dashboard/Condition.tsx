@@ -2,7 +2,7 @@
 // rapport en de themategels; zie docs/decisions/021-score-en-vooruitkijken.md.
 import type { ReactNode } from 'react';
 import { INDICATORS, type Health, type IndicatorResult, type ScoreTheme } from '../../../shared/score';
-import { formatNumber, formatValue, unitText } from '../../charts/format';
+import { formatNumber, formatValue, shownAs, unitText } from '../../charts/format';
 import { useLocale, useMessages, useScoreAs } from '../../app/preferences';
 import type { Series, VariableId } from '../../data/types';
 import { VARIABLES } from '../../data/variables';
@@ -62,7 +62,12 @@ export function RankNote({ indicators }: { indicators: IndicatorResult[] }) {
 export function useIndicatorText() {
   const t = useMessages();
   const locale = useLocale();
-  const number = (variable: string, v: number) => formatNumber(v, VARIABLES[variable as VariableId].digits, locale);
+  // Het getal zonder eenheid (die staat er apart naast, via unitText), in de gekozen eenheid (°F …).
+  const number = (variable: string, v: number) => {
+    const { unit, digits } = VARIABLES[variable as VariableId];
+    const shown = shownAs(v, unit, digits);
+    return formatNumber(shown.value, shown.digits, locale);
+  };
   const value = (variable: string, v: number) => {
     const { unit, digits } = VARIABLES[variable as VariableId];
     return formatValue(v, unit, digits, locale);

@@ -62,6 +62,8 @@ export type Series = {
   points: Point[];
   /** Extra uitleg over deze specifieke reeks, bv. welke peilbuis. */
   note?: string;
+  /** Maaiveldhoogte (m NAP) van de gekozen peilbuis (BRO): om de stand ook ten opzichte van NAP te tonen. */
+  ground?: number;
   /**
    * Alle meetpunten die dicht genoeg bij het gebied liggen, elk met een eigen reeks (peilbuizen). De score gebruikt ze
    * allemaal; `points` is wat de grafiek toont (de gekozen put).
@@ -81,7 +83,7 @@ export type Series = {
 export type WellSource = 'bro' | 'hubeau' | 'usgs';
 export type Well = {
   id: string; lat: number; lon: number;
-  /** Maaiveldhoogte (m NAP); alleen de BRO heeft die nodig om de stand naar diepte onder maaiveld om te rekenen. */
+  /** Maaiveldhoogte (m NAP); alleen de BRO, om de stand naar diepte onder maaiveld om te rekenen (en terug, Instellingen). */
   ground?: number;
   /** De sleutel van de meetreeks: GLD-id (BRO), BSS-code (Hub'Eau) of tijdreeks-id (USGS). */
   gld: string; first: string; last: string; /** km buiten het gebied, 0 = erin */ km: number;

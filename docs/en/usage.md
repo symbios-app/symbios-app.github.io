@@ -285,12 +285,29 @@ On `/instellingen`, stored in this browser:
 - **Language:** Dutch or English.
 - **Appearance:** light, dark or automatic.
 - **Show condition as:** real value (default) or a score from 0 to 100.
-- **Environment maps:** rectangles, points or both, and how much the cells blend (blur).
+- **Charts:**
+  - Value axis from 0 (default; not for temperature, pH and NAP) or around the values.
+  - Show: reference values, measures, weather forecast, measuring station next to the model, and Earlier years on by
+    default.
+- **Units:**
+  - Temperature °C or °F, wind km/h, m/s, Beaufort or mph, precipitation mm or inches. The score and downloads stay in
+    °C, km/h and mm. A difference in Beaufort does not exist; it is shown in m/s.
+  - Groundwater below ground (default) or relative to NAP. NAP only works for wells in the Netherlands (ground elevation
+    from the BRO); elsewhere it stays the depth. The score always uses the depth.
+- **Maps:**
+  - Background: map or aerial photo (PDOK in the Netherlands, Sentinel-2 cloudless by EOX elsewhere, less sharp).
+  - Which layers are on at first on the area map: wells, observations, fires. Observations that are off are not
+    fetched.
+  - Environment maps: rectangles, points or both, and how much the cells blend (blur).
+- **Readability:**
+  - Text size normal, large or larger; motion like the device or less.
+  - More details (off by default): where it was measured (model cell, distance), r values in Compare, notes on windows
+    and weights, texture parts and C/N. Notices that matter (not current, source down) are always shown.
 - **Advanced** (button at the bottom): the default choices for every place.
   - Period (a week by default) and step in charts.
   - Forecast: method, how far ahead and base period.
-  - In charts: show reference values and measures.
   - A choice in a shared link takes precedence; without one, the viewer's default applies.
+- **Reset everything** resets all choices above, except those under Language and appearance.
 
 ## Admin
 

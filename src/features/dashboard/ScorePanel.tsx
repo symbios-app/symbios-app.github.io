@@ -5,7 +5,7 @@ import { formatDate, formatNumber, formatValue } from '../../charts/format';
 import { useLocale, useMessages, useScoreAs } from '../../app/preferences';
 import type { Series, VariableId } from '../../data/types';
 import { VARIABLES } from '../../data/variables';
-import { DataTable, Spinner, StatusBadge, statusOfScore } from '../../ui/components';
+import { DataTable, Detail, Spinner, StatusBadge, statusOfScore } from '../../ui/components';
 import { guidelineOf } from './references';
 
 /**
@@ -48,7 +48,7 @@ export default function ScorePanel({ health, series, busy = false, fold = false,
       <p className="muted">{d.scoreExplain}</p>
       {busy && <div className="panel-busy"><Spinner label={d.scoreBusy} /><span aria-hidden="true">{d.scoreBusy}…</span></div>}
       {!busy && scoreAs === 'score' && health.limited && health.average !== null && <p>{d.scoreLimited(String(Math.round(health.average)))}</p>}
-      {health.window !== 'year' && <p className="muted">{d.windowNote[health.window]}</p>}
+      {health.window !== 'year' && <Detail><p className="muted">{d.windowNote[health.window]}</p></Detail>}
       {!busy && health.offSeason.length > 0 && (
         <p>{d.seasonNote(health.offSeason.map((v) => t.variables[v as VariableId].name.toLowerCase()).join(', '))}</p>
       )}
@@ -75,7 +75,7 @@ export default function ScorePanel({ health, series, busy = false, fold = false,
               render: (i) => (
                 <>
                   <span className="nowrap">{`${t.variables[i.variable as VariableId].name}${i.variable === 'droughtDeficit' ? ` (${health.window === 'year' ? d.annualMax : d.lastValue})` : ''}`}</span>
-                  <br /><span className="muted small">{placeOf(i)}</span>
+                  <Detail><br /><span className="muted small">{placeOf(i)}</span></Detail>
                 </>
               ),
             },
@@ -106,7 +106,7 @@ export default function ScorePanel({ health, series, busy = false, fold = false,
           ]}
         />
       )}
-      {!busy && health.indicators.length > 0 && <p className="muted small">{d.shareNote}</p>}
+      {!busy && health.indicators.length > 0 && <Detail><p className="muted small">{d.shareNote}</p></Detail>}
       {children}
     </>
   );

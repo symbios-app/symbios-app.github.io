@@ -86,6 +86,8 @@ export const en: Messages = {
       `Protected areas: <a href="https://www.protectedplanet.net/">UNEP-WCMC and IUCN, Protected Planet</a> (WDPA${release ? `, ${release}` : ''})`,
     attribution: 'Map: PDOK / Kadaster. Natura 2000: PDOK / RVO',
     worldAttribution: 'Outside the Netherlands: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    photoAttribution: 'Aerial photo: Beeldmateriaal Nederland / PDOK (CC BY 4.0). Natura 2000: PDOK / RVO',
+    photoWorldAttribution: 'Outside the Netherlands: <a href="https://s2maps.eu">Sentinel-2 cloudless 2023</a> by EOX (CC BY-NC-SA 4.0), containing modified Copernicus Sentinel data',
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',
     close: 'Close',

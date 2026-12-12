@@ -9,6 +9,7 @@ import type { Area, SpeciesRecord, Well } from '../../data/types';
 import { clickable, loadFeatureInfo } from '../../data/live/featureInfo';
 import { SOURCES } from '../../data/variables';
 import { baseMap, escapeHtml } from '../map/baseMap';
+import { currentDefaults } from '../../data/local';
 import type { NearFire } from '../../data/live/fires';
 import type { Overlay } from '../map/overlays';
 import { protectedLayer } from '../map/protectedLayer';
@@ -34,7 +35,7 @@ export default function DetailMap({ area, wells, selected, records, onWell, over
   const mapRef = useRef<L.Map | null>(null);
 
   useEffect(() => {
-    const { map, destroy } = baseMap(element.current!, t.explore);
+    const { map, destroy } = baseMap(element.current!, t.explore, { photo: currentDefaults().basemap === 'photo' });
     const shape = L.geoJSON({ type: 'MultiPolygon', coordinates: area.polygons } as GeoJSON.MultiPolygon, {
       interactive: false, style: { className: 'map-boundary' },
     }).addTo(map);

@@ -93,6 +93,8 @@ export const nl = {
       `Beschermde gebieden: <a href="https://www.protectedplanet.net/">UNEP-WCMC en IUCN, Protected Planet</a> (WDPA${release ? `, ${release}` : ''})`,
     attribution: 'Kaart: PDOK / Kadaster. Natura 2000: PDOK / RVO',
     worldAttribution: 'Buiten Nederland: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bijdragers',
+    photoAttribution: 'Luchtfoto: Beeldmateriaal Nederland / PDOK (CC BY 4.0). Natura 2000: PDOK / RVO',
+    photoWorldAttribution: 'Buiten Nederland: <a href="https://s2maps.eu">Sentinel-2 cloudless 2023</a> van EOX (CC BY-NC-SA 4.0), met aangepaste Copernicus Sentinel-gegevens',
     zoomIn: 'Inzoomen',
     zoomOut: 'Uitzoomen',
     close: 'Sluiten',

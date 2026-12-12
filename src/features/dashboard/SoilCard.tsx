@@ -6,7 +6,7 @@ import { useAsync } from '../../app/useAsync';
 import { loadSoil } from '../../data/live/soil';
 import type { Area, SoilLayer } from '../../data/types';
 import { SOURCES } from '../../data/variables';
-import { DataTable, EmptyState, ErrorState, KpiTile, Loading, SourceInfo } from '../../ui/components';
+import { DataTable, Detail, EmptyState, ErrorState, KpiTile, Loading, SourceInfo } from '../../ui/components';
 
 const PARTS = ['clay', 'silt', 'sand'] as const;
 
@@ -48,14 +48,14 @@ export default function SoilCard({ area }: { area: Area }) {
         <>
           <div className="grid soil-tiles">
             <KpiTile tone="earth" label={t.dash.soilTexture} value={texture ? <span className="kpi-word">{t.dash.textures[texture]}</span> : '–'}>
-              {texture && <span className="muted small">{t.dash.soilTextureParts(show(top.clay, 0), show(top.silt, 0), show(top.sand, 0))}</span>}
+              {texture && <Detail><span className="muted small">{t.dash.soilTextureParts(show(top.clay, 0), show(top.silt, 0), show(top.sand, 0))}</span></Detail>}
             </KpiTile>
             <KpiTile tone="earth" label={t.dash.soilPh} value={show(top.ph, 1)} unit="pH" />
             <KpiTile tone="earth" label={t.dash.soilCec} value={show(top.cec, 0)} unit="cmol/kg" />
             <KpiTile tone="earth" label={t.dash.soilSoc} value={show(top.soc, 0)} unit="g/kg" />
             <KpiTile tone="earth" label={t.dash.soilNitrogen} value={show(top.nitrogen, 1)} unit="g/kg" />
             <KpiTile tone="earth" label={t.dash.soilCn} value={show(cn, 0)}>
-              <span className="muted small">{t.dash.soilCnNote}</span>
+              <Detail><span className="muted small">{t.dash.soilCnNote}</span></Detail>
             </KpiTile>
             <KpiTile tone="earth" label={t.dash.soilDensity} value={show(top.density, 2)} unit="kg/dm³" />
             <KpiTile tone="earth" label={t.dash.soilGravel} value={show(top.gravel, 0)} unit="vol%" />

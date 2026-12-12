@@ -2,7 +2,7 @@
 import { useState, type FormEvent } from 'react';
 import { addDays } from '../../../shared/dates';
 import { windowMean } from '../../../shared/score';
-import { formatDate, formatNumber, unitText } from '../../charts/format';
+import { formatDate, formatNumber, shownAs, unitText } from '../../charts/format';
 import { useLocale, useMessages } from '../../app/preferences';
 import { addMeasureItem, removeMeasureItem, shareMeasure, type MeasureItem } from '../../data/items';
 import type { MeasureKind, Series, VariableId } from '../../data/types';
@@ -27,6 +27,11 @@ const KINDS: MeasureKind[] = ['mowing', 'sodCutting', 'rewetting', 'grazing', 't
 export default function ManagementTab({ areaRef, measures, series }: { areaRef: string; measures: MeasureItem[]; series: Series[] }) {
   const t = useMessages();
   const locale = useLocale();
+  // Getallen in de gekozen eenheid (°F, Beaufort …); de eenheid staat in de naamkolom. Het verschil ook in die eenheid.
+  const shown = (v: number, series: Series) => shownAs(v, series.unit, VARIABLES[series.variable].digits);
+  const shownNumber = (v: number, series: Series) => formatNumber(shown(v, series).value, shown(v, series).digits, locale);
+  const shownChange = (before: number, after: number, series: Series) =>
+    formatNumber(shown(after, series).value - shown(before, series).value, shown(after, series).digits, locale, true);
   const [date, setDate] = useState('');
   const [kind, setKind] = useState<MeasureKind>('mowing');
   const [note, setNote] = useState('');
@@ -106,9 +111,9 @@ export default function ManagementTab({ areaRef, measures, series }: { areaRef: 
               rowKey={(r) => r.series.variable}
               columns={[
                 { key: 'name', label: t.dash.variable, render: (r) => `${t.variables[r.series.variable].name}${r.series.unit ? ` (${unitText(r.series.unit, locale)})` : ''}` },
-                { key: 'before', label: t.dash.before, align: 'right', render: (r) => formatNumber(r.before, VARIABLES[r.series.variable].digits, locale) },
-                { key: 'after', label: t.dash.after, align: 'right', render: (r) => formatNumber(r.after, VARIABLES[r.series.variable].digits, locale) },
-                { key: 'change', label: t.dash.change, align: 'right', render: (r) => `${r.after > r.before ? '+' : ''}${formatNumber(r.after - r.before, VARIABLES[r.series.variable].digits, locale)}` },
+                { key: 'before', label: t.dash.before, align: 'right', render: (r) => shownNumber(r.before, r.series) },
+                { key: 'after', label: t.dash.after, align: 'right', render: (r) => shownNumber(r.after, r.series) },
+                { key: 'change', label: t.dash.change, align: 'right', render: (r) => shownChange(r.before, r.after, r.series) },
               ]}
             />
           ) : <p className="muted">{t.dash.tooRecent}</p>}

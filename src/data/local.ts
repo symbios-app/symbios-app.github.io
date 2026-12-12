@@ -1,6 +1,7 @@
 // Wat de gebruiker zelf vastlegt, bewaard in de eigen browser: volglijst, beheermaatregelen,
 // waarschuwingsgrenzen, geüploade metingen, kaartweergave en standaardkeuzes.
 import { useSyncExternalStore } from 'react';
+import type { RainUnit, TemperatureUnit, WindUnit } from '../../shared/units';
 import type { ForecastMethod } from '../../shared/forecast';
 import type { Operator } from '../../shared/threshold';
 import type { Measure, MeasureKind, VariableId } from './types';
@@ -116,6 +117,29 @@ export type Defaults = {
   /** Advieswaarden en beheermaatregelen in grafieken. */
   reference: boolean;
   measures: boolean;
+  /** Waar de waardeas begint: bij 0 (niet bij temperatuur, pH en hoogtes) of rond de waarden. */
+  axis: 'zero' | 'values';
+  /** De weersverwachting als stippellijn, en een meetstation als tweede lijn naast het model. */
+  outlook: boolean;
+  stations: boolean;
+  /** "Eerdere jaren" standaard aan in een grafiek. */
+  years: boolean;
+  /** Technische details: waar gemeten (modelcel, afstand), r-waarden, uitleg van vensters en gewichten. */
+  details: boolean;
+  /** Tekstgrootte en beweging (zoals het apparaat, of altijd minder). */
+  text: 'normal' | 'large' | 'larger';
+  motion: 'system' | 'reduce';
+  /** Achtergrond van de kaarten, en welke lagen op de gebiedskaart standaard aan staan. */
+  basemap: 'map' | 'photo';
+  showWells: boolean;
+  showObservations: boolean;
+  showFires: boolean;
+  /** Grondwater als diepte onder maaiveld of als stand ten opzichte van NAP (alleen BRO-putten). */
+  groundwater: 'depth' | 'level';
+  /** Eenheden in beeld (shared/units.ts); de score en downloads blijven metrisch. */
+  temperature: TemperatureUnit;
+  wind: WindUnit;
+  rain: RainUnit;
 };
 export type DefaultPeriod = 'day' | 'week' | 'month' | 'year' | '5year' | 'all';
 export type DefaultStep = 'auto' | 'day' | 'week' | 'month' | 'year';
@@ -125,12 +149,19 @@ export const FORECAST_METHODS: ForecastMethod[] = ['auto', 'seasonalAnomaly', 's
 export const DEFAULTS: Defaults = {
   period: 'week', step: 'auto',
   method: 'auto', horizon: '12', base: '0', reference: true, measures: true,
+  axis: 'zero', outlook: true, stations: true, years: false, details: false, text: 'normal', motion: 'system',
+  basemap: 'map', showWells: true, showObservations: true, showFires: true, groundwater: 'depth',
+  temperature: 'C', wind: 'kmh', rain: 'mm',
 };
 
 const ALLOWED: { [K in keyof Defaults]: readonly Defaults[K][] } = {
   period: DEFAULT_PERIODS, step: DEFAULT_STEPS,
   method: FORECAST_METHODS, horizon: ['3', '6', '12', '24'], base: ['3', '5', '0'],
   reference: [true, false], measures: [true, false],
+  axis: ['zero', 'values'], outlook: [true, false], stations: [true, false], years: [false, true], details: [false, true],
+  text: ['normal', 'large', 'larger'], motion: ['system', 'reduce'], basemap: ['map', 'photo'],
+  showWells: [true, false], showObservations: [true, false], showFires: [true, false], groundwater: ['depth', 'level'],
+  temperature: ['C', 'F'], wind: ['kmh', 'ms', 'bft', 'mph'], rain: ['mm', 'inch'],
 };
 
 /** Wat er bewaard is, aangevuld en gecontroleerd: een oude of kapotte waarde valt terug op de standaard. */

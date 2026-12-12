@@ -6,7 +6,8 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type P
 import { stepDays, type Step } from '../../shared/aggregate';
 import { daysBetween, toTime } from '../../shared/dates';
 import { useLocale, useMessages } from '../app/preferences';
-import { formatAxisValue, formatDate, formatValue, startsAtZero, tickDigits, timeTicks } from './format';
+import { useDefaults } from '../data/local';
+import { converterFor, formatAxisValue, formatDate, formatValue, startsAtZero, tickDigits, timeTicks } from './format';
 
 export type ChartPoint = { date: string; value: number; low?: number; high?: number };
 export type ChartSeries = {
@@ -64,11 +65,30 @@ function typicalSpacing(points: ChartPoint[]) {
 }
 
 export default function TimeChart({
-  title, yLabel, series, step, unit, digits, within, type = 'line', reference, marks = [], anomalies = [], height = 260, zero,
+  title, yLabel, series: given, step, unit: givenUnit, digits: givenDigits, within, type = 'line', reference: givenReference, marks = [],
+  anomalies: givenAnomalies, height = 260, zero,
 }: Props) {
   const t = useMessages();
   const locale = useLocale();
+  const { axis, temperature, wind, rain } = useDefaults();
   const [ref, width] = useWidth();
+  // Instellingen → Eenheden: eerst alles omrekenen (°F, m/s …), zodat de as ronde getallen krijgt.
+  const { series, unit, digits, reference, anomalies } = useMemo(() => {
+    const c = converterFor(givenUnit, givenDigits, { temperature, wind, rain });
+    const point = (p: ChartPoint): ChartPoint => ({
+      ...p, value: c.convert(p.value), ...(p.low === undefined ? {} : { low: c.convert(p.low) }), ...(p.high === undefined ? {} : { high: c.convert(p.high) }),
+    });
+    return {
+      series: c.same ? given : given.map((s) => ({ ...s, points: s.points.map(point) })),
+      unit: c.unit,
+      digits: c.digits,
+      reference: c.same || !givenReference ? givenReference : {
+        ...(givenReference.min === undefined ? {} : { min: c.convert(givenReference.min) }),
+        ...(givenReference.max === undefined ? {} : { max: c.convert(givenReference.max) }),
+      },
+      anomalies: c.same ? givenAnomalies ?? [] : (givenAnomalies ?? []).map(point),
+    };
+  }, [given, givenUnit, givenDigits, givenReference, givenAnomalies, temperature, wind, rain]);
   const [active, setActive] = useState<number | null>(null);
   const clip = useId();
 
@@ -82,7 +102,8 @@ export default function TimeChart({
   let min = Math.min(...values);
   let max = Math.max(...values);
   // De as begint bij 0 (staven altijd), zodat kleine verschillen niet groot lijken; onder 0 loopt hij door.
-  const fromZero = type === 'bar' || (zero ?? startsAtZero(unit));
+  // Instellingen → Grafieken: "Volg de waarden" zet de as rond de waarden, behalve bij staven.
+  const fromZero = type === 'bar' || (zero ?? (axis === 'zero' && startsAtZero(unit)));
   if (fromZero) { min = Math.min(0, min); max = Math.max(0, max); }
   // Eén waarde (bv. één peilbuismeting in een week): een kleine marge rond die waarde, niet ±1 in elke eenheid.
   if (min === max) { const spread = min === 0 ? 1 : Math.abs(min) * 0.25; min = fromZero && min >= 0 ? 0 : min - spread; max += spread; }

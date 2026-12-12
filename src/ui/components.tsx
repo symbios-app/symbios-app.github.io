@@ -6,6 +6,7 @@ import { downloadCsv, downloadPng, downloadSvg, type Cell } from '../charts/expo
 import { formatDate } from '../charts/format';
 import { toneStyle, type Tone } from './tones';
 import type { SourceKind } from '../data/types';
+import { useDefaults } from '../data/local';
 
 export type Status = 'good' | 'attention' | 'poor' | 'unknown';
 export type Trend = 'up' | 'down' | 'flat';
@@ -513,4 +514,13 @@ export function ErrorState({ message, onRetry, level = 3 }: { message: string; o
       {onRetry && <Button variant="secondary" onClick={onRetry}>{t.data.retry}</Button>}
     </div>
   );
+}
+
+/**
+ * Instellingen → Meer details (standaard uit): technische regels zoals waar gemeten is (modelcel, afstand), r-waarden
+ * en de uitleg van vensters. Meldingen die ertoe doen (niet actueel, bron uitgevallen, geen gegevens) staan er altijd.
+ */
+export const useDetails = () => useDefaults().details;
+export function Detail({ children }: { children: ReactNode }) {
+  return useDetails() ? <>{children}</> : null;
 }

@@ -52,6 +52,8 @@ export type ExplainInput = {
   number: (v: number, digits: number) => string;
   monthName: (month: number) => string;
   caveats: Caveat[];
+  /** De r-waarden erbij (Instellingen → Meer details); standaard zonder. */
+  details?: boolean;
   /** Waar de plekken liggen (alleen bij plekken): voor het halfrond, de evenaar en de afstand. */
   where?: { a: { lat: number; lon: number }; b: { lat: number; lon: number } };
 };
@@ -112,7 +114,7 @@ export function explain(result: Contrast | 'tooFew', input: ExplainInput, e: Mes
   let together: string | null = null;
   if (result.together) {
     const { r, withoutSeason } = result.together;
-    const n = (v: number) => input.number(v, 2);
+    const n = (v: number) => (input.details ? input.number(v, 2) : '');
     const s = e.season;
     const parts = [r >= 0.7 ? s.strong(n(r)) : r >= 0.4 ? s.some(n(r)) : r <= -0.4 ? (reversed ? s.reversed(n(r)) : s.opposite(n(r))) : s.none(n(r))];
     if (withoutSeason !== null) {

@@ -1,10 +1,31 @@
 // Getallen, eenheden, datums en de tijdas in beide talen (src/charts/format.ts).
 import { describe, expect, it } from 'vitest';
+import { resetDefaults, setDefaults } from '../src/data/local';
 import { axisTitle, formatAxisValue, formatDate, formatNumber, formatValue, spanText, startsAtZero, timeTicks, unitText } from '../src/charts/format';
 
 const NL = 'nl-NL';
 const EN = 'en-GB';
 const time = (date: string) => Date.parse(`${date}T00:00:00Z`);
+
+describe('gekozen eenheden', () => {
+  it('rekent getal en eenheid samen om, een verschil alleen op schaal', () => {
+    setDefaults({ temperature: 'F', wind: 'bft', rain: 'inch' });
+    try {
+      expect(formatValue(10, '°C', 1, NL)).toBe('50,0 °F');
+      expect(formatValue(10, '°C', 1, NL, { sign: true })).toBe('+18,0 °F');
+      expect(formatValue(25.4, 'mm', 0, EN)).toBe('1.0 in');
+      expect(formatValue(20, 'km/u', 0, NL)).toBe('4 Bft');
+      expect(formatValue(15, 'km/u', 0, NL)).toBe('3 Bft');
+      // Een verschil in Beaufort bestaat niet: dan m/s.
+      expect(formatValue(3.6, 'km/u', 0, NL, { sign: true })).toBe('+1,0 m/s');
+      expect(unitText('°C', NL)).toBe('°F');
+      expect(formatValue(10, 'µg/m³', 0, NL)).toBe('10 µg/m³');
+    } finally {
+      resetDefaults();
+    }
+    expect(formatValue(10, '°C', 1, NL)).toBe('10,0 °C');
+  });
+});
 
 describe('getallen en eenheden', () => {
   it('Nederlands met komma, Engels met punt, nooit "-0,0"', () => {

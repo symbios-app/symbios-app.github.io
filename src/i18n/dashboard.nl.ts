@@ -64,6 +64,8 @@ export const dash = {
   stationLine: (name: string) => `Gemeten: ${name}`,
   stationNote: (km: string | null) => `Gemeten bij een meetstation ${km ? `${km} km buiten het gebied` : 'in het gebied'}; telt mee in de score (dag, week en maand).`,
   stationFailed: 'Het meetstation is nu niet bereikbaar.',
+  levelNote: (ground: string) => `Als stand ten opzichte van NAP; het maaiveld bij de put ligt op ${ground}.`,
+  noGround: 'Van deze put is geen maaiveldhoogte bekend, dus staat hij als diepte onder maaiveld.',
   placeStation: (name: string, km: string | null) => `Meetstation ${name}${km ? `, ${km} km buiten het gebied` : ''}`,
   average: 'Gemiddelde',
   total: 'Totaal',

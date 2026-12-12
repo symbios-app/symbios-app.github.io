@@ -1,6 +1,6 @@
-// Instellingen: taal, weergave, hoe omgevingskaarten getekend worden en (onder Geavanceerd) de standaardkeuzes
-// die overal gelden. Alles in de eigen browser bewaard.
-import { useId, useState } from 'react';
+// Instellingen: taal en weergave, grafieken, eenheden, kaarten, leesbaarheid en (onder Geavanceerd) de standaardkeuzes
+// die overal gelden. Alles in de eigen browser bewaard (src/data/local.ts, Defaults).
+import { useId, useState, type ReactNode } from 'react';
 import { useMessages, usePreferences, type ScoreAs, type Theme } from '../../app/preferences';
 import { useTitle } from '../../app/useTitle';
 import {
@@ -39,7 +39,7 @@ function Preview({ style, label }: { style: MapStyle; label: string }) {
   );
 }
 
-/** De standaardkeuzes (periodes, voorspellen, wat grafieken tonen). */
+/** De standaardkeuzes voor periodes en voorspellen. */
 function Advanced() {
   const t = useMessages();
   const s = t.settings;
@@ -60,19 +60,18 @@ function Advanced() {
         <Select label={t.analysis.horizon} value={d.horizon} onChange={set('horizon')} options={(['3', '6', '12', '24'] as const).map((value) => ({ value, label: t.analysis.months(Number(value)) }))} />
         <Select label={t.analysis.base} value={d.base} onChange={set('base')} options={(['3', '5', '0'] as const).map((value) => ({ value, label: value === '0' ? t.analysis.allData : t.analysis.years(Number(value)) }))} />
       </fieldset>
-      <fieldset className="settings-fields">
-        <legend>{s.inCharts}</legend>
-        <label className="check">
-          <input type="checkbox" checked={d.reference} onChange={(e) => setDefaults({ reference: e.target.checked })} />
-          {t.dash.showReference}
-        </label>
-        <label className="check">
-          <input type="checkbox" checked={d.measures} onChange={(e) => setDefaults({ measures: e.target.checked })} />
-          {t.dash.showMeasures}
-        </label>
-      </fieldset>
-      <div><Button variant="ghost" onClick={resetDefaults}>{s.reset}</Button></div>
     </section>
+  );
+}
+
+/** Een vinkje voor een aan/uit-instelling. */
+function Check({ name, children }: { name: { [K in keyof Defaults]: Defaults[K] extends boolean ? K : never }[keyof Defaults]; children: ReactNode }) {
+  const d = useDefaults();
+  return (
+    <label className="check">
+      <input type="checkbox" checked={d[name]} onChange={(e) => setDefaults({ [name]: e.target.checked })} />
+      {children}
+    </label>
   );
 }
 
@@ -81,6 +80,8 @@ export default function Settings() {
   const s = t.settings;
   const { lang, setLang, theme, setTheme, scoreAs, setScoreAs } = usePreferences();
   const style = mapStyle.use();
+  const d = useDefaults();
+  const set = <K extends keyof Defaults>(key: K) => (value: Defaults[K]) => setDefaults({ [key]: value } as Partial<Defaults>);
   // Geavanceerd staat dicht, behalve als een link er rechtstreeks naartoe wijst.
   const [advanced, setAdvanced] = useState(() => typeof location !== 'undefined' && location.hash === '#geavanceerd');
   useTitle(s.title);
@@ -105,8 +106,55 @@ export default function Settings() {
         </div>
       </section>
 
+      <section className="section card" id="grafieken" aria-labelledby="grafieken-kop">
+        <h2 id="grafieken-kop" className="card-title">{s.charts}</h2>
+        <div className="row">
+          <Segmented<Defaults['axis']> label={s.axis} value={d.axis} onChange={set('axis')}
+            options={[{ value: 'zero', label: s.axisZero }, { value: 'values', label: s.axisValues }]} />
+        </div>
+        <p className="muted small">{s.axisHelp}</p>
+        <fieldset className="settings-fields">
+          <legend>{s.inCharts}</legend>
+          <Check name="reference">{t.dash.showReference}</Check>
+          <Check name="measures">{t.dash.showMeasures}</Check>
+          <Check name="outlook">{s.outlook}</Check>
+          <Check name="stations">{s.stations}</Check>
+          <Check name="years">{s.years}</Check>
+        </fieldset>
+      </section>
+
+      <section className="section card" id="eenheden" aria-labelledby="eenheden-kop">
+        <h2 id="eenheden-kop" className="card-title">{s.units}</h2>
+        <div className="row">
+          <Segmented<Defaults['temperature']> label={s.temperature} value={d.temperature} onChange={set('temperature')}
+            options={[{ value: 'C', label: '°C' }, { value: 'F', label: '°F' }]} />
+          <Segmented<Defaults['rain']> label={s.rain} value={d.rain} onChange={set('rain')}
+            options={[{ value: 'mm', label: 'mm' }, { value: 'inch', label: 'inch' }]} />
+          <Select<Defaults['wind']> label={s.wind} value={d.wind} onChange={set('wind')}
+            options={(['kmh', 'ms', 'bft', 'mph'] as const).map((value) => ({ value, label: s.windUnits[value] }))} />
+        </div>
+        <p className="muted small">{s.unitsHelp}</p>
+        <div className="row">
+          <Segmented<Defaults['groundwater']> label={s.groundwater} value={d.groundwater} onChange={set('groundwater')}
+            options={[{ value: 'depth', label: s.groundwaterDepth }, { value: 'level', label: s.groundwaterLevel }]} />
+        </div>
+        <p className="muted small">{s.groundwaterHelp}</p>
+      </section>
+
       <section className="section card" id="kaarten" aria-labelledby="kaarten-kop">
-        <h2 id="kaarten-kop" className="card-title">{s.maps}</h2>
+        <h2 id="kaarten-kop" className="card-title">{s.mapsTitle}</h2>
+        <div className="row">
+          <Segmented<Defaults['basemap']> label={s.basemap} value={d.basemap} onChange={set('basemap')}
+            options={[{ value: 'map', label: s.basemapMap }, { value: 'photo', label: s.basemapPhoto }]} />
+        </div>
+        <p className="muted small">{s.basemapHelp}</p>
+        <fieldset className="settings-fields">
+          <legend>{s.layersOn}</legend>
+          <Check name="showWells">{t.dash.wellsLayer}</Check>
+          <Check name="showObservations">{t.dash.observationsLayer}</Check>
+          <Check name="showFires">{s.fires}</Check>
+        </fieldset>
+        <h3 className="settings-subtitle">{s.maps}</h3>
         <p className="muted small">{s.mapsLead}</p>
         <div className="settings-maps">
           <fieldset className="settings-fields">
@@ -135,10 +183,26 @@ export default function Settings() {
         </div>
       </section>
 
-      <div className="section">
+      <section className="section card" id="leesbaarheid" aria-labelledby="leesbaarheid-kop">
+        <h2 id="leesbaarheid-kop" className="card-title">{s.reading}</h2>
+        <div className="row">
+          <Segmented<Defaults['text']> label={s.textSize} value={d.text} onChange={set('text')}
+            options={(['normal', 'large', 'larger'] as const).map((value) => ({ value, label: s.textSizes[value] }))} />
+          <Segmented<Defaults['motion']> label={s.motion} value={d.motion} onChange={set('motion')}
+            options={[{ value: 'system', label: s.motionSystem }, { value: 'reduce', label: s.motionReduce }]} />
+        </div>
+        <fieldset className="settings-fields">
+          <legend className="visually-hidden">{s.details}</legend>
+          <Check name="details">{s.details}</Check>
+          <p className="muted small">{s.detailsHelp}</p>
+        </fieldset>
+      </section>
+
+      <div className="section row">
         <Button variant="ghost" aria-expanded={advanced} aria-controls="geavanceerd" onClick={() => setAdvanced((open) => !open)}>
           {s.advanced}
         </Button>
+        <Button variant="ghost" onClick={() => { resetDefaults(); setMapStyle(DEFAULT_MAP_STYLE); }}>{s.resetAll}</Button>
       </div>
       {advanced && <Advanced />}
     </div>

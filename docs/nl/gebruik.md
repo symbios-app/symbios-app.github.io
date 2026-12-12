@@ -285,12 +285,28 @@ Op `/instellingen`, bewaard in deze browser:
 - **Taal:** Nederlands of Engels.
 - **Weergave:** licht, donker of automatisch.
 - **Toestand tonen als:** echte waarde (standaard) of een score van 0 tot 100.
-- **Omgevingskaarten:** rechthoeken, punten of beide, en hoeveel de cellen in elkaar overlopen (vervaging).
+- **Grafieken:**
+  - Waardeas vanaf 0 (standaard; niet bij temperatuur, pH en NAP) of rond de waarden.
+  - Tonen: advieswaarden, maatregelen, weersverwachting, meetstation naast het model, en Eerdere jaren standaard aan.
+- **Eenheden:**
+  - Temperatuur °C of °F, wind km/u, m/s, Beaufort of mph, neerslag mm of inch. De score en downloads blijven in °C,
+    km/u en mm. Een verschil in Beaufort bestaat niet; dat staat in m/s.
+  - Grondwater onder maaiveld (standaard) of ten opzichte van NAP. NAP kan alleen bij peilbuizen in Nederland
+    (maaiveldhoogte uit de BRO); elders blijft het de diepte. De score rekent altijd met de diepte.
+- **Kaarten:**
+  - Achtergrond: kaart of luchtfoto (PDOK in Nederland, Sentinel-2 cloudless van EOX elders, minder scherp).
+  - Welke lagen op de gebiedskaart eerst aan staan: peilbuizen, waarnemingen, brandhaarden. Waarnemingen die uit
+    staan worden niet opgehaald.
+  - Omgevingskaarten: rechthoeken, punten of beide, en hoeveel de cellen in elkaar overlopen (vervaging).
+- **Leesbaarheid:**
+  - Tekstgrootte normaal, groot of groter; beweging zoals het apparaat of minder.
+  - Meer details (standaard uit): waar gemeten is (modelcel, afstand), r-waarden bij Vergelijken, uitleg bij vensters
+    en gewichten, textuurdelen en C/N. Meldingen die ertoe doen (niet actueel, bron uitgevallen) staan er altijd.
 - **Geavanceerd** (knop onderaan): de standaardkeuzes voor elk gebied.
   - Periode (standaard een week) en stap in grafieken.
   - Voorspellen: methode, hoe ver vooruit en basisperiode.
-  - In grafieken: advieswaarden en maatregelen tonen.
   - Een keuze in een gedeelde link gaat voor; zonder keuze in de link geldt de standaard van wie kijkt.
+- **Alles terugzetten** zet alle keuzes hierboven terug, behalve die onder Taal en weergave.
 
 ## Beheer
 

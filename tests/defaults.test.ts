@@ -28,6 +28,21 @@ describe('standaardkeuzes', () => {
     expect(paramsFrom(old, new URLSearchParams('score=jaar&vgl=temperature'), mine).toString()).toBe('periode=year');
   });
 
+  it('houden de weergave-instellingen alleen bij een toegestane waarde', () => {
+    expect(DEFAULTS).toMatchObject({ axis: 'zero', details: false, text: 'normal', basemap: 'map', groundwater: 'depth', temperature: 'C', wind: 'kmh', rain: 'mm' });
+    const mine = cleanDefaults({ axis: 'values', wind: 'bft', text: 'reuze' as never, details: 1 as never, showFires: false });
+    expect(mine).toMatchObject({ axis: 'values', wind: 'bft', text: 'normal', details: false, showFires: false });
+  });
+
+  it('zet Eerdere jaren aan als dat de standaard is, en een link kan het uitzetten', () => {
+    const mine = { ...DEFAULTS, years: true };
+    expect(stateFrom(new URLSearchParams(), mine).years).toBe(true);
+    const off = stateFrom(new URLSearchParams('jaren=uit'), mine);
+    expect(off.years).toBe(false);
+    expect(paramsFrom(off, undefined, mine).toString()).toBe('jaren=uit');
+    expect(paramsFrom(stateFrom(new URLSearchParams(), mine), undefined, mine).toString()).toBe('');
+  });
+
   it('geeft maand- en jaarreeksen een periode waarin iets te zien is', () => {
     expect(chartRange('week', 'day')).toBe('week');
     expect(chartRange('week', 'month')).toBe('year');

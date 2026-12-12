@@ -12,7 +12,7 @@ import { loadEllenberg } from '../../data/ellenberg';
 import { loadPlantNames } from '../../data/live/gbif';
 import { loadSoil } from '../../data/live/soil';
 import type { Area, Series } from '../../data/types';
-import { DataTable, EmptyState, ErrorState, Loading, StatusBadge } from '../../ui/components';
+import { DataTable, Detail, EmptyState, ErrorState, Loading, StatusBadge } from '../../ui/components';
 import { today } from './useSources';
 
 type Row = { id: 'moisture' | 'reaction' | 'nutrients'; plants: string; measured: string; fits: boolean | null };
@@ -78,7 +78,7 @@ export default function PlantSignals({ area, groundwater }: { area: Area; ground
           ]}
         />
         <p className="muted small">
-          {p.basis(data.matched, data.total, String(Number(day.slice(0, 4)) - 9))}{' '}
+          <Detail>{p.basis(data.matched, data.total, String(Number(day.slice(0, 4)) - 9))}{' '}</Detail>
           <a href="https://doi.org/10.1111/jvs.13168" target="_blank" rel="noreferrer">{p.credit}</a>
         </p>
       </>
