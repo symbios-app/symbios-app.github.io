@@ -8,7 +8,9 @@ leesbaarheid. Daarna (deel b) de score: luchtgrenzen en gewichten per thema.
 `cleanDefaults`), dus in de eigen browser. De pagina Instellingen kent groepen: Taal en weergave, Grafieken, Eenheden,
 Kaarten, Leesbaarheid en Geavanceerd.
 
-- **Grafieken:** waardeas vanaf 0 of rond de waarden (`TimeChart`; temperatuur, pH en NAP volgen altijd de waarden);
+- **Grafieken:** waardeas vanaf 0 of rond de waarden (`TimeChart`; temperatuur, pH en NAP volgen altijd de waarden,
+  staven beginnen altijd bij 0; Eerdere jaren toont temperatuur en NAP daarom als punten, anders hing het beeld van °C of
+  °F af);
   weersverwachting, meetstation, advieswaarden en maatregelen aan of uit; Eerdere jaren standaard aan (`jaren=uit` in een
   link zet het weer uit).
 - **Eenheden:** °C/°F, km/u, m/s, Beaufort of mph, mm/inch. De omrekeningen staan in `shared/units.ts` (met tests); de
@@ -20,6 +22,8 @@ Kaarten, Leesbaarheid en Geavanceerd.
   stand = maaiveld − diepte, dus precies de gemeten NAP-stand. Hub'Eau geeft wel de hoogte van het station, maar de
   diepte daar is ten opzichte van een meetpunt dat niet altijd op het maaiveld ligt; de USGS geeft meestal geen hoogte.
   Daar blijft het de diepte, met één regel. Alleen tegel en grafiek (`useShownSeries`); de score rekent met de diepte.
+  De tegel bepaalt de trend op de diepte (de marge voor "stabiel" is een deel van de waarde, en bij 25 m NAP zou alles
+  stabiel lijken) en rekent pas daarna om.
 - **Kaarten:** achtergrond kaart of luchtfoto: PDOK Luchtfoto in Nederland (Beeldmateriaal Nederland, CC BY 4.0), elders
   Sentinel-2 cloudless 2023 van EOX (CC BY-NC-SA 4.0, niet-commercieel, 10 m), met vermelding op de kaart. Niet bij de
   omgevingskaarten (daar ligt een gekleurd raster over). Peilbuizen, waarnemingen en brandhaarden standaard aan of uit;
@@ -39,11 +43,13 @@ Kaarten, Leesbaarheid en Geavanceerd.
   Ammoniak blijft per plek.
 - **Gewicht per thema** 0–100 in stappen van 5 (`HealthOptions.weights`, `sharesOf(…, weights)`). Dat dekt ook "thema
   aan of uit". Het plafond bij een slecht thema geldt alleen voor thema's die meetellen; een thema met gewicht 0 dat
-  ontbreekt, wordt niet gemeld. Minstens één thema telt mee.
-- **Eerlijk melden:** wijkt iets af van de standaard, dan staat bij de toestand de link "Eigen scoreinstellingen" en
+  ontbreekt, wordt niet gemeld. Minstens één thema telt mee. Een thema met gewicht 0 komt ook niet voor in de reden
+  van de toestand, "x van y maatstaven goed", de meldingen (te oud, te ver weg), Wat speelt mee en het wachten op de
+  score (`Health.weights`).
+- **Eerlijk melden:** wijkt iets af van de standaard, dan staat bij de toestand de link "Eigen score-instellingen" en
   zegt het rapport welke grenzen en gewichten. Een themategel die niet meetelt zegt dat. Alles via `useHealth` /
   `scoreInput`, zodat toestand, eerdere jaren en rapport hetzelfde rekenen.
 
 **Gevolgen.** Meer keuzes, maar elk met een gewone standaard. Wie een link deelt, deelt alleen de keuzes die in de URL
-staan (periode, stap, advieswaarden, maatregelen, Eerdere jaren); eenheden, details en scoreinstellingen blijven van
+staan (periode, stap, advieswaarden, maatregelen, Eerdere jaren); eenheden, details en score-instellingen blijven van
 wie kijkt. Twee mensen kunnen dus een andere toestand zien voor dezelfde link; daarom de melding bij de toestand.

@@ -165,6 +165,8 @@ export function Drivers({ health, series, busy, references = {}, latitude = 0 }:
     if (busy) return [];
     const len = WINDOW_DAYS[window];
     const found = health.indicators.flatMap((result): Row[] => {
+      // Een thema dat niet meetelt (Instellingen → Score) speelt ook hier niet mee.
+      if (!health.weights[result.theme]) return [];
       const id = result.variable as VariableId;
       const base = INDICATORS.find((i) => i.id === result.id)!;
       // Alleen recente gegevens (brandhaarden) of een meetstation naast het model: geen eigen verwachting, wel de stand.

@@ -90,12 +90,15 @@ export default function MapSection({ area, period, wells, nearby, selected, onWe
               {t.dash.firesLayer(fires.length)}
             </label>
           )}
-          <Select<SpeciesGroup | ''>
-            label={t.dash.group}
-            value={group}
-            onChange={setGroup}
-            options={[{ value: '', label: t.dash.allGroups }, ...groups.map((g) => ({ value: g, label: t.speciesGroups[g] }))]}
-          />
+          {/* Een soortgroep kiezen heeft alleen zin als de waarnemingen aan staan. */}
+          {showRecords && (
+            <Select<SpeciesGroup | ''>
+              label={t.dash.group}
+              value={group}
+              onChange={setGroup}
+              options={[{ value: '', label: t.dash.allGroups }, ...groups.map((g) => ({ value: g, label: t.speciesGroups[g] }))]}
+            />
+          )}
           <p className="muted small" role="status">
             {!showRecords ? '' : records.error ? t.data.sourceError(SOURCES.gbif.name, null)
               : !records.data ? t.data.loadingFrom(SOURCES.gbif.name)

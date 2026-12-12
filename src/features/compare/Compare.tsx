@@ -259,7 +259,8 @@ export default function Compare() {
         <>
           <ChartFrame
             title={label}
-            csv={{ name: `vergelijk-${variable}`, rows: [[t.analysis.month, ...lines.map((l) => l.label)], ...dates.map((d) => [d.slice(0, 7), ...lines.map((l) => {
+            // In de eenheid van de bron (°C, mm …), ook als de site °F of inch toont: die staat in de kop.
+            csv={{ name: `vergelijk-${variable}`, rows: [[t.analysis.month, ...lines.map((l) => `${l.label}${info.unit ? ` (${info.unit})` : ''}`)], ...dates.map((d) => [d.slice(0, 7), ...lines.map((l) => {
               const value = l.points.find((p) => p.date === d)?.value;
               return value === undefined ? null : +value.toFixed(info.digits + 2);
             })])] }}

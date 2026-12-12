@@ -34,6 +34,12 @@ describe('standaardkeuzes', () => {
     expect(mine).toMatchObject({ axis: 'values', wind: 'bft', text: 'normal', details: false, showFires: false });
   });
 
+  it('laat minstens één thema meetellen: alles op 0 wordt de standaard', () => {
+    const none = cleanDefaults({ weightAir: 0, weightWater: 0, weightSoil: 0, weightClimate: 0 });
+    expect([none.weightAir, none.weightWater, none.weightSoil, none.weightClimate]).toEqual([35, 35, 15, 15]);
+    expect(cleanDefaults({ weightAir: 0, weightWater: 0, weightSoil: 0, weightClimate: 5 }).weightClimate).toBe(5);
+  });
+
   it('zet Eerdere jaren aan als dat de standaard is, en een link kan het uitzetten', () => {
     const mine = { ...DEFAULTS, years: true };
     expect(stateFrom(new URLSearchParams(), mine).years).toBe(true);

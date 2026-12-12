@@ -219,7 +219,9 @@ export default function AnalysisTab({ series, areaRef }: { series: Partial<Recor
             csv={{
               name: `voorspelling-${variable}`,
               rows: [
-                [a.month, a.measured, a.computed, a.predicted, a.lower, a.upper, a.expectedError],
+                // In de eenheid van de bron (°C, mm …), ook als de site °F of inch toont: die staat in de kop.
+                [a.month, ...[a.measured, a.computed, a.predicted, a.lower, a.upper].map((h) => `${h}${unit ? ` (${unit})` : ''}`),
+                  `${a.expectedError}${unit ? ` (${differenceUnit(unit)})` : ''}`],
                 ...[...computed.map((p) => [p.date.slice(0, 7), '', round(p.value), '', round(p.low), round(p.high), '']),
                   ...measured.map((p) => [p.date.slice(0, 7), round(p.value), '', '', '', '', ''])].sort((p, q) => String(p[0]).localeCompare(String(q[0]))),
                 ...predicted.map((p) => [p.date.slice(0, 7), '', '', round(p.value), round(p.low), round(p.high), p.error === null ? '' : round(p.error)]),

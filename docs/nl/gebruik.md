@@ -100,8 +100,10 @@ onder **Meer**.
 - **Toestand** (bovenaan, boven de tabbladen): het oordeel en hoeveel maatstaven goed zijn (of het getal van 0 tot
   100), met een regel die zegt waarom ("Vooral door water en lucht") en de verandering ten opzichte van een jaar
   eerder in woorden.
-  - Staat een maatstaf op 0, dan staat erbij hoe die zich verhoudt tot eerdere jaren ("droger dan alle 10 eerdere
-    jaren").
+  - Is de slechtste maatstaf van een thema niet goed, dan staat erbij hoe die zich verhoudt tot eerdere jaren
+    ("droger dan alle 10 eerdere jaren").
+  - Een thema met gewicht 0 (Instellingen → Score) telt niet mee in het oordeel, de reden en hoeveel maatstaven
+    goed zijn.
   - Is er geen toestand, dan staat er wat ontbreekt en wat je kunt doen (bijvoorbeeld een langere periode kiezen).
   - Zolang een bron nog laadt, tonen alle scorevlakken een laadcirkel. Valt een bron uit, dan staat dat er apart bij.
 - **Opbouw van de toestand** (ingeklapt): per onderdeel de waarde, waarmee die vergeleken wordt en het oordeel, en
@@ -115,7 +117,7 @@ Per thema zie je:
 - **Tegels** met de nieuwste waarde, de verandering en of die actueel is. Een tegel opent zijn grafiek eronder.
 - **De grafiek** van de gekozen tegel, met tabelweergave en export naar CSV, SVG of PNG (onder **Meer**).
   - **Eerdere jaren:** een schakelaar in de grafiek die dezelfde periode in eerdere jaren als staafjes naast elkaar
-    zet (hoogstens een jaar lang).
+    zet (hoogstens een jaar lang). Temperatuur en NAP als punten: daar is 0 geen nulpunt.
 - Meetwaarden zonder gegevens staan als één regel met de reden.
 - Bij klimaat, lucht en bodem een **omgevingskaart**:
   - Een raster van modelpunten rond de plek: nu of op een gekozen dag.
@@ -303,7 +305,7 @@ Op `/instellingen`, bewaard in deze browser:
   - Meer details (standaard uit): waar gemeten is (modelcel, afstand), r-waarden bij Vergelijken, uitleg bij vensters
     en gewichten, textuurdelen en C/N. Meldingen die ertoe doen (niet actueel, bron uitgevallen) staan er altijd.
 - **Score:** grenzen voor de lucht (WHO 2021, standaard; EU vanaf 2030; EU nu) en het gewicht per thema (0–100, 0 =
-  telt niet mee). Wijkt iets af van de standaard, dan staat bij de toestand "Eigen scoreinstellingen" en zegt het
+  telt niet mee). Wijkt iets af van de standaard, dan staat bij de toestand "Eigen score-instellingen" en zegt het
   rapport welke. Zie [Berekeningen](berekeningen.md).
 - **Geavanceerd** (knop onderaan): de standaardkeuzes voor elk gebied.
   - Periode (standaard een week) en stap in grafieken.

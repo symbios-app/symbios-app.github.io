@@ -3,6 +3,7 @@ import { daysBetween } from '../../../shared/dates';
 import { freshness } from '../../../shared/fresh';
 import { fewObservations } from '../../../shared/richness';
 import { mean, trendOf, valueScore } from '../../../shared/score';
+import { depthToLevel } from '../../../shared/units';
 import Sparkline from '../../charts/Sparkline';
 import { differenceUnit, formatDate, formatNumber, formatValue, shownAs, unitText } from '../../charts/format';
 import { useLocale, useMessages } from '../../app/preferences';
@@ -53,10 +54,13 @@ export default function VariableTile({ series: given, period, onSelect, selected
   // Dagwaarden tellen alleen als de nieuwste meting actueel is (hoogstens een week oud); anders geen getal,
   // maar rustig de datum van de laatste meting. Maand- en jaarwaarden (waarnemingen) lopen per definitie achter.
   const current = variable.frequency !== 'day' || freshness(series.points, today()).fresh;
+  // Samenvatten op de reeks van de bron (grondwater als diepte): de marge voor "gelijk" is een deel van de waarde, en bij
+  // een stand van 25 m NAP zou alles gelijk lijken. Pas daarna naar NAP (Instellingen → Eenheden).
   const summary = !current ? { value: null, change: null, trend: undefined } : yearly
     ? { value: latest?.value ?? null, change: null, trend: undefined }
-    : summarise(series, variable.frequency === 'month' ? { from: `${period.from.slice(0, 7)}-01`, to: period.to } : period);
-  const { value, change, trend } = summary;
+    : summarise(given, variable.frequency === 'month' ? { from: `${period.from.slice(0, 7)}-01`, to: period.to } : period);
+  const { change, trend } = summary;
+  const value = summary.value !== null && series.unit === 'm NAP' && given.ground !== undefined ? depthToLevel(given.ground, summary.value) : summary.value;
   const step = variable.frequency === 'year' ? 'year' : usableStep(stepFor(period), period, variable.frequency);
   // Het lijntje breekt bij gaten (meer dan 2,5 stappen zonder meting), net als de grote grafiek.
   const buckets = current ? aggregate(yearly ? series.points : within(series.points, period), step, variable.aggregate) : [];
@@ -64,7 +68,7 @@ export default function VariableTile({ series: given, period, onSelect, selected
   const guideline = useGuideline(series.variable);
   // De grondwaterstand staat als diepte onder maaiveld: een groter getal is een lager grondwater. Het trendlabel gaat over
   // het grondwater zelf ("Daalt -0,08 m" als het dieper wegzakt), anders leest "Stijgt" als nattere grond.
-  const depth = series.unit === 'm -mv';
+  const depth = given.unit === 'm -mv';
   const shownTrend: Trend | undefined = depth && trend ? ({ up: 'down', down: 'up', flat: 'flat' } as const)[trend] : trend;
   const shownChange = depth && change !== null ? -change : change;
   const few = yearly ? incompleteEstimate(series, latest) : null;

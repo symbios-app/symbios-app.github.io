@@ -389,6 +389,8 @@ export type Health = {
   /** Het gewogen gemiddelde, en of de score daaronder begrensd is omdat een thema slecht scoort. */
   average: number | null;
   limited: boolean;
+  /** De gewichten per thema waarmee gerekend is; een thema met 0 telt nergens mee, ook niet in de meldingen hieronder. */
+  weights: ThemeWeights;
   /** Variabelen die er wel zijn maar te ver weg gemeten zijn, met de afstand in km. */
   far: { variable: string; km: number }[];
   /** Variabelen waarvan de nieuwste meting te oud is voor dit venster. */
@@ -487,8 +489,9 @@ export function health(series: Record<string, Dated[] | undefined>, until: strin
   const paired = indicators.filter((i) => i.previousScore !== null);
   const comparable = total(themeScores(paired, 'score'));
   const previous = total(themeScores(paired, 'previousScore'));
-  // Wat ontbreekt, te oud of te kort is: alleen voor de vaste maatstaven (een aanvulling valt stil weg).
-  const required = INDICATORS.filter((i) => !i.optional);
+  // Wat ontbreekt, te oud of te kort is: alleen voor de vaste maatstaven (een aanvulling valt stil weg) van thema's die
+  // meetellen.
+  const required = INDICATORS.filter((i) => !i.optional && weights[i.theme] > 0);
   const status = required.map((i) => {
     const points = series[i.variable] ? usable(series[i.variable]!) : [];
     const present = points.length > 0 && far[i.variable] === undefined;
@@ -506,6 +509,7 @@ export function health(series: Record<string, Dated[] | undefined>, until: strin
     average: weighted(themes),
     limited: score !== null && score !== weighted(themes),
     missing: themes.filter((t) => t.score === null && weights[t.theme] > 0).map((t) => t.theme),
+    weights,
     window,
     stale: status.flatMap((x) => (x.stale ? [{ variable: x.i.variable, until: x.points.at(-1)!.observed_at }] : [])),
     offSeason: status.flatMap((x) => (x.season ? [x.i.variable] : [])),

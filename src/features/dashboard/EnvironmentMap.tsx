@@ -88,7 +88,9 @@ export default function EnvironmentMap({ area, layers, layer: wanted, moment: wa
   const grid = shown?.grid ?? wantedGrid;
   const values = (!isWms(layer) && shown?.data.values[layer]) || null;
 
-  const unit = spec ? (spec.unit === 'km/u' ? d.kmh : spec.unit) : '';
+  // In beeld de gekozen eenheid (°F, m/s …, via formatValue); in de CSV de eenheid van de bron, in de taal van de lezer.
+  const unit = spec?.unit ?? '';
+  const csvUnit = unit === 'km/u' ? d.kmh : unit;
   const number = (v: number | null) => (v === null ? '–' : formatValue(v, unit, spec?.digits ?? 1, locale));
   const compass = (deg: number | null | undefined) => (deg == null ? '' : d.compass[Math.round(deg / 45) % 8]);
 
@@ -200,8 +202,8 @@ export default function EnvironmentMap({ area, layers, layer: wanted, moment: wa
           <summary>{d.envTable}</summary>
           <div className="row">
             <Button variant="ghost" onClick={() => downloadCsv(`${area.name}-${name}-${moment}`, [
-              [d.envPoint, d.envValue, unit, ...(layer === 'wind' ? [d.envDirection] : [])],
-              ...rows.map((r) => [`${r.lat.toFixed(3)}, ${r.lon.toFixed(3)}`, r.value, unit, ...(layer === 'wind' ? [r.direction] : [])]),
+              [d.envPoint, d.envValue, csvUnit, ...(layer === 'wind' ? [d.envDirection] : [])],
+              ...rows.map((r) => [`${r.lat.toFixed(3)}, ${r.lon.toFixed(3)}`, r.value, csvUnit, ...(layer === 'wind' ? [r.direction] : [])]),
             ], locale)}>CSV</Button>
           </div>
           <DataTable

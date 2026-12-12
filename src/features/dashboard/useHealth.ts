@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useLocale, useMessages } from '../../app/preferences';
 import { formatValue } from '../../charts/format';
-import { THEME_WEIGHTS, closeEnough, health, type Dated, type HealthOptions, type ScoreWindow, type ThemeWeights } from '../../../shared/score';
+import { THEME_WEIGHTS, closeEnough, health, percents, type Dated, type HealthOptions, type ScoreWindow, type ThemeWeights } from '../../../shared/score';
 import { AIR_STATION_MAX_KM } from '../../../shared/stations';
 import type { StationAir } from '../../data/live/luchtmeetnet';
 import type { Series, VariableId } from '../../data/types';
@@ -63,5 +63,7 @@ export function useWeightText() {
   const { weights } = useScoreSettings();
   const themes = Object.keys(THEME_WEIGHTS) as (keyof ThemeWeights)[];
   const sum = themes.reduce((a, th) => a + weights[th], 0);
-  return themes.map((th) => `${t.themes[th].toLowerCase()} ${formatValue(sum ? (weights[th] / sum) * 100 : 0, '%', 0, locale)}`).join(', ');
+  // Op hele procenten, samen precies 100 (5, 5 en 5 is 34%, 33% en 33%, niet drie keer 33%).
+  const shares = percents(themes.map((th) => (sum ? weights[th] / sum : 0)), 1);
+  return themes.map((th, i) => `${t.themes[th].toLowerCase()} ${formatValue(shares[i], '%', 0, locale)}`).join(', ');
 }

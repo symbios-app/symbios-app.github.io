@@ -11,6 +11,7 @@ import { nl } from '../src/i18n/nl';
 import { FONTAINEBLEAU, TODAY, fakeFetch } from './fakeSources';
 import { addDays } from '../shared/dates';
 import { today } from '../src/features/dashboard/useSources';
+import { THEME_WEIGHTS } from '../shared/score';
 
 const open = (path: string) => render(
   <PreferencesProvider>
@@ -462,7 +463,7 @@ describe('eenheden', () => {
   });
 });
 
-describe('eigen scoreinstellingen', () => {
+describe('eigen score-instellingen', () => {
   it('meldt eigen instellingen bij de toestand en zegt welk thema niet meetelt', { timeout: 60_000 }, async () => {
     open(areaPath(pointRef(52.3, 5.11, 1000), 'Proefplek'));
     await screen.findByText(SETTLED, {}, wait);
@@ -585,6 +586,27 @@ describe('alleen actuele metingen in de tegels', () => {
   });
 });
 
+describe('grondwater ten opzichte van NAP', () => {
+  it('geeft de tegel dezelfde trend als bij de diepte, en de stand als maaiveld min diepte', async () => {
+    const { default: VariableTile } = await import('../src/features/dashboard/VariableTile');
+    const { PreferencesProvider: Provider } = await import('../src/app/preferences');
+    // Een week op 1,20 m en een week op 1,30 m onder maaiveld: het grondwater zakt 10 cm.
+    const points = Array.from({ length: 14 }, (_, i) => ({ observed_at: addDays(today(), i - 14), value: i < 7 ? 1.2 : 1.3 }));
+    const well = { variable: 'groundwater' as const, unit: 'm -mv', source: 'bro' as const, resolution_m: null, confidence_tier: 1 as const, points, ground: 25 };
+    const period = { from: addDays(today(), -7), to: addDays(today(), -1) };
+    render(<Provider><VariableTile series={well} period={period} /></Provider>);
+    expect(screen.getByText(nl.trend.down)).toBeTruthy();
+    expect(screen.getByText('1,30')).toBeTruthy();
+    cleanup();
+    setDefaults({ groundwater: 'level' });
+    render(<Provider><VariableTile series={well} period={period} /></Provider>);
+    // Een marge van 2% van 23,7 m zou dit "gelijk" noemen; de trend wordt op de diepte bepaald.
+    expect(screen.getByText(nl.trend.down)).toBeTruthy();
+    expect(screen.getByText('23,70')).toBeTruthy();
+    expect(screen.getByText('-0,10 m')).toBeTruthy();
+  });
+});
+
 describe('weinig waarnemingen', () => {
   it('zegt bij een onvolledige soortenlijst hoeveel soorten er waarschijnlijk minstens zijn', async () => {
     const { default: VariableTile } = await import('../src/features/dashboard/VariableTile');
@@ -689,7 +711,7 @@ describe('wat speelt mee', () => {
       soilMoisture: { ...base, variable: 'soilMoisture' as const, unit: '%', points: daysFrom('2019-01-01', now, soil) },
     };
     const indicator = { id: 'soilMoisture', theme: 'soil' as const, variable: 'soilMoisture', method: 'baseline' as const, value: 18, score, previousScore: null, until: addDays(now, -1), normal: 25, years: 7, deviation: 2.5 };
-    const health = { indicators: [indicator], window: 'week' } as unknown as Parameters<typeof Drivers>[0]['health'];
+    const health = { indicators: [indicator], window: 'week', weights: THEME_WEIGHTS } as unknown as Parameters<typeof Drivers>[0]['health'];
     render(<Provider><Drivers health={health} series={series} busy={false} /></Provider>);
   };
 
@@ -708,7 +730,7 @@ describe('wat speelt mee', () => {
     // Stikstofdioxide nu 30 µg/m³ (boven de daggrens 25), morgen volgens de verwachting 12: beter.
     const series = { nitrogenDioxide: { ...base, variable: 'nitrogenDioxide' as const, points: daysFrom(addDays(now, -30), now, () => 30), outlook: daysFrom(now, addDays(now, 4), () => 12) } };
     const indicator = { id: 'nitrogenDioxide', theme: 'air' as const, variable: 'nitrogenDioxide', method: 'norm' as const, value: 30, score: 64, previousScore: null, until: addDays(now, -1), reference: 25 };
-    const health = { indicators: [indicator], window: 'day' } as unknown as Parameters<typeof Drivers>[0]['health'];
+    const health = { indicators: [indicator], window: 'day', weights: THEME_WEIGHTS } as unknown as Parameters<typeof Drivers>[0]['health'];
     render(<Provider><Drivers health={health} series={series} busy={false} /></Provider>);
     const block = screen.getByRole('region', { name: nl.relations.title });
     expect(block.textContent).toContain(`${nl.relations.now} 30,0 µg/m³ → komende dag ≈ 12,0 µg/m³ (${nl.relations.limit} 25,0 µg/m³)`);

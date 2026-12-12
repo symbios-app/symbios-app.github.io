@@ -226,7 +226,8 @@ function Dashboard({ area }: { area: Area }) {
       || (theme === 'air' && (sources.plants.loading || sources.stations.loading)) || (theme === 'water' && sources.membersLoading);
   };
   const failed = (theme: ScoreTheme) => SCORE_GROUPS[theme].some((id) => !!groups[id].error && groups[id].data === undefined);
-  const settled = SCORE_THEMES.every((theme) => !pending(theme));
+  // Een thema dat niet meetelt (gewicht 0) hoeft de score niet op te houden.
+  const settled = SCORE_THEMES.every((theme) => !scoreSettings.weights[theme] || !pending(theme));
   const score = health.score === null || !settled ? null : Math.round(health.score);
   // Het verschil met een jaar eerder, over dezelfde maatstaven (zie health().change).
   const diff = health.change === null ? null : Math.round(health.change);

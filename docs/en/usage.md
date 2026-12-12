@@ -100,7 +100,10 @@ under **More**.
 - **Condition** (at the top, above the tabs): the assessment and how many measures are good (or the number from 0 to
   100), with a line saying why ("Mainly because of water and air") and the change compared with a year earlier in
   words.
-  - When a measure is at 0, it says how it compares with earlier years ("drier than all 10 earlier years").
+  - When the worst measure of a theme is not good, it says how it compares with earlier years ("drier than all 10
+    earlier years").
+  - A theme with weight 0 (Settings → Score) does not count in the assessment, the reason or how many measures are
+    good.
   - When there is no condition, it says what is missing and what you can do (for example choose a longer period).
   - While a source is still loading, all score panels show a spinner. If a source fails, that is reported separately.
 - **How the condition is built** (folded): per part the value, what it is compared with and the assessment, and the
@@ -114,7 +117,7 @@ Per theme you see:
 - **Tiles** with the latest value, the change and whether it is current. A tile opens its chart below.
 - **The chart** of the chosen tile, with a table view and export to CSV, SVG or PNG (under **More**).
   - **Earlier years:** a switch in the chart that puts the same period in earlier years side by side as bars (at
-    most a year long).
+    most a year long). Temperature and NAP as dots: there 0 is not a natural zero.
 - Measures without data are one line with the reason.
 - For climate, air and soil an **environment map**:
   - A grid of model points around the place: now or on a chosen day.

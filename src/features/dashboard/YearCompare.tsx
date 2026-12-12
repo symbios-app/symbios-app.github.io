@@ -6,7 +6,7 @@ import { addDays, addYears, daysBetween } from '../../../shared/dates';
 import { freshness } from '../../../shared/fresh';
 import { health, WINDOW_DAYS, type ScoreWindow } from '../../../shared/score';
 import TimeChart from '../../charts/TimeChart';
-import { differenceUnit, formatDate, formatValue, spanText, variableAxis } from '../../charts/format';
+import { differenceUnit, formatDate, formatValue, spanText, startsAtZero, variableAxis } from '../../charts/format';
 import { useLocale, useMessages, useScoreAs } from '../../app/preferences';
 import type { Series, VariableId } from '../../data/types';
 import { SOURCES, VARIABLES } from '../../data/variables';
@@ -51,7 +51,8 @@ export function YearChart({ series, period, controls, subtitle }: { series: Seri
       csv={{
         name: `${variable}-${days}-${end}`,
         rows: [
-          [d.yearRow, d.from, d.to, info.aggregate === 'sum' ? d.total : d.average, d.yearDiff, d.yearDays, t.data.source],
+          // In de eenheid van de bron (°C, mm …), ook als de site °F of inch toont: die staat in de kop.
+          [d.yearRow, d.from, d.to, `${info.aggregate === 'sum' ? d.total : d.average}${unit ? ` (${unit})` : ''}`, `${d.yearDiff}${unit ? ` (${differenceUnit(unit)})` : ''}`, d.yearDays, t.data.source],
           ...rows.map((r) => [label(r.back), r.from, r.to, r.value === null ? null : +r.value.toFixed(3), r.diff === null ? null : +r.diff.toFixed(3), r.days,
             SOURCES[series.source].name]),
         ],
@@ -81,7 +82,8 @@ export function YearChart({ series, period, controls, subtitle }: { series: Seri
       <TimeChart
         title={title}
         yLabel={variableAxis(t.variables[variable], unit, locale)}
-        type="bar"
+        // Staven beginnen bij 0; waar 0 geen nulpunt is (temperatuur, NAP) punten, anders hangt het beeld af van °C of °F.
+        type={startsAtZero(unit) ? 'bar' : 'line'}
         step="year"
         unit={unit}
         digits={info.digits}

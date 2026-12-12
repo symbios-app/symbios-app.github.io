@@ -669,7 +669,7 @@ describe('wat elke maatstaf meeweegt', () => {
   });
 });
 
-describe('eigen scoreinstellingen', () => {
+describe('eigen score-instellingen', () => {
   const until = '2026-11-30';
   const flat = (value: number) => Array.from({ length: 400 }, (_, i) => ({ observed_at: addDays(until, -i), value }));
 
@@ -701,5 +701,19 @@ describe('eigen scoreinstellingen', () => {
     // Een thema zonder gewicht dat ontbreekt, wordt niet als ontbrekend gemeld.
     expect(noAir.missing).not.toContain('air');
     expect(health({ fireRisk: flat(0) }, until, { window: 'year', weights: { ...THEME_WEIGHTS, air: 0 } }).missing).not.toContain('air');
+  });
+
+  it('meldt niets over een thema dat niet meetelt (te oud, te ver weg)', () => {
+    // Water te ver weg gemeten, NO₂ te oud: met gewicht 0 voor water en lucht zegt de score daar niets over.
+    const old = flat(10).map((p) => ({ ...p, observed_at: addDays(p.observed_at, -60) }));
+    const series = { nitrogenDioxide: old, deepSoilMoisture: flat(30), fireRisk: flat(0) };
+    const standard = health(series, until, { window: 'week', far: { deepSoilMoisture: 40 } });
+    expect(standard.stale.map((s) => s.variable)).toContain('nitrogenDioxide');
+    expect(standard.far.map((f) => f.variable)).toContain('deepSoilMoisture');
+    const weights = { ...THEME_WEIGHTS, air: 0, water: 0 };
+    const counted = health(series, until, { window: 'week', far: { deepSoilMoisture: 40 }, weights });
+    expect(counted.stale).toEqual([]);
+    expect(counted.far).toEqual([]);
+    expect(counted.weights).toEqual(weights);
   });
 });

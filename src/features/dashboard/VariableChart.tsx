@@ -102,7 +102,8 @@ export default function VariableChart({ series: given, state, global, measures, 
       csv={{
         name: `${series.variable}-${period.from}-${period.to}`,
         rows: [
-          // Altijd in de interne eenheid (°C, km/u, mm, m -mv), ook als de site °F of inch toont: die staat in de kop.
+          // In de eenheid van de bron (°C, km/u, mm), ook als de site °F of inch toont: die staat in de kop. Grondwater zoals
+          // getoond (diepte of NAP).
           [t.dash.date, `${variable.aggregate === 'sum' ? t.dash.total : t.dash.average}${series.unit ? ` (${series.unit})` : ''}`, 'min', 'max', 'n', t.data.source,
             ...(measured.length ? [t.dash.stationLine(station!.name)] : []), ...(estimated.length ? [t.dash.estimateLine] : [])],
           ...buckets.map((b) => [b.date, +b.value.toFixed(3), +b.min.toFixed(3), +b.max.toFixed(3), b.n, source.name,
@@ -151,10 +152,10 @@ export default function VariableChart({ series: given, state, global, measures, 
           {stationFailed && <p className="quiet-note small">{t.dash.stationFailed}</p>}
           {fresh && !fresh.fresh && fresh.latest && <p className="quiet-note small">{t.dash.notCurrentChart(formatDate(fresh.latest, 'day', locale))}</p>}
           <p className="muted small">
-            {info.about}
+            {/* Als stand t.o.v. NAP geldt de uitleg over de diepte niet; dan zegt levelNote wat het getal is. */}
+            {series.unit === 'm NAP' && series.ground !== undefined ? t.dash.levelNote(formatValue(series.ground, 'm NAP', 2, locale)) : info.about}
             {guideline?.max !== undefined && ` ${t.dash.guideline}: ${t.dash.atMost(formatValue(guideline.max, series.unit, Number.isInteger(guideline.max) ? 0 : 1, locale))}.`}
             {series.variable === 'groundwater' && series.note && ` ${series.note}.`}
-            {series.unit === 'm NAP' && series.ground !== undefined && ` ${t.dash.levelNote(formatValue(series.ground, 'm NAP', 2, locale))}`}
             {missingGround && ` ${t.dash.noGround}`}
             {series.provisionalFrom && ` ${t.dash.provisional(formatDate(series.provisionalFrom, 'day', locale))}.`}
           </p>

@@ -122,7 +122,7 @@ function Report({ area }: { area: Area }) {
           <DataTable caption={r.species} rows={species.data.rows.slice(0, 10)} rowKey={(s) => String(s.key)}
             columns={[
               { key: 'name', label: t.dash.species, render: (s) => (lang === 'nl' ? s.dutch : s.english) ?? s.latin },
-              { key: 'latin', label: 'Latin', render: (s) => <em>{s.latin}</em> },
+              { key: 'latin', label: r.latin, render: (s) => <em>{s.latin}</em> },
               { key: 'n', label: t.dash.records, align: 'right', render: (s) => formatNumber(s.records, 0, locale) },
             ]} />
         </section>

@@ -186,6 +186,10 @@ export function cleanDefaults(stored: Partial<Defaults> | null | undefined): Def
     const value = stored?.[key];
     if ((ALLOWED[key] as readonly unknown[]).includes(value)) (out as Record<string, unknown>)[key] = value;
   }
+  // Minstens één thema telt mee in de score; alles op 0 is de standaard.
+  if (!out.weightAir && !out.weightWater && !out.weightSoil && !out.weightClimate) {
+    Object.assign(out, { weightAir: DEFAULTS.weightAir, weightWater: DEFAULTS.weightWater, weightSoil: DEFAULTS.weightSoil, weightClimate: DEFAULTS.weightClimate });
+  }
   return out;
 }
 

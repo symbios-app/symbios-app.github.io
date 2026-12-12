@@ -63,7 +63,7 @@ export default function Scatter({ points: given, xLabel, yLabel, xUnit: givenX, 
         <clipPath id="scatter-clip"><rect x={M.left} y={M.top} width={W - M.left - M.right} height={H - M.top - M.bottom} /></clipPath>
         {points.map((p) => (
           <circle key={p.month} className="chart-point" cx={x(p.x)} cy={y(p.y)} r={4}>
-            <title>{`${formatDate(`${p.month}-01`, 'month', locale)}: ${formatValue(p.x, xUnit, digits, locale)}, ${formatValue(p.y, yUnit, digits, locale)}`}</title>
+            <title>{`${formatDate(`${p.month}-01`, 'month', locale)}: ${formatValue(p.x, xUnit, cx.digits, locale)}, ${formatValue(p.y, yUnit, cy.digits, locale)}`}</title>
           </circle>
         ))}
         <line className="chart-fit" clipPath="url(#scatter-clip)" x1={x(from)} y1={y(fit.intercept + fit.slope * from)} x2={x(to)} y2={y(fit.intercept + fit.slope * to)} />

@@ -74,7 +74,7 @@ uitkomst; er zit geen AI in de cijfers. Dit document legt per onderdeel uit wat 
 - **Per thema** het gemiddelde van de onderdelen: binnen een thema telt elke maatstaf even zwaar.
 - **Gewichten:** lucht 35%, water 35%, bodem 15%, klimaat 15%. Onder Instellingen → Score in te stellen (0–100, alleen
   de verhouding telt; 0 = telt niet mee, ook niet voor het plafond). Bij de toestand staat dan "Eigen
-  scoreinstellingen", in het rapport welke.
+  score-instellingen", in het rapport welke.
   - Ontbreekt een thema, dan tellen de andere samen voor 100%, en staat erbij wat ontbreekt.
   - "Zo is de score opgebouwd" toont per maatstaf wat hij meeweegt (`sharesOf`): het themagewicht gedeeld door het
     aantal maatstaven in dat thema. Afgerond op 0,1%, samen precies 100% (`percents`).

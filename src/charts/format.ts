@@ -56,14 +56,14 @@ export function unitText(unit: string, locale: string, long = false, difference 
   return known[isDutch(locale) ? 'nl' : 'en'][long ? 1 : 0];
 }
 
-/**
- * Een getal met zijn eenheid: "+2,4 °C", "-0,3%", "12 mm", "1,25 m -mv". Een procentteken staat direct achter het getal,
- * elke andere eenheid met een spatie ertussen. Zonder eenheid alleen het getal.
- */
 /** De eenheid van een verschil: een verschil in diepte onder maaiveld is gewoon een aantal meters. */
 export const differenceUnit = (unit: string) => (unit === 'm -mv' || unit === 'm NAP' ? 'm' : unit);
 
-/** `difference` (standaard bij `sign`): een verschil, bij omrekenen alleen de schaal (+2 °C = +3,6 °F). */
+/**
+ * Een getal met zijn eenheid: "+2,4 °C", "-0,3%", "12 mm", "1,25 m -mv". Een procentteken staat direct achter het getal,
+ * elke andere eenheid met een spatie ertussen. Zonder eenheid alleen het getal. `difference` (standaard bij `sign`): een
+ * verschil, bij omrekenen alleen de schaal (+2 °C = +3,6 °F).
+ */
 export function formatValue(value: number, unit: string, digits: number, locale: string, options: { sign?: boolean; long?: boolean; difference?: boolean } = {}) {
   ({ value, unit, digits } = shownAs(value, unit, digits, options.difference ?? options.sign));
   const number = formatNumber(value, digits, locale, options.sign);
@@ -80,7 +80,6 @@ export function formatAxisValue(value: number, unit: string, digits: number, loc
   return formatValue(value, unit === 'm -mv' || unit === 'm NAP' ? 'm' : unit, digits, locale);
 }
 
-/** Hoeveel decimalen maatstrepen nodig hebben om van elkaar te verschillen (0,5 en 1 → 1 decimaal). */
 /**
  * Begint de as van een grafiek bij 0? Ja, tenzij 0 geen natuurlijk nulpunt is: temperatuur (°C, °F, K), pH, hoogtes ten
  * opzichte van NAP en luchtdruk. Daar zou een as vanaf 0 alle verschillen platdrukken. Elders maakt een as die niet bij
@@ -91,6 +90,7 @@ export function startsAtZero(unit: string) {
   return !['°c', '°f', 'k', 'ph', 'hpa', 'mbar'].includes(u) && !u.includes('nap');
 }
 
+/** Hoeveel decimalen maatstrepen nodig hebben om van elkaar te verschillen (0,5 en 1 → 1 decimaal). */
 export const tickDigits = (ticks: number[]) => Math.max(0, ...ticks.map((tick) => (String(tick).split('.')[1] ?? '').length));
 
 /** Een astitel: grootheid en eenheid voluit ("Grondwaterstand (m onder maaiveld)"); zonder eenheid alleen de grootheid. */

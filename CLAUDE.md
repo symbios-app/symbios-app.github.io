@@ -249,8 +249,8 @@ server-kant (Worker, Supabase, cron, auth).
   BRO, `useShownSeries`; score met de diepte), kaartachtergrond luchtfoto (PDOK/EOX) en lagen standaard aan/uit, tekstgrootte,
   minder beweging en **Meer details** (`<Detail>`/`useDetails()`: technische regels standaard verborgen). Score: luchtgrenzen
   WHO 2021 (standaard), EU 2030 of EU nu (`AIR_LIMITS`) en gewicht per thema 0–100 (`HealthOptions.weights`); afwijkend →
-  "Eigen scoreinstellingen" bij de toestand en in het rapport (`customScore`, `useScoreSettings` in `useHealth.ts`).
-- Laatste stand: 438 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers; axe, aanraakdoelen
+  "Eigen score-instellingen" bij de toestand en in het rapport (`customScore`, `useScoreSettings` in `useHealth.ts`).
+- Laatste stand: 441 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers; axe, aanraakdoelen
   van 44 px op een telefoon).
 
 **Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen, beheer, minste rechten, Realtime-kanalen). Beheerders staan in

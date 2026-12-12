@@ -16,7 +16,8 @@ function useReason(health: Health) {
   const t = useMessages();
   const locale = useLocale();
   const scoreAs = useScoreAs();
-  const judged = health.themes.filter((x): x is { theme: ScoreTheme; score: number } => x.score !== null);
+  // Alleen thema's die meetellen (Instellingen → Score: gewicht 0 telt niet mee).
+  const judged = health.themes.filter((x): x is { theme: ScoreTheme; score: number } => x.score !== null && health.weights[x.theme] > 0);
   const bad = judged.filter((x) => statusOfScore(x.score) !== 'good').sort((a, b) => a.score - b.score);
   if (!bad.length) return null;
   const good = judged.filter((x) => statusOfScore(x.score) === 'good');
@@ -35,7 +36,7 @@ export function useNoScoreText() {
   return (health: Health, series: Partial<Record<VariableId, Series>>) => {
     const name = (v: string) => t.variables[v as VariableId].name.toLowerCase();
     const list = (vs: string[]) => listOf([...new Set(vs)].map(name), locale);
-    const absent = [...new Set(INDICATORS.map((i) => i.variable))].filter((v) => !series[v as VariableId]?.points.length);
+    const absent = [...new Set(INDICATORS.filter((i) => health.weights[i.theme] > 0).map((i) => i.variable))].filter((v) => !series[v as VariableId]?.points.length);
     const parts = [
       health.stale.length ? w.stale(list(health.stale.map((s) => s.variable))) : '',
       health.short.length ? w.short(list(health.short)) : '',
@@ -109,12 +110,13 @@ export function ConditionHeadline({ health, score, diff, busy, spinner }: {
     );
   }
   if (busy) return <>{spinner}</>;
-  const good = health.indicators.filter((i) => statusOfScore(i.score) === 'good').length;
+  const counted = health.indicators.filter((i) => health.weights[i.theme] > 0);
+  const good = counted.filter((i) => statusOfScore(i.score) === 'good').length;
   return (
     <>
       <p className="banner-number banner-word">{score === null ? '–' : t.status[status]}</p>
       <div className="row">
-        {health.indicators.length > 0 && <span className="small num">{t.dash.goodCount(good, health.indicators.length)}</span>}
+        {counted.length > 0 && <span className="small num">{t.dash.goodCount(good, counted.length)}</span>}
         {score !== null && health.trend && <TrendLabel trend={health.trend} text={t.dash.yearChange(health.trend, null)} />}
       </div>
       {why}

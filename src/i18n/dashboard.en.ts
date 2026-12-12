@@ -64,7 +64,7 @@ export const dash: typeof nl.dash = {
   stationLine: (name) => `Measured: ${name}`,
   stationNote: (km) => `Measured at a station ${km ? `${km} km outside the area` : 'inside the area'}; counts in the score (day, week and month).`,
   stationFailed: 'The station cannot be reached right now.',
-  levelNote: (ground) => `As level relative to NAP (Dutch sea level); the ground at the well is at ${ground}.`,
+  levelNote: (ground) => `Level relative to NAP (Dutch sea level): a higher number is higher groundwater. The ground at the well is at ${ground}.`,
   noGround: 'This well has no known ground elevation, so it is shown as depth below ground.',
   placeStation: (name, km) => `Station ${name}${km ? `, ${km} km outside the area` : ''}`,
   showReference: 'Show guideline value',
