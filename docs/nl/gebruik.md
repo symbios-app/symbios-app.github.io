@@ -85,7 +85,7 @@ onder **Meer**.
   Instellingen kun je in plaats daarvan een score van 0 tot 100 kiezen. Klik op een thema om naar het tabblad te gaan.
 - **Wat speelt mee:** één regel per maatstaf die aandacht vraagt of slechter wordt:
   - een zin of hij de volgende periode (even ver vooruit als de score) waarschijnlijk verbetert, en waardoor:
-    *Verbetert waarschijnlijk komende week, omdat de wind toeneemt*, of *Zal waarschijnlijk niet verbeteren komende
+    *Verbetert waarschijnlijk komende week, omdat er meer wind verwacht wordt*, of *Zal waarschijnlijk niet verbeteren komende
     week*;
   - de waarde nu en wat ze dan waarschijnlijk is, met de grens of wat gewoon is.
   - De verbanden, en na hoeveel tijd ze doorwerken, komen uit de gegevens van de plek zelf.

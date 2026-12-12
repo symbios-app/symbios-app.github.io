@@ -228,7 +228,7 @@ minstens 2 is.
 
 - SoilGrids levert per laag klei, silt en zand in massaprocent; die worden eerst samen op 100 % gezet.
 - De textuurklasse volgt de textuurdriehoek van de USDA: twaalf klassen, van zand tot klei (`shared/soil.ts`).
-- De C/N-verhouding is organische koolstof gedeeld door stikstof (beide in g/kg). Boven 25 breekt strooisel traag af;
+- De C/N-verhouding is organische koolstof gedeeld door stikstof (beide in g/kg). Boven 25 breekt strooisel meestal traag af;
   een lage verhouding wijst op een stikstofrijke bodem.
 - Allebei modelschattingen, geen metingen.
 
@@ -246,7 +246,7 @@ minstens 2 is.
 
 Voor elke maatstaf van de score die niet goed is, of die slechter wordt, zegt het overzicht in één zin of hij de
 volgende periode waarschijnlijk verbetert, en waardoor (`shared/lagged.ts`, `shared/relations.ts`,
-`shared/prospect.ts`). Bijvoorbeeld: *Verbetert waarschijnlijk komende week, omdat de wind toeneemt*, of *Zal
+`shared/prospect.ts`). Bijvoorbeeld: *Verbetert waarschijnlijk komende week, omdat er meer wind verwacht wordt*, of *Zal
 waarschijnlijk niet verbeteren komende week*.
 
 - **Even ver vooruit als de score:** na een dagscore de komende dag, na een weekscore de komende week, na een maand de
@@ -279,7 +279,7 @@ waarschijnlijk niet verbeteren komende week*.
   *wordt waarschijnlijk slechter*; via een verband moet de verandering ook minstens de helft van de gewone fout van
   het verband zijn. Anders: *zal waarschijnlijk niet verbeteren*.
 - **De reden** staat er alleen bij als de oorzaak dezelfde kant op duwt als de uitkomst, met minstens een kwart van de
-  gewone fout. Een oorzaak in dezelfde periode wordt vergeleken met nu, zoals in de grafiek (*de wind neemt toe*); een
+  gewone fout. Een oorzaak in dezelfde periode wordt vergeleken met nu, zoals in de grafiek (*er wordt meer wind verwacht*); een
   eerdere met wat gewoon is (*er viel meer neerslag dan gewoonlijk*), met de vertraging erbij.
 - In de analyse staan alle verbanden in één tabel: per week, of en na hoeveel tijd ze hier te zien zijn (met de
   partiële r), en wat de oorzaak de komende week doet ten opzichte van de afgelopen week.
@@ -303,10 +303,14 @@ beide een waarde hebben: bij plekken minstens 12, bij twee jaren minstens 3.
 - **Timing:**
   - de kalendermaand met het hoogste gemiddelde;
   - alleen bij minstens twee jaar, en als het seizoen duidelijk is (minstens half zo groot als de slingering).
-- **Samenhang:**
-  - de correlatie van de maanden;
-  - bij minstens twee jaar ook zonder seizoen, de afwijking van het maandgemiddelde;
-  - sterk vanaf 0,7, deels vanaf 0,4.
+- **Samenhang:** het teken telt mee (−0,9 is sterk tegengesteld, niet "nauwelijks").
+  - Over het jaar, met het seizoen: sterk vanaf 0,7, deels vanaf 0,4, tegengesteld vanaf −0,4.
+  - Bij minstens twee jaar ook zonder seizoen (de afwijking van het maandgemiddelde), met de grenzen van de analyse
+    (0,2, 0,4 en 0,7). Pas bij een sterke samenhang staat er "waarschijnlijk hetzelfde weer".
+  - Liggen de plekken meer dan 500 km uit elkaar en hangen de afwijkingen niet samen, dan staat erbij dat dat te
+    verwachten is.
+- **Halfrond:** liggen beide plekken buiten de tropen (vanaf 15°) op verschillende halfronden en verschuift de piek
+  minstens 4 maanden, dan heet dat "omgekeerde seizoenen", niet "later".
 
 ### Patronen
 
@@ -328,14 +332,20 @@ Uit dalen en pieken volgt één patroon (b tegenover a):
 
 - **Uitleg per soort meetwaarde.** Elk patroon heeft een eigen uitleg voor:
   - bodemwater;
-  - grondwater (een diepte: hoger is droger);
+  - grondwater (een diepte: hoger is dieper);
   - neerslag;
+  - rivierafvoer;
   - droogte en brandrisico;
   - temperatuur;
   - lucht;
   - luchtvochtigheid;
+  - zon;
   - wind;
+  - groenheid;
   - waarnemingen.
+- **Feit en oorzaak gescheiden.** Eerst wat de cijfers laten zien, dan "Mogelijke oorzaken: …". Wat wel vaststaat
+  zeggen we stellig: bij temperatuur en zon hoeveel graden een plek dichter bij of verder van de evenaar ligt (vanaf
+  3°).
 - **Twee jaren van dezelfde plek:** dan is de oorzaak het weer van dat jaar.
 - **Dezelfde modelcel:** liggen de middelpunten dichter bij elkaar dan een modelcel groot is (ERA5 9 km, CAMS 11 km,
   buiten Europa 45 km), dan staat erbij dat verschillen weinig zeggen.

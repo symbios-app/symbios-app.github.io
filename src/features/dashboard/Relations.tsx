@@ -86,7 +86,7 @@ const untilOf = (s: Series, last: string) => {
 type Row = { result: IndicatorResult; verdict: Verdict | null };
 const ARROW = { better: 'M3 12 12 3M6 3h6v6', worse: 'M3 4l9 9M12 7v6H6' };
 
-/** "Verbetert waarschijnlijk komende week, omdat de wind toeneemt." */
+/** "Verbetert waarschijnlijk komende week, omdat er meer wind verwacht wordt." */
 function useSentence() {
   const r = useMessages().relations;
   return (verdict: Verdict, window: ScoreWindow) => {

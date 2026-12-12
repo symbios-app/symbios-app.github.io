@@ -228,7 +228,7 @@ cause, and only holds for the conditions in the measuring period.
 
 - SoilGrids gives clay, silt and sand in mass percent for each layer; these are first scaled to 100 % together.
 - The texture class follows the USDA texture triangle: twelve classes, from sand to clay (`shared/soil.ts`).
-- The C/N ratio is organic carbon divided by nitrogen (both in g/kg). Above 25 litter breaks down slowly; a low ratio
+- The C/N ratio is organic carbon divided by nitrogen (both in g/kg). Above 25 litter usually breaks down slowly; a low ratio
   points to a nitrogen-rich soil.
 - Both are model estimates, not measurements.
 
@@ -246,7 +246,7 @@ cause, and only holds for the conditions in the measuring period.
 
 For every measure of the score that is not good, or that gets worse, the overview says in one sentence whether it will
 probably improve in the next period, and why (`shared/lagged.ts`, `shared/relations.ts`, `shared/prospect.ts`).
-For example: *Will probably improve in the coming week, because the wind picks up*, or *Will probably not improve in
+For example: *Will probably improve in the coming week, because more wind is expected*, or *Will probably not improve in
 the coming week*.
 
 - **As far ahead as the score:** after a daily score the next day, after a weekly score the coming week, after a month
@@ -281,7 +281,7 @@ the coming week*.
   probably get worse*; through a relationship the change must also be at least half the usual error of the
   relationship. Otherwise: *will probably not improve*.
 - **The reason** is only given if the cause pushes the same way as the outcome, by at least a quarter of the usual
-  error. A cause in the same period is compared with now, as in the chart (*the wind picks up*); an earlier one with
+  error. A cause in the same period is compared with now, as in the chart (*more wind is expected*); an earlier one with
   what is usual (*more precipitation fell than usual*), with the delay added.
 - In the analysis all relationships are in one table: per week, whether and after how long they are visible here (with
   the partial r), and what the cause does in the coming week compared with the past week.
@@ -304,10 +304,13 @@ both have a value: at least 12 for places, at least 3 for two years.
 - **Timing:**
   - the calendar month with the highest mean;
   - only with at least two years, and when the season is clear (at least half the swing).
-- **Coherence:**
-  - the correlation of the months;
-  - with at least two years also without the season, the deviation from the monthly mean;
-  - strong from 0.7, partly from 0.4.
+- **Coherence:** the sign counts (−0.9 is strongly opposite, not "hardly").
+  - Over the year, with the season: strong from 0.7, partly from 0.4, opposite from −0.4.
+  - With at least two years also without the season (the deviation from the monthly mean), with the bounds of the
+    analysis (0.2, 0.4 and 0.7). Only a strong coherence says "probably the same weather".
+  - If the places are more than 500 km apart and the deviations are not related, a note says that is to be expected.
+- **Hemisphere:** if both places lie outside the tropics (from 15°) in different hemispheres and the peak shifts at
+  least 4 months, that is called "reversed seasons", not "later".
 
 ### Patterns
 
@@ -329,14 +332,19 @@ The lows and peaks give one pattern (b against a):
 
 - **Explanation per kind of measure.** Each pattern has its own explanation for:
   - soil water;
-  - groundwater (a depth: higher is drier);
+  - groundwater (a depth: higher is deeper);
   - precipitation;
+  - river discharge;
   - drought and fire risk;
   - temperature;
   - air;
   - humidity;
+  - sun;
   - wind;
+  - greenness;
   - observations.
+- **Fact and cause apart.** First what the figures show, then "Possible causes: …". What is certain is said plainly:
+  for temperature and sun how many degrees a place lies closer to or further from the equator (from 3°).
 - **Two years of the same place:** the cause is that year's weather.
 - **The same model cell:** if the centres are closer together than a model cell is wide (ERA5 9 km, CAMS 11 km,
   45 km outside Europe), a note says that differences mean little.

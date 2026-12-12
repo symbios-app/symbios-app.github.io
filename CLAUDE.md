@@ -207,7 +207,7 @@ server-kant (Worker, Supabase, cron, auth).
   "Eerdere jaren" is een schakelaar in die grafiek (`jaren=aan`). Tabel en export onder "Meer". Verkennen: op een telefoon
   de kaart direct onder het zoekveld, straal pas na een plek, tekenen onder "Meer opties". Vergelijken: eerst plekken.
 - **Wat speelt mee** (overzicht, onder de thema's): één regel per maatstaf die aandacht vraagt of slechter wordt, met één zin:
-  "Verbetert waarschijnlijk komende week, omdat de wind toeneemt" / "Zal waarschijnlijk niet verbeteren komende week", over
+  "Verbetert waarschijnlijk komende week, omdat er meer wind verwacht wordt" / "Zal waarschijnlijk niet verbeteren komende week", over
   **dezelfde lengte als het scorevenster**. Verbanden **per plek gezocht** (`shared/lagged.ts`, `shared/relations.ts`): vaste lijst
   mogelijke oorzaken, getoetst met vensters zonder seizoen en vertraging 0/1 week/2 weken/1 maand (straks = c + φ·nu + b·oorzaak,
   t ≥ 3, partiële r ≥ 0,2). Verwachting: eigen weersverwachting, anders via het verband, anders de maandvoorspelling; beoordeeld

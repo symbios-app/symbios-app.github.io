@@ -66,7 +66,7 @@ describe('twee reeksen vergelijken', () => {
     const text = explain(result, input, nl.compare.explain) as Explanation;
     expect(text.what).toBe('De dalen (de droogste maanden) van Veluwe en Biesbosch liggen ongeveer even hoog (18,1 % en 18,1 %), maar de pieken (de natste maanden) van Biesbosch liggen veel hoger: 38,9 % tegen 31,9 %.');
     expect(text.meaning).toMatch(/^In droge tijd drogen beide even ver uit, maar in natte tijd wordt Biesbosch natter\./);
-    expect(text.together).toMatch(/^Ze gaan sterk samen op en neer \(r = /);
+    expect(text.together).toMatch(/^Door het jaar gaan ze sterk samen op en neer \(r = /);
     expect(text.timing).toBeNull();
     // Dezelfde vorm voor grondwater (diepte) leest anders: dieper wegzakken in droge tijd.
     expect((explain(result, { ...input, kind: 'depth' }, nl.compare.explain) as Explanation).meaning).toMatch(/in droge tijd zakt het bij Biesbosch dieper weg/);
@@ -81,5 +81,26 @@ describe('twee reeksen vergelijken', () => {
     const same = explain(contrast(base, base), { ...input, caveats: [{ id: 'sameCell', km: 9 }, { id: 'wells' }] }, nl.compare.explain) as Explanation;
     expect(same.meaning).toBe(nl.compare.explain.noDifference);
     expect(same.caveats).toEqual([nl.compare.explain.sameCell(9), nl.compare.explain.wells]);
+  });
+
+  it('kent het halfrond: omgekeerde seizoenen, de evenaar en tegengesteld samenhangen', () => {
+    // Veluwe (piek in juli) tegenover Australië (piek in januari), met afwijkingen die los van elkaar staan.
+    const veluwe = months((s, i) => 14.8 + 8 * s + ((i * 7) % 5) * 0.3);
+    const australia = months((s, i) => 29.9 - 6 * s + ((i * 3) % 4) * 0.3);
+    const result = contrast(veluwe, australia) as Contrast;
+    expect(result.together!.r).toBeLessThan(-0.8);
+    const where = { a: { lat: 52.1, lon: 5.8 }, b: { lat: -25, lon: 134 } };
+    const text = explain(result, { ...input, a: 'Veluwe', b: 'Australia', kind: 'warm', where }, nl.compare.explain) as Explanation;
+    expect(text.timing).toMatch(/^De seizoenen zijn omgekeerd: Australia ligt op het zuidelijk halfrond \(pieken in (januari|februari) tegen juli\)\.$/);
+    expect(text.together).toMatch(/^Door de omgekeerde seizoenen lopen ze tegengesteld \(r = -0,9/);
+    expect(text.together).not.toMatch(/nauwelijks samen op en neer \(r = -0,9/);
+    expect(text.together).toContain(nl.compare.explain.far);
+    expect(text.place).toBe('Australia ligt 27° dichter bij de evenaar.');
+    expect(text.meaning).toMatch(/^Australia is het hele jaar warmer\. Mogelijke oorzaken: dichter bij de evenaar/);
+    expect(JSON.stringify(text)).not.toMatch(/zuidelijker|noordelijker|demping/);
+    // Zonder ligging (twee jaren van één plek) geen halfrond en geen evenaar.
+    const years = explain(result, { ...input, a: '2023', b: '2024', kind: 'warm', mode: 'years', where }, nl.compare.explain) as Explanation;
+    expect(years.place).toBeNull();
+    expect(years.timing ?? '').not.toMatch(/omgekeerd/);
   });
 });

@@ -5,24 +5,24 @@ type Pair = { up: string; down: string };
 
 export const relations = {
   title: 'Wat speelt mee',
-  /** "Verbetert waarschijnlijk komende week, omdat de wind toeneemt." */
+  /** "Verbetert waarschijnlijk komende week, omdat er meer wind verwacht wordt." */
   verdict: {
     better: (when: string) => `Verbetert waarschijnlijk ${when}`,
     same: (when: string) => `Zal waarschijnlijk niet verbeteren ${when}`,
     worse: (when: string) => `Wordt waarschijnlijk slechter ${when}`,
   },
   because: 'omdat',
-  /** Een oorzaak in dezelfde periode, ten opzichte van nu. */
+  /** Een oorzaak in dezelfde periode, ten opzichte van nu. Die komt uit een verwachting, en zo klinkt het ook. */
   changes: {
-    waterBalance: { up: 'het neerslagoverschot toeneemt', down: 'het neerslagoverschot afneemt' },
-    precipitation: { up: 'er meer neerslag valt', down: 'er minder neerslag valt' },
-    evaporation: { up: 'er meer verdampt', down: 'er minder verdampt' },
-    soilMoisture: { up: 'de bovengrond natter wordt', down: 'de bovengrond droger wordt' },
-    droughtDeficit: { up: 'het neerslagtekort groeit', down: 'het neerslagtekort kleiner wordt' },
-    temperature: { up: 'het warmer wordt', down: 'het koeler wordt' },
-    maxTemperature: { up: 'de dagtemperaturen stijgen', down: 'de dagtemperaturen dalen' },
-    humidity: { up: 'de lucht vochtiger wordt', down: 'de lucht droger wordt' },
-    wind: { up: 'de wind toeneemt', down: 'de wind afneemt' },
+    waterBalance: { up: 'een groter neerslagoverschot verwacht wordt', down: 'een kleiner neerslagoverschot verwacht wordt' },
+    precipitation: { up: 'er meer neerslag verwacht wordt', down: 'er minder neerslag verwacht wordt' },
+    evaporation: { up: 'er meer verdamping verwacht wordt', down: 'er minder verdamping verwacht wordt' },
+    soilMoisture: { up: 'de bovengrond naar verwachting natter wordt', down: 'de bovengrond naar verwachting droger wordt' },
+    droughtDeficit: { up: 'het neerslagtekort naar verwachting groeit', down: 'het neerslagtekort naar verwachting kleiner wordt' },
+    temperature: { up: 'het naar verwachting warmer wordt', down: 'het naar verwachting koeler wordt' },
+    maxTemperature: { up: 'hogere dagtemperaturen verwacht worden', down: 'lagere dagtemperaturen verwacht worden' },
+    humidity: { up: 'de lucht naar verwachting vochtiger wordt', down: 'de lucht naar verwachting droger wordt' },
+    wind: { up: 'er meer wind verwacht wordt', down: 'er minder wind verwacht wordt' },
   } as Record<string, Pair>,
   /** Een oorzaak eerder, tegen gewoonlijk. */
   was: {

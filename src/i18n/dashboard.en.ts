@@ -9,11 +9,11 @@ export const chart: typeof nl.chart = {
 export const variables: typeof nl.variables = {
   observations: { name: 'Observations', axis: 'Number of observations', about: 'Number of reported observations per period.' },
   speciesCount: { name: 'Species per year', axis: 'Number of species', about: 'Number of different species reported in a year. This depends on how often someone looks; the dotted line estimates how many species there are at least (Chao1). The current year is not complete yet.' },
-  groundwater: { name: 'Groundwater level', about: 'Depth below ground: a higher number means drier.' },
+  groundwater: { name: 'Groundwater level', about: 'Depth below ground: a higher number is deeper groundwater.' },
   soilMoisture: { name: 'Soil moisture', about: 'Volume percentage of water in the top 7 cm (model).' },
   soilTemperature: { name: 'Soil temperature', about: 'Temperature in the top 7 cm (model).' },
   temperature: { name: 'Air temperature', about: 'Daily mean at 2 m height.' },
-  waterBalance: { name: 'Precipitation surplus', about: 'Precipitation minus evaporation (calculated). Above zero the soil and groundwater are replenished, below zero they dry out.' },
+  waterBalance: { name: 'Precipitation surplus', about: 'Precipitation minus evaporation (calculated). Above zero there is water left for soil and groundwater, below zero more evaporates than falls.' },
   deepSoilMoisture: { name: 'Deep soil moisture', about: 'Volume percentage of water 28 to 100 cm deep, where tree roots are (model).' },
   riverDischarge: { name: 'River discharge', about: 'How much water the river near the area carries (GloFAS model, 5 km cells). Only for a river of at least 10 m³/s.' },
   maxTemperature: { name: 'Highest temperature', about: 'Warmest moment of the day, at 2 m height.' },
@@ -28,8 +28,8 @@ export const variables: typeof nl.variables = {
   ammonia: { name: 'Ammonia in the air', about: 'An important source of nitrogen on nature.' },
   nitrogenDioxide: { name: 'Nitrogen dioxide in the air', about: 'Mainly from traffic and industry.' },
   pm25: { name: 'Fine particles (PM2.5)', about: 'Fine dust; peaks can also point to smoke.' },
-  ndvi: { name: 'Greenness (NDVI)', about: 'How green the vegetation is, from −1 to 1; above 0.6 dense and healthy. Sentinel-2, monthly mean of the cloud-free images.' },
-  ndmi: { name: 'Canopy moisture (NDMI)', about: 'How much water leaves and needles hold, from −1 to 1; a drop in summer points to drought stress. Sentinel-2, monthly mean of the cloud-free images.' },
+  ndvi: { name: 'Greenness (NDVI)', about: 'How green the vegetation is, from −1 to 1; above 0.6 usually dense, green vegetation. Sentinel-2, monthly mean of the cloud-free images.' },
+  ndmi: { name: 'Canopy moisture (NDMI)', about: 'How much water leaves and needles hold, from −1 to 1; a drop in summer can point to drought stress. Sentinel-2, monthly mean of the cloud-free images.' },
 };
 
 export const measureKinds: typeof nl.measureKinds = {
@@ -94,7 +94,7 @@ export const dash: typeof nl.dash = {
     day: 'Over the last day with data.', week: 'Over the last 7 days with data.', month: 'Over the last 30 days with data.', year: '',
   },
   shortNote: (list) => `Not counted, too few measurements in this period or in the same period of earlier years (at least 3 years needed): ${list}.`,
-  seasonNote: (list) => `Not counted, because outside the growing season (April–September) this says nothing; choose Year for the whole summer: ${list}.`,
+  seasonNote: (list) => `Not counted, because this only counts in the growing season; choose Year for the whole growing season: ${list}.`,
   recalcTitle: 'Recalculate score',
   recalcText: 'Fetches the sources again and recalculates the score. Possible once every 10 minutes per place.',
   recalcButton: 'Recalculate',
@@ -236,7 +236,7 @@ export const dash: typeof nl.dash = {
   soilTextureParts: (clay, silt, sand) => `Clay ${clay} %, silt ${silt} %, sand ${sand} %`,
   soilNitrogen: 'Nitrogen',
   soilCn: 'C/N ratio',
-  soilCnNote: 'Carbon divided by nitrogen. High (above 25): litter breaks down slowly; low: rich in nitrogen.',
+  soilCnNote: 'Carbon divided by nitrogen. High (above 25): litter usually breaks down slowly; low: relatively much nitrogen.',
   soilDensity: 'Bulk density',
   soilGravel: 'Gravel and stones',
   soilCarbonDensity: 'Carbon per volume',

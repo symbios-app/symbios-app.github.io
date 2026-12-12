@@ -70,12 +70,12 @@ export const report = {
   measures: 'Vastgelegde maatregelen',
   sources: 'Bronnen',
   loading: 'Het rapport wacht op de bronnen…',
-  disclaimer: 'De score is indicatief en niet wetenschappelijk gevalideerd. Weer, bodem en lucht zijn modelwaarden op het middelpunt van het gebied.',
+  disclaimer: 'De score is indicatief en niet wetenschappelijk gevalideerd. Weer, bodem en lucht zijn grotendeels modelwaarden voor het gebied, geen metingen op de plek.',
 };
 
 export const about = {
   title: 'Bronnen',
-  lead: 'Symbios toont alleen open gegevens, rechtstreeks van de bron naar je browser.',
+  lead: 'Symbios toont alleen open gegevens, de meeste rechtstreeks van de bron naar je browser.',
   sourcesTitle: 'Databronnen',
   where: 'Waar',
   period: 'Periode',
@@ -158,7 +158,7 @@ export const about = {
     'Radar (Sentinel-1) en KNMI-metingen volgen nog.',
   ],
   privacyTitle: 'Privacy',
-  privacy: 'Zonder account bewaart Symbios niets op een server: je volglijst, grenzen en eigen metingen staan in je browser. Met een (optioneel) account staan volglijst, waarschuwingen en maatregelen in Supabase; eigen metingen blijven altijd in je browser. Je browser vraagt de gegevens rechtstreeks bij de bronnen op; die zien daarbij je IP-adres en de coördinaten of zoektermen die je gebruikt.',
+  privacy: 'Zonder account bewaart Symbios niets op een server: je volglijst, grenzen en eigen metingen staan in je browser. Met een (optioneel) account staan volglijst, waarschuwingen en maatregelen in Supabase; eigen metingen blijven altijd in je browser. De meeste gegevens vraagt je browser rechtstreeks bij de bronnen op; die zien daarbij je IP-adres en de coördinaten of zoektermen die je gebruikt. Bronnen met een sleutel (zoals NASA FIRMS, OpenAQ en Copernicus) lopen via de server van Symbios; die bewaart de antwoorden per plek, niet per bezoeker.',
 };
 
 export const settings = {

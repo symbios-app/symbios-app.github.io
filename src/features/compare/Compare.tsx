@@ -155,7 +155,9 @@ export default function Compare() {
       const [first, other] = [ok[0], ok[i]];
       explanations.push({
         key: other.ref, title: lines.length > 2 ? e.pair(other.name, first.name) : null,
-        text: explain(contrast(toMonths(lines[0]), toMonths(lines[i])), { ...input, a: first.name, b: other.name, mode: 'places', caveats: caveatsFor(first, other) }, e),
+        text: explain(contrast(toMonths(lines[0]), toMonths(lines[i])), {
+          ...input, a: first.name, b: other.name, mode: 'places', caveats: caveatsFor(first, other), where: { a: first.centre, b: other.centre },
+        }, e),
       });
     }
   }
@@ -274,7 +276,7 @@ export default function Compare() {
                   {x.title && <h3>{x.title}</h3>}
                   {typeof x.text === 'string' ? <p className="muted">{x.text}</p> : (
                     <>
-                      <p><strong>{x.text.what}</strong> {x.text.meaning}</p>
+                      <p><strong>{x.text.what}</strong> {x.text.meaning}{x.text.place && ` ${x.text.place}`}</p>
                       {(x.text.timing || x.text.together) && <p>{[x.text.timing, x.text.together].filter(Boolean).join(' ')}</p>}
                       {x.text.caveats.map((caveat) => <p key={caveat} className="muted small">{caveat}</p>)}
                     </>

@@ -86,7 +86,7 @@ under **More**.
   you can choose a score from 0 to 100 instead. Click a theme to go to its tab.
 - **What plays a part:** one line per measure that needs attention or gets worse:
   - a sentence saying whether it will probably improve in the next period (as far ahead as the score), and why: *Will
-    probably improve in the coming week, because the wind picks up*, or *Will probably not improve in the coming week*;
+    probably improve in the coming week, because more wind is expected*, or *Will probably not improve in the coming week*;
   - the value now and what it will probably be then, with the limit or what is usual.
   - The relationships, and how long they take to have an effect, come from the data of the place itself.
   - See [Calculations](calculations.md#what-plays-a-part).

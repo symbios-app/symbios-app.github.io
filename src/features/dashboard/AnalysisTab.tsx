@@ -191,7 +191,7 @@ export default function AnalysisTab({ series, areaRef }: { series: Partial<Recor
   const deviationAxis = (c: Choice | undefined, id: string) => (c ? a.deviationOf(c.name, unitText(differenceUnit(c.unit), locale, true)) : id);
   const conclusion = r === null || !xChoice || !yChoice ? null : a.conclusion({
     x: lowerFirst(xChoice.name), y: lowerFirst(yChoice.name), later, usual: season === 'uit',
-    xUp: way(x, true), yWay: way(y, r > 0), strength: a.strengthWord[strength(r)], pct: Math.round(r * r * 100),
+    xUp: way(x, true), yWay: way(y, r > 0), strength: a.strengthWord[strength(r)], level: strength(r), pct: Math.round(r * r * 100),
   });
 
   return (

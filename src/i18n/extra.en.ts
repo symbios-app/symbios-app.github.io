@@ -71,12 +71,12 @@ export const report: typeof nl.report = {
   measures: 'Recorded measures',
   sources: 'Sources',
   loading: 'The report is waiting for the sources…',
-  disclaimer: 'The score is indicative and not scientifically validated. Weather, soil and air are model values at the centre of the area.',
+  disclaimer: 'The score is indicative and not scientifically validated. Weather, soil and air are mostly model values for the area, not measurements on the spot.',
 };
 
 export const about: typeof nl.about = {
   title: 'Sources',
-  lead: 'Symbios only shows open data, straight from the source to your browser.',
+  lead: 'Symbios only shows open data, most of it straight from the source to your browser.',
   sourcesTitle: 'Data sources',
   where: 'Where',
   period: 'Period',
@@ -158,7 +158,7 @@ export const about: typeof nl.about = {
     'Radar (Sentinel-1) and KNMI measurements will follow.',
   ],
   privacyTitle: 'Privacy',
-  privacy: 'Without an account Symbios stores nothing on a server: your follow list, limits and own measurements stay in your browser. With an (optional) account your follow list, warnings and measures are stored in Supabase; own measurements always stay in your browser. Your browser asks the sources directly; they see your IP address and the coordinates or search terms you use.',
+  privacy: 'Without an account Symbios stores nothing on a server: your follow list, limits and own measurements stay in your browser. With an (optional) account your follow list, warnings and measures are stored in Supabase; own measurements always stay in your browser. Your browser asks most sources directly; they see your IP address and the coordinates or search terms you use. Sources with a key (such as NASA FIRMS, OpenAQ and Copernicus) go through the Symbios server; it stores the answers per place, not per visitor.',
 };
 
 export const settings: typeof nl.settings = {

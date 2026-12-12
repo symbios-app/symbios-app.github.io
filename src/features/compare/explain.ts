@@ -1,15 +1,16 @@
 // Het verschil tussen twee reeksen in woorden: wat je ziet (met de getallen), wat dat voor dit soort meetwaarde
 // betekent, wanneer de pieken vallen, of ze samen op en neer gaan, en waar je op moet letten.
+import { strength } from '../../../shared/analysis';
 import type { Contrast, Gap, Mode, Pattern, Size } from '../../../shared/contrast';
 import type { VariableId } from '../../data/types';
 import type { Messages } from '../../i18n';
 
 /** Soorten meetwaarden met dezelfde uitleg: wat een hoge of lage waarde betekent en waar het verschil vandaan komt. */
-export type Kind = 'soilWater' | 'depth' | 'rain' | 'dry' | 'warm' | 'air' | 'humid' | 'wind' | 'sun' | 'count' | 'green';
+export type Kind = 'soilWater' | 'depth' | 'rain' | 'river' | 'dry' | 'warm' | 'air' | 'humid' | 'wind' | 'sun' | 'count' | 'green';
 
 export const KIND_OF: Record<VariableId, Kind> = {
   soilMoisture: 'soilWater', deepSoilMoisture: 'soilWater', groundwater: 'depth',
-  precipitation: 'rain', waterBalance: 'rain', riverDischarge: 'rain', droughtDeficit: 'dry', evaporation: 'dry', fireRisk: 'dry',
+  precipitation: 'rain', waterBalance: 'rain', riverDischarge: 'river', droughtDeficit: 'dry', evaporation: 'dry', fireRisk: 'dry',
   temperature: 'warm', maxTemperature: 'warm', minTemperature: 'warm', soilTemperature: 'warm', sunshine: 'sun',
   ammonia: 'air', nitrogenDioxide: 'air', pm25: 'air', humidity: 'humid', wind: 'wind',
   observations: 'count', speciesCount: 'count', ndvi: 'green', ndmi: 'green',
@@ -21,6 +22,8 @@ export type Caveat = { id: 'sameCell' | 'model'; km: number } | { id: 'wells' };
 export type Explanation = {
   what: string;
   meaning: string;
+  /** Wat vaststaat over de ligging (dichter bij de evenaar), of null. */
+  place: string | null;
   timing: string | null;
   together: string | null;
   caveats: string[];
@@ -49,7 +52,18 @@ export type ExplainInput = {
   number: (v: number, digits: number) => string;
   monthName: (month: number) => string;
   caveats: Caveat[];
+  /** Waar de plekken liggen (alleen bij plekken): voor het halfrond, de evenaar en de afstand. */
+  where?: { a: { lat: number; lon: number }; b: { lat: number; lon: number } };
 };
+
+/** Buiten de tropen (vanaf 15°) heeft een plek een duidelijk seizoen van zijn halfrond. */
+const SEASONAL_LATITUDE = 15;
+/** Vanaf zoveel graden verschil in afstand tot de evenaar noemen we het. */
+const EQUATOR_DEGREES = 3;
+/** Verder dan dit (km) uit elkaar is het weer zo verschillend dat los van het seizoen geen samenhang te verwachten is. */
+const FAR_KM = 500;
+/** Kinds waarbij de afstand tot de evenaar er direct toe doet. */
+const LATITUDE_KINDS: Kind[] = ['warm', 'sun'];
 
 export function explain(result: Contrast | 'tooFew', input: ExplainInput, e: Messages['compare']['explain']): Explanation | string {
   if (result === 'tooFew') return e.tooFew(input.mode === 'places' ? 12 : 3);
@@ -69,22 +83,48 @@ export function explain(result: Contrast | 'tooFew', input: ExplainInput, e: Mes
   const what = e.patterns[pattern]({ ...facts, size: size(sizeOf[pattern]) });
   const meaning = pattern === 'same' ? e.noDifference : mode === 'years' ? words.years : words.places[pattern](b);
 
+  // Op verschillende halfronden (beide buiten de tropen) zijn de seizoenen omgekeerd.
+  const where = mode === 'places' ? input.where : undefined;
+  const reversed = !!where && Math.abs(where.a.lat) >= SEASONAL_LATITUDE && Math.abs(where.b.lat) >= SEASONAL_LATITUDE
+    && Math.sign(where.a.lat) !== Math.sign(where.b.lat);
+  const south = where && where.b.lat < 0 ? b : a;
+
   let timing: string | null = null;
   if (result.timing && result.timing.shift !== 0) {
     const { peakA, peakB, shift } = result.timing;
-    timing = e.timing(b, Math.abs(shift), shift > 0, input.monthName(peakB), input.monthName(peakA));
-    const later = 'later' in words ? words.later : null;
-    if (shift > 0 && later) timing += ` ${later}`;
+    if (reversed && Math.abs(shift) >= 4) {
+      timing = e.reversed(south, input.monthName(peakB), input.monthName(peakA));
+    } else {
+      timing = e.timing(b, Math.abs(shift), shift > 0, input.monthName(peakB), input.monthName(peakA));
+      const later = 'later' in words ? words.later : null;
+      if (shift > 0 && later) timing += ` ${later}`;
+    }
   }
 
+  // Wat vaststaat over de ligging: bij temperatuur en zon de afstand tot de evenaar.
+  let place: string | null = null;
+  if (where && LATITUDE_KINDS.includes(kind) && pattern !== 'same') {
+    const gap = Math.abs(where.a.lat) - Math.abs(where.b.lat);
+    if (Math.abs(gap) >= EQUATOR_DEGREES) place = e.equator(b, gap > 0, Math.round(Math.abs(gap)));
+  }
+
+  // Samenhang: eerst over het jaar (met het seizoen), dan los van het seizoen. Het teken telt: −0,9 is sterk tegengesteld.
   let together: string | null = null;
   if (result.together) {
     const { r, withoutSeason } = result.together;
-    const measure = withoutSeason ?? r;
-    const text = withoutSeason === null ? e.r(input.number(r, 2)) : e.rWithoutSeason(input.number(r, 2), input.number(withoutSeason, 2));
-    together = measure >= 0.7 ? e.strong(text) : measure >= 0.4 ? e.moderate(text) : e.weak(text);
+    const n = (v: number) => input.number(v, 2);
+    const s = e.season;
+    const parts = [r >= 0.7 ? s.strong(n(r)) : r >= 0.4 ? s.some(n(r)) : r <= -0.4 ? (reversed ? s.reversed(n(r)) : s.opposite(n(r))) : s.none(n(r))];
+    if (withoutSeason !== null) {
+      const w = withoutSeason;
+      const level = strength(w);
+      const x = e.anomaly;
+      parts.push(w <= -0.4 ? x.opposite(n(w)) : level === 'strong' ? x.strong(n(w)) : level === 'moderate' ? x.some(n(w)) : level === 'weak' ? x.weak(n(w)) : x.none(n(w)));
+      if (Math.abs(w) < 0.4 && where && distanceKm(where.a, where.b) > FAR_KM) parts.push(e.far);
+    }
+    together = parts.join(' ');
   }
 
   const caveats = input.caveats.map((c) => (c.id === 'wells' ? e.wells : c.id === 'sameCell' ? e.sameCell(c.km) : e.model(c.km)));
-  return { what, meaning, timing, together, caveats };
+  return { what, meaning, place, timing, together, caveats };
 }
