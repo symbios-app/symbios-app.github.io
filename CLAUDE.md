@@ -174,7 +174,7 @@ server-kant (Worker, Supabase, cron, auth).
 - **Pagina's:** `/` start, `/gebieden` verkennen (zoeken, klikken, tekenen, 184 beschermde gebieden),
   `/gebieden/:ref` dashboard (score, thema's, soorten, grafieken, kaart, Analyse, Beheer),
   `/gebieden/:ref/rapport` (afdrukken/PDF), `/vergelijken`, `/mijn`, `/instellingen`, `/inloggen`,
-  `/auth/terug`, `/groep/:code` (uitnodiging), `/bronnen` (per bron wat, waar, periode, licentie, meetwaarden; `/methodologie` verwijst door), `/documentatie[/:pagina]` (docs/nl of docs/en), `/developers`,
+  `/auth/terug`, `/groep/:code` (uitnodiging), `/over-ons` (Over ons, 035), `/bronnen` (per bron wat, waar, periode, licentie, meetwaarden; `/methodologie` verwijst door), `/documentatie[/:pagina]` (docs/nl of docs/en), `/developers`,
   `/developers/componenten`, `/developers/api-test` (alleen beheerders en wie in Mijn Symbios "ontwikkelaar" aanzet,
   `user_metadata.developer`, alleen weergave; `030-developers-alleen-voor-ontwikkelaars.md`), `/beheer` (alleen beheerders, zie `017-beheer.md`) (`/apitest` verwijst door via `public/_redirects`).
 - **Rekenwerk in `shared/`** (met tests): `score.ts` (lucht tegen advieswaarden, water/bodem/droogte
@@ -217,11 +217,14 @@ server-kant (Worker, Supabase, cron, auth).
 - **Datums**: nooit een jaar van twee cijfers ("dec 26" leek 26 december); weken als "30 nov – 6 dec 2026"; losse labels met
   hoofdletter (`src/charts/format.ts`). "Vandaag" is de kalenderdag van de kijker (`localToday`), niet die in UTC.
 - **Ontwerp** in de stijl van de vallei (`docs/decisions/011-vallei-ontwerp.md`): lila lucht en marineblauw (licht),
-  nacht (donker), DIN-achtige koppen; startpagina = de vallei over het hele scherm en bij scrollen grondlagen.
+  nacht (donker), koppen in Fraunces (rond, `SOFT` 100, halfvet; `035-voor-de-natuur-en-voor-jou.md`, niet meer DIN);
+  startpagina = de vallei (met Matterhorn en walvis) over het hele scherm, slogan "For nature and for you", tekst links
+  op een breed scherm, en bij scrollen grondlagen tot in het grondwater (blauw slotvlak, naadloze golven).
   De vallei gaat over in de grond als een doorsnede: gras in de stijl van de illustratie over de onderrand, een golvend
   bodemoppervlak, wortels in plukjes eronder (`012-de-grond-in.md`); zode, wortels en steentjes komen uit
   `scripts/grond-svg.mjs`, niet met de hand bewerken. Verder zoals apple.com (`007-apple-ontwerp.md`): rustige vlakken, kleur per onderwerp (`src/ui/tones.tsx`),
-  zwevende glazen tabbladen in drie groepen (Overzicht | thema's | Analyse en Beheer), rustige effecten; bediening zoals iOS
+  zwevende glazen tabbladen in drie groepen (Overzicht | thema's | Analyse en Beheer), in te klappen met het knopje rechts
+  (`tabbarFolded`, 035), rustige effecten; bediening zoals iOS
   (`006-ios-ontwerp.md`). Soorten en waarnemingen zijn donkergeel (toon `bloom`).
 - **Meetwaarden**: 19 reeksen (ERA5: tien dagvelden in één aanvraag; daaruit ook neerslagtekort, neerslagoverschot en
   brandrisico/FWI. Laagste temperatuur en zonneschijn in een tweede aanvraag die pas laadt op Klimaat en weer, met tegels
@@ -250,7 +253,7 @@ server-kant (Worker, Supabase, cron, auth).
   minder beweging en **Meer details** (`<Detail>`/`useDetails()`: technische regels standaard verborgen). Score: luchtgrenzen
   WHO 2021 (standaard), EU 2030 of EU nu (`AIR_LIMITS`) en gewicht per thema 0–100 (`HealthOptions.weights`); afwijkend →
   "Eigen score-instellingen" bij de toestand en in het rapport (`customScore`, `useScoreSettings` in `useHealth.ts`).
-- Laatste stand: 441 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers; axe, aanraakdoelen
+- Laatste stand: 444 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers; axe, aanraakdoelen
   van 44 px op een telefoon).
 
 **Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen, beheer, minste rechten, Realtime-kanalen). Beheerders staan in

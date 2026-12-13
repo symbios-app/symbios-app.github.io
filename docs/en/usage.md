@@ -68,6 +68,9 @@ One choice drives everything: the condition, the tiles, the map, the species and
   - **Show measures:** draws your own measures as lines in the charts.
   - **Show reference values:** draws the limit (for example the WHO guideline) as a line in the chart.
 
+The tab bar stays at the top as you scroll. The arrow on the right of the bar folds it up to just the chosen tab,
+so it covers nothing; tap again to unfold it. This is remembered.
+
 A chart can get its own period. It then says **Adjusted**, with a button back to the period at the top. The default
 can be changed under [Settings](#settings) → Advanced. A daily chart that runs up to yesterday shows the forecast for
 the coming days behind it as a dotted line (weather 7 days, air 4–5).
@@ -273,7 +276,8 @@ gone.
 
 An account is only needed to have your data on several devices or to share it with a group.
 
-- **Sign in** (`/inloggen`): with a link by email or with Google.
+- **Sign in** (`/inloggen`): two buttons below each other, **Log in with Google** and **Log in with email** (then
+  you enter your address and get a link by email).
 - **Groups:**
   - Create a group and share the invitation link (`/groep/<code>`).
   - Follow list, warnings and measures can be personal or belong to the group.
@@ -329,6 +333,7 @@ On `/beheer`, for admins only (the link is then at the bottom of the page):
 
 ## Other pages
 
+- **About us** (`/over-ons`): why Symbios exists, what it stands for and who it is for.
 - **Sources** (`/bronnen`): for each source what Symbios does with it, where and how finely it applies, which period it
   covers, its licence, which measures come from it and what to keep in mind; also the reliability levels, what is missing,
   privacy and links to the calculations.

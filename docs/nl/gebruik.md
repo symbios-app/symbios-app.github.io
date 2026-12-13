@@ -67,6 +67,9 @@ Eén keuze stuurt alles: de toestand, de tegels, de kaart, de soorten en de graf
   - **Maatregelen tonen:** zet je eigen maatregelen als lijnen in de grafieken.
   - **Advieswaarden tonen:** zet de grens (bijvoorbeeld de WHO-advieswaarde) als lijn in de grafiek.
 
+De tabbalk blijft bovenaan staan als je scrolt. Met het pijltje rechts in de balk klap je hem in tot alleen het
+gekozen tabblad, zodat hij niets bedekt; nog een keer tikken klapt hem weer uit. Dat wordt onthouden.
+
 Een grafiek kan een eigen periode krijgen. Er staat dan **Aangepast** bij, met een knop terug naar de periode van
 bovenaan. De standaard is aan te passen onder [Instellingen](#instellingen) → Geavanceerd. Bij een grafiek per dag die
 tot gisteren loopt, staat de verwachting voor de komende dagen erachter als stippellijn (weer 7 dagen, lucht 4–5).
@@ -272,7 +275,8 @@ het weg.
 
 Een account is alleen nodig om je gegevens op meerdere apparaten te hebben of te delen met een groep.
 
-- **Inloggen** (`/inloggen`): met een link per e-mail of met Google.
+- **Inloggen** (`/inloggen`): twee knoppen onder elkaar, **Log in met Google** en **Log in met e-mail** (dan
+  vul je je adres in en krijg je een link per e-mail).
 - **Groepen:**
   - Maak een groep en deel de uitnodigingslink (`/groep/<code>`).
   - Volglijst, waarschuwingen en maatregelen kunnen persoonlijk zijn of van de groep.
@@ -327,6 +331,7 @@ Op `/beheer`, alleen voor beheerders (de link staat dan onderaan de pagina):
 
 ## Overige pagina's
 
+- **Over ons** (`/over-ons`): waarom Symbios bestaat, waar het voor staat en voor wie het is.
 - **Bronnen** (`/bronnen`): per bron wat Symbios ermee doet, waar en hoe fijn ze geldt, over welke periode, de
   licentie, welke meetwaarden eruit komen en waar je op moet letten; verder de betrouwbaarheidsniveaus, wat ontbreekt,
   privacy en links naar de berekeningen.
