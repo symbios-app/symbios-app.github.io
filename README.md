@@ -34,6 +34,7 @@ Elke push naar `main` wordt door Cloudflare Workers Builds gebouwd en gedeployd.
 | `worker/` | Hono-API onder `/api/*` met budgetbewaking |
 | `shared/` | pure functies voor frontend en worker |
 | `supabase/` | schema en migraties |
+| `changelogs.md`, `changelogs.nl.md` | wat er per versie veranderde en wie erom vroeg (ook op `/documentatie/changelogs`) |
 
 ## Gegevens en score
 

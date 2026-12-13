@@ -36,6 +36,7 @@ worker/              Hono-API + cron (TypeScript)
 shared/              types en pure functies die frontend, worker en app delen
 supabase/migrations/ SQL-migraties (zie skill supabase-migratie)
 docs/                SPEC.md, beslissingen (docs/decisions/*.md), documentatie in nl/ en en/ (zelfde bestanden)
+changelogs.md        wat er per versie veranderde (Engels); changelogs.nl.md is het Nederlands
 ```
 
 ## Harde randvoorwaarden (gratis limieten)
@@ -77,6 +78,26 @@ docs/                SPEC.md, beslissingen (docs/decisions/*.md), documentatie i
 - Website: CSP in `public/_headers` (geen inline scripts; een nieuwe bron in de browser → host in `connect-src`).
   Tekst uit een bron die als HTML in Leaflet komt altijd via `escapeHtml()`.
 - Worker: headers, geen `cross-site`, grens per adres (`ratelimits` in `wrangler.jsonc`), invoer klein en gecontroleerd.
+
+## Bij elke aanpassing (verplicht – zie docs/decisions/035-changelogs.md)
+
+1. **Vraag wie het aanvroeg**, vóór je begint, ook bij iets kleins: "Door wie is deze aanpassing aangevraagd?" via
+   `AskUserQuestion`, met als opties de developer, een gebruiker en een expert (iets anders typen kan altijd). Het gaat om
+   een **rol**, geen naam: de changelogs zijn openbaar. Eén keer per opdracht; niet als het al in de vraag staat. Nooit
+   raden of uit git of het account halen. Verschillende aanvragers in één opdracht: per punt de juiste.
+2. **Changelogs** in `changelogs.md` (Engels) én `changelogs.nl.md` (Nederlands), in dezelfde commit als de aanpassing:
+   - een nieuwe versie bovenaan per opdracht: V3.5 → V3.6; alleen bij een grote vernieuwing V4.0;
+   - onder de kop de datum: `## V3.6:` en daaronder `<!-- 2026-12-14 -->`;
+   - korte punten in gewone taal over wat de bezoeker merkt, met de aanvrager erachter:
+     `- added … (requested by a user)` en `- … toegevoegd (aangevraagd door een gebruiker)`;
+   - zelfde versies en evenveel punten in beide talen. Oude versies pas je niet meer aan.
+3. **Componentenpagina** (`src/features/developers/Components.tsx`): een nieuwe of veranderde bouwsteen uit `src/ui/` staat
+   daar met een voorbeeld.
+4. **Alle andere documentatie die het raakt:** `docs/nl/` en `docs/en/` (gebruik, gegevens, berekeningen, ontwikkelen, api),
+   de pagina Bronnen, `README.md`, een besluit in `docs/decisions/`, de skills in `.claude/skills/` en dit bestand.
+
+`tests/docs.test.tsx` en `tests/components-page.test.ts` controleren wat te controleren is (talen gelijk, aanvrager bij elk
+punt, elke bouwsteen op de pagina); of de tekst klopt, controleer je zelf.
 
 ## Codeerregels
 
@@ -175,7 +196,7 @@ server-kant (Worker, Supabase, cron, auth).
   `/gebieden/:ref` dashboard (score, thema's, soorten, grafieken, kaart, Analyse, Beheer),
   `/gebieden/:ref/rapport` (afdrukken/PDF), `/vergelijken`, `/mijn`, `/instellingen`, `/inloggen`,
   `/auth/terug`, `/groep/:code` (uitnodiging), `/bronnen` (per bron wat, waar, periode, licentie, meetwaarden; `/methodologie` verwijst door), `/documentatie[/:pagina]` (docs/nl of docs/en), `/developers`,
-  `/developers/componenten`, `/developers/api-test` (alleen beheerders en wie in Mijn Symbios "ontwikkelaar" aanzet,
+  `/developers/componenten`, `/developers/changelogs`, `/developers/api-test` (alleen beheerders en wie in Mijn Symbios "ontwikkelaar" aanzet,
   `user_metadata.developer`, alleen weergave; `030-developers-alleen-voor-ontwikkelaars.md`), `/beheer` (alleen beheerders, zie `017-beheer.md`) (`/apitest` verwijst door via `public/_redirects`).
 - **Rekenwerk in `shared/`** (met tests): `score.ts` (lucht tegen advieswaarden, water/bodem/droogte
   tegen eerdere jaren), `aggregate.ts`, `monthly.ts`, `forecast.ts` (standaard "automatisch": seizoen en nawerking, aangevuld met trend/Holt-Winters waar die bij de toets duidelijk beter waren; toets op tot 48 eerdere momenten, band geijkt op die toets; zie `docs/decisions/008-voorspellen.md`; de dagen van de lopende maand tellen mee via `nowcast`, zie `014-lopende-maand.md`, ook de verwachte dagen via `partialAhead`, zie `016-weersverwachting-in-voorspelling.md`), `fwi.ts` (brandrisico), `reconstruct.ts` (eerdere maanden berekenen uit een verband, zie `009-meer-reeksen-en-terugrekenen.md`),
@@ -228,6 +249,8 @@ server-kant (Worker, Supabase, cron, auth).
   vorstdagen en langste droge periode, `shared/climate.ts`, 028), plus eigen uploads in de Analyse-tab. Te korte reeksen (< 24 maanden) worden teruggerekend uit het
   sterkste verband met weer/bodem/lucht, alleen bij een eerlijke toets met R² ≥ 0,5. Geen pH-reeks zonder eigen metingen.
   Bodem: SoilGrids levert in één aanvraag tien eigenschappen op zes diepten tot 2 m (tegels + profiel).
+- **Changelogs** (`035-changelogs.md`): 30 versies achteraf ingedeeld (beta1 t/m V3.4), daarna per opdracht een versie met
+  aanvrager; `src/features/docs/Docs.tsx` leest de bestanden in de hoofdmap voor `/documentatie/changelogs` en `/developers/changelogs`.
 - **Documentatie**: `docs/nl/` en `docs/en/` (overzicht, gebruik, gegevens, berekeningen, ontwikkelen, api); een test eist
   dezelfde bestanden en hoofdstukken in beide talen en kloppende links. Werk ze bij als een functie verandert.
 - **Notatie en grafieken** (`027-grafieken-en-notatie.md`): getallen en eenheden altijd via `formatValue`/`unitText` uit
@@ -250,7 +273,7 @@ server-kant (Worker, Supabase, cron, auth).
   minder beweging en **Meer details** (`<Detail>`/`useDetails()`: technische regels standaard verborgen). Score: luchtgrenzen
   WHO 2021 (standaard), EU 2030 of EU nu (`AIR_LIMITS`) en gewicht per thema 0–100 (`HealthOptions.weights`); afwijkend →
   "Eigen score-instellingen" bij de toestand en in het rapport (`customScore`, `useScoreSettings` in `useHealth.ts`).
-- Laatste stand: 441 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers; axe, aanraakdoelen
+- Laatste stand: 449 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers; axe, aanraakdoelen
   van 44 px op een telefoon).
 
 **Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen, beheer, minste rechten, Realtime-kanalen). Beheerders staan in

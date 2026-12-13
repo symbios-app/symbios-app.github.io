@@ -333,5 +333,5 @@ On `/beheer`, for admins only (the link is then at the bottom of the page):
   covers, its licence, which measures come from it and what to keep in mind; also the reliability levels, what is missing,
   privacy and links to the calculations.
 - **Developers** (`/developers`, only for admins and developers): the API, the components
-  (`/developers/componenten`) and the API test page (`/developers/api-test`).
-- **Documentation** (`/documentatie`): this documentation.
+  (`/developers/componenten`), the changelogs (`/developers/changelogs`) and the API test page (`/developers/api-test`).
+- **Documentation** (`/documentatie`): this documentation, with the changelogs of all versions (`/documentatie/changelogs`).

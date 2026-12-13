@@ -32,6 +32,7 @@ shared/              pure functions for frontend and Worker: score, forecast, re
 worker/              Hono API + cron: routes/, sources/, lib/ (guard)
 supabase/migrations/ SQL migrations
 docs/                SPEC.md, decisions/, nl/ and en/ (this documentation)
+changelogs.md        what changed in each version (English); changelogs.nl.md is the Dutch one
 tests/               Vitest tests, with simulated sources in tests/fakeSources.ts
 scripts/             browsercheck.mjs, livecheck.mjs
 ```
@@ -65,6 +66,11 @@ scripts/             browsercheck.mjs, livecheck.mjs
 - **Record decisions:** in `docs/decisions/NNN-title.md` (context, decision, consequences).
 - **Documentation:** update the documentation (`docs/nl/` and `docs/en/`) when a feature changes. Both languages have
   the same files; a test checks that.
+- **Changelogs:** every change goes into `changelogs.md` and `changelogs.nl.md` (same versions and items), with who asked
+  for it: a role such as the developer, a user or an expert, not a name. The site shows these files at
+  `/documentatie/changelogs` and `/developers/changelogs`.
+- **Components:** a new building block in `src/ui/components.tsx` also goes on `/developers/componenten`; a test checks
+  that.
 
 ## Coding rules
 

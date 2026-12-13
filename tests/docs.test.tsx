@@ -7,14 +7,16 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
 import App from '../src/app/App';
 import { PreferencesProvider } from '../src/app/preferences';
-import { DOC_FILES, DOC_PAGES, resolveFor } from '../src/features/docs/Docs';
+import { DOC_FILES, DOC_PAGES, resolveFor, versionsOf, type DocPage } from '../src/features/docs/Docs';
 import { Markdown, parseMarkdown, slug, type Block } from '../src/features/docs/markdown';
 import type { Lang } from '../src/i18n';
 import { en } from '../src/i18n/en';
 import { nl } from '../src/i18n/nl';
 
 const LANGS: Lang[] = ['nl', 'en'];
-const read = (lang: Lang, file: string) => readFileSync(join(process.cwd(), 'docs', lang, `${file}.md`), 'utf8');
+const read = (lang: Lang, page: DocPage) => readFileSync(join(process.cwd(), DOC_FILES[lang][page]), 'utf8');
+/** De pagina's uit docs/<taal>/; de changelogs staan in de hoofdmap en hebben hun eigen tests. */
+const IN_DOCS = DOC_PAGES.filter((page) => page !== 'changelogs');
 const headings = (blocks: Block[], level?: number) =>
   blocks.filter((b): b is Extract<Block, { type: 'heading' }> => b.type === 'heading' && (level === undefined || b.level === level));
 
@@ -59,10 +61,10 @@ describe('documentatiebestanden', () => {
   it('heeft elke pagina in beide talen, met evenveel hoofdstukken', () => {
     for (const lang of LANGS) {
       const files = readdirSync(join(process.cwd(), 'docs', lang)).filter((f) => f.endsWith('.md')).sort();
-      expect(files).toEqual(Object.values(DOC_FILES[lang]).map((f) => `${f}.md`).sort());
+      expect(files.map((f) => `docs/${lang}/${f}`)).toEqual(IN_DOCS.map((page) => DOC_FILES[lang][page]).sort());
     }
-    for (const page of DOC_PAGES) {
-      const [a, b] = LANGS.map((lang) => parseMarkdown(read(lang, DOC_FILES[lang][page])));
+    for (const page of IN_DOCS) {
+      const [a, b] = LANGS.map((lang) => parseMarkdown(read(lang, page)));
       expect(headings(a, 1)).toHaveLength(1);
       expect(headings(b, 2).length, page).toBe(headings(a, 2).length);
       expect(headings(b, 3).length, page).toBe(headings(a, 3).length);
@@ -72,10 +74,10 @@ describe('documentatiebestanden', () => {
 
   it('linkt alleen naar bestaande pagina\'s en koppen', () => {
     for (const lang of LANGS) {
-      const ids = new Map(DOC_PAGES.map((page) => [page, new Set(headings(parseMarkdown(read(lang, DOC_FILES[lang][page]))).map((h) => h.id))]));
+      const ids = new Map(DOC_PAGES.map((page) => [page, new Set(headings(parseMarkdown(read(lang, page))).map((h) => h.id))]));
       const resolve = resolveFor(lang);
-      for (const page of DOC_PAGES) {
-        for (const [, href] of read(lang, DOC_FILES[lang][page]).matchAll(/\]\(([^)\s]+)\)/g)) {
+      for (const page of IN_DOCS) {
+        for (const [, href] of read(lang, page).matchAll(/\]\(([^)\s]+)\)/g)) {
           const target = resolve(href);
           expect(target.kind, `${lang}/${page}: ${href}`).not.toBe('text');
           if (target.kind !== 'internal' || !target.to.startsWith('/documentatie')) continue;
@@ -86,6 +88,48 @@ describe('documentatiebestanden', () => {
         }
       }
     }
+  });
+});
+
+describe('changelogs', () => {
+  /** Per versie de naam en de punten. */
+  const versions = (lang: Lang) => {
+    const out: { name: string; items: string[] }[] = [];
+    for (const block of versionsOf(read(lang, 'changelogs'))) {
+      if (block.type === 'heading') out.push({ name: block.text, items: [] });
+      else if (block.type === 'list') out.at(-1)!.items.push(...block.items.map((item) => item.text));
+      else throw new Error(`${lang}: alleen versies met punten, geen ${block.type}`);
+    }
+    return out;
+  };
+  /** "V3.4" → 3004, "beta7" → 7: zo is te zien of de nieuwste bovenaan staat. */
+  const order = (name: string) => {
+    const [, beta, major, minor] = /^(?:beta(\d+)|V(\d+)\.(\d+))$/.exec(name) ?? [];
+    return beta ? Number(beta) : Number(major) * 1000 + Number(minor);
+  };
+
+  it('heeft in beide talen dezelfde versies met evenveel punten, de nieuwste bovenaan', () => {
+    const [a, b] = LANGS.map(versions);
+    expect(b.map((v) => [v.name, v.items.length])).toEqual(a.map((v) => [v.name, v.items.length]));
+    expect(a.every((v) => v.items.length > 0)).toBe(true);
+    const numbers = a.map((v) => order(v.name));
+    expect(numbers.some(Number.isNaN)).toBe(false);
+    expect(numbers).toEqual([...new Set(numbers)].sort((x, y) => y - x));
+    expect(a.at(-1)!.name).toBe('beta1');
+  });
+
+  it('zegt vanaf V3.5 bij elk punt wie erom vroeg', () => {
+    const ending: Record<Lang, RegExp> = { nl: /\(aangevraagd door [^()]+\)$/, en: /\(requested by [^()]+\)$/ };
+    for (const lang of LANGS) {
+      for (const v of versions(lang).filter((x) => order(x.name) >= order('V3.5'))) {
+        for (const item of v.items) expect(item, `${lang} ${v.name}`).toMatch(ending[lang]);
+      }
+    }
+  });
+
+  it('laat opmerkingen in het bestand weg', () => {
+    expect(parseMarkdown('## V1.0:\n<!-- datum · a..b -->\n- punt\n<!-- twee\nregels -->\nslot').map((b) => b.type)).toEqual(['heading', 'list', 'paragraph']);
+    expect(versionsOf('# Titel\n\ninleiding\n\n## V1.0:\n- punt')[0]).toMatchObject({ text: 'V1.0', id: 'v10' });
   });
 });
 
@@ -104,6 +148,14 @@ describe('documentatiepagina', () => {
     expect((await screen.findByRole('heading', { level: 2, name: 'Toestandsscore' })).id).toBe('toestandsscore');
     const nav = screen.getByRole('navigation', { name: nl.docs.pages });
     expect(nav.querySelector('[aria-current="page"]')?.textContent).toBe(nl.docs.names.berekeningen);
+  });
+
+  it('toont de changelogs van alle versies, zonder de opmerkingen', async () => {
+    open('/documentatie/changelogs');
+    expect(await screen.findByRole('heading', { level: 2, name: 'V1.0' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'beta1' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'V1.0' }).getAttribute('href')).toBe('#v10');
+    expect(document.querySelector('.doc')!.textContent).not.toContain('<!--');
   });
 
   it('toont de Engelse tekst als de taal Engels is', async () => {

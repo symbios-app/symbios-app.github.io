@@ -181,6 +181,14 @@ describe('developers', () => {
     expect(await screen.findByRole('link', { name: nl.developers.testOpen }, wait)).toBeTruthy();
   });
 
+  it('toont de changelogs van alle versies onder Developers', { timeout: 60_000 }, async () => {
+    fake.makeDeveloper('anna');
+    open('/developers');
+    fireEvent.click(await screen.findByRole('link', { name: nl.developers.changelogsOpen }, wait));
+    expect(await screen.findByRole('heading', { level: 2, name: 'V1.0' }, wait)).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'beta1' })).toBeTruthy();
+  });
+
   it('wisselt tabbladen met de pijltjes op de ontwerponderdelen', { timeout: 60_000 }, async () => {
     fake.makeDeveloper('anna');
     open('/developers/componenten');

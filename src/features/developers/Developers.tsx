@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { useMessages } from '../../app/preferences';
-import { Card, DataTable } from '../../ui/components';
+import { Button, Card, DataTable } from '../../ui/components';
 import { DeveloperPage } from './DeveloperPage';
 
 /** Aparte ingang (geen route van deze app), dus een gewone link die de pagina laadt. */
@@ -21,6 +21,10 @@ export default function Developers() {
       <Card title={d.testTitle} level={2}>
         <p>{d.testText}</p>
         <div><a className="button button-primary" href={API_TEST_PATH}>{d.testOpen}</a></div>
+      </Card>
+      <Card title={t.docs.names.changelogs} level={2}>
+        <p>{t.docs.changelogsLead}</p>
+        <div><Button variant="secondary" to="/developers/changelogs">{d.changelogsOpen}</Button></div>
       </Card>
       <section className="section" aria-labelledby="routes">
         <h2 id="routes">{d.apiTitle}</h2>

@@ -29,10 +29,16 @@ export function parseMarkdown(source: string): Block[] {
     return n ? `${id}-${n}` : id;
   };
   let i = 0;
-  const startsBlock = (line: string) => /^(#{1,4}\s|```|>|\|)/.test(line) || LIST.test(line);
+  const startsBlock = (line: string) => /^(#{1,4}\s|```|>|\||<!--)/.test(line) || LIST.test(line);
   while (i < lines.length) {
     const line = lines[i];
     if (!line.trim()) { i++; continue; }
+    // Een opmerking (<!-- … -->) is voor wie het bestand leest, niet voor op de site.
+    if (line.startsWith('<!--')) {
+      while (i < lines.length && !lines[i].includes('-->')) i++;
+      i++;
+      continue;
+    }
     const heading = /^(#{1,4})\s+(.*)$/.exec(line);
     if (heading) {
       const text = heading[2].trim();

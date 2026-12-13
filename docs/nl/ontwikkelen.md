@@ -32,6 +32,7 @@ shared/              pure functies voor frontend en Worker: score, forecast, rec
 worker/              Hono-API + cron: routes/, sources/, lib/ (guard)
 supabase/migrations/ SQL-migraties
 docs/                SPEC.md, decisions/, nl/ en en/ (deze documentatie)
+changelogs.md        wat er per versie veranderde (Engels); changelogs.nl.md is het Nederlands
 tests/               Vitest-tests, met nagebootste bronnen in tests/fakeSources.ts
 scripts/             browsercheck.mjs, livecheck.mjs
 ```
@@ -65,6 +66,11 @@ anders wordt `/` een pad. Worker-secrets voor lokaal gebruik staan in `.dev.vars
 - **Keuzes vastleggen:** in `docs/decisions/NNN-titel.md` (context, besluit, gevolgen).
 - **Documentatie:** pas de documentatie (`docs/nl/` en `docs/en/`) aan als een functie verandert. Beide talen
   hebben dezelfde bestanden; een test controleert dat.
+- **Changelogs:** elke aanpassing komt in `changelogs.nl.md` en `changelogs.md` (zelfde versies en punten), met erbij
+  wie erom vroeg: een rol zoals de developer, een gebruiker of een expert, geen naam. De site toont deze bestanden onder
+  `/documentatie/changelogs` en `/developers/changelogs`.
+- **Componenten:** een nieuwe bouwsteen in `src/ui/components.tsx` komt ook op `/developers/componenten`; een test
+  controleert dat.
 
 ## Codeerregels
 

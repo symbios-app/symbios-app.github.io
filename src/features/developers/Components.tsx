@@ -1,17 +1,22 @@
 import { useState } from 'react';
 import { useMessages } from '../../app/preferences';
 import {
-  Button, ChartFrame, DataTable, EmptyState, ErrorState, KpiTile, Loading, Segmented, Select, SourceInfo,
-  StaffGauge, StatusBadge, Tabs,
+  Button, Card, ChartFrame, DataTable, Detail, EmptyState, ErrorState, FilterChips, InfoTip, KpiTile, Loading, Segmented, Select,
+  Skeleton, SourceInfo, Spinner, StaffGauge, StatusBadge, Tabs, TrendLabel,
 } from '../../ui/components';
 import { DeveloperPage } from './DeveloperPage';
 
-/** Overzicht van de bouwstenen met voorbeeldwaarden, om het ontwerp te controleren. */
+/**
+ * Overzicht van de bouwstenen met voorbeeldwaarden, om het ontwerp te controleren. Elke bouwsteen uit
+ * src/ui/components.tsx hoort hier te staan; tests/components-page.test.ts controleert dat.
+ */
 export default function Components() {
   const t = useMessages();
   const c = t.components;
   const [tab, setTab] = useState<'a' | 'b'>('a');
   const [choice, setChoice] = useState<'1' | '2' | '3'>('1');
+  const [chips, setChips] = useState<('1' | '2' | '3')[]>([]);
+  const choices = (['1', '2', '3'] as const).map((value) => ({ value, label: `${c.example} ${value}` }));
   const rows = [{ name: `${c.example} A`, value: 12.4 }, { name: `${c.example} B`, value: 8.1 }];
   const table = (
     <DataTable
@@ -40,6 +45,17 @@ export default function Components() {
         <div className="row">
           {(['good', 'attention', 'poor', 'unknown'] as const).map((s) => <StatusBadge key={s} status={s} />)}
         </div>
+        <div className="row">
+          {(['up', 'down', 'flat'] as const).map((trend) => <TrendLabel key={trend} trend={trend} />)}
+        </div>
+      </section>
+      <section className="section">
+        <h2>{c.card}</h2>
+        <Card title={c.example}>
+          <p>{c.cardText} <InfoTip label={c.info} text={c.infoText} /></p>
+          <Detail><p className="muted small">{c.detailText}</p></Detail>
+        </Card>
+        <p className="muted small">{c.detailHint}</p>
       </section>
       <section className="section">
         <h2>{c.tiles}</h2>
@@ -63,8 +79,9 @@ export default function Components() {
         <h2>{c.controls}</h2>
         <div className="row">
           <Segmented label={c.controls} value={choice} onChange={setChoice} options={[{ value: '1', label: '1' }, { value: '2', label: '2' }, { value: '3', label: '3' }]} />
-          <Select label={c.example} value={choice} onChange={setChoice} options={[{ value: '1', label: `${c.example} 1` }, { value: '2', label: `${c.example} 2` }, { value: '3', label: `${c.example} 3` }]} />
+          <Select label={c.example} value={choice} onChange={setChoice} options={choices} />
         </div>
+        <FilterChips label={c.filter} all={c.all} value={chips} onChange={setChips} options={choices} />
       </section>
       <section className="section">
         <h2>{c.tabs}</h2>
@@ -82,6 +99,7 @@ export default function Components() {
         <h2>{c.states}</h2>
         <div className="grid grid-3">
           <Loading />
+          <div className="row"><Spinner label={t.data.loading} /><Skeleton width="8rem" /></div>
           <EmptyState title={c.emptyTitle}>{c.emptyText}</EmptyState>
           <ErrorState message={c.errorText} onRetry={() => {}} />
         </div>

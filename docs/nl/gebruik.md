@@ -331,5 +331,5 @@ Op `/beheer`, alleen voor beheerders (de link staat dan onderaan de pagina):
   licentie, welke meetwaarden eruit komen en waar je op moet letten; verder de betrouwbaarheidsniveaus, wat ontbreekt,
   privacy en links naar de berekeningen.
 - **Developers** (`/developers`, alleen voor beheerders en ontwikkelaars): de API, de componenten
-  (`/developers/componenten`) en de API-testpagina (`/developers/api-test`).
-- **Documentatie** (`/documentatie`): deze documentatie.
+  (`/developers/componenten`), de changelogs (`/developers/changelogs`) en de API-testpagina (`/developers/api-test`).
+- **Documentatie** (`/documentatie`): deze documentatie, met de changelogs van alle versies (`/documentatie/changelogs`).

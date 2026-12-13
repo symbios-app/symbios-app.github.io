@@ -1,6 +1,12 @@
 # Changelogs
 
-Nieuwste versie bovenaan. English version: [changelogs.md](changelogs.md).
+Nieuwste versie bovenaan. Vanaf V3.5 staat bij elke aanpassing wie erom vroeg. English version: [changelogs.md](changelogs.md).
+
+## V3.5:
+<!-- 2026-12-13 -->
+- changelogs van alle versies toegevoegd aan de documentatie en het tabblad Developers, in het Nederlands en Engels (aangevraagd door de developer)
+- bij elke aanpassing in de changelogs toegevoegd wie erom vroeg (aangevraagd door de developer)
+- ontbrekende bouwstenen toegevoegd aan de componentenpagina, zoals het vlak, de filterknoppen en de laadcirkel (aangevraagd door de developer)
 
 ## V3.4:
 <!-- 2026-12-12 · 6031d68..14c65bf -->

@@ -21,6 +21,7 @@ Loop deze lijst af en meld per punt kort het resultaat aan de gebruiker.
    `git grep -n -i -E "service_role|secret|map_key|api[_-]?key" -- ':!*.md' ':!.env.example'`.
 5. **Documentatie.** Werk `CLAUDE.md` bij (sectie "Huidige stand" en eventueel de fasering).
    Belangrijke keuzes → `docs/decisions/NNN-titel.md`. Nieuwe bronnen → bronvermelding in de UI.
+   Changelogs (met aanvrager), componentenpagina en `docs/nl`/`docs/en`: zie "Bij elke aanpassing" in `CLAUDE.md`.
 6. **Handmatige stappen voor de gebruiker.** Zet in een kort lijstje wat de gebruiker zelf moet
    doen: migraties uitvoeren, secrets zetten (`npx wrangler secret put …`), accounts aanmaken.
 7. **Commit.** Kleine, duidelijke Nederlandse commitberichten.

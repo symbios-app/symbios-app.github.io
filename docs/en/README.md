@@ -17,6 +17,7 @@ such.
 | [Calculations](calculations.md) | Anyone who wants to know how it works | Score, forecasting, back-calculation, fire risk, precipitation deficit, anomalies, relationships, the explanation when comparing |
 | [Development](development.md) | Developers | Architecture, folders, commands, checks, budget guard, Supabase, deployment |
 | [API and links](api.md) | Developers and advanced users | The Worker API and the site's addresses (URLs), so you can share or build any view |
+| [Changelogs](../../changelogs.md) | Everyone | What changed in each version and, from V3.5 on, who asked for it |
 
 This documentation is also on the site, under `/documentatie`, in Dutch and in English. The Dutch version is in
 `docs/nl/`.

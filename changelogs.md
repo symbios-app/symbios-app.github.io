@@ -1,6 +1,12 @@
 # Changelogs
 
-Newest version first. Nederlandse versie: [changelogs.nl.md](changelogs.nl.md).
+Newest version first. From V3.5 on, each change says who asked for it. Nederlandse versie: [changelogs.nl.md](changelogs.nl.md).
+
+## V3.5:
+<!-- 2026-12-13 -->
+- added the changelogs of all versions to the documentation and the Developers tab, in Dutch and English (requested by the developer)
+- added who asked for a change to the changelogs (requested by the developer)
+- added the missing building blocks to the components page, such as the card, the filter buttons and the loading circle (requested by the developer)
 
 ## V3.4:
 <!-- 2026-12-12 · 6031d68..14c65bf -->

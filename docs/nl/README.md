@@ -16,6 +16,7 @@ met uitleg. Berekende waarden, zoals voorspellingen en teruggerekende maanden, z
 | [Berekeningen](berekeningen.md) | Wie wil weten hoe het werkt | Score, voorspellen, terugrekenen, brandrisico, neerslagtekort, afwijkingen, verbanden, de uitleg bij vergelijken |
 | [Ontwikkelen](ontwikkelen.md) | Ontwikkelaars | Architectuur, mappen, commando's, controles, budgetbewaking, Supabase, uitrol |
 | [API en links](api.md) | Ontwikkelaars en gevorderden | De Worker-API en de adressen (URL's) van de site, zodat je elke weergave kunt delen of maken |
+| [Changelogs](../../changelogs.nl.md) | Iedereen | Wat er per versie is veranderd en, vanaf V3.5, wie erom vroeg |
 
 Deze documentatie staat ook op de site, onder `/documentatie`, en is er in het Nederlands en in het Engels. De
 Engelse versie staat in `docs/en/`.

@@ -304,7 +304,8 @@ export const docs = {
   lead: 'Alles over Symbios: hoe je het gebruikt, waar de gegevens vandaan komen, hoe er gerekend wordt en hoe je eraan bouwt.',
   pages: "Pagina's van de documentatie",
   onPage: 'Op deze pagina',
-  names: { overzicht: 'Overzicht', gebruik: 'Gebruik', gegevens: 'Gegevens', berekeningen: 'Berekeningen', ontwikkelen: 'Ontwikkelen', api: 'API en links' },
+  names: { overzicht: 'Overzicht', gebruik: 'Gebruik', gegevens: 'Gegevens', berekeningen: 'Berekeningen', ontwikkelen: 'Ontwikkelen', api: 'API en links', changelogs: 'Changelogs' },
+  changelogsLead: 'Wat er per versie is veranderd. Vanaf V3.5 staat erbij wie erom vroeg.',
   file: (path: string) => `Deze pagina staat ook in de repository: ${path}`,
 };
 

@@ -18,6 +18,7 @@ const JoinGroup = lazy(() => import('../features/account/SignIn').then((mod) => 
 const Sources = lazy(() => import('../features/about/Sources'));
 const Developers = lazy(() => import('../features/developers/Developers'));
 const Components = lazy(() => import('../features/developers/Components'));
+const Changelogs = lazy(() => import('../features/developers/Changelogs'));
 const Docs = lazy(() => import('../features/docs/Docs'));
 const Admin = lazy(() => import('../features/admin/Admin'));
 
@@ -45,6 +46,7 @@ export default function App() {
             <Route path="/documentatie/:page" element={<Docs />} />
             <Route path="/developers" element={<Developers />} />
             <Route path="/developers/componenten" element={<Components />} />
+            <Route path="/developers/changelogs" element={<Changelogs />} />
             <Route path="/beheer" element={<Admin />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
