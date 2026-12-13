@@ -2,6 +2,18 @@
 
 Newest version first. Nederlandse versie: [changelogs.nl.md](changelogs.nl.md).
 
+## V3.5:
+<!-- 2026-12-13 · 9e57781..02273a1 -->
+- the mountain in the valley on the home page now looks like the Matterhorn
+- added the slogan "For nature and for you"
+- shorter, smaller text on the home page, so you can see the whale again; on a wide screen it sits on the left
+- new font for headings (Fraunces) instead of the capitals in DIN
+- the panel at the bottom of the home page is now blue, because it lies in the groundwater
+- fixed the waves in the groundwater not lining up
+- added a button to fold the tab bar of an area up and down
+- added an About us page
+- changed signing in: "Log in with Google" and "Log in with email" are below each other
+
 ## V3.4:
 <!-- 2026-12-12 · 6031d68..14c65bf -->
 - added settings for charts: axis from 0 or around the values, and forecast, measuring station and earlier years on or off by default

@@ -2,6 +2,18 @@
 
 Nieuwste versie bovenaan. English version: [changelogs.md](changelogs.md).
 
+## V3.5:
+<!-- 2026-12-13 · 9e57781..02273a1 -->
+- de berg in de vallei op de startpagina lijkt nu op de Matterhorn
+- slogan "For nature and for you" toegevoegd
+- tekst op de startpagina korter en kleiner, zodat je de walvis weer ziet; op een breed scherm staat hij links
+- nieuw lettertype voor de koppen (Fraunces) in plaats van de hoofdletters in DIN
+- het vlak onderaan de startpagina is nu blauw, want het ligt in het grondwater
+- opgelost: de golven in het grondwater liepen niet door
+- knopje toegevoegd om de tabbalk van een gebied in en uit te klappen
+- pagina Over ons toegevoegd
+- inloggen aangepast: "Log in met Google" en "Log in met e-mail" staan onder elkaar
+
 ## V3.4:
 <!-- 2026-12-12 · 6031d68..14c65bf -->
 - instellingen voor grafieken toegevoegd: as vanaf 0 of rond de waarden, en verwachting, meetstation en eerdere jaren standaard aan of uit
