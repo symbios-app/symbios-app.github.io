@@ -59,7 +59,10 @@ const ICONS: Record<string, ReactNode> = {
   '/mijn': <><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5Z" /></>,
   '/bronnen': <><ellipse cx="12" cy="6" rx="7.5" ry="2.75" /><path d="M4.5 6v6c0 1.5 3.4 2.75 7.5 2.75s7.5-1.25 7.5-2.75V6" /><path d="M4.5 12v6c0 1.5 3.4 2.75 7.5 2.75s7.5-1.25 7.5-2.75v-6" /></>,
   '/developers': <><path d="m8.5 7-5 5 5 5M15.5 7l5 5-5 5M13.5 4.5l-3 15" /></>,
+  '/over-ons': <><path d="M5 19c0-8 5.5-13.5 14-14-.5 8.5-6 14-14 14Z" /><path d="M5 19 13 11" /></>,
 };
+/** Op de telefoon vier tabbladen, zoals op iOS; deze staan dan alleen in de kop van een groot scherm en in de voettekst. */
+const EXTRA = new Set(['/over-ons', '/developers']);
 
 function NavIcon({ to }: { to: string }) {
   return (
@@ -113,12 +116,13 @@ export default function Layout({ children }: { children: ReactNode }) {
     main.current?.focus({ preventScroll: true });
   }, [pathname]);
 
-  // Developers alleen voor beheerders en ontwikkelaars; de eerste drie zijn het platform (zie de voet).
+  // Developers alleen voor beheerders en ontwikkelaars; de eerste drie zijn het platform, de rest gaat over Symbios (zie de voet).
   const links = ([
     ['/gebieden', t.nav.areas],
     ['/vergelijken', t.nav.compare],
     ['/mijn', t.nav.mine],
     ['/bronnen', t.nav.sources],
+    ['/over-ons', t.nav.aboutUs],
     ['/developers', t.nav.developers],
   ] as const).filter(([to]) => to !== '/developers' || developer);
 
@@ -134,7 +138,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           {/* Op een smal scherm staat deze navigatie als tabbalk onderin (CSS). */}
           <nav className="nav" aria-label={t.app.mainNav}>
             {links.map(([to, label]) => (
-              <NavLink key={to} to={to} className={to === '/developers' ? 'nav-extra' : undefined}><NavIcon to={to} /><span>{label}</span></NavLink>
+              <NavLink key={to} to={to} className={EXTRA.has(to) ? 'nav-extra' : undefined}><NavIcon to={to} /><span>{label}</span></NavLink>
             ))}
           </nav>
           <Settings />

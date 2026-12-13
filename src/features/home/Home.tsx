@@ -41,7 +41,7 @@ export default function Home() {
           <img src="/home/valley-1448.jpg" srcSet="/home/valley-960.jpg 960w, /home/valley-1448.jpg 1448w" sizes="100vw"
             alt="" width="1448" height="1086" fetchPriority="high" decoding="async" />
         </picture>
-        <p className="eyebrow">{h.eyebrow}</p>
+        <p className="tagline" lang="en">{h.tagline}</p>
         <h1 id="start-titel">{h.title}</h1>
         <div className="hero-bar">
           <div className="hero-search">

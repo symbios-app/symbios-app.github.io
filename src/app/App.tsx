@@ -16,6 +16,7 @@ const SignIn = lazy(() => import('../features/account/SignIn'));
 const AuthReturn = lazy(() => import('../features/account/SignIn').then((mod) => ({ default: mod.AuthReturn })));
 const JoinGroup = lazy(() => import('../features/account/SignIn').then((mod) => ({ default: mod.JoinGroup })));
 const Sources = lazy(() => import('../features/about/Sources'));
+const AboutUs = lazy(() => import('../features/about/AboutUs'));
 const Developers = lazy(() => import('../features/developers/Developers'));
 const Components = lazy(() => import('../features/developers/Components'));
 const Docs = lazy(() => import('../features/docs/Docs'));
@@ -39,6 +40,7 @@ export default function App() {
             <Route path="/auth/terug" element={<AuthReturn />} />
             <Route path="/groep/:code" element={<JoinGroup />} />
             <Route path="/bronnen" element={<Sources />} />
+            <Route path="/over-ons" element={<AboutUs />} />
             {/* Oud adres: de pagina heette Methodologie. */}
             <Route path="/methodologie" element={<Navigate to="/bronnen" replace />} />
             <Route path="/documentatie" element={<Docs />} />

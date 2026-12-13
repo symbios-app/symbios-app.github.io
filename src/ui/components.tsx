@@ -6,7 +6,7 @@ import { downloadCsv, downloadPng, downloadSvg, type Cell } from '../charts/expo
 import { formatDate } from '../charts/format';
 import { toneStyle, type Tone } from './tones';
 import type { SourceKind } from '../data/types';
-import { useDefaults } from '../data/local';
+import { tabbarFolded, useDefaults } from '../data/local';
 
 export type Status = 'good' | 'attention' | 'poor' | 'unknown';
 export type Trend = 'up' | 'down' | 'flat';
@@ -260,16 +260,20 @@ export function Tabs<Id extends string>({ label, tabs, value, onChange, children
   /** `group`: dit tabblad begint een nieuwe groep (met een streepje ervoor). */
   label: string; tabs: { id: Id; label: string; tone?: Tone; group?: boolean }[]; value: Id; onChange: (id: Id) => void; children: ReactNode;
 }) {
+  const t = useMessages();
   const base = useId();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const list = useRef<HTMLDivElement>(null);
   const selected = tabs.findIndex((tab) => tab.id === value);
+  const current = tabs[Math.max(0, selected)];
+  // Ingeklapt (knopje rechts in de balk): alleen het gekozen tabblad, zodat de balk de inhoud niet bedekt. Onthouden.
+  const folded = tabbarFolded.use();
   // Op een smal scherm schuift de rij mee, zodat het gekozen tabblad zichtbaar is (zonder de pagina te verschuiven).
   useEffect(() => {
     const row = list.current;
     const tab = refs.current[selected];
-    if (row && tab) row.scrollLeft = tab.offsetLeft - row.offsetLeft - (row.clientWidth - tab.clientWidth) / 2;
-  }, [selected]);
+    if (row && tab && !folded) row.scrollLeft = tab.offsetLeft - row.offsetLeft - (row.clientWidth - tab.clientWidth) / 2;
+  }, [selected, folded]);
   // Staan er tabbladen buiten beeld, dan vervaagt die kant en staat er een pijltje (alleen een hint: de pijltjestoetsen
   // werken in de rij zelf).
   const [more, setMore] = useState({ left: false, right: false });
@@ -302,9 +306,9 @@ export function Tabs<Id extends string>({ label, tabs, value, onChange, children
   );
   return (
     <div>
-      <div className="tabbar" data-more-left={more.left || undefined} data-more-right={more.right || undefined}>
-      {more.left && arrow(-1)}
-      <div className="tablist" role="tablist" aria-label={label} ref={list}>
+      <div className="tabbar" data-folded={folded || undefined} data-more-left={(!folded && more.left) || undefined} data-more-right={(!folded && more.right) || undefined}>
+      {!folded && more.left && arrow(-1)}
+      <div className="tablist" role="tablist" aria-label={label} ref={list} id={`${base}-list`} hidden={folded}>
         {tabs.map((tab, i) => (
           <button
             key={tab.id}
@@ -324,7 +328,17 @@ export function Tabs<Id extends string>({ label, tabs, value, onChange, children
           </button>
         ))}
       </div>
-      {more.right && arrow(1)}
+      {!folded && more.right && arrow(1)}
+      {/* Eén knop (de focus blijft erop): ingeklapt toont hij het gekozen tabblad met een pijltje omlaag. */}
+      <button type="button" className="tabbar-toggle" aria-expanded={!folded} aria-controls={`${base}-list`}
+        aria-label={folded ? t.app.tabsUnfold(current.label) : t.app.tabsFold} title={folded ? undefined : t.app.tabsFold}
+        onClick={() => tabbarFolded.set(!folded)}>
+        {folded && current.tone && <span className="tab-dot" style={toneStyle(current.tone)} aria-hidden="true" />}
+        {folded && <span aria-hidden="true">{current.label}</span>}
+        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+          <path d={folded ? 'M2.5 5 7 9.5 11.5 5' : 'M2.5 9 7 4.5 11.5 9'} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
       </div>
       <div className="tabpanel" role="tabpanel" id={`${base}-panel`} aria-labelledby={`${base}-${value}`}>
         {children}

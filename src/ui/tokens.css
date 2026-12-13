@@ -47,9 +47,10 @@
   --unknown: #636366;
   --unknown-bg: #ece5eb;
 
-  /* Koppen in een DIN-achtige letter, zoals de titel van de vallei: DIN op Apple-apparaten, Bahnschrift op Windows.
+  /* Koppen in Fraunces (zelf gehost, @fontsource-variable/fraunces, as SOFT voor de ronde vorm); de DIN-letter
+     is vervangen op verzoek van de gebruiker (docs/decisions/035-voor-de-natuur-en-voor-jou.md).
      Lopende tekst blijft San Francisco/Inter. */
-  --font-display: 'DIN Alternate', 'DIN Next', 'D-DIN', Bahnschrift, 'DIN', 'Barlow', 'Roboto Condensed', -apple-system, 'Inter Variable', system-ui, sans-serif;
+  --font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
   /* San Francisco op Apple-apparaten, elders Inter met optische maten (Display bij grote koppen). */
   --font: -apple-system, BlinkMacSystemFont, 'Inter Variable', system-ui, 'Segoe UI', sans-serif;
   --text-xs: 0.8125rem;
@@ -90,6 +91,7 @@
   /* Startpagina: lucht achter de slogan en de grondlagen bij het scrollen (donker in beide thema's).
      Tekst op grond: --on-soil haalt ≥ 6,4 : 1 en --on-soil-muted ≥ 4,9 : 1 op elke laag. */
   --sky: #ebe4ea;
+  --sky-rgb: 235 228 234; /* dezelfde lucht, voor sluiers met doorzichtigheid */
   --hero-veil: linear-gradient(to bottom, rgb(235 228 234 / 0.95) 0, rgb(235 228 234 / 0.82) 34%, rgb(235 228 234 / 0.5) 48%, rgb(235 228 234 / 0) 64%);
   --hero-art-filter: none;
   --hero-ink: #14163a;
@@ -105,11 +107,11 @@
   --soil-card-ink: #1b1d3a;
   --soil-card-muted: #5f5246;
   --soil-card-edge: rgb(255 255 255 / 0.9);
-  /* Het slotvlak ligt in het grondwater: in het licht hetzelfde papier, in het donker donkerblauw (zie hieronder). */
-  --water-card: var(--soil-card);
-  --water-card-ink: var(--soil-card-ink);
-  --water-card-muted: var(--soil-card-muted);
-  --water-card-edge: var(--soil-card-edge);
+  /* Het slotvlak ligt onder water: lichtblauw in het licht (tekst 12,7 : 1, gedempt 6,4 : 1), donkerblauw in het donker. */
+  --water-card: #d9e9f5;
+  --water-card-ink: #13233a;
+  --water-card-muted: #3b5368;
+  --water-card-edge: rgb(255 255 255 / 0.75);
   --roots-ink: 1;
 
   /* Kleur per onderwerp, zoals de categorieën in Apple Gezondheid. Lijnen en vlakken halen ≥ 3 : 1 op hun
@@ -183,6 +185,7 @@
     --aura-1: rgb(120 110 210 / 0.18);
     --aura-2: rgb(59 156 255 / 0.1);
     --sky: #11132a;
+    --sky-rgb: 17 19 42;
     --hero-veil: linear-gradient(to bottom, rgb(17 19 42 / 0.92) 0, rgb(17 19 42 / 0.7) 30%, rgb(17 19 42 / 0.25) 60%, rgb(17 19 42 / 0.35) 100%);
     --hero-art-filter: brightness(0.55) saturate(0.75) hue-rotate(-14deg);
     --hero-ink: #f3eef5;
@@ -251,6 +254,7 @@
   --aura-1: rgb(120 110 210 / 0.18);
   --aura-2: rgb(59 156 255 / 0.1);
   --sky: #11132a;
+  --sky-rgb: 17 19 42;
   --hero-veil: linear-gradient(to bottom, rgb(17 19 42 / 0.92) 0, rgb(17 19 42 / 0.7) 30%, rgb(17 19 42 / 0.25) 60%, rgb(17 19 42 / 0.35) 100%);
   --hero-art-filter: brightness(0.55) saturate(0.75) hue-rotate(-14deg);
   --hero-ink: #f3eef5;

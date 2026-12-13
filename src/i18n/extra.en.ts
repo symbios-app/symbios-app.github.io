@@ -75,6 +75,30 @@ export const report: typeof nl.report = {
   disclaimer: 'The score is indicative and not scientifically validated. Weather, soil and air are mostly model values for the area, not measurements on the spot.',
 };
 
+export const aboutUs: typeof nl.aboutUs = {
+  title: 'About us',
+  tagline: 'For nature and for you',
+  lead: 'Symbios shows how nature is doing at any place you choose: water, soil, air, climate and the species that live there.',
+  whyTitle: 'Why Symbios',
+  why: [
+    'Drought, nitrogen, warmer summers, species that come and go: nature is changing, and often you only notice when it is already far along.',
+    'The measurements already exist, from satellites, monitoring networks, governments and observers. But they are scattered, in different units and on different maps. Symbios brings them together for one place, so anyone can see how it is doing there.',
+  ],
+  valuesTitle: 'What we stand for',
+  values: [
+    ['Only real data', 'What has no open source, we do not show. Forecasts and estimates are always recognisable as such.'],
+    ['Open and verifiable', 'Every value says where it comes from. The documentation explains how we calculate.'],
+    ['Every place counts', 'A Natura 2000 site, the woods behind your house or a place on the other side of the world: everything works just as well.'],
+    ['No account needed', 'Everything works in your browser. You only need an account to share with a group.'],
+  ],
+  forWhomTitle: 'For whom',
+  forWhom: 'For researchers who want to share exactly what they see, for nature managers who want to know what their measures do, and for anyone curious about the nature around them.',
+  moreTitle: 'Further',
+  sources: 'Which sources we use',
+  docs: 'How Symbios works',
+  start: 'Choose a place',
+};
+
 export const about: typeof nl.about = {
   title: 'Sources',
   lead: 'Symbios only shows open data, most of it straight from the source to your browser.',
@@ -244,8 +268,9 @@ export const account: typeof nl.account = {
   sendLink: 'Send a sign-in link',
   noPassword: 'No password needed: we email you a link.',
   linkSent: (email) => `If ${email} can sign in, there is now a link in your mail. Open it in this browser.`,
-  orGoogle: 'Or',
-  google: 'Sign in with Google',
+  chooseHow: 'Sign up or log in:',
+  google: 'Log in with Google',
+  withEmail: 'Log in with email',
   privacy: 'We only use your email address to sign in. Other group members only see the name you choose.',
   signedInAs: (email) => `Signed in as ${email}`,
   signOut: 'Sign out',

@@ -1,5 +1,5 @@
 // Inloggen (alleen nodig voor groepen): met een e-maillink of met Google. Geen wachtwoorden.
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useMessages } from '../../app/preferences';
 import { useAsync } from '../../app/useAsync';
@@ -20,7 +20,13 @@ export default function SignIn() {
   const [sent, setSent] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [withEmail, setWithEmail] = useState(false);
+  const emailForm = useId();
+  const emailInput = useRef<HTMLInputElement>(null);
   const message = useAccountError();
+
+  // Na "Log in met e-mail" meteen in het veld typen.
+  useEffect(() => { if (withEmail) emailInput.current?.focus(); }, [withEmail]);
 
   // ?terug=/pad: daarheen na het inloggen (alleen paden binnen de site).
   useEffect(() => {
@@ -65,17 +71,29 @@ export default function SignIn() {
         </section>
       ) : (
         <section className="card signin">
-          <form className="signin-form" onSubmit={submit}>
+          <p className="signin-title">{a.chooseHow}</p>
+          {/* Onder elkaar, even breed, met het teken van de dienst ervoor (zoals de bekende inlogschermen). */}
+          <div className="signin-options">
+            <button type="button" className="signin-option" disabled={busy} onClick={() => void run(signInWithGoogle)}>
+              <GoogleMark />
+              <span>{a.google}</span>
+            </button>
+            <button type="button" className="signin-option" aria-expanded={withEmail} aria-controls={emailForm} onClick={() => setWithEmail((open) => !open)}>
+              <svg className="signin-mark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+                <rect x="3" y="5.5" width="18" height="13" rx="2.2" /><path d="m3.8 7 8.2 6.2L20.2 7" strokeLinecap="round" />
+              </svg>
+              <span>{a.withEmail}</span>
+            </button>
+          </div>
+          <form className="signin-form" id={emailForm} onSubmit={submit} hidden={!withEmail}>
             <label className="field">
               <span>{a.email}</span>
-              <input className="input" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+              <input ref={emailInput} className="input" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
             </label>
             <Button type="submit" disabled={busy}>{a.sendLink}</Button>
+            <p className="muted small">{a.noPassword}</p>
           </form>
-          <p className="muted small">{a.noPassword}</p>
           <p className="small" role="status">{sent ? a.linkSent(sent) : ''}</p>
-          <p className="muted small signin-or">{a.orGoogle}</p>
-          <div><Button variant="secondary" disabled={busy} onClick={() => void run(signInWithGoogle)}>{a.google}</Button></div>
           {error && <p className="error" role="alert">{error}</p>}
           <p className="muted small">{a.privacy}</p>
         </section>
@@ -169,5 +187,17 @@ export function JoinGroup() {
           </section>
         )}
     </div>
+  );
+}
+
+/** Het "G"-teken van Google, zoals Google het voor inlogknoppen voorschrijft (vier kleuren, niet aanpassen). */
+function GoogleMark() {
+  return (
+    <svg className="signin-mark" viewBox="0 0 48 48" width="20" height="20" aria-hidden="true">
+      <path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.9z" />
+      <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2A11.9 11.9 0 0 1 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+      <path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3a12 12 0 0 1-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z" />
+    </svg>
   );
 }

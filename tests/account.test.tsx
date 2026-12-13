@@ -63,6 +63,9 @@ describe('account', () => {
     localStorage.removeItem(AUTH_STORAGE_KEY);
     fake.signInAs(null);
     open('/inloggen');
+    // De keuzes staan onder elkaar; het e-mailveld komt pas na "Log in met e-mail".
+    expect(await screen.findByRole('button', { name: nl.account.google })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: nl.account.withEmail }));
     fireEvent.change(await screen.findByLabelText(nl.account.email), { target: { value: 'iemand@example.invalid' } });
     fireEvent.click(screen.getByRole('button', { name: nl.account.sendLink }));
     await screen.findByText(nl.account.linkSent('iemand@example.invalid'), {}, wait);

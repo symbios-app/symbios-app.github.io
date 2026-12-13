@@ -42,6 +42,8 @@ function createStore<T>(key: string, fallback: T) {
 
 export const followed = createStore<Followed[]>('symbios:volglijst', []);
 export const measures = createStore<Record<string, Measure[]>>('symbios:maatregelen', {});
+/** De tabbalk van het dashboard ingeklapt (alleen het gekozen tabblad zichtbaar), onthouden in deze browser. */
+export const tabbarFolded = createStore<boolean>('symbios:tabbalk-in', false);
 
 export function toggleFollow(area: Followed) {
   const list = followed.get();

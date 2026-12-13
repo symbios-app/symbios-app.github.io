@@ -2,12 +2,13 @@ import { analysis, compare } from './analysis.en';
 import { relations } from './relations.en';
 import { layers } from './layers.en';
 import { surface } from './surface.en';
-import { about, account, admin, docs, limits, mine, report, settings, upload } from './extra.en';
+import { about, aboutUs, account, admin, docs, limits, mine, report, settings, upload } from './extra.en';
 import { chart, dash, measureKinds, speciesGroups, variables } from './dashboard.en';
 import type { Messages } from './nl';
 
 export const en: Messages = {
   about,
+  aboutUs,
   docs,
   limits,
   mine,
@@ -41,8 +42,10 @@ export const en: Messages = {
     footerAbout: 'About Symbios',
     footerDisplay: 'Display',
     footerLegal: (year: number) => `© ${year} Symbios. Open data, with attribution.`,
+    tabsFold: 'Fold up the tabs',
+    tabsUnfold: (current: string) => `Show the tabs (now: ${current})`,
   },
-  nav: { areas: 'Explore', compare: 'Compare', mine: 'My Symbios', sources: 'Sources', developers: 'Developers', docs: 'Documentation' },
+  nav: { areas: 'Explore', compare: 'Compare', mine: 'My Symbios', sources: 'Sources', aboutUs: 'About us', developers: 'Developers', docs: 'Documentation' },
   themes: { biodiversity: 'Biodiversity', water: 'Water', soil: 'Soil', climate: 'Climate and weather', air: 'Air and nitrogen' },
   kinds: { natura2000: 'Natura 2000 site', park: 'National park', protected: 'Protected area', point: 'Spot', drawn: 'Own area' },
   explore: {
@@ -111,8 +114,8 @@ export const en: Messages = {
     protectedCredit: (release) => `Boundary: UNEP-WCMC and IUCN, Protected Planet (WDPA${release ? `, ${release}` : ''})`,
   },
   home: {
-    eyebrow: 'Open data about nature',
-    title: 'How is nature doing at this spot?',
+    tagline: 'For nature and for you',
+    title: 'How is nature doing?',
     cta: 'Choose a spot',
     searchHint: 'Search for a spot',
     secondary: 'How it works',

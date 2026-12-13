@@ -6,8 +6,8 @@ import App from '../src/app/App';
 import { PreferencesProvider } from '../src/app/preferences';
 import { en } from '../src/i18n/en';
 import { nl } from '../src/i18n/nl';
-import { nearZone, statusOfScore } from '../src/ui/components';
-import { mapStyle } from '../src/data/local';
+import { Tabs, nearZone, statusOfScore } from '../src/ui/components';
+import { mapStyle, tabbarFolded } from '../src/data/local';
 
 const open = (path: string) => render(
   <PreferencesProvider>
@@ -21,10 +21,11 @@ afterEach(() => {
   cleanup();
   localStorage.clear();
   mapStyle.reset();
+  tabbarFolded.reset();
 });
 
 describe('platform', () => {
-  it.each(['/', '/gebieden', '/vergelijken', '/instellingen', '/mijn', '/bronnen', '/documentatie', '/documentatie/api', '/developers', '/developers/componenten', '/bestaat-niet', '/documentatie/bestaat-niet'])(
+  it.each(['/', '/gebieden', '/vergelijken', '/instellingen', '/mijn', '/bronnen', '/over-ons', '/documentatie', '/documentatie/api', '/developers', '/developers/componenten', '/bestaat-niet', '/documentatie/bestaat-niet'])(
     'toont %s met precies één hoofdkop', async (path) => {
       open(path);
       // Pagina's laden lui; met twee testwerkers tegelijk duurt de eerste keer soms langer dan de standaard 1 s.
@@ -37,6 +38,33 @@ describe('platform', () => {
     expect(await screen.findByText(nl.developers.signIn)).toBeTruthy();
     expect(screen.queryByRole('link', { name: nl.nav.developers })).toBeNull();
     expect(screen.queryByRole('link', { name: nl.developers.testOpen })).toBeNull();
+  });
+
+  it('heeft een pagina Over ons in de navigatie, met de slogan', async () => {
+    open('/');
+    fireEvent.click(screen.getAllByRole('link', { name: nl.nav.aboutUs })[0]);
+    expect(await screen.findByRole('heading', { level: 1, name: nl.aboutUs.title }, { timeout: 5000 })).toBeTruthy();
+    expect(screen.getByText(nl.aboutUs.tagline)).toBeTruthy();
+  });
+
+  it('klapt de tabbalk in en weer uit, en onthoudt dat', () => {
+    render(
+      <PreferencesProvider>
+        <Tabs label="Proef" value="a" onChange={() => {}} tabs={[{ id: 'a', label: `${nl.components.example} A` }, { id: 'b', label: `${nl.components.example} B` }]}>
+          <p>Inhoud</p>
+        </Tabs>
+      </PreferencesProvider>,
+    );
+    const fold = screen.getByRole('button', { name: nl.app.tabsFold });
+    expect(fold.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(fold);
+    // Ingeklapt: de tabbladen zijn weg, de knop noemt het gekozen tabblad.
+    expect(screen.queryAllByRole('tab')).toHaveLength(0);
+    const unfold = screen.getByRole('button', { name: nl.app.tabsUnfold(`${nl.components.example} A`) });
+    expect(unfold.getAttribute('aria-expanded')).toBe('false');
+    expect(localStorage.getItem('symbios:tabbalk-in')).toBe('true');
+    fireEvent.click(unfold);
+    expect(screen.getAllByRole('tab')).toHaveLength(2);
   });
 
   it('stuurt het oude adres /methodologie door naar Bronnen', async () => {

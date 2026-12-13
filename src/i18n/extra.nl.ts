@@ -74,6 +74,30 @@ export const report = {
   disclaimer: 'De score is indicatief en niet wetenschappelijk gevalideerd. Weer, bodem en lucht zijn grotendeels modelwaarden voor het gebied, geen metingen op de plek.',
 };
 
+export const aboutUs = {
+  title: 'Over ons',
+  tagline: 'For nature and for you',
+  lead: 'Symbios laat zien hoe het met de natuur gaat, op elke plek die je kiest: water, bodem, lucht, klimaat en de soorten die er leven.',
+  whyTitle: 'Waarom Symbios',
+  why: [
+    'Droogte, stikstof, warmere zomers, soorten die komen en gaan: de natuur verandert, en vaak zie je dat pas als het al ver is.',
+    'De metingen bestaan al, bij satellieten, meetnetten, overheden en waarnemers. Maar ze liggen verspreid, in andere eenheden en op andere kaarten. Symbios brengt ze samen voor één plek, zodat iedereen kan zien hoe het daar gaat.',
+  ],
+  valuesTitle: 'Waar we voor staan',
+  values: [
+    ['Alleen echte gegevens', 'Wat geen open bron heeft, laten we niet zien. Verwachtingen en schattingen zijn altijd herkenbaar.'],
+    ['Open en na te gaan', 'Bij elke waarde staat waar hij vandaan komt. In de documentatie staat hoe we rekenen.'],
+    ['Elke plek telt', 'Een Natura 2000-gebied, het bos achter je huis of een plek aan de andere kant van de wereld: alles werkt even goed.'],
+    ['Zonder account', 'Alles werkt in je browser. Een account is alleen nodig om met een groep te delen.'],
+  ] as [string, string][],
+  forWhomTitle: 'Voor wie',
+  forWhom: 'Voor onderzoekers die precies willen delen wat ze zien, voor natuurbeheerders die willen weten wat hun maatregelen doen, en voor iedereen die nieuwsgierig is naar de natuur bij hen in de buurt.',
+  moreTitle: 'Verder',
+  sources: 'Welke bronnen we gebruiken',
+  docs: 'Hoe Symbios werkt',
+  start: 'Kies een plek',
+};
+
 export const about = {
   title: 'Bronnen',
   lead: 'Symbios toont alleen open gegevens, de meeste rechtstreeks van de bron naar je browser.',
@@ -244,8 +268,9 @@ export const account = {
   sendLink: 'Stuur een inloglink',
   noPassword: 'Geen wachtwoord nodig: we mailen je een link.',
   linkSent: (email: string) => `Als ${email} kan inloggen, staat er nu een link in je mail. Klik erop in deze browser.`,
-  orGoogle: 'Of',
-  google: 'Inloggen met Google',
+  chooseHow: 'Log in of maak een account:',
+  google: 'Log in met Google',
+  withEmail: 'Log in met e-mail',
   privacy: 'Je e-mailadres gebruiken we alleen om in te loggen. Andere groepsleden zien alleen de naam die je zelf kiest.',
   signedInAs: (email: string) => `Ingelogd als ${email}`,
   signOut: 'Uitloggen',

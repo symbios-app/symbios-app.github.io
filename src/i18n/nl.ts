@@ -3,11 +3,12 @@ import { analysis, compare } from './analysis.nl';
 import { relations } from './relations.nl';
 import { layers } from './layers.nl';
 import { surface } from './surface.nl';
-import { about, account, admin, docs, limits, mine, report, settings, upload } from './extra.nl';
+import { about, aboutUs, account, admin, docs, limits, mine, report, settings, upload } from './extra.nl';
 import { chart, dash, measureKinds, speciesGroups, variables } from './dashboard.nl';
 
 export const nl = {
   about,
+  aboutUs,
   docs,
   limits,
   mine,
@@ -41,12 +42,15 @@ export const nl = {
     footerAbout: 'Over Symbios',
     footerDisplay: 'Weergave',
     footerLegal: (year: number) => `© ${year} Symbios. Open data, met bronvermelding.`,
+    tabsFold: 'Tabbladen inklappen',
+    tabsUnfold: (current: string) => `Tabbladen tonen (nu: ${current})`,
   },
   nav: {
     areas: 'Verkennen',
     compare: 'Vergelijken',
     mine: 'Mijn Symbios',
     sources: 'Bronnen',
+    aboutUs: 'Over ons',
     developers: 'Developers',
     docs: 'Documentatie',
   },
@@ -118,8 +122,9 @@ export const nl = {
     protectedCredit: (release: string | null) => `Grens: UNEP-WCMC en IUCN, Protected Planet (WDPA${release ? `, ${release}` : ''})`,
   },
   home: {
-    eyebrow: 'Open data over de natuur',
-    title: 'Hoe gaat het met de natuur op deze plek?',
+    // De slogan is Engels in beide talen (zo gekozen door de makers).
+    tagline: 'For nature and for you',
+    title: 'Hoe gaat het met de natuur?',
     cta: 'Kies een plek',
     searchHint: 'Zoek een plek',
     secondary: 'Zo werkt het',

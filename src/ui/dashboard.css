@@ -11,19 +11,25 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
   position: relative; overflow: hidden; isolation: isolate; display: grid; justify-items: center; align-content: start; gap: var(--s3);
   margin-inline: calc(50% - 50vw); margin-top: calc(-1 * (var(--s6) + var(--header-h) + var(--safe-top)));
   min-height: 100vh; min-height: 100svh;
-  padding: calc(var(--header-h) + var(--safe-top) + clamp(1.75rem, 0.25rem + 6vh, 5.5rem))
+  padding: calc(var(--header-h) + var(--safe-top) + clamp(1rem, 3.5vh, 3rem))
     max(clamp(1.25rem, 0.5rem + 4vw, 4rem), var(--safe-right)) clamp(15rem, 38vh, 24rem) max(clamp(1.25rem, 0.5rem + 4vw, 4rem), var(--safe-left));
   text-align: center; color: var(--hero-ink); background: var(--sky);
 }
 .hero > * { position: relative; z-index: 1; }
 .hero > .hero-art { position: absolute; inset: 0; z-index: -2; }
-.hero-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; filter: var(--hero-art-filter); }
+/* Op een breed, laag scherm valt er boven en onder iets af: liever wat gras onderin (het gras van de zode ligt er toch
+   overheen) dan de lucht, zodat de Matterhorn en de walvis onder de tekst blijven. */
+.hero-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; filter: var(--hero-art-filter); }
 /* Een sluier van lucht achter de tekst, zodat die op elk scherm leesbaar blijft. */
 .hero::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--hero-veil); }
-.hero .eyebrow { color: var(--text-muted); font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.12em; font-size: var(--text-s); }
+/* De slogan: schuin en zacht, als een handtekening boven de vraag. */
+.hero .tagline {
+  font: italic 500 clamp(1.125rem, 0.95rem + 0.7vw, 1.5rem) / 1.2 var(--font-display); font-variation-settings: 'SOFT' 100;
+  letter-spacing: 0; color: var(--hero-ink);
+}
 .hero h1 {
-  max-width: 24ch; font: 700 clamp(2.25rem, 1rem + 3.9vw, 4.5rem) / 1.02 var(--font-display);
-  text-transform: uppercase; letter-spacing: 0.01em; color: var(--hero-ink);
+  max-width: 22ch; font: 600 clamp(1.875rem, 1.1rem + 2.3vw, 3.25rem) / 1.08 var(--font-display);
+  letter-spacing: -0.015em; color: var(--hero-ink);
 }
 .hero :focus-visible { outline-color: var(--focus); }
 /* Zoekveld als pil met de knop erin, zoals op de vallei. */
@@ -36,11 +42,11 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 .hero-search { flex: 1; min-width: 0; text-align: left; }
 .hero .placesearch { position: relative; }
 .hero .field > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.hero .input { width: 100%; min-height: 2.75rem; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--text); font: 500 var(--text-m) var(--font-display); }
-.hero .input::placeholder { color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; opacity: 1; }
+.hero .input { width: 100%; min-height: 2.75rem; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--text); font: 500 var(--text-m) var(--font); }
+.hero .input::placeholder { color: var(--text-muted); opacity: 1; }
 .hero .input:focus-visible { outline: none; }
 .hero .results { position: absolute; z-index: 20; top: calc(100% + 0.9rem); left: calc(-1 * var(--s5)); width: min(36rem, calc(100vw - 2.5rem)); text-align: left; color: var(--text); }
-.hero-bar .button-primary { flex: none; min-height: 2.75rem; padding-inline: 1.5rem; font-family: var(--font-display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+.hero-bar .button-primary { flex: none; min-height: 2.75rem; padding-inline: 1.5rem; font-weight: 600; }
 .hero .more { color: var(--hero-ink); font-weight: 600; font-size: var(--text-m); }
 /* Zolang de zoekresultaten openstaan, valt "Zo werkt het" eronder weg (anders staat er tekst over tekst). */
 .hero:has(.results) > .more { visibility: hidden; }
@@ -48,11 +54,27 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 .hero-cta-icon { display: none; }
 @media (max-width: 30rem) {
   .hero-bar { padding-left: var(--s4); }
-  .hero .input::placeholder { text-transform: none; letter-spacing: 0; }
   /* Een ronde pijl in plaats van de tekst, zodat het zoekveld de ruimte heeft. */
   .hero-bar .hero-cta { width: 2.75rem; padding: 0; border-radius: 50%; }
   .hero-cta-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .hero-cta-icon { display: block; }
+}
+/* Breed scherm: de tekst links (gelijk met het logo), zodat de Matterhorn en de walvis in het midden vrij liggen.
+   De sluier ligt dan alleen achter de tekst. */
+@media (min-width: 72rem) {
+  .hero {
+    --hero-pad: max(2rem, calc((100vw - var(--page)) / 2 + 2rem));
+    justify-items: start; text-align: left; padding-left: var(--hero-pad);
+    padding-top: calc(var(--header-h) + var(--safe-top) + clamp(1.5rem, 6vh, 4.5rem));
+  }
+  .hero h1 { max-width: 13ch; }
+  .hero-bar { width: min(31rem, 100%); }
+  .hero::before {
+    background:
+      radial-gradient(ellipse calc(var(--hero-pad) + 36rem) 24rem at 0 calc(var(--header-h) + 9rem),
+        rgb(var(--sky-rgb) / 0.92), rgb(var(--sky-rgb) / 0.72) 55%, rgb(var(--sky-rgb) / 0) 100%),
+      linear-gradient(rgb(var(--sky-rgb) / 0.55), rgb(var(--sky-rgb) / 0) 22%);
+  }
 }
 
 /* Grondlagen: hoe verder je naar beneden scrolt, hoe dieper je de grond in gaat. Alleen versiering. */
@@ -87,21 +109,36 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 .stratum > :not(.stratum-label) { position: relative; }
 .stratum-topsoil { background: url('/home/grain.svg') 310px 140px / 900px 700px, linear-gradient(var(--soil-roots), var(--soil-top) 9rem); }
 .stratum-subsoil { background: url('/home/grain.svg') 520px 330px / 1160px 902px, linear-gradient(var(--soil-top), var(--soil-sub) 9rem); }
-.stratum-water { padding-bottom: calc(var(--s8) + var(--s9)); background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22320%22 height=%22120%22 viewBox=%220 0 320 120%22 fill=%22none%22 stroke=%22rgb(170 215 240 / 0.16)%22 stroke-width=%221.6%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M0 30c40-12 80 12 120 0s80-12 120 0 60 8 80 0%22/%3E%3Cpath d=%22M-20 80c40-12 80 12 120 0s80-12 120 0 80 12 120 0%22/%3E%3C/svg%3E") 0 9rem / 320px 120px, linear-gradient(var(--soil-sub), var(--soil-rock) 3rem, var(--soil-rock) 5.5rem, var(--soil-water) 10rem); }
-.stratum-label { display: flex; align-items: center; gap: var(--s3); font: 600 0.75rem / 1 var(--font-display); text-transform: uppercase; letter-spacing: 0.16em; color: var(--on-soil-muted); }
+/* Grondwater: onder het gesteente begint het water bij een golvende waterspiegel; daaronder rustige golven die naadloos
+   doorlopen (een tegel is precies twee golflengtes breed, de rijen liggen een halve golf verschoven). */
+.stratum-water { padding-bottom: calc(var(--s8) + var(--s9)); background: linear-gradient(var(--soil-sub), var(--soil-rock) 2.5rem, var(--soil-rock) 4.75rem, var(--soil-water) 7.5rem); }
+.stratum-water::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 6rem; bottom: 0; pointer-events: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22240%22 height=%2224%22 viewBox=%220 0 240 24%22 fill=%22none%22 stroke=%22rgb(190 228 250 / 0.42)%22 stroke-width=%222%22%3E%3Cpath d=%22M0 12q30-9 60 0t60 0t60 0t60 0%22/%3E%3C/svg%3E") 0 0 / 240px 24px repeat-x,
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22240%22 height=%2280%22 viewBox=%220 0 240 80%22 fill=%22none%22 stroke=%22rgb(170 215 240 / 0.15)%22 stroke-width=%221.5%22%3E%3Cpath d=%22M0 22q30-8 60 0t60 0t60 0t60 0%22/%3E%3Cpath d=%22M-30 62q30-8 60 0t60 0t60 0t60 0t60 0%22/%3E%3C/svg%3E") 0 2.5rem / 240px 80px repeat;
+  -webkit-mask-image: linear-gradient(#000, #000 70%, transparent); mask-image: linear-gradient(#000, #000 70%, transparent);
+}
+.stratum-label { display: flex; align-items: center; gap: var(--s3); font: 600 0.75rem / 1 var(--font); text-transform: uppercase; letter-spacing: 0.16em; color: var(--on-soil-muted); }
 .stratum-label::before { content: ''; width: 2rem; height: 1px; background: currentColor; }
 .stratum .section > h2, .stratum .section-head h2, .stratum .audiences h3 { color: var(--on-soil); }
 .stratum .more { color: var(--on-soil); }
 .stratum .audiences .muted { color: var(--on-soil-muted); }
 .stratum .audiences, .stratum .audiences > div { border-color: rgb(251 243 230 / 0.22); }
-.stratum :is(.arealinks a, .features > li, .closing) {
+.stratum :is(.arealinks a, .features > li) {
   color: var(--soil-card-ink); background: var(--soil-card); border-color: transparent;
   box-shadow: inset 0 1px 0 var(--soil-card-edge), 0 0 0 0.5px rgb(0 0 0 / 0.18), 0 20px 44px -22px rgb(0 0 0 / 0.7);
 }
-.stratum :is(.arealinks small, .features .muted, .closing p) { color: var(--soil-card-muted); }
+.stratum :is(.arealinks small, .features .muted) { color: var(--soil-card-muted); }
 .stratum .arealinks a::after { border-color: var(--soil-card-muted); }
-/* Het slotvlak ligt in het grondwater en neemt daar de kleur van het water aan. */
-.stratum .closing { --soil-card: var(--water-card); --soil-card-ink: var(--water-card-ink); --soil-card-muted: var(--water-card-muted); --soil-card-edge: var(--water-card-edge); }
+/* Het slotvlak ligt onder water: blauw, met eigen kleuren (niet via de grondkleuren, zodat geen enkele browser het
+   bruine papier laat zien). */
+.stratum-water .closing {
+  color: var(--water-card-ink); background: var(--water-card); border-color: transparent;
+  box-shadow: inset 0 1px 0 var(--water-card-edge), 0 0 0 0.5px rgb(0 0 0 / 0.18), 0 20px 44px -22px rgb(0 0 0 / 0.7);
+}
+.stratum-water .closing h2 { color: var(--water-card-ink); }
+.stratum-water .closing p { color: var(--water-card-muted); }
 /* Een peilschaal langs de rand op brede schermen. */
 @media (min-width: 84rem) {
   .underground::after {
@@ -125,17 +162,17 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
   }
 }
 @keyframes valley-drift { to { transform: translateY(5vh) scale(1.06); } }
-@media (forced-colors: active) { .hero-art, .hero::before, .hero::after, .underground::before, .stratum-roots::before, .underground::after { display: none; } }
+@media (forced-colors: active) { .hero-art, .hero::before, .hero::after, .underground::before, .stratum-roots::before, .stratum-water::before, .underground::after { display: none; } }
 @media print {
   .hero { margin: 0; min-height: 0; padding: var(--s5) 0; }
-  .hero-art, .hero::before, .hero::after, .underground::before, .stratum-roots::before, .underground::after, .stratum-label { display: none; }
+  .hero-art, .hero::before, .hero::after, .underground::before, .stratum-roots::before, .stratum-water::before, .underground::after, .stratum-label { display: none; }
   .underground { margin: 0; background: none; color: inherit; }
   .stratum { background: none; padding: var(--s5) 0; }
 }
 
 /* Secties van de startpagina: ruim, met een kop en een "alles"-link zoals op apple.com. */
 .home { gap: var(--s8); }
-.home .section > h2, .home .section-head h2 { font-size: var(--text-2xl); letter-spacing: -0.03em; }
+.home .section > h2, .home .section-head h2 { font-size: var(--text-2xl); letter-spacing: -0.02em; }
 
 /* ---------- Gebied: een lichte kopkaart met de score ernaast ---------- */
 .banner {
@@ -157,7 +194,7 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 .banner .row { margin-top: var(--s2); }
 .banner .button-secondary[aria-pressed='true'] { background: var(--primary); color: var(--on-primary); }
 .banner-score { display: grid; gap: var(--s2); align-content: start; padding: var(--s5); border-radius: var(--radius); background: var(--bg); color: var(--text); grid-template-columns: minmax(0, 1fr); }
-.banner-score h2 { font-size: 0.875rem; color: var(--text-muted); font-weight: 600; letter-spacing: -0.01em; }
+.banner-score h2 { font: 600 0.875rem / 1.3 var(--font); font-variation-settings: normal; color: var(--text-muted); letter-spacing: -0.01em; }
 .banner-number { font-size: clamp(3.5rem, 3rem + 2vw, 4.75rem); font-weight: 700; letter-spacing: -0.05em; line-height: 0.95; margin-top: var(--s2); }
 .banner-number small { font-size: var(--text-m); font-weight: 500; color: var(--text-muted); letter-spacing: -0.01em; }
 .banner-number.banner-word { font-size: clamp(2.25rem, 2rem + 1.5vw, 3.25rem); letter-spacing: -0.03em; }
@@ -282,7 +319,7 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 .audiences > div { display: grid; gap: var(--s2); padding-block: var(--s5); border-bottom: 0.5px solid var(--line); }
 @media (min-width: 48rem) { .audiences > div { grid-template-columns: 16rem 1fr; align-items: baseline; } }
 .closing { display: grid; justify-items: center; gap: var(--s4); padding: var(--s7) var(--s5); text-align: center; background: var(--surface); border-radius: var(--radius-l); }
-.closing h2 { font-size: var(--text-2xl); letter-spacing: -0.03em; }
+.closing h2 { font-size: var(--text-2xl); letter-spacing: -0.02em; }
 .closing p { color: var(--text-muted); }
 
 .explore { display: grid; gap: var(--s4); grid-template-columns: minmax(0, 1fr); align-items: start; }
@@ -662,3 +699,14 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 .overlay-legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: var(--s1) var(--s3); margin: 0; padding: 0; list-style: none; }
 .overlay-legend li { display: flex; align-items: center; gap: var(--s2); }
 .overlay-legend .swatch { flex: none; width: 14px; height: 14px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18); }
+
+/* ---------- Over ons ---------- */
+.about-us .tagline, .page-head .tagline { font: italic 500 clamp(1.125rem, 1rem + 0.5vw, 1.375rem) / 1.2 var(--font-display); font-variation-settings: 'SOFT' 100; letter-spacing: 0; color: var(--text-muted); }
+.about-art { overflow: hidden; border-radius: var(--radius-l); aspect-ratio: 16 / 7; background: var(--sky); }
+.about-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 54% 30%; filter: var(--hero-art-filter); }
+@media (max-width: 40rem) { .about-art { aspect-ratio: 4 / 3; } }
+.about-why { max-width: 46rem; }
+.about-why p { font-size: var(--text-l); line-height: 1.5; text-wrap: pretty; }
+.about-values { display: grid; gap: var(--s4); grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); margin: 0; padding: 0; list-style: none; }
+.about-values > li { display: grid; gap: var(--s3); align-content: start; padding: var(--s5); border-radius: var(--radius-l); background: var(--surface); border: 1px solid var(--edge); }
+.about-values h3 { font-size: var(--text-l); }
