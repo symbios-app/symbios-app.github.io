@@ -94,18 +94,19 @@ html[data-text="larger"] { font-size: 125%; }
 @media (max-width: 62rem) {
   .header-bar { gap: var(--s2); justify-content: space-between; }
   .nav {
-    position: fixed; z-index: 1100; margin: 0; gap: 2px; justify-content: space-between;
-    left: max(0.75rem, var(--safe-left)); right: max(0.75rem, var(--safe-right)); bottom: calc(0.625rem + var(--safe-bottom));
-    max-width: 32rem; margin-inline: auto; padding: 5px; border-radius: 30px;
+    position: fixed; z-index: 1100; margin: 0; gap: 0; justify-content: space-between;
+    left: max(0.5rem, var(--safe-left)); right: max(0.5rem, var(--safe-right)); bottom: calc(0.625rem + var(--safe-bottom));
+    max-width: 32rem; margin-inline: auto; padding: 4px; border-radius: 30px;
     background: var(--material-bar); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
     box-shadow: inset 0 0 0 0.5px var(--glass-edge), 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 10px 32px -6px rgb(0 0 0 / 0.22);
   }
   .nav a {
-    flex: 1 1 0; min-width: 0; flex-direction: column; gap: 1px; padding: 6px 2px 5px;
-    font-size: 0.75rem; font-weight: 600; letter-spacing: -0.01em; border-radius: 25px;
+    /* Vijf tabbladen: de breedte volgt het label, zodat "Hoe werkt het" ook op een smal scherm past (±10 pt, zoals iOS). */
+    flex: 1 1 auto; min-width: 0; flex-direction: column; gap: 1px; padding: 6px 2px 5px;
+    font-size: min(0.6875rem, 3vw); font-weight: 600; letter-spacing: -0.01em; border-radius: 25px;
   }
   .nav a span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  /* Vier tabbladen, zoals op iOS; Developers staat dan in de voettekst. */
+  /* Vijf tabbladen, zoals op iOS; Developers staat dan in de voettekst. */
   .nav a.nav-extra { display: none; }
   .nav a[aria-current='page'] { color: var(--primary-ink); background: var(--fill); }
   .nav a:active { transform: none; }

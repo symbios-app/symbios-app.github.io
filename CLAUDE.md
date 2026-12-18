@@ -192,7 +192,8 @@ server-kant (Worker, Supabase, cron, auth).
   **NASA FIRMS** (`GET /api/fires?bbox=`, `FIRMS_MAP_KEY`, VIIRS NOAA-20/21, 10 dagen; `shared/fires.ts`). Meetstations tellen
   als eigen optionele maatstaf naast het model in de score (dag t/m maand); brandhaarden staan alleen op de kaart, niet in de
   score (gebruiker, 11-12-2026). Zonder sleutel staan ze uit (`/api/health` → `air`, `fires`).
-- **Pagina's:** `/` start, `/gebieden` verkennen (zoeken, klikken, tekenen, 184 beschermde gebieden),
+- **Pagina's:** `/` start (zoeken, onder de grond de tools), `/hoe-werkt-het`, `/tools/:tool` (eerst een plek, dan naar het dashboard;
+  Excel-export op de pagina zelf), `/gebieden` verkennen (zoeken, klikken, tekenen, 184 beschermde gebieden),
   `/gebieden/:ref` dashboard (score, thema's, soorten, grafieken, kaart, Analyse, Beheer),
   `/gebieden/:ref/rapport` (afdrukken/PDF), `/vergelijken`, `/mijn`, `/instellingen`, `/inloggen`,
   `/auth/terug`, `/groep/:code` (uitnodiging), `/bronnen` (per bron wat, waar, periode, licentie, meetwaarden; `/methodologie` verwijst door), `/documentatie[/:pagina]` (docs/nl of docs/en), `/developers`,
@@ -281,7 +282,11 @@ server-kant (Worker, Supabase, cron, auth).
   (`NatureTypes.tsx`, `src/data/live/naturetypes.ts`): habitattypen van BIJ12 (N2000 vooraf in `public/data/habitattypen.json`
   via `scripts/habitattypen.mjs`, elders in NL live per kader) en landbedekking uit WorldCover-tegels geteld binnen de grens
   (`shared/landcover.ts`). De rij per bron kent voorrang (`priority` in `http.ts`): GBIF eerst wat de score nodig heeft.
-- Laatste stand: 462 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers; axe, aanraakdoelen
+- **Tools en Hoe werkt het** (`037-tools-en-hoe-werkt-het.md`): onder de grond op de startpagina per laag een groep tools
+  (`TOOLS`/`TOOL_GROUPS` in `src/features/tools/tools.ts`, teksten in `src/i18n/tools.*.ts`); een tool vraagt een plek en gaat dan
+  naar tabblad plus anker (`useHashScroll`). Excel: eigen .xlsx-schrijver `src/charts/xlsx.ts`, bladen uit `workbook.ts`. Een
+  nieuwe tool krijgt een rij in `TOOLS` en een anker op het dashboard. Bekende gebieden staan op Verkennen (`featured.ts`).
+- Laatste stand: 470 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers; axe, aanraakdoelen
   van 44 px op een telefoon).
 
 **Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen, beheer, minste rechten, Realtime-kanalen). Beheerders staan in

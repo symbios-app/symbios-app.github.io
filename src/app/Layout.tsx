@@ -56,6 +56,7 @@ function AccountLink() {
 const ICONS: Record<string, ReactNode> = {
   '/gebieden': <><path d="M9 4 3 6.5V20l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4Z" /><path d="M9 4v13.5M15 6.5V20" /></>,
   '/vergelijken': <><rect x="3.5" y="11" width="4" height="9" rx="1.2" /><rect x="10" y="4" width="4" height="16" rx="1.2" /><rect x="16.5" y="8" width="4" height="12" rx="1.2" /></>,
+  '/hoe-werkt-het': <><circle cx="12" cy="12" r="8.75" /><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.25-1 .8-1 1.45v.5" /><path d="M12 17.1v.1" strokeWidth="2.4" /></>,
   '/mijn': <><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5Z" /></>,
   '/bronnen': <><ellipse cx="12" cy="6" rx="7.5" ry="2.75" /><path d="M4.5 6v6c0 1.5 3.4 2.75 7.5 2.75s7.5-1.25 7.5-2.75V6" /><path d="M4.5 12v6c0 1.5 3.4 2.75 7.5 2.75s7.5-1.25 7.5-2.75v-6" /></>,
   '/developers': <><path d="m8.5 7-5 5 5 5M15.5 7l5 5-5 5M13.5 4.5l-3 15" /></>,
@@ -118,6 +119,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     ['/gebieden', t.nav.areas],
     ['/vergelijken', t.nav.compare],
     ['/mijn', t.nav.mine],
+    ['/hoe-werkt-het', t.nav.howto],
     ['/bronnen', t.nav.sources],
     ['/developers', t.nav.developers],
   ] as const).filter(([to]) => to !== '/developers' || developer);

@@ -5,10 +5,13 @@ import { surface } from './surface.en';
 import { about, account, admin, docs, limits, mine, report, settings, upload } from './extra.en';
 import { chart, dash, measureKinds, speciesGroups, variables } from './dashboard.en';
 import { ask, nature, why } from './nature.en';
+import { howto, tools } from './tools.en';
 import type { Messages } from './nl';
 
 export const en: Messages = {
   about,
+  tools,
+  howto,
   nature,
   ask,
   why,
@@ -46,7 +49,7 @@ export const en: Messages = {
     footerDisplay: 'Display',
     footerLegal: (year: number) => `© ${year} Symbios. Open data, with attribution.`,
   },
-  nav: { areas: 'Explore', compare: 'Compare', mine: 'My Symbios', sources: 'Sources', developers: 'Developers', docs: 'Documentation' },
+  nav: { areas: 'Explore', compare: 'Compare', mine: 'My Symbios', sources: 'Sources', developers: 'Developers', docs: 'Documentation', howto: 'How it works' },
   themes: { biodiversity: 'Biodiversity', water: 'Water', soil: 'Soil', climate: 'Climate and weather', air: 'Air and nitrogen' },
   kinds: { natura2000: 'Natura 2000 site', park: 'National park', protected: 'Protected area', point: 'Spot', drawn: 'Own area' },
   explore: {
@@ -81,6 +84,7 @@ export const en: Messages = {
     options: 'More options',
     centre: 'Pick the centre of the map',
     all: 'All protected areas',
+    featured: 'Start with a well-known area',
     filter: 'Filter by name',
     kind: 'Kind of area',
     both: 'All kinds',
@@ -120,27 +124,12 @@ export const en: Messages = {
     protectedCredit: (release) => `Boundary: UNEP-WCMC and IUCN, Protected Planet (WDPA${release ? `, ${release}` : ''})`,
   },
   home: {
-    eyebrow: 'Open data about nature',
-    title: 'How is nature doing at this spot?',
+    eyebrow: 'For site managers, policy and research',
+    title: 'Know how your nature area is doing.',
+    lead: 'Condition, forecasts and targets for every nature area, from open sources.',
     cta: 'Choose a spot',
     searchHint: 'Search for a spot',
     secondary: 'How it works',
-    featuredTitle: 'Start with a well-known area',
-    steps: [
-      ['Find a spot', 'A nature area, a place or a point on the map, anywhere in the world.'],
-      ['Read the condition', 'One verdict on air, water, soil and climate, with the measurements and species behind it.'],
-      ['Compare', 'With the same period in earlier years, or with other spots.'],
-    ],
-    stepsMore: 'More in the documentation',
-    audienceTitle: 'Who it is for',
-    researchers: 'Researchers',
-    researchersText: 'Choose the period and step yourself, and share exactly what you see with a link.',
-    managers: 'Site managers',
-    managersText: 'Record your measures and see what happened afterwards.',
-    public: 'Everyone interested',
-    publicText: 'Find out what lives near you and how the seasons run.',
-    closingTitle: 'Pick a spot and see for yourself.',
-    closingText: 'A nature area, a point on the map or a shape you draw yourself: every place works just as well, in the Netherlands and beyond.',
     layers: { roots: 'Litter and roots', topsoil: 'Topsoil', subsoil: 'Subsoil', water: 'Groundwater' },
   },
   developers: {

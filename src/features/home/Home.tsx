@@ -1,18 +1,12 @@
 import { Link, useNavigate } from 'react-router';
 import { useMessages } from '../../app/preferences';
 import { useTitle } from '../../app/useTitle';
-import { areaPath, boxText, isLarge, naturaRef, pointRef, type Place } from '../../data/areas';
-import { useFollowedAreas } from '../../data/items';
+import { areaPath, boxText, isLarge, pointRef, type Place } from '../../data/areas';
 import type { ReactNode } from 'react';
 import { Button } from '../../ui/components';
 import { ToneChip } from '../../ui/tones';
 import PlaceSearch from '../explore/PlaceSearch';
-
-/** Bekende gebieden als startpunt; alle andere zijn net zo goed te bekijken. */
-const FEATURED = [
-  'Kampina & Oisterwijkse Vennen', 'Veluwe', 'Biesbosch', 'Weerribben', 'Dwingelderveld',
-  'Loonse en Drunense Duinen & Leemkuilen', 'Groote Peel', 'Naardermeer',
-];
+import { TOOL_GROUPS, toolById, toolPath } from '../tools/tools';
 
 /** Eén grondlaag onder de vallei: hoe verder je scrolt, hoe dieper. De laagnaam is versiering. */
 function Stratum({ kind, label, children }: { kind: 'roots' | 'topsoil' | 'subsoil' | 'water'; label: string; children: ReactNode }) {
@@ -24,13 +18,13 @@ function Stratum({ kind, label, children }: { kind: 'roots' | 'topsoil' | 'subso
   );
 }
 
+const LAYERS = ['roots', 'topsoil', 'subsoil', 'water'] as const;
+
 export default function Home() {
   const t = useMessages();
   const h = t.home;
   const navigate = useNavigate();
-  const list = useFollowedAreas();
   useTitle();
-  const audiences = [[h.researchers, h.researchersText], [h.managers, h.managersText], [h.public, h.publicText]];
 
   return (
     <div className="page home">
@@ -58,72 +52,31 @@ export default function Home() {
             </svg>
           </Button>
         </div>
-        {/* Naar de drie stappen verderop; de documentatie is voor wie meer wil. */}
-        <a className="more" href="#zo-werkt-het">{h.secondary}</a>
+        <p className="hero-lead">{h.lead}</p>
+        <Link className="more" to="/hoe-werkt-het">{h.secondary}</Link>
       </section>
 
-      <div className="underground">
-        <Stratum kind="roots" label={h.layers.roots}>
-          {list.length > 0 && (
-            <section className="section" aria-labelledby="volglijst">
-              <h2 id="volglijst">{t.explore.followed}</h2>
-              <ul className="arealinks">
-                {list.map((a) => <li key={a.ref}><Link to={areaPath(a.ref, a.name)}><span>{a.name}</span></Link></li>)}
+      {/* Onder de grond: de tools, per laag een groep. */}
+      <div className="underground" id="tools">
+        {TOOL_GROUPS.map((group, i) => (
+          <Stratum key={group.id} kind={LAYERS[i]} label={h.layers[LAYERS[i]]}>
+            <section className="section" aria-labelledby={`tools-${group.id}`}>
+              {i === 0 && <p className="tools-lead">{t.tools.lead}</p>}
+              <h2 id={`tools-${group.id}`}>{t.tools.groups[group.id]}</h2>
+              <ul className="arealinks tools">
+                {group.tools.map((id) => {
+                  const tool = toolById(id)!;
+                  const [title, text] = t.tools.items[id];
+                  return (
+                    <li key={id}>
+                      <Link to={toolPath(tool)}><ToneChip tone={tool.tone} glyph={tool.glyph} /><span>{title}</span><small>{text}</small></Link>
+                    </li>
+                  );
+                })}
               </ul>
             </section>
-          )}
-
-          <section className="section" aria-labelledby="uitgelicht">
-            <div className="section-head">
-              <h2 id="uitgelicht">{h.featuredTitle}</h2>
-              <Link className="more" to="/gebieden">{t.explore.all}</Link>
-            </div>
-            <ul className="arealinks">
-              {FEATURED.map((name) => (
-                <li key={name}><Link to={areaPath(naturaRef(name))}><ToneChip tone="life" /><span>{name}</span><small>{t.kinds.natura2000}</small></Link></li>
-              ))}
-            </ul>
-          </section>
-        </Stratum>
-
-        <Stratum kind="topsoil" label={h.layers.topsoil}>
-          <section className="section" id="zo-werkt-het" aria-labelledby="stappen">
-            <div className="section-head">
-              <h2 id="stappen">{h.secondary}</h2>
-              <Link className="more" to="/documentatie">{h.stepsMore}</Link>
-            </div>
-            <ol className="features steps">
-              {h.steps.map(([title, text]) => (
-                <li key={title}>
-                  <h3>{title}</h3>
-                  <p className="muted">{text}</p>
-                </li>
-              ))}
-            </ol>
-          </section>
-        </Stratum>
-
-        <Stratum kind="subsoil" label={h.layers.subsoil}>
-          <section className="section" aria-labelledby="voor-wie">
-            <h2 id="voor-wie">{h.audienceTitle}</h2>
-            <div className="audiences">
-              {audiences.map(([title, text]) => (
-                <div key={title}>
-                  <h3>{title}</h3>
-                  <p className="muted">{text}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-        </Stratum>
-
-        <Stratum kind="water" label={h.layers.water}>
-          <section className="closing" aria-labelledby="beginnen">
-            <h2 id="beginnen">{h.closingTitle}</h2>
-            <p>{h.closingText}</p>
-            <Button to="/gebieden">{h.cta}</Button>
-          </section>
-        </Stratum>
+          </Stratum>
+        ))}
       </div>
     </div>
   );

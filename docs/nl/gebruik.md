@@ -4,6 +4,25 @@ Deze handleiding loopt elke pagina en functie van Symbios langs. Alle keuzes die
 meetwaarde, vergelijking) staan in het adres van de pagina. Een link kopiëren en delen geeft de ander dus precies
 dezelfde weergave. Welke adressen er zijn, staat in [API en links](api.md).
 
+## Startpagina en tools
+
+- **Bovenaan** zoek je een plek (zie hieronder).
+- **Onder de grond** staan de tools, per laag een groep:
+  - *Bekijken en vergelijken:* kaartlagen, vergelijken, rapport.
+  - *Vooruitkijken:* voorspellen, verbanden zoeken.
+  - *Gegevens gebruiken:* exporteren naar Excel, eigen gegevens.
+  - *Volgen:* volgen en waarschuwingen.
+- **Een tool** (`/tools/<tool>`) vraagt eerst een plek (zoeken, je volglijst of een bekend gebied) en brengt je dan naar
+  de juiste plek op het dashboard, bijvoorbeeld Analyse bij de voorspelling. Vergelijken opent meteen.
+- **Exporteren naar Excel** blijft op de toolpagina:
+  - kies per dag, week, maand of jaar en de periode (standaard alles sinds 2016);
+  - het bestand (.xlsx) heeft drie bladen: *Gegevens* (alle reeksen naast elkaar), *Toelichting* (per reeks eenheid, bron,
+    link, stap en eerste en laatste datum) en *Plek*;
+  - sommen en gemiddelden zoals op de site; een maand- of jaarreeks wordt niet fijner dan hij is;
+  - een bron die niet laadt, staat erbij; de rest komt gewoon in het bestand. Satellietgegevens zitten er niet in.
+- **Hoe werkt het** (`/hoe-werkt-het`, een tabblad in het menu): de stappen, alle tools, waar de gegevens vandaan komen
+  en voor wie Symbios is.
+
 ## Een plek kiezen
 
 Er zijn vijf soorten plekken:
@@ -38,7 +57,8 @@ Je kiest een plek op een van deze manieren:
   - Beschermde gebieden van de hele wereld zijn gekleurd (WDPA); uitzetten kan onder **Meer opties**.
 - **Tekenen** (Verkennen, onder **Meer opties**). Klik de hoeken aan en sluit het vlak. Een vlak dat zichzelf kruist
   wordt geweigerd.
-- **Uit je volglijst** (startpagina, Mijn Symbios, Vergelijken).
+- **Uit je volglijst** (Verkennen, Mijn Symbios, Vergelijken, de tools).
+- **Een bekend gebied** (Verkennen, de tools): acht Natura 2000-gebieden als startpunt.
 
 ### Buiten Nederland
 

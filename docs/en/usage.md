@@ -4,6 +4,25 @@ This guide walks through every page and feature of Symbios. Every choice you mak
 comparison) is stored in the page address. Copying and sharing a link gives the other person exactly the same view.
 The available addresses are listed in [API and links](api.md).
 
+## Home page and tools
+
+- **At the top** you search for a place (see below).
+- **Below the ground** are the tools, one group per layer:
+  - *View and compare:* map layers, compare, report.
+  - *Look ahead:* forecast, find relations.
+  - *Use the data:* export to Excel, own data.
+  - *Follow:* follow and warnings.
+- **A tool** (`/tools/<tool>`) first asks for a place (search, your follow list or a well-known area) and then takes you
+  to the right spot on the dashboard, for example Analysis at the forecast. Compare opens straight away.
+- **Export to Excel** stays on the tool page:
+  - choose per day, week, month or year and the period (by default everything since 2016);
+  - the file (.xlsx) has three sheets: *Data* (all series side by side), *Notes* (per series the unit, source, link, step
+    and first and last date) and *Spot*;
+  - sums and means as on the site; a monthly or yearly series does not get finer than it is;
+  - a source that does not load is mentioned; the rest still goes into the file. Satellite data is not included.
+- **How it works** (`/hoe-werkt-het`, a tab in the menu): the steps, all tools, where the data comes from and who Symbios
+  is for.
+
 ## Choosing a place
 
 There are five kinds of places:
@@ -39,7 +58,8 @@ You choose a place in one of these ways:
   - Protected areas of the whole world are coloured (WDPA); you can turn them off under **More options**.
 - **Draw** (Explore, under **More options**). Click the corners and close the shape. A shape that crosses itself is
   refused.
-- **From your follow list** (home page, My Symbios, Compare).
+- **From your follow list** (Explore, My Symbios, Compare, the tools).
+- **A well-known area** (Explore, the tools): eight Natura 2000 areas as a starting point.
 
 ### Outside the Netherlands
 

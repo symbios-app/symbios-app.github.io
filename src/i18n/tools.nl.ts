@@ -1,0 +1,63 @@
+// De tools (startpagina en /tools/...), de Excel-export en de pagina Hoe werkt het.
+export const tools = {
+  title: 'Tools',
+  lead: 'Kies een tool; daarna kies je de plek.',
+  groups: { look: 'Bekijken en vergelijken', ahead: 'Vooruitkijken', data: 'Gegevens gebruiken', follow: 'Volgen' },
+  items: {
+    kaartlagen: ['Kaartlagen', 'Bodem, habitattypen, stikstof, landbedekking en meer op de kaart van een plek.'],
+    vergelijken: ['Vergelijken', 'Zet plekken naast elkaar, met uitleg over de verschillen.'],
+    rapport: ['Rapport', 'Alles van een plek op papier of als pdf.'],
+    voorspellen: ['Voorspellen', 'Hoe een meetwaarde zich de komende maanden waarschijnlijk ontwikkelt, getoetst op eerdere jaren.'],
+    verbanden: ['Verbanden zoeken', 'Welke meetwaarden samen op- en neergaan, en met welke vertraging.'],
+    excel: ['Exporteren naar Excel', 'Alle reeksen van een plek in één Excel-bestand, per dag, week, maand of jaar.'],
+    'eigen-gegevens': ['Eigen gegevens', 'Zet je eigen metingen (CSV) naast de open bronnen.'],
+    volgen: ['Volgen en waarschuwingen', 'Volg een plek en stel grenzen in die je wilt bewaken.'],
+  } as Record<string, [string, string]>,
+  all: 'Alle tools',
+  choose: 'Kies een plek',
+  chooseHint: 'Zoek een natuurgebied, plaats of adres, of kies een gebied dat je volgt.',
+  featured: 'Bekende gebieden',
+  unknown: 'Deze tool bestaat niet.',
+  excel: {
+    place: 'Plek',
+    otherPlace: 'Andere plek',
+    loading: 'Reeksen laden…',
+    ready: (n: number) => `${n} ${n === 1 ? 'reeks' : 'reeksen'} in deze periode`,
+    failed: (names: string) => `Niet geladen: ${names}.`,
+    still: 'Nog niet alles is geladen; wat er al is, komt in het bestand.',
+    nothing: 'Geen gegevens in deze periode.',
+    step: 'Per',
+    download: 'Download Excel',
+    groups: { weather: 'weer en bodem', climate: 'vorst en zon', air: 'lucht', nature: 'waarnemingen', species: 'soorten', water: 'grondwater', river: 'rivier', satellite: 'satelliet' },
+    sheet: {
+      data: 'Gegevens', about: 'Toelichting', place: 'Plek',
+      date: 'Datum', variable: 'Meetwaarde', unit: 'Eenheid', source: 'Bron', link: 'Link', step: 'Stap', from: 'Eerste', to: 'Laatste', values: 'Waarden',
+      steps: { day: 'dag', week: 'week', month: 'maand', year: 'jaar' },
+      name: 'Naam', ref: 'Verwijzing', period: 'Periode', made: 'Gemaakt op',
+      note: 'Uit open bronnen via Symbios. Vermeld de bronnen uit het blad Toelichting als je de gegevens gebruikt. Weken beginnen op maandag; sommen en gemiddelden zoals op de site.',
+    },
+  },
+};
+
+export const howto = {
+  title: 'Hoe werkt het',
+  lead: 'Symbios zet open gegevens over de natuur per plek op een rij: hoe het nu gaat, hoe het was en wat er waarschijnlijk komt.',
+  steps: [
+    ['Kies een plek', 'Een natuurgebied, een plaats, een punt op de kaart of een vlak dat je tekent, waar ook ter wereld.'],
+    ['Lees de toestand', 'Eén oordeel over water, bodem, lucht en klimaat, met de metingen en soorten erachter.'],
+    ['Vergelijk', 'Met dezelfde periode in eerdere jaren, of met andere plekken.'],
+    ['Gebruik de tools', 'Voorspel, zoek verbanden, exporteer naar Excel of maak een rapport.'],
+  ] as [string, string][],
+  dataTitle: 'Waar de gegevens vandaan komen',
+  dataText: 'Alles komt uit open bronnen: weer- en luchtmodellen, peilbuizen, waarnemingen van soorten, satellietbeelden en kaarten van de overheid. Bij elke grafiek staat de bron.',
+  dataLink: 'Alle bronnen',
+  audienceTitle: 'Voor wie',
+  audiences: [
+    ['Natuurbeheerders', 'Zie hoe je gebied ervoor staat, leg je maatregelen vast en zie wat er daarna gebeurde.'],
+    ['Beleid', 'Onderbouw keuzes met metingen en verwachtingen per gebied.'],
+    ['Onderzoekers', 'Kies zelf de periode en de stap, exporteer de reeksen en deel precies wat je ziet met een link.'],
+    ['Geïnteresseerden', 'Ontdek wat er bij jou in de buurt leeft en hoe de seizoenen verlopen.'],
+  ] as [string, string][],
+  more: 'Meer in de documentatie',
+  start: 'Kies een plek',
+};

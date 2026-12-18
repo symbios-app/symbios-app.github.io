@@ -2,6 +2,13 @@
 
 Nieuwste versie bovenaan. Vanaf V3.5 staat bij elke aanpassing wie erom vroeg. English version: [changelogs.md](changelogs.md).
 
+## V3.7:
+<!-- 2026-12-18 -->
+- tools onder de grond op de startpagina toegevoegd: kaartlagen, vergelijken, rapport, voorspellen, verbanden zoeken, exporteren naar Excel, eigen gegevens, en volgen en waarschuwingen; elke tool vraagt eerst een plek (aangevraagd door een gebruiker)
+- export naar Excel toegevoegd met alle reeksen van een plek per dag, week, maand of jaar, met per reeks de bron (aangevraagd door een gebruiker)
+- tabblad "Hoe werkt het" toegevoegd, met de stappen, de tools, waar de gegevens vandaan komen en voor wie (aangevraagd door een gebruiker)
+- tekst op de startpagina aangepast: "Weet hoe het met je natuurgebied gaat." (aangevraagd door een gebruiker)
+
 ## V3.6:
 <!-- 2026-12-18 -->
 - zoeken aangepast: natuurgebieden eerst, daarna plaatsen van groot naar klein; bij een land of provincie de grootste natuurgebieden ervan (aangevraagd door een expert)

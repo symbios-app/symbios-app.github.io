@@ -8,6 +8,7 @@ import { STATION_MAX_KM, type ScoreTheme } from '../../../shared/score';
 import { formatDate, formatNumber } from '../../charts/format';
 import { useLocale, useMessages, useScoreAs } from '../../app/preferences';
 import { useAsync } from '../../app/useAsync';
+import { useHashScroll } from '../../app/useHashScroll';
 import { useTitle } from '../../app/useTitle';
 import { RADII, areaPath, pointRadius, pointRef, resolveArea } from '../../data/areas';
 import { HISTORY_START } from '../../data/live/weather';
@@ -74,6 +75,7 @@ export default function DashboardRoute() {
   const name = params.get('naam');
   const t = useMessages();
   const { data: area, error, retry } = useAsync(`gebied:${ref}:${name ?? ''}`, () => resolveArea(ref, name));
+  useHashScroll();
   useTitle(area?.name ?? t.explore.title);
 
   if (error?.startsWith(ref)) {

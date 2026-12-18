@@ -4,12 +4,14 @@ import { crossesItself, hectares, type Point } from '../../../shared/geo';
 import { useMessages } from '../../app/preferences';
 import { useAsync } from '../../app/useAsync';
 import { useTitle } from '../../app/useTitle';
-import { RADII, areaPath, areasAt, boxParam, boxText, drawnRef, isLarge, natureInView, pointRef, type Place } from '../../data/areas';
+import { RADII, areaPath, areasAt, boxParam, boxText, drawnRef, isLarge, natureInView, naturaRef, pointRef, type Place } from '../../data/areas';
 import { roundBox, type Box } from '../../data/live/wdpa';
 import { useFollowedAreas } from '../../data/items';
 import { Button, Select } from '../../ui/components';
 import Lazy from '../map/Lazy';
 import AreaList from './AreaList';
+import { FEATURED } from './featured';
+import { ToneChip } from '../../ui/tones';
 import PlaceSearch from './PlaceSearch';
 
 const PickMap = lazy(() => import('./PickMap'));
@@ -178,6 +180,15 @@ export default function Explore() {
           )}
         </div>
       </div>
+
+      <section className="section" aria-labelledby="uitgelicht">
+        <h2 id="uitgelicht">{e.featured}</h2>
+        <ul className="arealinks">
+          {FEATURED.map((name) => (
+            <li key={name}><Link to={areaPath(naturaRef(name))}><ToneChip tone="life" /><span>{name}</span><small>{t.kinds.natura2000}</small></Link></li>
+          ))}
+        </ul>
+      </section>
 
       <AreaList
         filter={params.get('q') ?? ''}

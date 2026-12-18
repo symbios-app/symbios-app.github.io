@@ -73,6 +73,8 @@ dagen van het weerarchief komen uit de verwachting van Open-Meteo (voorlopig).
 
 | Pagina | Inhoud |
 |---|---|
+| `/` | zoeken, en onder de grond de tools (`/tools/<tool>`: eerst een plek kiezen, dan naar de juiste plek op het dashboard; Excel-export op de toolpagina zelf) |
+| `/hoe-werkt-het` | de stappen, de tools, waar de gegevens vandaan komen en voor wie |
 | `/gebieden` | elke plek kiezen: zoeken, klikken, tekenen, of een Natura 2000-gebied of nationaal park |
 | `/gebieden/:plek` | score (dag/week/maand/jaar), thema's, soorten, grafieken met periodefilter, kaart, analyse, beheer, rapport; bij klimaat, lucht en bodem een kaart van de omgeving (raster van 25 modelpunten nu of op een dag, of SoilGrids-lagen) |
 | `/vergelijken` | tot drie plekken over een gekozen periode, of twee jaren van dezelfde plek (ook een deel van het jaar) |

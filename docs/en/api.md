@@ -41,6 +41,8 @@ parameters are in Dutch. Parameters with their default value can be left out.
 | Address | Page |
 | --- | --- |
 | `/` | Home |
+| `/hoe-werkt-het` | How it works |
+| `/tools/<tool>` | A tool: `kaartlagen`, `rapport`, `voorspellen`, `verbanden`, `excel`, `eigen-gegevens`, `volgen` (`vergelijken` goes to `/vergelijken`) |
 | `/gebieden` | Explore: search, map, draw |
 | `/gebieden/<ref>` | Dashboard of a place |
 | `/gebieden/<ref>/rapport` | Report to print |

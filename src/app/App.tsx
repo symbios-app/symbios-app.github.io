@@ -21,6 +21,8 @@ const Components = lazy(() => import('../features/developers/Components'));
 const Changelogs = lazy(() => import('../features/developers/Changelogs'));
 const Docs = lazy(() => import('../features/docs/Docs'));
 const Admin = lazy(() => import('../features/admin/Admin'));
+const HowItWorks = lazy(() => import('../features/howto/HowItWorks'));
+const ToolPage = lazy(() => import('../features/tools/ToolPage'));
 
 export default function App() {
   const { pathname } = useLocation();
@@ -39,6 +41,8 @@ export default function App() {
             <Route path="/inloggen" element={<SignIn />} />
             <Route path="/auth/terug" element={<AuthReturn />} />
             <Route path="/groep/:code" element={<JoinGroup />} />
+            <Route path="/hoe-werkt-het" element={<HowItWorks />} />
+            <Route path="/tools/:tool" element={<ToolPage />} />
             <Route path="/bronnen" element={<Sources />} />
             {/* Oud adres: de pagina heette Methodologie. */}
             <Route path="/methodologie" element={<Navigate to="/bronnen" replace />} />

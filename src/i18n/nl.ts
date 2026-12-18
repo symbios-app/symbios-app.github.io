@@ -6,9 +6,12 @@ import { surface } from './surface.nl';
 import { about, account, admin, docs, limits, mine, report, settings, upload } from './extra.nl';
 import { chart, dash, measureKinds, speciesGroups, variables } from './dashboard.nl';
 import { ask, nature, why } from './nature.nl';
+import { howto, tools } from './tools.nl';
 
 export const nl = {
   about,
+  tools,
+  howto,
   nature,
   ask,
   why,
@@ -53,6 +56,7 @@ export const nl = {
     sources: 'Bronnen',
     developers: 'Developers',
     docs: 'Documentatie',
+    howto: 'Hoe werkt het',
   },
   themes: { biodiversity: 'Biodiversiteit', water: 'Water', soil: 'Bodem', climate: 'Klimaat en weer', air: 'Lucht en stikstof' },
   kinds: { natura2000: 'Natura 2000-gebied', park: 'Nationaal park', protected: 'Beschermd gebied', point: 'Plek', drawn: 'Eigen gebied' },
@@ -88,6 +92,7 @@ export const nl = {
     centre: 'Kies het midden van de kaart',
     options: 'Meer opties',
     all: 'Alle beschermde gebieden',
+    featured: 'Begin bij een bekend gebied',
     filter: 'Filter op naam',
     kind: 'Soort gebied',
     both: 'Alle soorten',
@@ -127,27 +132,12 @@ export const nl = {
     protectedCredit: (release: string | null) => `Grens: UNEP-WCMC en IUCN, Protected Planet (WDPA${release ? `, ${release}` : ''})`,
   },
   home: {
-    eyebrow: 'Open data over de natuur',
-    title: 'Hoe gaat het met de natuur op deze plek?',
+    eyebrow: 'Voor beheerders, beleid en onderzoek',
+    title: 'Weet hoe het met je natuurgebied gaat.',
+    lead: 'Toestand, voorspellingen en doelen van elk natuurgebied, uit open bronnen.',
     cta: 'Kies een plek',
     searchHint: 'Zoek een plek',
-    secondary: 'Zo werkt het',
-    featuredTitle: 'Begin bij een bekend gebied',
-    steps: [
-      ['Zoek een plek', 'Een natuurgebied, een plaats of een punt op de kaart, waar ook ter wereld.'],
-      ['Lees de toestand', 'Eén oordeel over lucht, water, bodem en klimaat, met de metingen en soorten erachter.'],
-      ['Vergelijk', 'Met dezelfde periode in eerdere jaren, of met andere plekken.'],
-    ] as [string, string][],
-    stepsMore: 'Meer in de documentatie',
-    audienceTitle: 'Voor wie',
-    researchers: 'Onderzoekers',
-    researchersText: 'Kies zelf de periode en de stap, en deel precies wat je ziet met een link.',
-    managers: 'Natuurbeheerders',
-    managersText: 'Leg je maatregelen vast en zie wat er daarna gebeurde.',
-    public: 'Geïnteresseerden',
-    publicText: 'Ontdek wat er bij jou in de buurt leeft en hoe de seizoenen verlopen.',
-    closingTitle: 'Kies een plek en kijk zelf.',
-    closingText: 'Een natuurgebied, een punt op de kaart of een vlak dat je zelf tekent: elke plek werkt even goed, in Nederland en daarbuiten.',
+    secondary: 'Hoe werkt het',
     layers: { roots: 'Strooisel en wortels', topsoil: 'Bovengrond', subsoil: 'Ondergrond', water: 'Grondwater' },
   },
   developers: {

@@ -57,7 +57,15 @@ const GLYPHS: Record<string, ReactNode> = {
   score: <><path d="M4.5 16.5a7.5 7.5 0 1 1 15 0" /><path d="m12 16.5 3.5-5" /><circle cx="12" cy="16.5" r="1.2" /></>,
   manage: <><rect x="4" y="5" width="16" height="15" rx="3" /><path d="M4 9.5h16M8.5 3v4M15.5 3v4" /><path d="m9 14.5 2 2 4-4" /></>,
   map: <><path d="M9 4 3.5 6.2v13.6L9 17.6l6 2.2 5.5-2.2V4L15 6.2 9 4Z" /><path d="M9 4v13.6M15 6.2v13.6" /></>,
+  // De tools op de startpagina.
+  forecast: <><path d="M4 18.5 9 13l3.5 3L16 11" /><path d="M16 11l4.5-4.5" strokeDasharray="1.5 2.5" /><path d="M4 4v14.5h16.5" /></>,
+  compare: <><path d="M7 20V10M12 20V4M17 20v-7" /></>,
+  report: <><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10.5A.5.5 0 0 1 6.5 20V4a.5.5 0 0 1 .5-.5Z" /><path d="M14 3.5V8h4M9.5 12.5h5M9.5 16h5" /></>,
+  relations: <><circle cx="6.5" cy="17.5" r="2.5" /><circle cx="17.5" cy="6.5" r="2.5" /><circle cx="17.5" cy="17.5" r="2.5" /><path d="m8.3 15.7 7.4-7.4M9 17.5h6" /></>,
+  table: <><rect x="3.5" y="4.5" width="17" height="15" rx="2" /><path d="M3.5 9.5h17M3.5 14.5h17M9.5 9.5v10" /></>,
+  upload: <><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5" /><path d="M4.5 14.5v4a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-4" /></>,
 };
+export type Glyph = keyof typeof GLYPHS;
 
 /**
  * Een gekleurd vierkantje met een witte tekening, zoals de pictogrammen in Instellingen op iOS.

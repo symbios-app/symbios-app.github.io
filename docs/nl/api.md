@@ -41,6 +41,8 @@ standaardwaarde mogen weg.
 | Adres | Pagina |
 | --- | --- |
 | `/` | Start |
+| `/hoe-werkt-het` | Hoe werkt het |
+| `/tools/<tool>` | Een tool: `kaartlagen`, `rapport`, `voorspellen`, `verbanden`, `excel`, `eigen-gegevens`, `volgen` (`vergelijken` gaat naar `/vergelijken`) |
 | `/gebieden` | Verkennen: zoeken, kaart, tekenen |
 | `/gebieden/<ref>` | Dashboard van een plek |
 | `/gebieden/<ref>/rapport` | Rapport om af te drukken |

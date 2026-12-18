@@ -2,6 +2,13 @@
 
 Newest version first. From V3.5 on, each change says who asked for it. Nederlandse versie: [changelogs.nl.md](changelogs.nl.md).
 
+## V3.7:
+<!-- 2026-12-18 -->
+- added the tools below the ground on the home page: map layers, compare, report, forecast, find relations, export to Excel, own data, and follow and warnings; each tool first asks for a spot (requested by a user)
+- added an Excel export with all series of a spot per day, week, month or year, with the source of each series (requested by a user)
+- added a "How it works" tab, with the steps, the tools, where the data comes from and who it is for (requested by a user)
+- changed the text on the home page: "Know how your nature area is doing." (requested by a user)
+
 ## V3.6:
 <!-- 2026-12-18 -->
 - changed search: nature areas first, then places from large to small; a country or province lists its largest nature areas (requested by an expert)
