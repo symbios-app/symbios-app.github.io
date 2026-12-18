@@ -71,6 +71,57 @@ export function sitesAt(lat: number, lon: number): Promise<ProtectedSite[]> {
   });
 }
 
+/** Zoektekst veilig in een SQL-voorwaarde van de kaartdienst: geen jokertekens, aanhalingstekens verdubbeld. */
+export const likeText = (query: string) => query.normalize('NFC').replace(/[%_\\[\]]/g, '').replace(/'/g, "''").trim().toUpperCase().slice(0, 60);
+
+/** Een gekozen gebied telt, een voorstel niet. */
+const ACTUAL = "status<>'Proposed'";
+/**
+ * Natuurgebieden om aan te raden: op het land of aan de kust, en geen biosfeerreservaat (dat omvat ook steden en
+ * landbouw en is meestal het grootste "gebied" van een land).
+ */
+const NATURE = `${ACTUAL} AND realm<>'Marine' AND desig_eng<>'UNESCO-MAB Biosphere Reserve'`;
+
+const query = (where: string, extra = '') => `${WDPA}/1/query?where=${encodeURIComponent(where)}${extra}`
+  + `&outFields=${FIELDS}&orderByFields=${encodeURIComponent('gis_area DESC')}&returnGeometry=false&f=json`;
+
+/** Beschermde gebieden met de zoektekst in hun naam (oorspronkelijk of Engels), grootste eerst. */
+export function searchSites(text: string): Promise<ProtectedSite[]> {
+  const q = likeText(text);
+  if (q.length < 3) return Promise.resolve([]);
+  return cached(`wdpa:zoek:${q}`, 30 * DAY, async () => {
+    const where = `${ACTUAL} AND (UPPER(name_eng) LIKE '%${q}%' OR UPPER(name) LIKE '%${q}%')`;
+    return parseSites((await getJson<{ features?: unknown[] }>('wdpa', query(where, '&resultRecordCount=20'))).features ?? []);
+  });
+}
+
+/** [west, zuid, oost, noord] in graden. */
+export type Box = [number, number, number, number];
+const envelope = (box: Box) => `&geometry=${box.map((v) => v.toFixed(3)).join(',')}&geometryType=esriGeometryEnvelope&inSR=4326`
+  + '&spatialRel=esriSpatialRelIntersects';
+/** Afgerond op ±1% van de uitsnede: zo leveren kleine verschuivingen dezelfde vraag (en hetzelfde bewaarde antwoord). */
+export function roundBox(box: Box): Box {
+  const step = 10 ** Math.floor(Math.log10(Math.max(1e-4, Math.max(box[2] - box[0], box[3] - box[1]) / 100)));
+  return [Math.floor(box[0] / step) * step, Math.floor(box[1] / step) * step, Math.ceil(box[2] / step) * step, Math.ceil(box[3] / step) * step]
+    .map((v) => +v.toFixed(4)) as Box;
+}
+
+/**
+ * De grootste natuurgebieden van een land (ISO3), desgewenst binnen een kader (een provincie of de kaart). Zonder land
+ * alles in het kader.
+ */
+export function largestSites({ iso3, box, limit = 6 }: { iso3?: string | null; box?: Box; limit?: number }): Promise<ProtectedSite[]> {
+  const country = iso3 && /^[A-Z]{3}$/.test(iso3) ? iso3 : null;
+  if (!country && !box) return Promise.resolve([]);
+  const rounded = box ? roundBox(box) : null;
+  return cached(`wdpa:grootste:${country ?? ''}:${rounded?.join(',') ?? ''}:${limit}`, 7 * DAY, async () => {
+    const where = `${NATURE}${country ? ` AND iso3 LIKE '%${country}%'` : ''}`;
+    // Een gebied kan uit meer rijen bestaan: ruim vragen, daarna één per gebied.
+    const json = await getJson<{ features?: unknown[] }>('wdpa', query(where, `${rounded ? envelope(rounded) : ''}&resultRecordCount=${limit * 3}`));
+    return parseSites(json.features ?? []).slice(0, limit);
+  });
+}
+
 /** Hoe grof de dienst de grens mag geven (graden): grote gebieden grover, ±20 m tot ±500 m. */
 export const offsetFor = (km2: number | null) => Math.min(0.005, Math.max(0.0002, Math.sqrt(km2 ?? 1) * 0.00005));
 

@@ -203,13 +203,17 @@ export function fakeFetch(url: string, init?: RequestInit): Response {
   if (u.host === 'api.waterdata.usgs.gov') return json({ type: 'FeatureCollection', features: [] });
   const q = (u.searchParams.get('q') ?? '').toLowerCase();
   if (u.pathname.includes('locatieserver')) {
-    return json({ response: { docs: q.includes('boxtel') ? [{ weergavenaam: 'Boxtel', type: 'woonplaats', centroide_ll: 'POINT(5.32 51.59)' }] : [] } });
+    return json({ response: { docs: q.includes('boxtel') ? [{ weergavenaam: 'Boxtel', type: 'woonplaats', centroide_ll: 'POINT(5.32 51.59)' }]
+      : q.includes('costa rica') ? [{ weergavenaam: 'Costa Ricastraat, Almere', type: 'weg', centroide_ll: 'POINT(5.21 52.38)' }] : [] } });
   }
   if (u.host === 'photon.komoot.io') {
     return json({ type: 'FeatureCollection', features: q.includes('manhattan') ? [{
       type: 'Feature', geometry: { type: 'Point', coordinates: [-73.9855, 40.758] },
       properties: { name: 'Manhattan', osm_key: 'place', osm_value: 'suburb', city: 'New York', countrycode: 'US', extent: [-74.047, 40.882, -73.907, 40.68] },
-    }] : [] });
+    }] : q.includes('costa rica') ? [
+      { type: 'Feature', geometry: { type: 'Point', coordinates: [-84.07, 9.93] }, properties: { name: 'Universidad de Costa Rica', osm_key: 'amenity', osm_value: 'university', type: 'house', countrycode: 'CR', city: 'San José' } },
+      { type: 'Feature', geometry: { type: 'Point', coordinates: [-84.09, 10.27] }, properties: { name: 'Costa Rica', osm_key: 'place', osm_value: 'country', type: 'country', countrycode: 'CR', extent: [-85.95, 11.22, -82.55, 8.03] } },
+    ] : [] });
   }
   if (u.pathname.startsWith('/v1/species/')) {
     return json(u.pathname.endsWith('vernacularNames')
@@ -248,11 +252,31 @@ const WDPA_SITES = [
   { site_id: 2013, name: 'Parc national de Yellowstone', name_eng: 'Yellowstone National Park', desig_eng: 'World Heritage Site (natural or mixed)', iucn_cat: 'Not Applicable', iso3: 'USA', gis_area: 8904.7, status: 'Inscribed', at: [44.43, -110.59] },
   { site_id: 555, name: 'Naardermeer', name_eng: null, desig_eng: 'Special Protection Area (Birds Directive)', iucn_cat: 'Not Reported', iso3: 'NLD', gis_area: 11.5, status: 'Designated', at: [52.29, 5.11] },
   { site_id: 556, name: 'Naardermeer', name_eng: 'Naardermeer', desig_eng: 'Ramsar Site, Wetland of International Importance', iucn_cat: 'Not Reported', iso3: 'NLD', gis_area: 11.5, status: 'Designated', at: [52.29, 5.11] },
+  { site_id: 5083, name: 'La Amistad', name_eng: 'La Amistad', desig_eng: 'UNESCO-MAB Biosphere Reserve', iucn_cat: 'Not Applicable', iso3: 'CRI', gis_area: 7827, status: 'Designated', at: [9.4, -83.2] },
+  { site_id: 2553, name: 'Internacional La Amistad', name_eng: 'Internacional La Amistad', desig_eng: 'National Park', iucn_cat: 'II', iso3: 'CRI', gis_area: 1983, status: 'Designated', at: [9.3, -83.0] },
+  { site_id: 164, name: 'Corcovado', name_eng: 'Corcovado', desig_eng: 'National Park', iucn_cat: 'II', iso3: 'CRI', gis_area: 443, status: 'Designated', at: [8.5, -83.55] },
+  { site_id: 555543713, name: 'Corcovado', name_eng: 'Corcovado', desig_eng: 'National Park', iucn_cat: 'II', iso3: 'CHL', gis_area: 4013, status: 'Designated', at: [-43.3, -72.6] },
 ];
 function wdpa(u: URL) {
   if (u.pathname.endsWith('/MapServer')) return { copyrightText: 'UNEP-WCMC and IUCN (2026), Protected Planet: The World Database on Protected and Conserved Areas (WDPCA) [On-line], [December 2026], Cambridge, UK.' };
   const attributes = ({ at, ...a }: (typeof WDPA_SITES)[number]) => (void at, a);
   const geometry = u.searchParams.get('geometry');
+  const where = u.searchParams.get('where') ?? '';
+  // Zoeken op naam, de grootste van een land of in een kader: zoals de kaartdienst, grootste eerst.
+  const iso = /iso3 LIKE '%([A-Z]{3})%'/.exec(where)?.[1];
+  const name = /UPPER\(name_eng\) LIKE '%([^%]+)%'/.exec(where)?.[1];
+  const box = u.searchParams.get('geometryType') === 'esriGeometryEnvelope' ? geometry!.split(',').map(Number) : null;
+  if (iso || name || box) {
+    return {
+      features: WDPA_SITES
+        .filter((s) => !iso || s.iso3 === iso)
+        .filter((s) => !name || `${s.name_eng ?? ''} ${s.name}`.toUpperCase().includes(name))
+        .filter((s) => !box || (s.at[1] >= box[0] && s.at[0] >= box[1] && s.at[1] <= box[2] && s.at[0] <= box[3]))
+        .filter((s) => !where.includes('UNESCO-MAB') || s.desig_eng !== 'UNESCO-MAB Biosphere Reserve')
+        .sort((a, b) => b.gis_area - a.gis_area)
+        .map((s) => ({ attributes: attributes(s) })),
+    };
+  }
   if (geometry) {
     const [lon, lat] = geometry.split(',').map(Number);
     return { features: WDPA_SITES.filter((s) => Math.abs(s.at[0] - lat) < 0.2 && Math.abs(s.at[1] - lon) < 0.2).map((s) => ({ attributes: attributes(s) })) };

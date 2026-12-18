@@ -81,8 +81,8 @@ describe('overal ter wereld', () => {
       { properties: {}, geometry: { coordinates: [0, 0] } },
     ] });
     expect(places).toEqual([
-      { name: 'Manhattan, New York', lat: 40.758, lon: -73.9855, type: 'suburb', country: 'US', radius: 5000 },
-      { name: 'Broadway 1, New York', lat: 40.7, lon: -74.01, type: '', country: 'US', radius: undefined },
+      { name: 'Manhattan, New York', lat: 40.758, lon: -73.9855, type: 'suburb', country: 'US', radius: 5000, rank: 9, extent: [-74.047, 40.68, -73.907, 40.882] },
+      { name: 'Broadway 1, New York', lat: 40.7, lon: -74.01, type: '', country: 'US', radius: undefined, rank: 9 },
     ]);
     expect(radiusFor([5.38, 52.162, 5.4, 52.158])).toBe(1000);
     expect(radiusFor()).toBeUndefined();

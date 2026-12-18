@@ -19,12 +19,20 @@ You choose a place in one of these ways:
 
 - **Search** (home page, Explore, Compare).
   - Type a nature area, place, street or address.
-  - Nature areas appear immediately.
+  - Nature areas come first, then places from large to small: country, province, municipality, town, street, address.
+  - For a country or province its largest nature areas are listed too. If the country has exactly the name you typed
+    ("Costa Rica"), they come first.
+  - **Enter** picks the top result (marked ↵), even while the results are still on their way.
+  - A country or province opens on Explore as a frame on the map, with the largest nature areas in view next to it.
   - Places and addresses come from PDOK in the Netherlands (down to the house number) and from Photon
     (OpenStreetMap) elsewhere. The country is shown, for example "Manhattan, New York – United States".
   - For a place outside the Netherlands the radius adapts to its size, up to 5 km.
 - **Click on the map** (Explore). You see which protected areas lie there and then choose the radius. On a phone the
   map sits right below the search box.
+  - A click does not zoom in: the map stays put. Zoom with the scroll wheel, + and − or two fingers.
+  - Next to the map are the largest nature areas in view; pan or zoom for others.
+  - On the other maps (dashboard, surroundings maps) the scroll wheel only zooms after a click in the map, so the page
+    scrolls normally.
   - The map starts near you: roughly (±10 km, from your IP address, without asking and without storing anything), or
     exactly if you already allowed the site to use your location. The **Go to my location** button asks for the exact
     location.
@@ -81,6 +89,8 @@ under **More**.
 ### Overview
 
 - **Warnings** that you set yourself and that are currently exceeded.
+- **What do you want to know?** Questions in plain language (drier than normal, fire risk, nitrogen, species, nature
+  types, compare). A question opens the tab and the chart with the answer.
 - **Themes:** biodiversity, water, soil, climate and weather, air and nitrogen. Each shows the real measured value of
   the measure that scores worst (with the limit or what is usual) and a status (good, attention, poor); under Settings
   you can choose a score from 0 to 100 instead. Click a theme to go to its tab.
@@ -114,6 +124,7 @@ under **More**.
 
 Per theme you see:
 
+- **Why it matters**, in one or two sentences at the top.
 - **Tiles** with the latest value, the change and whether it is current. A tile opens its chart below.
 - **The chart** of the chosen tile, with a table view and export to CSV, SVG or PNG (under **More**).
   - **Earlier years:** a switch in the chart that puts the same period in earlier years side by side as bars (at
@@ -134,6 +145,11 @@ Per theme you see:
   - A soil profile down to 2 m: for each layer the texture as a bar and the main properties.
 - For biodiversity also **greenness and canopy moisture** from Sentinel-2, per month. They only load when you open the
   tab.
+- For biodiversity the **nature types**:
+  - **Habitat types** (Netherlands only): per type the area and the quality (good, moderate, poor, unknown) from the
+    habitat type map. For a Natura 2000 area the whole area; for another place the polygons that touch its frame.
+  - **Land cover** (everywhere): the share of trees, grassland, cropland, water, built-up … within the boundary (ESA
+    WorldCover 2021).
 - For air also the **measurement at the nearest station** (Luchtmeetnet in the Netherlands, OpenAQ elsewhere) as a
   second line, per day or week over the last five weeks.
 

@@ -24,9 +24,17 @@ class WorldLayer extends L.TileLayer {
 export const escapeHtml = (text: string) =>
   text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-/** `photo`: luchtfoto in plaats van de kaart (niet bij de omgevingskaarten: daar ligt een gekleurd raster over). */
-export function baseMap(element: HTMLElement, labels: Messages['explore'], { photo = false } = {}) {
-  const map = L.map(element, { scrollWheelZoom: false, zoomSnap: 0.25, zoomControl: false, minZoom: 2, worldCopyJump: true });
+/**
+ * `photo`: luchtfoto in plaats van de kaart (niet bij de omgevingskaarten: daar ligt een gekleurd raster over).
+ * `wheel`: 'always' zoomt altijd met het scrollwiel (de kaart van Verkennen, de kern van die pagina); 'focus' pas na een
+ * klik op de kaart en tot de muis hem verlaat, zodat de pagina eromheen gewoon scrolt.
+ */
+export function baseMap(element: HTMLElement, labels: Messages['explore'], { photo = false, wheel = 'focus' as 'always' | 'focus' } = {}) {
+  const map = L.map(element, { scrollWheelZoom: wheel === 'always', zoomSnap: 0.25, wheelPxPerZoomLevel: 90, zoomControl: false, minZoom: 2, worldCopyJump: true });
+  if (wheel === 'focus') {
+    map.on('click focus', () => map.scrollWheelZoom.enable());
+    map.on('mouseout blur', () => map.scrollWheelZoom.disable());
+  }
   L.control.zoom({ zoomInTitle: labels.zoomIn, zoomOutTitle: labels.zoomOut }).addTo(map);
   map.attributionControl.setPrefix(false);
   if (photo) {

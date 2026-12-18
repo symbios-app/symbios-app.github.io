@@ -24,6 +24,23 @@ describe('de rem per bron', () => {
     expect(sent[3] - sent[2]).toBeGreaterThanOrEqual(1900);
   });
 
+  it('laat wat de score nodig heeft voorgaan in de rij, en wat verderop staat achteraan', { timeout: 15_000 }, async () => {
+    const sent: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      sent.push(new URL(url).pathname.slice(1));
+      return new Response('{}', { status: 200 });
+    }));
+    // USGS: één tegelijk. De eerste gaat meteen; daarna de hoge voorrang, dan de gewone, dan de lage, elk op volgorde.
+    await Promise.all([
+      request('usgs', 'https://example.org/eerst'),
+      request('usgs', 'https://example.org/laag', { priority: 'low' }),
+      request('usgs', 'https://example.org/gewoon'),
+      request('usgs', 'https://example.org/hoog1', { priority: 'high' }),
+      request('usgs', 'https://example.org/hoog2', { priority: 'high' }),
+    ]);
+    expect(sent).toEqual(['eerst', 'hoog1', 'hoog2', 'gewoon', 'laag']);
+  });
+
   it('haalt waarnemingen en soorten per jaar met dezelfde aanvraag bij GBIF', { timeout: 30_000 }, async () => {
     const fetched = vi.fn(async (url: string, init?: RequestInit) => fakeFetch(String(url), init));
     vi.stubGlobal('fetch', fetched);

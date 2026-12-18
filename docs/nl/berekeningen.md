@@ -407,3 +407,24 @@ soorten er minstens zijn, met Chao1 (`shared/richness.ts`):
 - **Kosten:** Copernicus rekent in processing units: kader / 512², banden / 3, keer het aantal opnamen. De Worker
   reserveert vooraf een bovengrens (een opname per twee dagen): een jaar kost zo 3–4 eenheden van het dagquotum.
 - **Telt niet mee in de score:** bewolking maakt de reeks onregelmatig, en een maand loopt vaak achter.
+
+## Zoeken
+
+- **Volgorde:** natuurgebieden eerst (Natura 2000 en nationale parken op naam, daarna de WDPA, van groot naar klein).
+  Daarna plaatsen op grootte: land, provincie, gemeente, plaats, wijk, straat, adres. Binnen dezelfde grootte gaat een
+  naam die precies zo heet voor, dan een die zo begint.
+- **Land of provincie bovenaan:** de grootste beschermde gebieden op land in dat land (WDPA, zonder zeegebieden en
+  biosfeerreservaten van UNESCO). Bij een provincie binnen haar kader.
+- **Nederlandse gebieden uit de WDPA** met de naam van een Natura 2000-gebied of nationaal park openen dat gebied met
+  de grens van PDOK; andere Nederlandse Natura 2000-delen vallen weg.
+
+## Natuurtypen
+
+- **Habitattypen:** in de habitattypenkaart heeft elk vlak een of meer types met een aandeel en een kwaliteit. Per
+  type telt Symbios de oppervlakte (vlak × aandeel) per kwaliteit op. "Afwezig" (H0000) en "mogelijk aanwezig" (H9999)
+  tellen niet mee. Voor de Natura 2000-gebieden staat het totaal vooraf in `public/data/habitattypen.json`
+  (`scripts/habitattypen.mjs`); voor een andere plek in Nederland telt de site de vlakken die het kader raken (hoogstens
+  3000).
+- **Landbedekking:** de kaarttegels van ESA WorldCover (hoogstens 9, zoom tot 13, dus pixels van hoogstens ±19 m) worden
+  binnen de grens geteld: elke pixel krijgt de klasse met de dichtstbijzijnde kleur van de legenda; pixels zonder
+  duidelijke klasse en buiten de grens tellen niet mee. Minder dan 50 pixels: geen uitkomst.

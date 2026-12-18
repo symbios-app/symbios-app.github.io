@@ -2,6 +2,15 @@
 
 Newest version first. From V3.5 on, each change says who asked for it. Nederlandse versie: [changelogs.nl.md](changelogs.nl.md).
 
+## V3.6:
+<!-- 2026-12-18 -->
+- changed search: nature areas first, then places from large to small; a country or province lists its largest nature areas (requested by an expert)
+- added Enter to pick the top search result (requested by an expert)
+- changed the Explore map: a click no longer zooms in, a country opens as a frame with the largest nature areas in view, and other maps only zoom with the scroll wheel after a click (requested by an expert)
+- made the score load faster: the weather arrives in a few seconds instead of half a minute, and what the score needs goes first (requested by a user)
+- added "What do you want to know?" questions on the overview and a short line per theme on why it matters (requested by a user)
+- added nature types on Biodiversity: habitat types with area and quality in the Netherlands, and land cover everywhere (requested by a user)
+
 ## V3.5:
 <!-- 2026-12-13 -->
 - added the changelogs of all versions to the documentation and the Developers tab, in Dutch and English (requested by the developer)

@@ -139,7 +139,7 @@ describe('gebieden', () => {
     const square = [[5, 52], [5.01, 52], [5.01, 52.01], [5, 52.01], [5, 52]];
     expect(toPolygons([{ type: 'MultiPolygon', coordinates: [[square], [[[1, 1], [1, 1], [1, 1], [1, 1]]]] }])).toHaveLength(1);
     expect(parsePlaces({ response: { docs: [{ weergavenaam: 'Boxtel', type: 'woonplaats', centroide_ll: 'POINT(5.3 51.58)' }, {}] } }))
-      .toEqual([{ name: 'Boxtel', type: 'woonplaats', lon: 5.3, lat: 51.58 }]);
+      .toEqual([{ name: 'Boxtel', type: 'woonplaats', rank: 3, lon: 5.3, lat: 51.58 }]);
     expect(matchAreas('veluwe')[0].name).toBe('Veluwe');
     expect(matchAreas('v')).toEqual([]);
   });
@@ -332,15 +332,20 @@ describe('dichtbij genoeg', () => {
     expect(fillRecent(daily, undefined)).toBeNull();
   });
 
-  it('vraagt het archief in vaste jaren en een kort recent stuk, zonder gaten of dubbele dagen', () => {
+  it('vraagt het archief in drie stukken (hele jaren, dit jaar, recent), zonder gaten of dubbele dagen', () => {
     const parts = archiveParts('2026-12-05');
-    expect(parts[0]).toEqual({ from: '2016-01-01', to: '2016-12-31', frozen: true });
+    expect(parts).toHaveLength(3);
+    expect(parts[0]).toEqual({ from: '2016-01-01', to: '2025-12-31', frozen: true });
     // Definitief tot het eind van de maand vóór die van 92 dagen terug (4 september → 31 augustus).
     expect(parts.at(-2)).toEqual({ from: '2026-01-01', to: '2026-08-31', frozen: true });
     expect(parts.at(-1)).toEqual({ from: '2026-09-01', to: '2026-12-04', frozen: false });
     for (let i = 1; i < parts.length; i++) expect(parts[i].from).toBe(addDays(parts[i - 1].to, 1));
     // Begin januari is het vorige jaar nog niet definitief.
     expect(archiveParts('2027-01-10').at(-1)).toEqual({ from: '2026-10-01', to: '2027-01-09', frozen: false });
+    // Begin april is het hele vorige jaar definitief: dat is dan het middelste stuk.
+    expect(archiveParts('2027-04-05').slice(1)).toEqual([
+      { from: '2026-01-01', to: '2026-12-31', frozen: true }, { from: '2027-01-01', to: '2027-04-04', frozen: false },
+    ]);
   });
 
   it('vorst en zon: eigen velden, aangevuld uit de verwachting, zon in uren', () => {

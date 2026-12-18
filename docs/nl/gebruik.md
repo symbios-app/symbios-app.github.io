@@ -19,12 +19,20 @@ Je kiest een plek op een van deze manieren:
 
 - **Zoeken** (startpagina, Verkennen, Vergelijken).
   - Typ een natuurgebied, plaats, straat of adres.
-  - Natuurgebieden verschijnen meteen.
+  - Natuurgebieden staan bovenaan, daarna plaatsen van groot naar klein: land, provincie, gemeente, plaats, straat, adres.
+  - Bij een land of provincie staan de grootste natuurgebieden daarvan erbij. Heet het land precies zoals je zocht
+    ("Costa Rica"), dan staan die bovenaan.
+  - **Enter** kiest het bovenste resultaat (gemarkeerd met ↵), ook als de resultaten nog moeten komen.
+  - Een land of provincie opent op Verkennen als kader op de kaart, met ernaast de grootste natuurgebieden in beeld.
   - Plaatsen en adressen komen in Nederland van PDOK (tot op het huisnummer) en daarbuiten van Photon
     (OpenStreetMap). Daar staat het land bij, bijvoorbeeld "Manhattan, New York – Verenigde Staten".
   - Bij een plaats buiten Nederland past de straal zich aan de grootte aan, tot 5 km.
 - **Klikken op de kaart** (Verkennen). Je ziet welke beschermde gebieden er liggen en kiest daarna de straal. Op een
   telefoon staat de kaart direct onder het zoekveld.
+  - Een klik zoomt niet in: de kaart blijft staan. Inzoomen gaat met het scrollwiel, + en − of twee vingers.
+  - Naast de kaart staan de grootste natuurgebieden in beeld; schuif of zoom voor andere.
+  - Op de andere kaarten (dashboard, omgevingskaarten) zoomt het scrollwiel pas na een klik in de kaart, zodat de
+    pagina gewoon scrolt.
   - De kaart begint bij jou in de buurt: ongeveer (±10 km, uit je IP-adres, zonder vraag en zonder iets te bewaren), of
     precies als je de site al toestemming voor je locatie gaf. De knop **Naar mijn locatie** vraagt de precieze plek.
   - Beschermde gebieden van de hele wereld zijn gekleurd (WDPA); uitzetten kan onder **Meer opties**.
@@ -80,6 +88,8 @@ onder **Meer**.
 ### Overzicht
 
 - **Waarschuwingen** die je zelf hebt ingesteld en die nu overschreden worden.
+- **Wat wil je weten?** Vragen in gewone taal (droger dan normaal, brandrisico, stikstof, soorten, natuurtypen,
+  vergelijken). Een vraag opent het tabblad en de grafiek met het antwoord.
 - **Thema's:** biodiversiteit, water, bodem, klimaat en weer, lucht en stikstof. Elk met de echte meetwaarde van de
   maatstaf die het slechtst scoort (met de grens of wat gewoon is) en een status (goed, aandacht, slecht); onder
   Instellingen kun je in plaats daarvan een score van 0 tot 100 kiezen. Klik op een thema om naar het tabblad te gaan.
@@ -114,6 +124,7 @@ onder **Meer**.
 
 Per thema zie je:
 
+- **Waarom het ertoe doet**, in één of twee zinnen bovenaan.
 - **Tegels** met de nieuwste waarde, de verandering en of die actueel is. Een tegel opent zijn grafiek eronder.
 - **De grafiek** van de gekozen tegel, met tabelweergave en export naar CSV, SVG of PNG (onder **Meer**).
   - **Eerdere jaren:** een schakelaar in de grafiek die dezelfde periode in eerdere jaren als staafjes naast elkaar
@@ -133,6 +144,11 @@ Per thema zie je:
     stikstof, C/N-verhouding, dichtheid en grind.
   - Een bodemprofiel tot 2 m: per laag de textuur als balk en de belangrijkste eigenschappen.
 - Bij biodiversiteit ook **groenheid en kroonvocht** uit Sentinel-2, per maand. Ze laden pas als je het tabblad opent.
+- Bij biodiversiteit de **natuurtypen**:
+  - **Habitattypen** (alleen Nederland): per type de oppervlakte en de kwaliteit (goed, matig, slecht, onbekend) volgens de
+    habitattypenkaart. Bij een Natura 2000-gebied het hele gebied; bij een andere plek de vlakken die het kader raken.
+  - **Landbedekking** (overal): het aandeel bomen, grasland, akkers, water, bebouwing … binnen de grens (ESA WorldCover
+    2021).
 - Bij lucht ook de **meting van het dichtstbijzijnde station** (Luchtmeetnet in Nederland, OpenAQ elders) als tweede
   lijn, per dag of week over de laatste vijf weken.
 

@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router';
 import { useMessages } from '../../app/preferences';
 import { useTitle } from '../../app/useTitle';
-import { areaPath, naturaRef, pointRef, type Place } from '../../data/areas';
+import { areaPath, boxText, isLarge, naturaRef, pointRef, type Place } from '../../data/areas';
 import { useFollowedAreas } from '../../data/items';
 import type { ReactNode } from 'react';
 import { Button } from '../../ui/components';
@@ -45,7 +45,10 @@ export default function Home() {
         <h1 id="start-titel">{h.title}</h1>
         <div className="hero-bar">
           <div className="hero-search">
-            <PlaceSearch placeholder={h.searchHint} onPlace={(p: Place) => navigate(areaPath(pointRef(p.lat, p.lon, p.radius ?? 1000), p.name))} />
+            {/* Een land of provincie opent op de kaart van Verkennen, met de natuurgebieden daar; een plaats als plek. */}
+            <PlaceSearch placeholder={h.searchHint} largeOnMap onPlace={(p: Place) => navigate(isLarge(p) && p.extent
+              ? `/gebieden?kader=${boxText(p.extent)}`
+              : areaPath(pointRef(p.lat, p.lon, p.radius ?? 1000), p.name))} />
           </div>
           {/* Op een smal scherm een ronde pijl; de tekst blijft de naam van de knop. */}
           <Button to="/gebieden" className="hero-cta">

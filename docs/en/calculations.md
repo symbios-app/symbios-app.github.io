@@ -405,3 +405,23 @@ estimates how many species there are at least, with Chao1 (`shared/richness.ts`)
 - **Costs:** Copernicus charges in processing units: bounding box / 512², bands / 3, times the number of images. The
   Worker reserves an upper bound in advance (one image per two days): a year costs 3–4 units of the daily quota.
 - **Does not count in the score:** clouds make the series irregular, and a month often lags behind.
+
+## Search
+
+- **Order:** nature areas first (Natura 2000 and national parks by name, then the WDPA, from large to small). Then places
+  by size: country, province, municipality, town, district, street, address. Within the same size a name that matches
+  exactly comes first, then one that starts with it.
+- **Country or province at the top:** the largest protected areas on land in that country (WDPA, without marine areas
+  and UNESCO biosphere reserves). For a province within its frame.
+- **Dutch areas from the WDPA** with the name of a Natura 2000 area or national park open that area with the PDOK
+  boundary; other Dutch Natura 2000 parts are left out.
+
+## Nature types
+
+- **Habitat types:** in the habitat type map every polygon has one or more types with a share and a quality. Per type
+  Symbios adds up the area (polygon × share) per quality. "Absent" (H0000) and "possibly present" (H9999) do not count.
+  For the Natura 2000 areas the total is prepared in `public/data/habitattypen.json` (`scripts/habitattypen.mjs`); for
+  another place in the Netherlands the site counts the polygons that touch the frame (at most 3000).
+- **Land cover:** the ESA WorldCover map tiles (at most 9, zoom up to 13, so pixels of at most ±19 m) are counted within
+  the boundary: each pixel gets the class with the nearest legend colour; pixels without a clear class and outside the
+  boundary do not count. Fewer than 50 pixels: no result.

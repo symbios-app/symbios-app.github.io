@@ -4,7 +4,8 @@ import { crossesItself, hectares, type Point } from '../../../shared/geo';
 import { useMessages } from '../../app/preferences';
 import { useAsync } from '../../app/useAsync';
 import { useTitle } from '../../app/useTitle';
-import { RADII, areaPath, areasAt, drawnRef, pointRef, type Place } from '../../data/areas';
+import { RADII, areaPath, areasAt, boxParam, boxText, drawnRef, isLarge, natureInView, pointRef, type Place } from '../../data/areas';
+import { roundBox, type Box } from '../../data/live/wdpa';
 import { useFollowedAreas } from '../../data/items';
 import { Button, Select } from '../../ui/components';
 import Lazy from '../map/Lazy';
@@ -12,7 +13,7 @@ import AreaList from './AreaList';
 import PlaceSearch from './PlaceSearch';
 
 const PickMap = lazy(() => import('./PickMap'));
-type Spot = { lat: number; lon: number; name?: string };
+type Spot = { lat: number; lon: number; name?: string; fly?: boolean };
 
 export default function Explore() {
   const t = useMessages();
@@ -21,6 +22,15 @@ export default function Explore() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [spot, setSpot] = useState<Spot | null>(null);
+  // Een land of provincie uit het zoekveld (of van de startpagina) tonen we als kader, zonder plek.
+  const [view, setView] = useState(() => {
+    const box = boxParam(params.get('kader'));
+    return box ? { box, key: 0 } : null;
+  });
+  const [shown, setShown] = useState<Box | null>(null);
+  // Hele werelddelen zeggen weinig: pas vanaf ±60° breed.
+  const viewKey = shown && shown[2] - shown[0] <= 60 ? roundBox(shown).join(',') : '';
+  const inView = useAsync(viewKey ? `inbeeld:${viewKey}` : '', async () => (shown && viewKey ? natureInView(shown) : []));
   const [radius, setRadius] = useState<number>(1000);
   const [drawing, setDrawing] = useState<Point[] | null>(null);
   const [drawName, setDrawName] = useState('');
@@ -72,12 +82,22 @@ export default function Explore() {
 
       <div className="explore">
         <div className="explore-search">
-          <PlaceSearch onPlace={(p: Place) => { setDrawing(null); setSpot({ lat: p.lat, lon: p.lon, name: p.name }); if (p.radius) setRadius(p.radius); }} />
+          <PlaceSearch largeOnMap onPlace={(p: Place) => {
+            setDrawing(null);
+            if (isLarge(p) && p.extent) {
+              setSpot(null);
+              setView({ box: p.extent, key: Date.now() });
+              setParam('kader', boxText(p.extent));
+              return;
+            }
+            setSpot({ lat: p.lat, lon: p.lon, name: p.name, fly: true });
+            if (p.radius) setRadius(p.radius);
+          }} />
         </div>
 
         {/* Op een telefoon direct onder het zoekveld: de kaart is de kern. */}
         <Lazy className="map map-explore">
-          <PickMap spot={spot} radius={radius} drawing={drawing} natura={natura} onPick={pick} onLocateFailed={locateFailed} centreRef={centre} />
+          <PickMap spot={spot} view={view} onView={setShown} radius={radius} drawing={drawing} natura={natura} onPick={pick} onLocateFailed={locateFailed} centreRef={centre} />
         </Lazy>
 
         <div className="explore-side">
@@ -107,6 +127,15 @@ export default function Explore() {
                 </div>
               ) : <p className="muted">{e.mapHint}</p>}
               {noLocation && <p className="small problem" role="status">{e.noLocation}</p>}
+              {viewKey && !!inView.data?.length && (
+                <div>
+                  <h2 className="card-title">{e.inView}</h2>
+                  <ul className="arealinks compact">
+                    {inView.data.map((a) => <li key={a.ref}><Link to={areaPath(a.ref)}><span>{a.name}</span><small>{a.designation ?? t.kinds[a.kind]}</small></Link></li>)}
+                  </ul>
+                  <p className="muted small">{e.inViewHint}</p>
+                </div>
+              )}
               <details className="explore-options" open={wide}>
                 <summary className="button button-ghost">{e.options}</summary>
                 <div className="explore-options-body">

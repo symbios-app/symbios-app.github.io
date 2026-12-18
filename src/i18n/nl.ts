@@ -5,9 +5,13 @@ import { layers } from './layers.nl';
 import { surface } from './surface.nl';
 import { about, account, admin, docs, limits, mine, report, settings, upload } from './extra.nl';
 import { chart, dash, measureKinds, speciesGroups, variables } from './dashboard.nl';
+import { ask, nature, why } from './nature.nl';
 
 export const nl = {
   about,
+  nature,
+  ask,
+  why,
   docs,
   limits,
   mine,
@@ -61,6 +65,11 @@ export const nl = {
     searchFailed: 'Plaatsen zoeken lukt nu niet. Natuurgebieden zoeken werkt wel.',
     areas: 'Natuurgebieden',
     places: 'Plaatsen en adressen',
+    areasIn: (place: string) => `Grootste natuurgebieden in ${place}`,
+    onMap: 'op de kaart',
+    enterHint: 'Enter kiest het bovenste resultaat.',
+    inView: 'Grootste natuurgebieden in beeld',
+    inViewHint: 'Zoom in of schuif de kaart voor andere gebieden.',
     radius: 'Straal rond de plek',
     meters: (m: number) => (m < 1000 ? `${m} m` : `${m / 1000} km`),
     mapHint: 'Klik op de kaart om een plek te kiezen.',
@@ -197,7 +206,7 @@ export const nl = {
   data: {
     source: 'Bron',
     updated: 'Gegevens tot',
-    kinds: { observations: 'waarnemingen', measurements: 'metingen', model: 'model', satellite: 'satellietbeelden', own: 'eigen metingen' },
+    kinds: { observations: 'waarnemingen', measurements: 'metingen', model: 'model', satellite: 'satellietbeelden', own: 'eigen metingen', mapping: 'veldkartering' },
     tier1: 'Hoogst: gekalibreerde meting',
     tier2: 'Hoog: meting of waarneming',
     tier3: 'Basis: modelwaarde',

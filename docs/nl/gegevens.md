@@ -25,9 +25,9 @@ Worker, die de antwoorden ook bewaart en de kosten bewaakt.
 | ISRIC SoilGrids | pH, CEC, organische koolstof, stikstof, textuur, dichtheid, grind (zes lagen tot 2 m) | Wereld | vast | 250 m | CC BY 4.0 |
 | PDOK | Grenzen van Natura 2000 en nationale parken, zoeken, achtergrondkaart | Nederland | – | – | CC0 / CC BY |
 | BRO Bodemkaart (PDOK) | Kaartlaag bodemtype; klik voor de naam | Nederland | actuele versie | 1:50.000 | CC0 |
-| BIJ12 Habitattypenkaarten (NDVH) | Kaartlaag habitattypen; klik voor type, aandeel en jaar | Natura 2000 in Nederland | laatste kartering | vlak | Publiek domein |
+| BIJ12 Habitattypenkaarten (NDVH) | Natuurtypen (oppervlakte en kwaliteit per habitattype) en kaartlaag habitattypen; klik voor type, aandeel en jaar | Natura 2000 in Nederland | laatste kartering | vlak | Publiek domein |
 | BIJ12 Natuurnetwerk Nederland | Kaartlaag met de begrenzing; klik voor de verordening | Nederland | actueel | vlak | Publiek domein |
-| ESA WorldCover (Terrascope) | Kaartlaag landbedekking (elf klassen) | Wereld | 2021 | 10 m | CC BY 4.0 |
+| ESA WorldCover (Terrascope) | Landbedekking binnen de grens (natuurtypen) en kaartlaag landbedekking (elf klassen) | Wereld | 2021 | 10 m | CC BY 4.0 |
 | Global Forest Watch (Hansen/UMD, v1.11) | Kaartlaag boomkroonverlies | Wereld | 2001–2023 | 30 m | CC BY 4.0 |
 | Copernicus DEM GLO-90 (Open-Meteo) | Hoogte, helling en ligging (tabblad Bodem) | Wereld | vast | 90 m | Vrij gebruik met bronvermelding |
 | OpenAQ (via de Worker) | Gemeten stikstofdioxide en fijnstof (PM2,5) bij het dichtstbijzijnde referentiestation | Wereld, buiten Nederland | laatste 5 weken | station | Per meetnet; OpenAQ en het meetnet vermelden |
@@ -35,7 +35,7 @@ Worker, die de antwoorden ook bewaart en de kosten bewaakt.
 | RVO Basisregistratie Gewaspercelen (PDOK) | Kaartlaag landbouwpercelen; klik voor gewas en jaar | Nederland | dit jaar | perceel | Publiek domein |
 | RIVM Grootschalige stikstofdepositie | Kaartlaag totale stikstofdepositie; klik voor de waarde (mol N/ha per jaar) | Nederland | 2025 | 1 km | Geen beperkingen |
 | OpenStreetMap en Photon | Achtergrondkaart en zoeken buiten Nederland | Wereld | – | – | ODbL |
-| Protected Planet (WDPA, UNEP-WCMC en IUCN) | Beschermde gebieden: kaartlaag, gebieden op een punt, grenzen | Wereld | maandelijkse uitgave | gebied | Niet-commercieel, met bronvermelding |
+| Protected Planet (WDPA, UNEP-WCMC en IUCN) | Beschermde gebieden: kaartlaag, gebieden op een punt, grenzen, zoeken op naam, de grootste per land en in beeld | Wereld | maandelijkse uitgave | gebied | Niet-commercieel, met bronvermelding |
 
 Bij elke grafiek staat de bron met wat voor gegevens het zijn ("Bron: metingen – BRO", "Bron: waarnemingen – GBIF",
 "Bron: model – Open-Meteo") en tot welke dag de gegevens lopen. Intern draagt elk datapunt een betrouwbaarheidsniveau:
@@ -160,8 +160,14 @@ zowel de waarnemingen per maand als de soorten op. Een antwoord dat halverwege a
 Open-Meteo telt een aanvraag over lange tijd als meerdere aanroepen: elke twee weken per modelpunt telt als één. De
 reeks sinds 2016 kost zo ongeveer 285 aanroepen per punt, en een groot gebied met vier punten ongeveer 1.140. De
 gratis grens is 600 per minuut, 5.000 per uur en 10.000 per dag. Daarom vraagt Symbios het archief in stukken: ERA5 is
-na ongeveer drie maanden definitief, dus alles daarvoor gaat per kalenderjaar en blijft een half jaar bewaard. Alleen de
-laatste 3–4 maanden (7 à 9 aanroepen per punt) worden elke dag opnieuw gevraagd.
+na ongeveer drie maanden definitief, dus alles daarvoor blijft een half jaar bewaard. Dat zijn twee aanvragen: alle
+volle jaren sinds 2016 samen, en het lopende jaar tot het definitieve deel. Eén lange aanvraag duurt een paar seconden,
+elf losse jaren samen een halve minuut; het aantal aanroepen is gelijk. Alleen de laatste 3–4 maanden (7 à 9
+aanroepen per punt) worden elke dag opnieuw gevraagd.
+
+Wat de score nodig heeft gaat voor in de rij van een bron: bij GBIF eerst de waarnemingen en soorten per jaar, daarna
+de losse waarnemingen voor de kaart en de seizoenen. Een jaar met meer dan 1000 soorten vraagt alleen de pagina's
+vanaf 1000 erbij.
 
 ## Nederland en de rest van de wereld
 

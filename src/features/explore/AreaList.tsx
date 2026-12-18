@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { useMessages } from '../../app/preferences';
 import { NATURA_NAMES, PARK_NAMES, areaPath, naturaRef, parkRef } from '../../data/areas';
 import { Button, Select } from '../../ui/components';
-import { plain } from './PlaceSearch';
+import { plain } from '../../data/areas';
 
 const ALL = [
   ...NATURA_NAMES.map((name) => ({ name, ref: naturaRef(name), kind: 'natura2000' as const })),

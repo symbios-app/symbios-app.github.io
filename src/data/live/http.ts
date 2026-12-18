@@ -4,7 +4,7 @@
 
 /** `symbios` is onze eigen Worker (/api), die de bronnen met een sleutel aanroept. */
 export type Source = 'openmeteo' | 'air' | 'gbif' | 'bro' | 'pdok' | 'locatie' | 'photon' | 'soilgrids' | 'luchtmeetnet' | 'kaartinfo' | 'symbios' | 'wdpa'
-  | 'hubeau' | 'usgs' | 'glofas';
+  | 'hubeau' | 'usgs' | 'glofas' | 'worldcover';
 
 /** Minimale tijd tussen twee aanvragen (ms) en het aantal tegelijk, ruim onder de grenzen van de bronnen. */
 const LIMITS: Record<Source, { gap: number; parallel: number }> = {
@@ -31,6 +31,8 @@ const LIMITS: Record<Source, { gap: number; parallel: number }> = {
   usgs: { gap: 1000, parallel: 1 },
   // GloFAS (Open-Meteo Flood API): telt mee in dezelfde daggrens als het weer.
   glofas: { gap: 250, parallel: 2 },
+  // ESA WorldCover-tegels (Terrascope): dezelfde tegels als de kaartlaag, hoogstens negen per gebied, één keer per half jaar.
+  worldcover: { gap: 100, parallel: 3 },
 };
 
 export class SourceError extends Error {
@@ -134,7 +136,13 @@ export function cached<T>(key: string, ttl: number, load: () => Promise<T>): Pro
  * `pause`: tot wanneer de hele bron wacht na een 429. Daarna voor de rest van het bezoek één tegelijk (`parallel`) en
  * minstens `SLOW_GAP` ertussen (`gap`), zodat de grens niet steeds opnieuw geraakt wordt.
  */
-type Queue = { running: number; last: number; pause: number; parallel: number; gap: number; waiting: (() => void)[] };
+type Queue = { running: number; last: number; pause: number; parallel: number; gap: number; waiting: { priority: number; go: () => void }[] };
+/**
+ * Volgorde in de rij van een bron: wat de score en de tegels nodig hebben eerst (`high`), wat pas verderop op de pagina
+ * staat achteraan (`low`). Binnen dezelfde voorrang wie het eerst kwam.
+ */
+export type Priority = 'high' | 'normal' | 'low';
+const PRIORITY: Record<Priority, number> = { high: 0, normal: 1, low: 2 };
 /** Tussenruimte na een 429. GBIF liet na een eerste golf van ±8 aanvragen ongeveer één per 2 s toe (12-12-2026). */
 export const SLOW_GAP = 2000;
 const queues = new Map<Source, Queue>();
@@ -157,9 +165,15 @@ export function slowDown(source: Source, ms: number, now = Date.now()) {
   queue.gap = Math.max(queue.gap, SLOW_GAP);
 }
 
-async function slot<T>(source: Source, task: () => Promise<T>): Promise<T> {
+async function slot<T>(source: Source, task: () => Promise<T>, priority: Priority = 'normal'): Promise<T> {
   const queue = queueOf(source);
-  while (queue.running >= queue.parallel) await new Promise<void>((next) => queue.waiting.push(next));
+  while (queue.running >= queue.parallel) {
+    await new Promise<void>((go) => {
+      const rank = PRIORITY[priority];
+      const at = queue.waiting.findIndex((w) => w.priority > rank);
+      queue.waiting.splice(at < 0 ? queue.waiting.length : at, 0, { priority: rank, go });
+    });
+  }
   queue.running++;
   try {
     const start = Math.max(queue.last + queue.gap, queue.pause, Date.now());
@@ -169,11 +183,11 @@ async function slot<T>(source: Source, task: () => Promise<T>): Promise<T> {
     return await task();
   } finally {
     queue.running--;
-    queue.waiting.shift()?.();
+    queue.waiting.shift()?.go();
   }
 }
 
-export async function request(source: Source, url: string, { timeout = 60_000, retries = 3, init = {} as RequestInit } = {}): Promise<Response> {
+export async function request(source: Source, url: string, { timeout = 60_000, retries = 3, init = {} as RequestInit, priority = 'normal' as Priority } = {}): Promise<Response> {
   return slot(source, async () => {
     for (let attempt = 0; ; attempt++) {
       let response: Response;
@@ -193,14 +207,14 @@ export async function request(source: Source, url: string, { timeout = 60_000, r
       if (response.status === 429) slowDown(source, wait);
       await sleep(wait);
     }
-  });
+  }, priority);
 }
 
 /**
  * JSON van een bron. Een antwoord kan met status 200 beginnen en daarna afbreken (groot antwoord, drukke bron, of
  * de tijd is om): dan één keer opnieuw, na een korte pauze.
  */
-export async function getJson<T = any>(source: Source, url: string, options?: { timeout?: number; retries?: number }): Promise<T> { // eslint-disable-line @typescript-eslint/no-explicit-any
+export async function getJson<T = any>(source: Source, url: string, options?: { timeout?: number; retries?: number; priority?: Priority }): Promise<T> { // eslint-disable-line @typescript-eslint/no-explicit-any
   for (let attempt = 0; ; attempt++) {
     const response = await request(source, url, options);
     try {

@@ -25,9 +25,9 @@ responses and guards the costs.
 | ISRIC SoilGrids | pH, CEC, organic carbon, nitrogen, texture, bulk density, gravel (six layers down to 2 m) | World | fixed | 250 m | CC BY 4.0 |
 | PDOK | Boundaries of Natura 2000 and national parks, search, base map | Netherlands | – | – | CC0 / CC BY |
 | BRO Soil map (PDOK) | Map layer soil type; click for the name | Netherlands | current version | 1:50,000 | CC0 |
-| BIJ12 Habitat type maps (NDVH) | Map layer habitat types; click for type, share and year | Natura 2000 in the Netherlands | latest survey | polygon | Public domain |
+| BIJ12 Habitat type maps (NDVH) | Nature types (area and quality per habitat type) and map layer habitat types; click for type, share and year | Natura 2000 in the Netherlands | latest survey | polygon | Public domain |
 | BIJ12 Nature Network Netherlands | Map layer with the boundary; click for the regulation | Netherlands | current | polygon | Public domain |
-| ESA WorldCover (Terrascope) | Map layer land cover (eleven classes) | World | 2021 | 10 m | CC BY 4.0 |
+| ESA WorldCover (Terrascope) | Land cover within the boundary (nature types) and map layer land cover (eleven classes) | World | 2021 | 10 m | CC BY 4.0 |
 | Global Forest Watch (Hansen/UMD, v1.11) | Map layer tree cover loss | World | 2001–2023 | 30 m | CC BY 4.0 |
 | Copernicus DEM GLO-90 (Open-Meteo) | Elevation, slope and aspect (Soil tab) | World | fixed | 90 m | Free use with attribution |
 | OpenAQ (through the Worker) | Measured nitrogen dioxide and fine particles (PM2.5) at the nearest reference station | World, outside the Netherlands | last 5 weeks | station | Per network; credit OpenAQ and the network |
@@ -35,7 +35,7 @@ responses and guards the costs.
 | RVO Basisregistratie Gewaspercelen (PDOK) | Map layer farm parcels; click for crop and year | Netherlands | this year | parcel | Public domain |
 | RIVM Grootschalige stikstofdepositie | Map layer total nitrogen deposition; click for the value (mol N/ha per year) | Netherlands | 2025 | 1 km | No restrictions |
 | OpenStreetMap and Photon | Base map and search outside the Netherlands | World | – | – | ODbL |
-| Protected Planet (WDPA, UNEP-WCMC and IUCN) | Protected areas: map layer, areas at a point, boundaries | World | monthly release | area | Non-commercial, with attribution |
+| Protected Planet (WDPA, UNEP-WCMC and IUCN) | Protected areas: map layer, areas at a point, boundaries, search by name, the largest per country and in view | World | monthly release | area | Non-commercial, with attribution |
 
 Every chart shows the source with the kind of data ("Source: measurements – BRO", "Source: observations – GBIF",
 "Source: model – Open-Meteo") and up to which day the data runs. Internally every data point carries a confidence tier:
@@ -160,8 +160,13 @@ source fails, the dashboard reports it separately and the rest keeps working.
 Open-Meteo counts a request over a long time as several calls: every two weeks per model point counts as one. The
 series since 2016 thus costs about 285 calls per point, and a large area with four points about 1,140. The free limit
 is 600 per minute, 5,000 per hour and 10,000 per day. That is why Symbios asks for the archive in parts: ERA5 is final
-after about three months, so everything before that goes per calendar year and is kept for half a year. Only the last
-3–4 months (7 to 9 calls per point) are asked again every day.
+after about three months, so everything before that is kept for half a year. That is two requests: all full years since
+2016 together, and the current year up to the final part. One long request takes a few seconds, eleven separate years
+half a minute together; the number of calls is the same. Only the last 3–4 months (7 to 9 calls per point) are asked
+again every day.
+
+What the score needs goes first in a source's queue: at GBIF first the records and species per year, then the single
+records for the map and the seasons. A year with more than 1000 species only asks for the pages from 1000 on.
 
 ## The Netherlands and the rest of the world
 

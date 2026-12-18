@@ -4,10 +4,14 @@ import { layers } from './layers.en';
 import { surface } from './surface.en';
 import { about, account, admin, docs, limits, mine, report, settings, upload } from './extra.en';
 import { chart, dash, measureKinds, speciesGroups, variables } from './dashboard.en';
+import { ask, nature, why } from './nature.en';
 import type { Messages } from './nl';
 
 export const en: Messages = {
   about,
+  nature,
+  ask,
+  why,
   docs,
   limits,
   mine,
@@ -54,6 +58,11 @@ export const en: Messages = {
     searchFailed: 'Searching places is not working right now. Searching nature areas still works.',
     areas: 'Nature areas',
     places: 'Places and addresses',
+    areasIn: (place) => `Largest nature areas in ${place}`,
+    onMap: 'on the map',
+    enterHint: 'Enter picks the top result.',
+    inView: 'Largest nature areas in view',
+    inViewHint: 'Zoom in or move the map for other areas.',
     radius: 'Radius around the spot',
     meters: (m) => (m < 1000 ? `${m} m` : `${m / 1000} km`),
     mapHint: 'Click on the map to choose a spot.',
@@ -190,7 +199,7 @@ export const en: Messages = {
   data: {
     source: 'Source',
     updated: 'Data up to',
-    kinds: { observations: 'observations', measurements: 'measurements', model: 'model', satellite: 'satellite images', own: 'own measurements' },
+    kinds: { observations: 'observations', measurements: 'measurements', model: 'model', satellite: 'satellite images', own: 'own measurements', mapping: 'field mapping' },
     tier1: 'Highest: calibrated measurement',
     tier2: 'High: measurement or observation',
     tier3: 'Basic: model value',

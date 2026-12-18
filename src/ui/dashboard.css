@@ -250,6 +250,8 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 .results a:active, .results button:active { background: var(--fill); }
 @media (hover: hover) { .results a:hover, .results button:hover { background: var(--fill); } }
 .results small, .arealinks small { color: var(--text-muted); font-size: var(--text-xs); font-weight: 500; flex: none; }
+/* Het bovenste resultaat: dat kiest Enter. */
+.search-enter { margin-left: var(--s2); padding: 0 0.4em; border: 1px solid var(--line); border-radius: 5px; font: 600 var(--text-xs) var(--font); color: var(--text-muted); }
 /* Gebiedstegels met een pijltje, zoals een lijst op apple.com. */
 .arealinks { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); }
 .arealinks a {
@@ -664,3 +666,33 @@ html:has(.home > .hero) .header:not([data-scrolled])::before { background: trans
 .overlay-legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: var(--s1) var(--s3); margin: 0; padding: 0; list-style: none; }
 .overlay-legend li { display: flex; align-items: center; gap: var(--s2); }
 .overlay-legend .swatch { flex: none; width: 14px; height: 14px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18); }
+
+/* Waarom een thema ertoe doet: één of twee zinnen bovenaan het tabblad. */
+.theme-why { max-width: 70ch; color: var(--text-muted); margin: 0; }
+
+/* Vragen als ingang voor wie geen natuurexpert is. */
+.questions { display: flex; flex-wrap: wrap; gap: var(--s2); list-style: none; margin: 0; padding: 0; }
+.question {
+  display: inline-flex; align-items: center; min-height: 2.75rem; padding: var(--s1) var(--s4); border: 1px solid var(--line);
+  border-radius: 999px; background: var(--surface, transparent); color: var(--text); font: 500 var(--text-s) var(--font);
+  text-decoration: none; cursor: pointer;
+}
+.question:active { background: var(--fill); }
+@media (hover: hover) { .question:hover { background: var(--fill); } }
+
+/* Natuurtypen: habitattypen met kwaliteit, en de landbedekking als één balk. */
+.nature-block { display: grid; gap: var(--s2); }
+.nature-block + .nature-block { margin-top: var(--s5); }
+.nature-block h3 { margin: 0; }
+.quality { display: inline-flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+.quality-bar { display: inline-flex; gap: 2px; inline-size: 5rem; block-size: 10px; border-radius: 3px; overflow: hidden; flex: none; }
+.quality-bar > span { flex-basis: 0; min-inline-size: 0; }
+.quality-1 { background: var(--good); }
+.quality-2 { background: var(--attention); }
+.quality-3 { background: var(--poor); }
+.quality-4 { background: var(--line-strong); }
+.cover-bar { display: flex; gap: 1px; block-size: 14px; border-radius: 4px; overflow: hidden; }
+.cover-bar > span { flex-basis: 0; min-inline-size: 1px; }
+.cover-legend { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); list-style: none; margin: 0; padding: 0; font-size: var(--text-s); }
+.cover-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.cover-swatch { inline-size: 10px; block-size: 10px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15); }

@@ -4,7 +4,8 @@ import { bboxOf, hectares, pointInside, simplify, type Point, type Polygon } fro
 import { NETHERLANDS, insideBox } from '../../shared/region';
 import type { Area, AreaKind } from './types';
 import { DAY, cached, getJson } from './live/http';
-import { loadSite, sitesAt } from './live/wdpa';
+import { iso3Of } from '../../shared/iso';
+import { largestSites, loadSite, searchSites, sitesAt, type Box, type ProtectedSite } from './live/wdpa';
 import natura from './natura-namen.json';
 
 const N2000 = 'https://api.pdok.nl/rvo/natura2000/ogc/v1/collections/natura2000/items';
@@ -104,10 +105,27 @@ export async function resolveArea(ref: string, name?: string | null): Promise<Ar
   throw new UnknownArea(ref);
 }
 
-export type FoundArea = { ref: string; name: string; kind: AreaKind; designation?: string };
+/** `km2`: de oppervlakte volgens de WDPA, als die bekend is (voor de volgorde bij zoeken). */
+export type FoundArea = { ref: string; name: string; kind: AreaKind; designation?: string; km2?: number | null };
 
 /** In Nederland geeft PDOK deze al, met hun Nederlandse naam en grens. */
 const DUTCH_FROM_PDOK = /Habitats Directive|Birds Directive|^National Park$/i;
+
+/**
+ * Gebieden uit de WDPA als verwijzing. Een Nederlands gebied met de naam van een Natura 2000-gebied of nationaal park (ook
+ * onder een andere aanduiding, zoals Nature Conservation Act) opent als dat gebied van PDOK, met Nederlandse naam en grens;
+ * een ander Nederlands Natura 2000-deel valt weg, want PDOK heeft het al.
+ */
+export function foundSites(sites: ProtectedSite[]): FoundArea[] {
+  return sites.flatMap((s): FoundArea[] => {
+    if (s.country?.includes('NLD')) {
+      if (NATURA_NAMES.includes(s.name)) return [{ ref: naturaRef(s.name), name: s.name, kind: 'natura2000' as const, km2: s.km2 }];
+      if (PARK_NAMES.includes(s.name)) return [{ ref: parkRef(s.name), name: s.name, kind: 'park' as const, km2: s.km2 }];
+      if (DUTCH_FROM_PDOK.test(s.designation)) return [];
+    }
+    return [{ ref: wdpaRef(s.id), name: s.name, kind: 'protected' as const, designation: s.designation || undefined, km2: s.km2 }];
+  }).filter((a, i, all) => all.findIndex((b) => b.ref === a.ref) === i);
+}
 
 /** Welke beschermde gebieden liggen op dit punt? Overal uit de WDPA; in Nederland eerst PDOK. */
 export async function areasAt(lat: number, lon: number): Promise<FoundArea[]> {
@@ -135,14 +153,61 @@ async function dutchAreasAt(lat: number, lon: number): Promise<FoundArea[]> {
   ];
 }
 
-/** Een gevonden plaats. `country` (ISO-code) bij plaatsen buiten Nederland; `radius` past bij de grootte. */
-export type Place = { name: string; lat: number; lon: number; type: string; country?: string; radius?: number };
+/**
+ * Een gevonden plaats. `country` (ISO-code) bij plaatsen buiten Nederland; `radius` past bij de grootte. `rank` zegt hoe
+ * groot het soort plaats is (0 = land … 9 = perceel), `extent` is het kader [west, zuid, oost, noord] als dat bekend is.
+ */
+export type Place = { name: string; lat: number; lon: number; type: string; country?: string; radius?: number; rank: number; extent?: Box };
+
+/** Van groot naar klein, voor PDOK (Nederlandse soorten) en Photon (OpenStreetMap-lagen). */
+const RANKS: Record<string, number> = {
+  country: 0, state: 1, provincie: 1, county: 2, gemeente: 2, city: 3, woonplaats: 3, district: 4, locality: 5,
+  other: 6, street: 7, weg: 7, postcode: 7, house: 8, adres: 8,
+};
+export const rankOf = (type?: string) => RANKS[type ?? ''] ?? 9;
+
+/** Ongeveer de omvang van een Nederlandse provincie en gemeente (graden): PDOK geeft geen kader. */
+const DUTCH_SIZE: Record<number, [number, number]> = { 1: [0.7, 0.45], 2: [0.15, 0.1] };
 
 export function parsePlaces(json: any): Place[] { // eslint-disable-line @typescript-eslint/no-explicit-any
   return (json.response?.docs ?? []).flatMap((d: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
     const match = /POINT\(([-\d.]+) ([-\d.]+)\)/.exec(d.centroide_ll ?? '');
-    return match ? [{ name: d.weergavenaam, type: d.type, lon: Number(match[1]), lat: Number(match[2]) }] : [];
+    if (!match) return [];
+    const [lon, lat] = [Number(match[1]), Number(match[2])];
+    const rank = rankOf(d.type);
+    const size = DUTCH_SIZE[rank];
+    return [{ name: d.weergavenaam, type: d.type, lon, lat, rank, ...(size ? { extent: [lon - size[0], lat - size[1], lon + size[0], lat + size[1]] as Box } : {}) }];
   });
+}
+
+/** `kader=w,z,o,n` in de URL (van de startpagina: een land of provincie), of null. */
+export function boxParam(value: string | null): Box | null {
+  const parts = (value ?? '').split(',').map(Number);
+  if (parts.length !== 4 || !parts.every(Number.isFinite)) return null;
+  const [w, s, e, n] = parts;
+  return w < e && s < n && w >= -180 && e <= 180 && s >= -85 && n <= 85 ? [w, s, e, n] : null;
+}
+/** Het kader als `kader`-waarde, afgerond. */
+export const boxText = (box: Box) => box.map((v) => v.toFixed(3)).join(',');
+
+/** Groot genoeg om eerst op de kaart te bekijken in plaats van er één plek van te maken: een land, provincie of meer dan ±50 km. */
+export const isLarge = (place: Place) => place.rank <= 1 || (!!place.extent && Math.max(place.extent[2] - place.extent[0], place.extent[3] - place.extent[1]) > 0.5);
+
+/** Zoeken zonder op hoofdletters of accenten te letten. */
+export const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+
+/** Hoe goed een naam bij de zoekterm past: gelijk (0), begint ermee (1), bevat hem (2), anders (3). */
+export function matchOf(name: string, query: string) {
+  const n = plain(name.split(',')[0].trim());
+  const q = plain(query.trim());
+  return n === q ? 0 : n.startsWith(q) ? 1 : n.includes(q) ? 2 : 3;
+}
+
+/** Het grote voor het kleine (land, provincie, plaats, straat, adres); bij gelijke soort de beste naam, dan de bron. */
+export function rankPlaces(places: Place[], query: string): Place[] {
+  return places.map((place, i) => ({ place, i, match: matchOf(place.name, query) }))
+    .sort((a, b) => a.place.rank - b.place.rank || a.match - b.match || a.i - b.i)
+    .map((x) => x.place);
 }
 
 /** Een straal (uit RADII) die past bij de omvang van een gevonden plaats: de helft van de kortste zijde. */
@@ -164,21 +229,46 @@ export function parseWorld(json: any): Place[] { // eslint-disable-line @typescr
     const street = p.street ? `${p.street}${p.housenumber ? ` ${p.housenumber}` : ''}` : null;
     const parts = [p.osm_key === 'place' || !street ? p.name : street, p.city ?? p.county ?? p.state]
       .filter((x, i, all): x is string => !!x && all.indexOf(x) === i);
-    return [{ name: parts.join(', '), lat, lon, type: p.osm_value ?? p.type ?? '', country: p.countrycode, radius: radiusFor(p.extent) }];
+    // Photon geeft het kader als [west, noord, oost, zuid].
+    const e = Array.isArray(p.extent) && p.extent.length === 4 && p.extent.every(Number.isFinite) ? p.extent as number[] : null;
+    return [{
+      name: parts.join(', '), lat, lon, type: p.osm_value ?? p.type ?? '', country: p.countrycode, radius: radiusFor(p.extent),
+      rank: rankOf(p.type), ...(e ? { extent: [e[0], Math.min(e[1], e[3]), e[2], Math.max(e[1], e[3])] as Box } : {}),
+    }];
   });
 }
 
-/** Plaatsen, straten en adressen: in Nederland van PDOK (nauwkeurig tot op het adres), daarbuiten van Photon. */
+/**
+ * Plaatsen, straten en adressen: in Nederland van PDOK (nauwkeurig tot op het adres), daarbuiten van Photon. Het grote
+ * eerst (land, provincie, plaats), straten en adressen achteraan; samen hoogstens 8.
+ */
 export function searchPlaces(query: string): Promise<Place[]> {
   const q = query.trim().toLowerCase();
-  return cached(`zoek2:${q}`, 7 * DAY, async () => {
+  return cached(`zoek3:${q}`, 7 * DAY, async () => {
     const [dutch, world] = await Promise.allSettled([
       getJson('locatie', `https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?q=${encodeURIComponent(q)}&rows=6`).then(parsePlaces),
-      getJson('photon', `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6`).then(parseWorld),
+      getJson('photon', `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=8`).then(parseWorld),
     ]);
     if (dutch.status === 'rejected' && world.status === 'rejected') throw dutch.reason;
     const found = [...(dutch.status === 'fulfilled' ? dutch.value : []), ...(world.status === 'fulfilled' ? world.value : [])];
-    // Nederland eerst (PDOK laat buitenlandse plaatsen weg), dan de rest van de wereld; samen hoogstens 8.
-    return found.slice(0, 8);
+    return rankPlaces(found, q).slice(0, 8);
   });
 }
+
+/** Beschermde gebieden met de zoekterm in hun naam (wereldwijd): de beste naam eerst, dan de grootste. */
+export async function searchNature(query: string): Promise<FoundArea[]> {
+  const found = foundSites(await searchSites(query));
+  return found.map((area, i) => ({ area, i, match: matchOf(area.name, query) }))
+    .sort((a, b) => a.match - b.match || a.i - b.i)
+    .map((x) => x.area);
+}
+
+/** De grootste natuurgebieden van een land of provincie (PDOK-plaatsen hebben geen land: dat is Nederland). */
+export function natureIn(place: Place, limit = 5): Promise<FoundArea[]> {
+  const iso3 = iso3Of(place.country ?? 'NL');
+  if (!iso3) return Promise.resolve([]);
+  return largestSites({ iso3, box: place.rank === 0 ? undefined : place.extent, limit }).then(foundSites);
+}
+
+/** De grootste natuurgebieden in een kader (de kaart). */
+export const natureInView = (box: Box, limit = 6) => largestSites({ box, limit: limit + 2 }).then((sites) => foundSites(sites).slice(0, limit));

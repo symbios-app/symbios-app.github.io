@@ -9,14 +9,27 @@ import { baseMap } from '../map/baseMap';
 import { currentDefaults } from '../../data/local';
 import { preciseLocation, startLocation } from '../map/locate';
 import { protectedLayer } from '../map/protectedLayer';
+import type { Box } from '../../data/live/wdpa';
 
 const NETHERLANDS: L.LatLngBoundsExpression = [[50.75, 3.35], [53.55, 7.22]];
 /** Zoom bij een plek die ongeveer (±10 km) of precies bekend is. */
 const ZOOM = { approximate: 10, precise: 13 };
 const LOCATE_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>';
 
+/** Het kader van de kaart als [west, zuid, oost, noord]. */
+const boxOf = (map: L.Map): Box => {
+  const b = map.getBounds();
+  return [Math.max(-180, b.getWest()), Math.max(-85, b.getSouth()), Math.min(180, b.getEast()), Math.min(85, b.getNorth())];
+};
+const boundsOf = (box: Box) => L.latLngBounds([box[1], box[0]], [box[3], box[2]]);
+
 export type PickMapProps = {
-  spot: { lat: number; lon: number } | null;
+  /** `fly`: via zoeken gekozen, dus de kaart gaat erheen. Een klik op de kaart laat de kaart staan. */
+  spot: { lat: number; lon: number; fly?: boolean } | null;
+  /** Een kader om te tonen (een land of provincie uit het zoekveld); een nieuwe `key` toont het opnieuw. */
+  view?: { box: Box; key: number } | null;
+  /** Het kader na elke verschuiving of zoom. */
+  onView?: (box: Box) => void;
   radius: number;
   /** null = niet aan het tekenen; anders de hoekpunten tot nu toe als [lon, lat]. */
   drawing: Point[] | null;
@@ -29,7 +42,7 @@ export type PickMapProps = {
   centreRef: { current: (() => { lat: number; lon: number }) | null };
 };
 
-export default function PickMap({ spot, radius, drawing, natura, onPick, onLocateFailed, centreRef }: PickMapProps) {
+export default function PickMap({ spot, view, onView, radius, drawing, natura, onPick, onLocateFailed, centreRef }: PickMapProps) {
   const t = useMessages();
   const locale = useLocale();
   const element = useRef<HTMLDivElement>(null);
@@ -39,13 +52,19 @@ export default function PickMap({ spot, radius, drawing, natura, onPick, onLocat
   const wms = useRef<L.TileLayer | null>(null);
   const pick = useRef(onPick);
   const failed = useRef(onLocateFailed);
-  const chosen = useRef(spot !== null);
-  useEffect(() => { pick.current = onPick; failed.current = onLocateFailed; chosen.current = spot !== null; }, [onPick, onLocateFailed, spot]);
+  const viewed = useRef(onView);
+  const chosen = useRef(spot !== null || !!view);
+  const firstView = useRef(view);
+  useEffect(() => {
+    pick.current = onPick; failed.current = onLocateFailed; viewed.current = onView; chosen.current = spot !== null || !!view;
+  }, [onPick, onLocateFailed, onView, spot, view]);
 
   useEffect(() => {
-    const created = baseMap(element.current!, t.explore, { photo: currentDefaults().basemap === 'photo' });
+    const created = baseMap(element.current!, t.explore, { photo: currentDefaults().basemap === 'photo', wheel: 'always' });
     const current = created.map;
-    current.fitBounds(NETHERLANDS);
+    current.fitBounds(firstView.current ? boundsOf(firstView.current.box) : NETHERLANDS);
+    current.on('moveend', () => viewed.current?.(boxOf(current)));
+    viewed.current?.(boxOf(current));
     current.on('click', (e: L.LeafletMouseEvent) => pick.current(+e.latlng.lat.toFixed(5), +e.latlng.lng.toFixed(5)));
     wms.current = protectedLayer(t.explore.protectedAttribution, locale);
     overlay.current = L.layerGroup().addTo(current);
@@ -112,16 +131,19 @@ export default function PickMap({ spot, radius, drawing, natura, onPick, onLocat
     else wms.current.remove();
   }, [natura, t.explore]);
 
-  // Springen naar een nieuw gekozen plek als die buiten beeld ligt of via zoeken kwam.
+  // Naar een plek uit het zoekveld; een klik op de kaart laat de kaart staan (niet ineens ver inzoomen).
   useEffect(() => {
     const current = map.current;
-    if (!current || !spot) return;
-    const target = L.latLng(spot.lat, spot.lon);
-    const bounds = target.toBounds(radius * 6);
-    if (!current.getBounds().contains(target) || current.getZoom() < 10) current.fitBounds(bounds, { maxZoom: 15 });
+    if (!current || !spot?.fly) return;
+    current.fitBounds(L.latLng(spot.lat, spot.lon).toBounds(radius * 6), { maxZoom: 15 });
     // alleen bij een andere plek, niet bij elke straalwijziging
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [spot?.lat, spot?.lon]);
+  }, [spot?.lat, spot?.lon, spot?.fly]);
+
+  // Een land of provincie uit het zoekveld: dat kader tonen.
+  useEffect(() => {
+    if (map.current && view) map.current.fitBounds(boundsOf(view.box));
+  }, [view]);
 
   useEffect(() => {
     const group = overlay.current;

@@ -53,6 +53,9 @@ Alle cijfers komen live van open bronnen; er worden geen waarden verzonnen. Zie
 | Watertemperatuur, waterstand, troebelheid | Rijkswaterstaat (via de Worker) | laatste meting | dichtstbijzijnde meetpunt ≤ 10 km, grote wateren; niet in de score |
 | pH, CEC, koolstof | ISRIC SoilGrids | momentopname | modelschatting, soms onbereikbaar |
 | Grenzen, zoeken, achtergrondkaart | PDOK | | |
+| Zoeken op natuurgebied (wereld), grootste gebieden per land | Protected Planet (WDPA) | maandelijkse uitgave | natuurgebieden eerst, daarna plaatsen van groot naar klein |
+| Habitattypen (oppervlakte, kwaliteit) | BIJ12 habitattypenkaart | laatste kartering | Natura 2000 vooraf geteld (`scripts/habitattypen.mjs`), elders in NL per kader |
+| Landbedekking | ESA WorldCover | 2021 | geteld binnen de grens |
 
 De **toestandsscore** (`shared/score.ts`) is indicatief. Lucht wordt getoetst aan advieswaarden (ammoniak 3,
 NO₂ 10, PM2,5 5 µg/m³ per jaar): schoon 100, op het advies 70, op 2× het advies 45, op 4× 0 (lineair

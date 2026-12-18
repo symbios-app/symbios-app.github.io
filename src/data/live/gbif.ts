@@ -5,7 +5,7 @@ import { LICHEN_KEYS, MOSS_KEYS, VASCULAR_PHYLUM, isLichen, isMoss, type PlantBa
 import { toWkt } from '../../../shared/geo';
 import { richness } from '../../../shared/richness';
 import type { Area, Point, Series, SpeciesGroup, SpeciesRecord, SpeciesRow } from '../types';
-import { DAY, HOUR, cached, getJson } from './http';
+import { DAY, HOUR, cached, getJson, type Priority } from './http';
 import { HISTORY_START, series } from './weather';
 
 const API = 'https://api.gbif.org/v1';
@@ -29,15 +29,28 @@ export const TAME = ['captive', 'cultivated', 'managed', 'released'].map((d) => 
 const PAGE = 1000;
 const MAX_PAGES = 10;
 
-const search = (area: Area, query: string) =>
-  getJson<Search>('gbif', `${API}/occurrence/search?${geometryQuery(area)}&occurrenceStatus=PRESENT&${WILD}&${query}`, { timeout: 90_000 });
+/**
+ * GBIF laat na een eerste golf ±1 aanvraag per 2 s toe: wat de score (planten voor ammoniak) en de tegels (jaren) nodig
+ * hebben gaat voor (`high`), wat verderop staat (kaartpunten, Ellenberg, seizoenen) achteraan (`low`).
+ */
+const search = (area: Area, query: string, priority: Priority = 'normal') =>
+  getJson<Search>('gbif', `${API}/occurrence/search?${geometryQuery(area)}&occurrenceStatus=PRESENT&${WILD}&${query}`, { timeout: 90_000, priority });
 
 const facet = (result: Search | null | undefined, field: string) => result?.facets.find((f) => f.field === field)?.counts ?? [];
 
-/** Zijn er op deze plek waarnemingen die niet in het wild zijn? */
-const hasTame = (area: Area) => cached(`gbif-tam:${area.ref}`, 14 * DAY, async () => (await search(area, `${TAME}&limit=0`)).count > 0);
-const tameFor = async (area: Area, query: string, facets: string) =>
-  ((await hasTame(area)) ? search(area, `${query}&${TAME}&limit=0&${facets}&facetLimit=${PAGE}`) : null);
+/**
+ * In welke jaren zijn er op deze plek waarnemingen die niet in het wild zijn? Eén aanvraag per plek; alleen voor die jaren
+ * wordt apart geteld (meestal geen enkel jaar, dus geen extra aanvragen).
+ */
+const tameYears = (area: Area, priority: Priority) => cached(`gbif-tamjaren:${area.ref}`, 14 * DAY, async () =>
+  facet(await search(area, `${TAME}&limit=0&facet=year&facetLimit=200`, priority), 'YEAR').filter((c) => c.count > 0).map((c) => Number(c.name)));
+/** `years`: de jaren die de vraag beslaat (van, tot). */
+const tameFor = async (area: Area, query: string, facets: string, years: [number, number], priority: Priority = 'normal') =>
+  ((await tameYears(area, priority)).some((y) => y >= years[0] && y <= years[1])
+    ? search(area, `${query}&${TAME}&limit=0&${facets}&facetLimit=${PAGE}`, priority) : null);
+const ALL_YEARS: [number, number] = [0, 9999];
+/** De jaren van een datumbereik (`2026-01-01`, `2026-12-31`). */
+const yearsOf = (from: string, to: string): [number, number] => [Number(from.slice(0, 4)), Number(to.slice(0, 4))];
 
 /** Tellingen min wat niet wild is; wat dan nul is, valt weg. */
 export function withoutTame(all: Count[], tame: Count[]): Count[] {
@@ -52,20 +65,24 @@ const FIELD = { speciesKey: 'SPECIES_KEY', scientificName: 'SCIENTIFIC_NAME' } a
  * Alle waarden van een facet (soortsleutels of namen) met hun aantal wilde waarnemingen, over zoveel pagina's als
  * nodig. `first` is de eerste pagina al.
  */
-async function allCounts(area: Area, query: string, by: keyof typeof FIELD, first?: Search, tame?: Search | null): Promise<Count[]> {
-  const page = (offset: number) => search(area, `${query}&limit=0&facet=${by}&facetLimit=${PAGE}&facetOffset=${offset}`);
+async function allCounts(
+  area: Area, query: string, by: keyof typeof FIELD, years: [number, number],
+  { first, tame, priority = 'normal' }: { first?: Search; tame?: Search | null; priority?: Priority } = {},
+): Promise<Count[]> {
+  const page = (offset: number) => search(area, `${query}&limit=0&facet=${by}&facetLimit=${PAGE}&facetOffset=${offset}`, priority);
   const all = [...facet(first ?? await page(0), FIELD[by])];
   for (let offset = PAGE; all.length === offset && offset < MAX_PAGES * PAGE; offset += PAGE) all.push(...facet(await page(offset), FIELD[by]));
-  const minus = tame !== undefined ? tame : await tameFor(area, query, `facet=${by}`);
+  const minus = tame !== undefined ? tame : await tameFor(area, query, `facet=${by}`, years, priority);
   return withoutTame(all, facet(minus, FIELD[by]));
 }
-const speciesCounts = (area: Area, query: string, first?: Search, tame?: Search | null) => allCounts(area, query, 'speciesKey', first, tame);
+const speciesCounts = (area: Area, query: string, years: [number, number], options?: Parameters<typeof allCounts>[4]) =>
+  allCounts(area, query, 'speciesKey', years, options);
 
 /** De namen van de wilde vaatplanten van de laatste tien jaar, voor de Ellenberg-waarden (shared/ellenberg.ts). */
 export function loadPlantNames(area: Area, today: string): Promise<string[]> {
   const year = Number(today.slice(0, 4));
   return cached(`gbif-plantnamen:${area.ref}:${year}`, 30 * DAY, async () =>
-    (await allCounts(area, `year=${year - 9},${year}&taxonKey=${VASCULAR_PHYLUM}`, 'scientificName')).map((c) => c.name));
+    (await allCounts(area, `year=${year - 9},${year}&taxonKey=${VASCULAR_PHYLUM}`, 'scientificName', [year - 9, year], { priority: 'low' })).map((c) => c.name));
 }
 
 /** Wilde waarnemingen per maand van één jaar, tot en met de lopende maand. */
@@ -95,8 +112,8 @@ const yearFacets = (area: Area, year: number, today: string) =>
   cached(`gbif-jaar4:${area.ref}:${year}`, yearTtl(year, Number(today.slice(0, 4))), async (): Promise<YearFacets> => {
     const query = `year=${year}`;
     const facets = 'facet=month&facet=speciesKey';
-    const result = await search(area, `${query}&limit=0&${facets}&facetLimit=${PAGE}`);
-    const tame = await tameFor(area, query, facets);
+    const result = await search(area, `${query}&limit=0&${facets}&facetLimit=${PAGE}`, 'high');
+    const tame = await tameFor(area, query, facets, [year, year], 'high');
     const first = facet(result, 'SPECIES_KEY');
     return {
       months: yearMonths(year, result, today.slice(0, 7), tame),
@@ -104,6 +121,22 @@ const yearFacets = (area: Area, year: number, today: string) =>
       more: first.length === PAGE,
     };
   });
+
+/**
+ * De soorten van één jaar vanaf de tweede pagina (1000 en verder), min wat niet wild is. De eerste pagina zit al in
+ * yearFacets; die opnieuw vragen kostte per jaar een aanvraag.
+ */
+const laterSpecies = (area: Area, year: number, now: number) => cached(`gbif-soortrest1:${area.ref}:${year}`, yearTtl(year, now), async () => {
+  const query = `year=${year}`;
+  const all: Count[] = [];
+  for (let offset = PAGE; offset < MAX_PAGES * PAGE; offset += PAGE) {
+    const page = facet(await search(area, `${query}&limit=0&facet=speciesKey&facetLimit=${PAGE}&facetOffset=${offset}`, 'high'), 'SPECIES_KEY');
+    all.push(...page);
+    if (page.length < PAGE) break;
+  }
+  const tame = await tameFor(area, query, 'facet=speciesKey', [year, year], 'high');
+  return withoutTame(all, facet(tame, 'SPECIES_KEY')).map((c) => c.count);
+});
 
 /** Waarnemingen per maand vanaf 2016, nieuwste jaar eerst in de rij. */
 export async function loadObservations(area: Area, today: string): Promise<Series[]> {
@@ -119,9 +152,7 @@ export async function loadSpeciesYears(area: Area, today: string): Promise<Serie
   const now = Number(today.slice(0, 4));
   const parts = await Promise.all(yearsNewestFirst(today).map(async (year) => {
     const facets = await yearFacets(area, year, today);
-    const counts = facets.more
-      ? await cached(`gbif-soortjaar1:${area.ref}:${year}`, yearTtl(year, now), async () => (await speciesCounts(area, `year=${year}`)).map((c) => c.count))
-      : facets.counts;
+    const counts = facets.more ? [...facets.counts, ...await laterSpecies(area, year, now)] : facets.counts;
     return { year, species: counts.length, estimate: richness(counts).estimate };
   }));
   const ordered = parts.reverse();
@@ -140,7 +171,8 @@ export function loadPlantBasis(area: Area, today: string): Promise<PlantBasis> {
   const year = Number(today.slice(0, 4));
   const since = year - 9;
   return cached(`gbif-planten:${area.ref}:${year}`, 30 * DAY, async () => {
-    const count = async (keys: number[]) => (await speciesCounts(area, `year=${since},${year}&${keys.map((k) => `taxonKey=${k}`).join('&')}`)).length;
+    const count = async (keys: number[]) =>
+      (await speciesCounts(area, `year=${since},${year}&${keys.map((k) => `taxonKey=${k}`).join('&')}`, [since, year], { priority: 'high' })).length;
     const [lichens, mosses, vascular] = await Promise.all([count(LICHEN_KEYS), count(MOSS_KEYS), count([VASCULAR_PHYLUM])]);
     return { lichens, mosses, vascular, since: `${since}-01-01` };
   });
@@ -206,8 +238,8 @@ export function loadSpecies(area: Area, from: string, to: string, groups: (keyof
   return cached(`gbif-soorten2:${area.ref}:${from}:${to}:${chosen.join('+')}`, 12 * HOUR, async () => {
     const query = `${dates(from, to)}${chosen.map((g) => `&${GROUP_QUERY[g]}`).join('')}`;
     const result = await search(area, `${query}&limit=0&facet=speciesKey&facetLimit=${PAGE}`);
-    const tame = await tameFor(area, query, 'facet=speciesKey');
-    const counts = await speciesCounts(area, query, result, tame);
+    const tame = await tameFor(area, query, 'facet=speciesKey', yearsOf(from, to));
+    const counts = await speciesCounts(area, query, yearsOf(from, to), { first: result, tame });
     const tameRecords = facet(tame, 'SPECIES_KEY').reduce((a, c) => a + c.count, 0);
     const rows = await Promise.all(counts.slice(0, SPECIES_SHOWN).map(async (c) => ({
       key: Number(c.name), records: c.count, ...(await taxon(Number(c.name))),
@@ -220,8 +252,9 @@ export function loadSpecies(area: Area, from: string, to: string, groups: (keyof
 export function loadSeason(area: Area, key: number): Promise<number[]> {
   return cached(`gbif-seizoen:${area.ref}:${key}`, 14 * DAY, async () => {
     const query = `speciesKey=${key}`;
-    const result = await search(area, `${query}&limit=0&facet=month&facetLimit=12`);
-    const counts = new Map(withoutTame(facet(result, 'MONTH'), facet(await tameFor(area, query, 'facet=month'), 'MONTH')).map((c) => [Number(c.name), c.count]));
+    const result = await search(area, `${query}&limit=0&facet=month&facetLimit=12`, 'low');
+    const counts = new Map(withoutTame(facet(result, 'MONTH'), facet(await tameFor(area, query, 'facet=month', ALL_YEARS, 'low'), 'MONTH'))
+      .map((c) => [Number(c.name), c.count]));
     const total = [...counts.values()].reduce((a, b) => a + b, 0) || 1;
     return Array.from({ length: 12 }, (_, i) => (counts.get(i + 1) ?? 0) / total);
   });
@@ -244,7 +277,7 @@ export function parseRecords(results: any[]): SpeciesRecord[] { // eslint-disabl
 /** Een steekproef van waarnemingen (hooguit 300) om op de kaart te zetten. */
 export function loadRecords(area: Area, from: string, to: string) {
   return cached(`gbif-punten:${area.ref}:${from}:${to}`, 6 * HOUR, async () => {
-    const result = await search(area, `${dates(from, to)}&limit=300&hasCoordinate=true`);
+    const result = await search(area, `${dates(from, to)}&limit=300&hasCoordinate=true`, 'low');
     return { total: result.count, records: parseRecords(result.results) };
   });
 }

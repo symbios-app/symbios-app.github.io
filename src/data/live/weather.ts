@@ -166,17 +166,19 @@ export const OUTLOOK_DAYS = 7;
 export type ArchivePart = { from: string; to: string; frozen: boolean };
 
 /**
- * Het archief in stukken. ERA5 is na ±3 maanden definitief (ERA5T wordt dan vervangen): alles tot het eind van de maand
- * vóór die van 92 dagen terug verandert niet meer en gaat per kalenderjaar, lang bewaard. Alleen het laatste stuk (3–4
- * maanden) wordt elke dag opnieuw gevraagd. Open-Meteo telt per twee weken per punt, dus dat scheelt het meeste.
+ * Het archief in drie stukken. ERA5 is na ±3 maanden definitief (ERA5T wordt dan vervangen): alles tot het eind van de
+ * maand vóór die van 92 dagen terug verandert niet meer en wordt lang bewaard. De hele jaren daarvoor zijn één stuk (dat
+ * verandert eens per jaar), het definitieve deel van het laatste jaar een tweede (eens per maand). Alleen het laatste stuk
+ * (3–4 maanden) wordt elke dag opnieuw gevraagd: Open-Meteo telt per twee weken per punt, dus dat scheelt het meeste.
+ * Eén aanvraag van tien jaar duurde ±5 s, elf jaarstukken samen ±30 s (gemeten 18-12-2026), bij dezelfde telling.
  */
 export function archiveParts(today: string): ArchivePart[] {
   const until = addDays(today, -1);
   const settled = addDays(`${addDays(today, -92).slice(0, 7)}-01`, -1);
+  const year = Number(settled.slice(0, 4));
   const parts: ArchivePart[] = [];
-  for (let year = Number(HISTORY_START.slice(0, 4)); `${year}-01-01` <= settled; year++) {
-    parts.push({ from: `${year}-01-01`, to: `${year}-12-31` < settled ? `${year}-12-31` : settled, frozen: true });
-  }
+  if (`${year - 1}-12-31` >= HISTORY_START) parts.push({ from: HISTORY_START, to: `${year - 1}-12-31`, frozen: true });
+  parts.push({ from: `${year}-01-01`, to: settled, frozen: true });
   parts.push({ from: addDays(settled, 1), to: until, frozen: false });
   return parts;
 }

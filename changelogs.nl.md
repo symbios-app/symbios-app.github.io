@@ -2,6 +2,15 @@
 
 Nieuwste versie bovenaan. Vanaf V3.5 staat bij elke aanpassing wie erom vroeg. English version: [changelogs.md](changelogs.md).
 
+## V3.6:
+<!-- 2026-12-18 -->
+- zoeken aangepast: natuurgebieden eerst, daarna plaatsen van groot naar klein; bij een land of provincie de grootste natuurgebieden ervan (aangevraagd door een expert)
+- Enter kiest nu het bovenste zoekresultaat (aangevraagd door een expert)
+- kaart van Verkennen aangepast: een klik zoomt niet meer in, een land opent als kader met de grootste natuurgebieden in beeld, en andere kaarten zoomen pas met het scrollwiel na een klik (aangevraagd door een expert)
+- score laadt sneller: het weer komt in een paar seconden in plaats van een halve minuut, en wat de score nodig heeft gaat voor (aangevraagd door een gebruiker)
+- vragen "Wat wil je weten?" op het overzicht toegevoegd, en per thema een korte regel waarom het ertoe doet (aangevraagd door een gebruiker)
+- natuurtypen toegevoegd op Biodiversiteit: habitattypen met oppervlakte en kwaliteit in Nederland, en overal de landbedekking (aangevraagd door een gebruiker)
+
 ## V3.5:
 <!-- 2026-12-13 -->
 - changelogs van alle versies toegevoegd aan de documentatie en het tabblad Developers, in het Nederlands en Engels (aangevraagd door de developer)

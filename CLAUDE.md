@@ -273,7 +273,15 @@ server-kant (Worker, Supabase, cron, auth).
   minder beweging en **Meer details** (`<Detail>`/`useDetails()`: technische regels standaard verborgen). Score: luchtgrenzen
   WHO 2021 (standaard), EU 2030 of EU nu (`AIR_LIMITS`) en gewicht per thema 0–100 (`HealthOptions.weights`); afwijkend →
   "Eigen score-instellingen" bij de toestand en in het rapport (`customScore`, `useScoreSettings` in `useHealth.ts`).
-- Laatste stand: 449 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers; axe, aanraakdoelen
+- **Zoeken, kaart, uitleg en natuurtypen** (`036-zoeken-kaart-natuurtypen.md`): zoeken geeft natuurgebieden eerst (eigen namen,
+  WDPA op naam), dan plaatsen op grootte (`RANKS` in `src/data/areas.ts`); bij een land/provincie de grootste WDPA-gebieden
+  (`largestSites`, vooraan als het land precies zo heet); Enter = bovenste (`topOf`). Klik op de kaart zoomt niet; een land opent
+  als kader (`kader`) met de grootste gebieden in beeld. Scrollwiel op Verkennen altijd, elders pas na een klik (`wheel`).
+  Overzicht: "Wat wil je weten?" (`Questions.tsx`); per thema een regel waarom (`t.why`). Biodiversiteit: natuurtypen
+  (`NatureTypes.tsx`, `src/data/live/naturetypes.ts`): habitattypen van BIJ12 (N2000 vooraf in `public/data/habitattypen.json`
+  via `scripts/habitattypen.mjs`, elders in NL live per kader) en landbedekking uit WorldCover-tegels geteld binnen de grens
+  (`shared/landcover.ts`). De rij per bron kent voorrang (`priority` in `http.ts`): GBIF eerst wat de score nodig heeft.
+- Laatste stand: 462 tests groen, browsercontrole schoon (ook onder wrangler dev met de echte headers; axe, aanraakdoelen
   van 44 px op een telefoon).
 
 **Supabase:** alle migraties zijn uitgevoerd (budgetbewaking, quota, groepen, beheer, minste rechten, Realtime-kanalen). Beheerders staan in
@@ -298,8 +306,9 @@ troebelheid) bij het dichtstbijzijnde meetpunt van Rijkswaterstaat (≤ 10 km), 
 geen CORS; `guarded()`, bron `rws`, 20/min en 1000/dag zonder officiële limiet). Meetpunten die nog meten in
 `public/data/rws-meetpunten.json` (`scripts/rws-meetpunten.mjs`, af en toe opnieuw). Geen reeks, niet in de score.
 
-**Weerarchief in stukken** (`023-archief-in-stukken.md`): definitieve jaren 180 dagen bewaard, alleen de laatste 3–4
-maanden elke dag opnieuw (±7–9 Open-Meteo-aanroepen per punt in plaats van ±285).
+**Weerarchief in stukken** (`023-archief-in-stukken.md`, bijgesteld in 036): drie stukken: alle volle jaren samen en het lopende
+jaar tot het definitieve deel (beide 180 dagen bewaard), en de laatste 3–4 maanden elke dag opnieuw (±7–9 Open-Meteo-aanroepen
+per punt in plaats van ±285). Eén lange aanvraag is veel sneller dan elf losse jaren.
 
 **Open:** e-mailmeldingen; bronnen via de Worker met gedeelde cache; chemische waterkwaliteit, KNMI-metingen op het dashboard, Sentinel-1 en Landsat. De oude tabel `api_snapshots` staat nog in Supabase.
 

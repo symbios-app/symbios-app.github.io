@@ -20,3 +20,9 @@
 - Het eerste bezoek kost evenveel als eerst (12 kleinere aanvragen). Daarna ±7–9 aanroepen per punt per dag in plaats van
   ±285, en eens per maand ±18 voor het stuk van het lopende jaar dat definitief wordt.
 - "Opnieuw berekenen" vraagt alleen het laatste stuk opnieuw; definitieve jaren veranderen niet.
+
+## Bijgesteld (18-12-2026, 036)
+
+Elf losse jaren duurden samen ±30 s (Open-Meteo beantwoordt ze na elkaar), één aanvraag over tien jaar ±5 s bij hetzelfde
+aantal aanroepen. Nu drie stukken: alle volle jaren sinds 2016 samen, het lopende jaar tot het definitieve deel (beide 180
+dagen bewaard) en het laatste stuk. Op 1 januari en eens per maand wordt één groter stuk opnieuw gevraagd.

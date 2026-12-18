@@ -31,6 +31,8 @@ import { ScoreYears } from './YearCompare';
 import MapSection, { WellLegend } from './MapSection';
 import ScorePanel from './ScorePanel';
 import SoilCard from './SoilCard';
+import NatureTypes from './NatureTypes';
+import Questions from './Questions';
 import TerrainCard from './TerrainCard';
 import SurfaceWater from './SurfaceWater';
 import { ConditionHeadline, RankNote, ThemeValue, useNoScoreText } from './Condition';
@@ -268,6 +270,7 @@ function Dashboard({ area }: { area: Area }) {
     const empty = ids.filter((id) => groups[GROUP_OF[id]].data !== undefined && !series[id]?.points.length);
     return (
     <div className="page">
+      <p className="theme-why">{t.why[theme]}</p>
       {theme === 'water' && wells.data && wells.data.wells.length > 0 && (
         <div className="row">
           <Select
@@ -321,6 +324,7 @@ function Dashboard({ area }: { area: Area }) {
         </section>
       )}
       {theme === 'water' && overlaps(area.bbox, NETHERLANDS) && <SurfaceWater area={area} />}
+      {theme === 'biodiversity' && <NatureTypes area={area} />}
       {theme === 'soil' && <SoilCard area={area} />}
       {theme === 'soil' && <TerrainCard area={area} />}
     </div>
@@ -371,6 +375,7 @@ function Dashboard({ area }: { area: Area }) {
         </div>
       </section>
 
+      <Questions area={area} onGo={(part) => change(part)} />
       <Drivers health={health} series={series} busy={!settled} references={references} latitude={area.centre.lat} />
       <MapSection area={area} period={period} wells={wells.data?.wells} nearby={wells.data?.nearby} selected={well?.id} onWell={choose} fires={sources.fires} />
       {/* De opbouw en eerdere jaren: ingeklapt, voor wie wil weten waar het oordeel vandaan komt. */}
